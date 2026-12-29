@@ -16,7 +16,7 @@
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (152 - (int32_t)(d) * 6)        /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES };     /* (the boxes: from SAVE only) */
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP };     /* (the boxes: from SAVE only; help: GLO, twice) */
 #define NBOXES 16u
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
@@ -33,6 +33,7 @@ static const coat_t PET_COAT[NPETS] = {
      RGB(236, 236, 240), RGB(100, 116, 136)},
 };
 
+struct help_s;
 typedef struct {
     const music_t *m;
     const vibe_t *v;
@@ -45,6 +46,8 @@ typedef struct {
     const char *key, *mood;
     const uint8_t *box;                  /* NBOXES: the vibe in each cardboard box + 1, 0 an empty one */
     uint32_t box_at, love;               /* the one last opened or packed; ms since something was kept */
+    int zooming;                         /* ALGORITHM is being turned */
+    const struct help_s *help;           /* help.h: what is being asked about */
     int led;                             /* following a clock */
     int8_t scope[SND_SCOPE];
 } view_t;
@@ -540,13 +543,23 @@ static void middle_band(const view_t *w)
         yarn(48 + (int32_t)i * 48, 134 - (now ? (int32_t)(in * (96u - in)) / 200 : 0), 6, now ? C_WHITE : mix(v->ground, v->yarn, 9), v->ground, i);
         dot(72 + (int32_t)i * 48 + late, 136, 2, v->soft);               /* and where SWING puts what is between */
     }
-    centred(120, 156, &FONT_XS, w->led ? "following the clock that comes in" : "tap GLO in time to set the tempo", v->soft);
+    centred(120, 156, &FONT_XS, w->led ? "following the clock that comes in" : "tap any white key in time: that's the tempo", v->soft);
 }
 
 /* ------------------------------------------------------------- the rest --- */
 static void knobs(const view_t *w)
 {
     uint32_t i;
+    if (w->zooming) {                                    /* ALGORITHM: one long thread, with both its ends named */
+        int32_t at = 14 + (int32_t)w->m->zoom * 212 / 100;
+        cv_text(10, 3, &FONT_S, "CALM", w->v->soft);
+        centred(120, 3, &FONT_S, "ZOOMIES", C_WHITE);
+        cv_text(230 - text_w(&FONT_S, "CHAOS"), 3, &FONT_S, "CHAOS", w->v->soft);
+        cv_rect(14, 28, 212, 1, mix(w->v->ground, w->v->soft, 7));
+        cv_rect(14, 27, at - 14, 3, C_WHITE);
+        yarn(at, 28, 6, C_WHITE, w->v->yarn, (uint32_t)at / 5u);
+        return;
+    }
     for (i = 0; i < 4u; i++) {
         int32_t x = 30 + (int32_t)i * 60, at = x - 22 + (int32_t)w->value[i] * 44 / 100;
         int lit = w->lit == i;
@@ -597,6 +610,8 @@ static void hearts(const view_t *w)      /* something was kept */
     }
 }
 
+static void help_draw(const struct help_s *h, const view_t *w);
+
 static void screen_draw(const view_t *w)
 {
     static const uint8_t HOST[NPAGES] = {0, PANCAKE, ZED, G, ZED, PANCAKE, 0, 0, 0};
@@ -626,6 +641,7 @@ static void screen_draw(const view_t *w)
         case PAGE_SPACE: middle_space(w); break;
         case PAGE_CREW: middle_crew(w); break;
         case PAGE_BOXES: middle_boxes(w); break;
+        case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }
         if (w->page >= PAGE_TONE && w->page <= PAGE_SPACE)
@@ -633,7 +649,8 @@ static void screen_draw(const view_t *w)
         hearts(w);
         cv_rect(0, FLOOR_Y, 240, 41, v->ground);         /* (paws end at the floor) */
         cv_rect(0, FLOOR_Y, 240, 1, mix(v->ground, v->soft, 5));
-        knobs(w);
+        if (w->page != PAGE_HELP)
+            knobs(w);
         foot(w);
         cv_oy = 0;
         cv_blit(0, (uint32_t)oy);

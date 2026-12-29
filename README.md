@@ -7,6 +7,8 @@ Firmware for the M-VAVE FM-1. No music theory needed.
 
 Keep the good ones in cardboard boxes, sixteen of them. Hold HOME to undo, and keep holding to start afresh.
 
+Lost? Tap GLO twice and touch anything: a cat tells you what it does. Press it again to do it.
+
 **Status: early.** It plays by itself, the knobs shape the sound, and there are eight vibes. It has only run in the
 simulator and the browser so far, so please don't install it yet. [docs/PLAN.md](docs/PLAN.md) has the full design and
 roadmap.

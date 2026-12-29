@@ -74,6 +74,7 @@ expect p0 10
 tapkey b1
 tap OCT+
 tap GLO
+wait 60
 turn K1 9
 wait 100
 expect octave 1

@@ -8,7 +8,7 @@ expect playbpm >98
 expect playbpm <102
 expect playing 1
 tap GLO
-wait 10
+wait 60
 clock 20 25
 shot led.png
 midi TRS FC 00 00

@@ -20,12 +20,14 @@ expect bpm 120
 expect root 45
 tap GLO
 wait 400
-tap GLO
+expect page 8
+tapkey w2
 wait 560
-tap GLO
+tapkey w2
 wait 560
-tap GLO
+tapkey w5
 wait 560
+expect yarn 0
 expect bpm >88
 expect bpm <108
 wait 2000

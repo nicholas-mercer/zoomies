@@ -55,7 +55,7 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | Turn ZOOMIES up | The cats wake, run and bat everything. Down again, they curl up |
 | Tap SURPRISE | New pattern, same sound. Hold it: new sound, same pattern |
 | Hear something good | Press CATCH and the loop stays as it is while you shape the sound |
-| Play with others | Tap GLO in time, turn KEY to match, turn G down if you have a bass player |
+| Play with others | Press GLO, tap a white key in time, turn KEY to match, turn G down if you have a bass player |
 
 ## 4. The controls
 
@@ -79,13 +79,17 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise, vibe change or opened box. Keep holding: **clean slate**, everything as the vibe has it (undo works on that too) |
 | EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
 | SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player |
-| GLO | THE BAND: tempo, key, mood, swing. Tap it there to set the tempo; hold it for the vibe's own |
+| GLO | THE BAND: tempo, key, mood, swing. White keys there tap the tempo. Again: **ASK A CAT**. Again: back. Hold: the vibe's own tempo and key |
 | REC | **Mr. Pickles**: the drop, on the next bar |
 | Black keys 1-4 | Send G, Pancake, Zed or Mr. Pickles to bed, or call them back |
 | Black key 5 | SONG (it arranges itself) or LOOP (everyone, all the time) |
 | Black keys 6-10, held | STUTTER, BACKWARDS, ZOOMIES! (twice as fast), UP (an octave), DIVE (under water) |
 | Black key 11 | Mr. Pickles again |
 | SAVE | **BOXES**: sixteen cardboard boxes, one for each white key. Tap an empty one to pack what is playing, a full one to open it, hold to pack over it |
+
+**Ask a cat** is the help: touch anything and whoever knows says what it does, in five short lines, and nothing changes.
+The same button or key again does it, which leaves help, so nobody gets stuck there. GLO always goes back. The words are all in `app/ui/help.h`, and a test checks that they fit. Turning ALGORITHM swaps the four knobs for one long
+thread from CALM to CHAOS, because the word printed on the FM-1 says nothing about what it does here.
 
 Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
 
