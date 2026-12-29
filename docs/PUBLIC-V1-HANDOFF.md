@@ -1,5 +1,7 @@
 # Ready to look at
 
+> **A record from before the launch.** The site is live now, and a merge to `main` publishes: [VERCEL-LAUNCH.md](VERCEL-LAUNCH.md). For today, [V1.1-PASS.md](V1.1-PASS.md).
+
 29 December 2026. The website, sharing, the guides and everything a release needs are here to try. It's committed on this computer. Nothing is published, pushed or tagged.
 
 **What is missing is the FM-1.** Zoomies has never run on one, and there is no FM-1 package with this work in it yet. That's tonight:

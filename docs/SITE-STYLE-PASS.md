@@ -73,4 +73,4 @@ In a throwaway copy of Chrome with the sound muted. Your own browser, boxes and 
 - **Only Chrome.** Safari, Firefox, a real phone and a real screen reader still need a go.
 - **No FM-1.** Sharing over USB was tested against the simulator. In the browser, only the USB panel's look was checked this time.
 - **On an upright phone** the panel is wider than the screen, so you slide it. Sideways fits, but you still scroll to reach the lower keys.
-- **The address.** `ifitfitsitsits.cc` is in the site's settings, but DNS, hosting and HTTPS aren't set up. Boxes saved in a browser stay with the address they were made at. [PUBLISHING.md](PUBLISHING.md#on-ifitfitsitsitscc) has the steps.
+- **The address.** `ifitfitsitsits.cc` is in the site's settings, but DNS, hosting and HTTPS aren't set up. Boxes saved in a browser stay with the address they were made at. [PUBLISHING.md](VERCEL-LAUNCH.md) has the steps.

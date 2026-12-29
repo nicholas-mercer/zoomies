@@ -35,7 +35,9 @@ Checked against Vercel's documentation on 29 December 2026. It went live the sam
 
 ## 2. Get the source to `main`
 
-**This is done.** For a new project: merge before you import, because Vercel builds `main` the moment you do.
+> **This is done, and so are parts 3 and 4.** They're here for a new project. Since then **every merge to `main` publishes**: [Afterwards](#6-afterwards) is the part to read.
+
+For a new project: merge before you import, because Vercel builds `main` the moment you do.
 
 The launch commit went in that way on 29 December 2026, with the same author as the commits before it. That adds nothing new while the repository stays private, but the name and email are in the
 history, so decide again before the repository ever opens.
@@ -54,7 +56,7 @@ gh pr create --base main --title "Zoomies v1 candidate and website" --body "The 
 ```
 
 Wait for "Test and build" to go green. Its `vercel` job runs the same build on Amazon Linux 2023, which is what Vercel's image is made from. If that one is red, stop there.
-Then merge the pull request on GitHub with "Create a merge commit". The repository stays private throughout, and pushing publishes nothing.
+Then merge the pull request on GitHub with "Create a merge commit". Before Vercel is connected, that publishes nothing.
 
 ## 3. Import it into Vercel
 
@@ -87,7 +89,8 @@ In a private window, so that you see what a stranger sees:
 - [ ] `/play/`, `/creations/`, `/guide/`, `/install/` and `/about/` open. `/play` becomes `/play/`
 - [ ] `https://www.ifitfitsitsits.cc/play/?try=calm` ends up at `https://ifitfitsitsits.cc/play/?try=calm`
 - [ ] **The words:** <https://ifitfitsitsits.cc/words/0c305c9e45.json> shows text starting `{"format":1,"words":[`
-- [ ] `https://ifitfitsitsits.cc/words/0123456789.json` says it can't be found. It must not show the front page
+- [ ] `https://ifitfitsitsits.cc/words/0123456789.json` says "Nothing in this box" with a 404. It must not show the front page
+- [ ] `/sitemap.xml` lists the six pages, and `/robots.txt` names it: [SEARCH-AND-DISCOVERY.md](SEARCH-AND-DISCOVERY.md)
 - [ ] Play is silent until you switch it on. Then there's sound, and a knob changes it
 - [ ] Open an example and cancel. Nothing changed
 - [ ] Save to this computer, change something, open the file again. It's back
@@ -107,7 +110,8 @@ It should be `0c305c9e45fbf4de99fd07ad027bd67ff2c3defd8768526ab74c9fad676a13e5`.
 curl -sSI https://ifitfitsitsits.cc/words/0c305c9e45.json
 ```
 
-Look for `200`, `content-type: application/json` and `access-control-allow-origin: *`. A `401` or a `text/html` there means the protection in step 3 is on.
+Look for `200`, `content-type: application/json` and `access-control-allow-origin: *`. A `401` or a `text/html` there means the protection in step 3 is on. The words also say `x-robots-tag: noindex`, on purpose: they're for
+instruments, not for finding.
 
 ### Three different things
 
@@ -139,7 +143,8 @@ So merge to `main` only what you'd show people. Vercel is the only publisher: Gi
 - **Properly:** undo the change in Git and let it build again: `git revert`, a pull request, merge. **If the revert would remove a file in `app/web/words/`, put it back first.** The build
   stops if one is missing from history or changed.
 
-**Which build is live.** `/licences/SOURCES.txt` names the commit, and the exact version of every part. A build of the same commit has the same bytes.
+**Which build is live.** `/licences/SOURCES.txt` names the commit, and the exact version of every part. A build of the same commit has the same bytes, except that the four
+pictures made on the way (the card, two icons and `favicon.ico`) can be packed differently by another machine's zlib. They look the same.
 
 **Words files.** `app/web/words/` is the archive, and Git keeps it. There is one so far, because the words have never changed. When they do, `./build.sh --web` adds a file beside it. Commit it. The Vercel build stops
 if you forget.

@@ -1,6 +1,6 @@
 # Joining in
 
-Bug reports, better words, fixes, tests, and trying it on gear we don't have are all welcome. You don't need an FM-1: nearly everything runs in a
+The browser version is at <https://ifitfitsitsits.cc/play/>. Bug reports, better words, fixes, tests, and trying it on gear we don't have are all welcome. You don't need an FM-1: nearly everything runs in a
 simulator.
 
 ## Set up
@@ -31,6 +31,8 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 
 The last one needs the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after
 `base/tools/setup_toolchain.sh --only jieli,ac79-sdk`. Or let GitHub do it: every push builds one, under "Test and build".
+
+To see how heavy the website is and how soon it shows: `node tools/measure_site.mjs` (Node 22 and Chrome; about a minute and a half). `--page /play/` measures one page.
 
 To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/build/site`, then <http://127.0.0.1:8480/>.
 

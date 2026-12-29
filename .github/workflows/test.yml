@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Every push: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1.
-# Nothing here is published.
+# Nothing here is published. (Vercel publishes every push to main by itself: docs/VERCEL-LAUNCH.md)
 name: Test and build
 on: [push, pull_request]
 permissions:

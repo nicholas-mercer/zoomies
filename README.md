@@ -1,17 +1,18 @@
 # Zoomies
 
-Switch it on and three cats and a dog are already playing. Turn a knob, throw some yarn, send somebody to bed, and keep the good bits in a
-cardboard box. You can't play a wrong note, and you don't need to know any music.
+A small generative synthesizer, run by three cats and a dog. They're already playing when you switch on. Turn a knob, throw some yarn, send somebody to bed, and
+keep the good bits in a cardboard box. You can't play a wrong note, and you don't need to know any music.
 
-Zoomies is firmware for the M-VAVE FM-1, and the same thing runs in a browser.
+**[Play it in your browser](https://ifitfitsitsits.cc/play/).** Nothing to install, no account, and no sound until you switch it on. The same code is free, open-source firmware for the
+M-VAVE FM-1.
 
 ![The room: four knobs at the top, the tune as a thread of yarn, and the household on the floor](docs/img/room.png)
 
 G plays the bass. Pancake plays the tune and chases your yarn. Zed adds the sparkles and tidies up after the boys. Mr. Pickles is asleep,
 which is where the warm chords come from. Press REC to wake him.
 
-**Status: a version 1 candidate that nobody has played on a real FM-1 yet.** It runs in the browser and in the simulator. Please don't install it
-on an FM-1 until it has been tried on one. [Where it stands](docs/V1-CANDIDATE.md) has the details.
+**Where it stands.** The browser version is up and works. **Nobody has played it on a real FM-1 yet**, so there's no release and nothing to install. GitHub builds an FM-1 package from every push,
+for our own testing. Please leave those alone until it has been tried on a real one. [The latest pass](docs/V1.1-PASS.md) says what was checked, and what wasn't.
 
 ## Your first minute
 
@@ -25,9 +26,9 @@ Gone wrong? Hold HOME. Lost? Hold GLO and touch anything: a cat tells you what i
 
 [How to play](docs/MANUAL.md) has the rest.
 
-## Try it
+## Build it yourself
 
-It will live at ifitfitsitsits.cc, but it isn't up yet, so for now you build it. On a Mac or Linux, with Python 3.11 or later:
+You don't have to: [it's already up](https://ifitfitsitsits.cc/play/). On a Mac or Linux, with Python 3.11 or later and Pillow (`python3 -m pip install pillow`):
 
 ```
 git clone --recursive https://github.com/nicholas-mercer/zoomies
@@ -50,7 +51,7 @@ Not yet. [Installing Zoomies](docs/INSTALL.md) says what that will involve, what
 
 ## Join in
 
-Found something odd, or have an idea? [Open an issue](https://github.com/nicholas-mercer/zoomies/issues/new/choose). There's a short form for each.
+Playing it for ten minutes and telling us where you got lost is the most useful thing there is. Found something odd, or have an idea? [Open an issue](https://github.com/nicholas-mercer/zoomies/issues/new/choose). There's a short form for each.
 Want to build, change or fix something? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence and thanks
