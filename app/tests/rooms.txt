@@ -1,0 +1,30 @@
+master 4096
+wait 9500
+shot r0.png
+turn PRESET 1
+wait 5200
+shot r1.png
+turn PRESET 1
+wait 5200
+shot r2.png
+turn PRESET 1
+wait 5200
+shot r3.png
+turn PRESET 1
+wait 5200
+shot r4.png
+turn PRESET 1
+wait 5200
+shot r5.png
+turn PRESET 1
+wait 5200
+shot r6.png
+turn PRESET 1
+wait 5200
+shot r7.png
+expect vibe 7
+wait 5000
+shot hint.png
+tap PLAY
+wait 2500
+shot nap.png

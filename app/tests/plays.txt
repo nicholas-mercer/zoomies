@@ -1,0 +1,38 @@
+# It plays by itself from power-on, takes yarn, naps and wakes.
+master 4096
+wait 1500
+expect playing 1
+wav plays.wav
+wait 5000
+shot room.png
+expect bar >1
+expect peak_db_min -22
+tapkey w3
+wait 300
+tapkey w9
+wait 120
+shot drop.png
+expect yarn 2
+turn ALGO 20
+wait 100
+expect zoom 100
+wait 5000
+shot zoomies.png
+wavstop
+expect peak_db_max 0
+turn ALGO -30
+wait 1600
+expect zoom 0
+shot calm.png
+tap PLAY
+wait 200
+expect playing 0
+wait 9000
+peakreset
+wait 500
+expect peak_db_max -50
+shot nap.png
+tapkey w4
+wait 100
+expect playing 1
+expect peak_db_min -40

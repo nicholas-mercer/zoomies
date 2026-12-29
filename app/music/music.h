@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The music: a two-bar hook, knitted from a seed, and what the household does to it. Whole numbers only, so the browser
+ * and the FM-1 always agree, and it knows nothing of the screen or the sound.
+ *
+ * Every step of the phrase has a stitch with a rank. ZOOMIES decides how many of them play: at 0 only the bones of the
+ * hook, further up its ghosts too. Pancake plays the hook, Zed adds sparkles above it and puts back what the boys knock out of place, G
+ * has the bass and Mr. Pickles, asleep, the chords. Yarn the player drops bounces, and stays in the loop for a while. */
+#pragma once
+#include <stdint.h>
+
+#define MUS_TICKS 24                     /* a sixteenth */
+#define MUS_STEPS 32                     /* the phrase: two bars of sixteenths */
+#define MUS_EVENTS 16
+#define MUS_BOUNCES 4
+#define MUS_KEEP 4                       /* dropped yarn stays this many times round */
+
+enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, MOOD_COZY, NMOODS };
+enum { FEEL_DRIVE, FEEL_SLOW, FEEL_JAGGED, FEEL_GENTLE, NFEELS };       /* the hook's rhythms */
+enum { BASS_HOLD, BASS_OFFBEAT, BASS_PULSE, BASS_LOPE, NBASSES };
+
+typedef struct { int8_t deg; uint8_t rank, vel; } stitch_t;     /* rank 255: nothing here */
+typedef struct { uint8_t live, deg, vel, hop; uint32_t from, to; } bounce_t;    /* steps */
+
+enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT, EV_RISE, EV_HUSH, EV_SLAM };
+enum { WHO_PANCAKE, WHO_ZED, WHO_G, WHO_PICKLES };       /* who plays: a bit each in out and bed */
+/* the mischief, 0..100 each: notes wander, notes jump an octave, notes stutter or go missing, and how long the hook is
+ * before it starts over (100: all 32 steps; shorter, and it slides against the bass) */
+enum { CH_TANGLE, CH_LEAP, CH_TRIP, CH_LEASH, NCHAOS };
+enum { TOY_STUTTER = 1, TOY_REVERSE = 2, TOY_FAST = 4, TOY_UP = 8 };    /* while a key is held */
+enum { CHARGE_NO, CHARGE_ASKED, CHARGE_BUILD, CHARGE_RUN };      /* Mr. Pickles: on the next bar he wakes, a bar later he is through */
+#define MUS_SECTIONS 7
+typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..127; a bass note's sixteenths; which chord note */
+
+typedef struct {
+    uint32_t now, seed, rng;             /* now: ticks since the start */
+    stitch_t hook[MUS_STEPS], spark[MUS_STEPS];
+    stitch_t home[MUS_STEPS];            /* the hook as it should be, which Zed knows */
+    uint8_t drop[MUS_STEPS], keep[MUS_STEPS];    /* dropped yarn's key, and how many times round it has left */
+    uint32_t hit_t[MUS_STEPS];           /* when each stitch last sounded */
+    bounce_t bounce[MUS_BOUNCES];
+    uint32_t treat_t;                    /* Pancake was last given yarn, or got up */
+    uint8_t fix;                         /* the stitch Zed last put back */
+    uint32_t fix_t, bat_t, chord_t, lit_t;       /* when; the boys' last swat; G's last move; the last note */
+    uint8_t bat, lit;                    /* the stitch she hit; the last note's key */
+    uint8_t chaos[NCHAOS], toy, song, out, bed;  /* out: resting in this part of the song; bed: sent there by the player */
+    uint8_t section, stir, surge, charge;        /* stir: ZOOMIES as it is now, with the song and Mr. Pickles on top */
+    uint32_t toy_step, round, part_bar, charge_step, slam_t;
+    uint8_t zoom, mood, root, swing, playing, caught, feel, bass, chord, next;
+    int8_t octave;
+    uint8_t held, held_out;              /* CATCH holds the part of the song too, and who rests in it */
+    uint8_t cheer, cheer_next;           /* how they feel, 0..3 each, two bits a WHO_*; the next waits for a new round of chords */
+    mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
+    uint8_t nev;
+} music_t;
+
+/* what it takes to play a phrase again as it goes: kept in saves, boxes and undo. Not in it: what passes by itself (yarn still
+ * in the air, held keys, Mr. Pickles on his way) and where in the bar it was. The sparkles and the chances (leaps, trips)
+ * follow from seed and round, so a change to pick() or to knit()'s sparkles needs a new save version (save/creation.h) */
+typedef struct {
+    uint32_t seed, round;
+    stitch_t hook[MUS_STEPS];
+    uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
+    uint8_t caught, held, song, bed, out, section, cheer;
+} phrase_t;
+
+void music_init(music_t *m, uint32_t seed);
+void music_take(const music_t *m, phrase_t *to);
+void music_put(music_t *m, const phrase_t *from);        /* time goes on; the hook as it comes is how it should be, from here on */
+void music_catch(music_t *m, uint32_t on);       /* hold the loop, and the part of the song it is in; or let both go on */
+void music_song(music_t *m, uint32_t on);        /* asked for with a loop caught: the song arranges that loop */
+void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
+void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop */
+void music_tick(music_t *m);
+void music_top(music_t *m);                      /* from the first bar */
+void music_chord(music_t *m);                    /* the chord as it is, now: Mr. Pickles back in the middle of a bar */
+void music_toy(music_t *m, uint32_t toys);       /* the ones held now */
+void music_charge(music_t *m);
+void music_call(music_t *m, uint32_t who);       /* to bed, or up again */
+int music_awake(const music_t *m, uint32_t who);
+uint32_t music_cheer(const music_t *m, uint32_t who);    /* 0 (as they always play) .. 3 */
+uint32_t music_length(const music_t *m);         /* the hook's steps before it starts over */
+uint32_t music_at(const music_t *m, uint32_t step);      /* which stitch that step plays */
+int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */
+int32_t music_degree(const music_t *m, uint32_t step);   /* the hook's note there, eased off a clash with the bass */
+uint32_t music_note(const music_t *m, int32_t degree);   /* a MIDI note, always in the mood */
+int music_in_mood(const music_t *m, uint32_t note);
+uint32_t music_bass(const music_t *m);           /* the chord's root, a MIDI note */

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Every push: run the scripted tests in the simulator, and build a test package for the FM-1.
+# Every push: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1.
+# Nothing here is published.
 name: Test and build
 on: [push, pull_request]
 permissions:
@@ -13,6 +14,36 @@ jobs:
           submodules: recursive
       - run: pip install --user --break-system-packages pillow
       - run: sh tests/run_tests.sh
+
+  # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/VERCEL-LAUNCH.md).
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install --user --break-system-packages pillow
+      - run: base/tools/setup_toolchain.sh --only zig,fm1-reader   # each checked against base/tools/toolchain.lock
+      - run: sh tests/run_site.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-site
+          path: app/build/site
+          if-no-files-found: error
+
+  # The build Vercel runs, on the system its builds run on (Amazon Linux 2023), with nothing it doesn't list as there. Close to Vercel's own
+  # image, which nobody else can have: only a deployment proves that one.
+  vercel:
+    runs-on: ubuntu-24.04
+    container: public.ecr.aws/amazonlinux/amazonlinux:2023
+    steps:
+      - run: dnf install -y -q git tar gzip which unzip procps pango
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory '*'      # (the checkout belongs to the runner, not to this container's root)
+      - run: bash tools/build_vercel.sh
 
   # A package for our own FM-1s, unsigned: signing (release.yml) needs a public repository.
   fm1:

@@ -1,0 +1,37 @@
+# Your place survives a power-off: vibe, knobs, liveliness, octave, tempo, a caught loop, and how it starts.
+wait 800
+turn PRESET 2
+turn K2 5
+turn ALGO -3
+tap OCT+
+tap OCT+
+tap OCT+
+tap GLO
+wait 50
+turn K1 5
+wait 50
+expect octave 2
+expect vibe 2
+tap SEQ
+wait 2600
+expect store_writes >0
+expect caught 1
+power
+wait 1000
+expect vibe 2
+expect p1 60
+expect zoom 42
+expect octave 2
+expect bpm 105
+expect caught 1
+expect playing 1
+press PLAY
+wait 1400
+release PLAY
+wait 2600
+power
+wait 1000
+expect playing 0
+tapkey w3
+wait 100
+expect playing 1

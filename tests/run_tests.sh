@@ -1,13 +1,26 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Build the simulator and run every script in app/tests.
+# Everything: the music's rules, the sound's limits, and the app in the simulator. Side by side, to keep it quick.
 set -e
 cd "$(dirname "$0")/.."
-./build.sh --host
-out=app/build/shots
-mkdir -p "$out"
+mkdir -p app/build
+sh tests/run_sound.sh > app/build/sound.log 2>&1 & sound=$!
+./build.sh --host > app/build/host.log 2>&1 || { cat app/build/host.log; exit 1; }
+pids=
 for t in app/tests/*.txt; do
-    echo "== $t"
-    app/build/host/zoomies_host "$t" "$out"
+    n=$(basename "$t" .txt)
+    mkdir -p "app/build/shots/$n"
+    app/build/host/zoomies_host "$t" "app/build/shots/$n" > "app/build/shots/$n/log" 2>&1 & pids="$pids $n:$!"
 done
-echo "all tests passed"
+python3 tests/share_test.py > app/build/share.log 2>&1 & pids="$pids share:$!"
+python3 tests/help_test.py > app/build/ask.log 2>&1 & pids="$pids ask:$!"
+bad=0
+wait $sound || bad=1
+cat app/build/sound.log
+for p in $pids; do
+    ok=passed
+    wait "${p#*:}" || { ok=FAILED; bad=1; cat "app/build/shots/${p%:*}/log" 2>/dev/null || cat "app/build/${p%:*}.log"; }
+    echo "simulator ${p%:*}: $ok"
+done
+[ $bad = 0 ] && echo "all tests passed"
+exit $bad

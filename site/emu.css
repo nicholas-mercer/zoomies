@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* fm1-base's instrument page, in this house's clothes, inside the Play page. The panel itself is left as it is: it's an FM-1 */
+@font-face { font-family: "Zoomies Pixel"; src: url(fonts/zoomies-pixel.woff2) format("woff2"); font-display: swap; }
+:root:root:root { --ground: #080c1a; --ink: #f8f2e8; --muted: #a9b4d6; --rule: #7080b0; --accent: #48e2ce; --teal: #48e2ce; --card: #191f32; --bad: #ffb3a0;
+  --focus: #f8f2e8; color-scheme: dark; }
+[hidden] { display: none !important; }
+html { overflow: hidden; }                  /* (the page around it is as tall as it needs) */
+body { padding: 4px 4px 12px; }
+body > header { display: none; }
+main { max-width: none; }
+.bar { gap: .6rem 1rem; margin-top: .9rem; font-size: 1rem; }
+.bar #status { flex: 1 1 14rem; }
+.start button, .bar button, .speak button, .midi select { font: 400 20px/20px "Zoomies Pixel", "Barlow", sans-serif; letter-spacing: 0; min-height: 44px; padding: 11px 14px 9px; border: 1px solid transparent; border-radius: 0; margin: 3px;
+  background: #191f32; color: #f8f2e8; box-shadow: 0 -3px 0 #7080b0, 0 3px 0 #7080b0, -3px 0 0 #7080b0, 3px 0 0 #7080b0, 3px 6px 0 #000; }
+.midi { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: 1rem; }
+.midi .keys { gap: .6rem; }
+.midi select { max-width: 14rem; }
+.bar button:hover, .speak button:hover:not(:disabled) { box-shadow: 0 -3px 0 #48e2ce, 0 3px 0 #48e2ce, -3px 0 0 #48e2ce, 3px 0 0 #48e2ce, 3px 6px 0 #000; }
+.start button { font-size: 30px; line-height: 30px; padding: 18px 26px 14px; background: #48e2ce; color: #080c1a; box-shadow: 0 -6px 0 #48e2ce, 0 6px 0 #48e2ce, -6px 0 0 #48e2ce, 6px 0 0 #48e2ce, 6px 12px 0 #000; }
+@media (max-width: 599px) { .start button { margin-left: max(12px, calc(50vw - 118px)); } }
+.start button:hover { background: #f8f2e8; box-shadow: 0 -6px 0 #f8f2e8, 0 6px 0 #f8f2e8, -6px 0 0 #f8f2e8, 6px 0 0 #f8f2e8, 6px 12px 0 #000; }
+.start button:focus-visible { outline: 3px solid #f8f2e8; outline-offset: 9px; }
+.bar button[aria-pressed="true"] { background: #f8f2e8; color: #080c1a; }
+.bar button:focus-visible, .speak button:focus-visible { outline-offset: 6px; }
+.speak { background: none; border: 0; border-radius: 0; padding: 0; margin-top: .5rem; }
+.speak summary { padding-block: 10px; color: #48e2ce; list-style: none; }
+.speak summary::-webkit-details-marker { display: none; }
+.speak summary::before { content: ""; display: inline-block; width: 9px; height: 15px; margin-right: 11px; background: currentColor; forced-color-adjust: none;
+  clip-path: polygon(0 0, 3px 0, 3px 3px, 6px 3px, 6px 6px, 9px 6px, 9px 9px, 6px 9px, 6px 12px, 3px 12px, 3px 15px, 0 15px); }
+.speak[open] summary::before { transform: rotate(90deg); }
+.speak summary h2 { font: 400 20px/24px "Zoomies Pixel", "Barlow", sans-serif; }
+.speak p { max-width: 42rem; margin: 0 0 .8rem; }
+.speak label { min-height: 44px; }
+.speak input { accent-color: #48e2ce; }
+:root .speak > :not(summary), #said { margin-left: 1.2rem; }

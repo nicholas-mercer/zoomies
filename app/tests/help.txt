@@ -1,0 +1,46 @@
+# Ask a cat. Every string fits its card, and there is a card for everything. (Who says what, and that nothing changes: tests/help_test.py)
+wait 1200
+expect toowide 0
+# A tap is a tap: at 600 ms it is still THE BAND, and the page has not moved meanwhile.
+press GLO
+wait 600
+expect page 0
+release GLO
+wait 60
+expect page 8
+tap HOME
+wait 60
+expect page 0
+# Held on its own: help, from 700 ms, and it stays when GLO goes.
+press GLO
+wait 660
+expect page 0
+wait 100
+expect page 10
+expect asked 0
+shot holding.png
+release GLO
+wait 300
+expect page 10
+shot hello.png
+# For as long as you like: nobody closes it for you.
+wait 90000
+expect page 10
+expect asked 0
+# The same thing pressed again and again is the same question, never the thing itself.
+tap ARP
+wait 600
+tap ARP
+wait 600
+tap ARP
+wait 600
+expect page 10
+expect asked 52
+expect seed 7
+tap GLO
+wait 60
+expect page 0
+expect seed 7
+tapkey w4
+wait 60
+expect yarn 1

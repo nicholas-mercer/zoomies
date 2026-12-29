@@ -1,0 +1,40 @@
+# Fitting in with a band: tempo, key and mood are yours until you give them back, and the tempo can be tapped.
+wait 800
+expect bpm 126
+expect root 53
+tap GLO
+wait 100
+expect page 8
+turn K1 -6
+turn K2 4
+wait 50
+expect bpm 120
+expect key 9
+expect root 45
+wait 1500
+shot band.png
+turn PRESET 1
+wait 100
+expect vibe 1
+expect bpm 120
+expect root 45
+tap GLO
+wait 400
+expect page 8
+tapkey w2
+wait 560
+tapkey w2
+wait 560
+tapkey w5
+wait 560
+expect yarn 0
+expect bpm >88
+expect bpm <108
+wait 2000
+key w0 down
+wait 1400
+key w0 up
+wait 50
+shot own.png
+expect bpm 84
+expect root 50

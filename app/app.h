@@ -9,8 +9,10 @@
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 
 /* what is kept in flash, and where. OBJ_PANEL is the platform's own calibration */
-enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
+enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_BOXES, OBJ_PETS, OBJ_NOBJ };         /* (numbered for good: add at the end) */
+#define APP_STORE_MAP {0xFC000u, 0xDC000u, 0xDA000u, 0xD8000u}
+/* The sliced erase (FM1B_ERASE_SLICED) would keep the sound on through a save, but nobody has yet run it on an FM-1
+ * (base/bsp/docs/EXPERIMENTAL.md), so saves are kept rare while it plays instead: app.c, touched() */
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);   /* audio interrupt */
@@ -20,5 +22,18 @@ void app_frame(void);                    /* about 60 times a second */
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-#define APP_HOST_EXPECT                  /* the simulator's checks: note, notes, balls, octave */
+#define APP_FILES                        /* creations to and from a computer (fm1.toml companion = true) */
+int app_file_busy(void);
+int app_file(uint32_t i, plat_file_info_t *f);
+int app_file_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n);
+int app_file_begin(uint32_t i, uint32_t size);
+int app_file_write(uint32_t i, uint32_t off, const uint8_t *src, uint32_t n);
+int app_file_commit(uint32_t i, uint32_t size, uint32_t crc);
+int app_file_delete(uint32_t i);
+
+#ifdef PLAT_WEB
+#define APP_WEB                          /* web.c: the website asks it what is in a file. Never in the FM-1's build */
+#endif
+
+#define APP_HOST_EXPECT                  /* the simulator's checks, listed in app_expect */
 int app_expect(const char *what, int *got);

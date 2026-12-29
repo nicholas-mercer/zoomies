@@ -1,0 +1,26 @@
+# Zephyr: how she looks at things.
+wait 24000
+shot calm.png
+tap ARP
+wait 300
+shot wide.png
+wait 1500
+shot back.png
+wait 6000
+tap SEQ
+wait 100
+expect astray 0
+wait 2300
+shot approve.png
+wait 9000
+expect astray 0
+tap SEQ
+tapkey b2
+wait 1000
+shot nap.png
+press GLO
+wait 60
+tapkey b2
+wait 200
+shot help.png
+release GLO

@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The Play page: the instrument in its frame, and carrying creations to and from it or an FM-1. Nothing sounds, asks for MIDI or
+// changes a creation until something is pressed that says so.
+import { look, looker, fileName, inWords } from "./look.js";
+import { Zoomies, notOurs, cap } from "./carry.js";
+import { findCompanions } from "../companion/companion.js";
+import { zip } from "../companion/zip.js";
+
+const $ = (id) => document.getElementById(id);
+const STORE = "zoomies-emu-store";                       // where the instrument's page keeps its flash
+let here = null, fm1 = null;                             // the two places, when they can be reached
+let card = null;                                         // the creation that was chosen, not yet put anywhere
+let seen = null;                                         // the boxes, as last looked at in the place chosen
+let busy = false, opener = null;                         // opener: what was pressed to open a creation, to go back to
+
+const place = () => (picked("where") === "fm1" ? fm1 : here);
+const picked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+function tell(text) { $("said").textContent = text; $("wrong").textContent = ""; }
+function sorry(text) { $("wrong").textContent = text; $("said").textContent = ""; }
+
+// ---------------------------------------------------------------------------------- the instrument, and one of it ---
+function putFrame() {
+  const f = document.createElement("iframe");
+  f.title = "Zoomies, the instrument";
+  f.src = "../emu/";
+  f.allow = "autoplay; midi";
+  f.addEventListener("load", () => {
+    const body = f.contentDocument && f.contentDocument.body;
+    if (body) new ResizeObserver(() => { f.style.height = `${Math.ceil(body.getBoundingClientRect().height) + 8}px`; }).observe(body);
+  });
+  $("frame").replaceChildren(f);
+}
+function start() {
+  $("elsewhere").hidden = true;
+  if (!navigator.locks) return putFrame();
+  // held for as long as this page is open: two instruments would write over each other's boxes
+  navigator.locks.request("zoomies-instrument", { ifAvailable: true }, (lock) => {
+    if (!lock) { $("elsewhere").hidden = false; return undefined; }
+    putFrame();
+    return new Promise(() => {});
+  });
+}
+$("retry").addEventListener("click", start);
+addEventListener("zoomies-on", (e) => {
+  if (here) here.close();
+  here = new Zoomies(e.detail.input, e.detail.output, "Zoomies in this browser");
+  $("off").disabled = false;
+  if (picked("where") === "here") { seen = null; tell(card ? "" : "Zoomies is on."); }
+  $("waiting").hidden = true;
+  show();
+  if (card) toCard();
+});
+$("off").addEventListener("click", () => {
+  if (here) here.close();
+  here = seen = null;
+  $("off").disabled = true;
+  putFrame();                                            // (the old frame goes, and its sound with it)
+  tell("Zoomies is off. Your boxes are still here, and so is your sound as it was last saved.");
+  show();
+});
+try {
+  localStorage.setItem("zoomies-try", "1");
+  localStorage.removeItem("zoomies-try");
+} catch { $("forgetful").hidden = false; }
+
+// --------------------------------------------------------------------------------------------- what can be pressed ---
+function show() {
+  const usb = picked("where") === "fm1", at = place();
+  $("plug").hidden = !usb || !!(fm1 && !fm1.gone);
+  $("asleep").hidden = usb || !!here;
+  for (const id of ["save", "look", "all"]) $(id).disabled = busy || !at;
+  for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect")) e.disabled = busy;
+  $("never").disabled = busy;
+  $("off").disabled = busy || !here;
+  drawCard();
+}
+async function job(doing, f) {
+  if (busy) return;
+  const from = document.activeElement;
+  busy = true;
+  tell(doing);
+  show();
+  try {
+    await f();
+  } catch (e) {
+    sorry(why(e));
+  } finally {
+    busy = false;
+    if (fm1 && fm1.gone) { fm1.close(); fm1 = null; if (picked("where") === "fm1") seen = null; }
+    show();
+    // (a button that was off for a moment, or has gone, takes the keyboard's place on the page with it)
+    if (from !== document.body && document.activeElement === document.body) {
+      from.focus();
+      if (document.activeElement === document.body) $("file").focus();
+    }
+  }
+}
+function why(e) {
+  const usb = picked("where") === "fm1";
+  const more = { gone: usb ? "Plug it in and press Connect again." : "Switch it on again.",
+    silent: usb ? "Check its screen before you try again." : "Try again, or switch it off and on.",
+    unsure: "The creation may have arrived anyway, so check the screen before you try again.",
+    unread: "Try again.", failed: "Nothing was changed. Its screen says why.", changed: "Check the list and choose again." }[e.code];
+  return more ? `${e.message} ${more}` : e.code === "busy" ? e.message : `That didn't work: ${e.message || e}`;
+}
+
+// ---------------------------------------------------------------------------------------------------- to a computer ---
+function download(bytes, name, type = "application/octet-stream") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type }));
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const save = () => job("Reading what's playing…", async () => {
+  const it = await place().playing();
+  download(it.bytes, fileName(it));
+  tell(`Downloading ${it.name} as ${fileName(it)}.`);
+});
+$("save").addEventListener("click", save);
+$("first").addEventListener("click", save);
+$("look").addEventListener("click", () => job("Looking in the boxes…", async () => { await lookInBoxes(); tell("Here's what's in them."); }));
+$("all").addEventListener("click", () => job("Reading everything…", async () => {
+  const at = place(), playing = await at.playing(), boxes = await lookInBoxes();
+  const two = (n) => String(n).padStart(2, "0");
+  const files = [{ name: `now-playing-${fileName(playing)}`, data: playing.bytes }];
+  boxes.forEach((it, k) => { if (it) files.push({ name: `box-${two(k + 1)}-${fileName(it)}`, data: it.bytes }); });
+  const d = new Date();
+  download(zip(files, d), `zoomies-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.zip`, "application/zip");
+  const n = files.length - 1;
+  tell(`Downloading ${n === 0 ? "what's playing" : `what's playing and ${n === 1 ? "one box" : `${n} boxes`}`} in one zip.`);
+}));
+
+async function lookInBoxes() {
+  seen = await place().boxes();
+  $("list").replaceChildren(...seen.map((it, k) => {
+    const li = document.createElement("li");
+    const number = document.createElement("b"), what = document.createElement("span");
+    number.textContent = k + 1;
+    what.textContent = it ? it.name : "empty";
+    li.append(number, what);
+    if (it) {
+      li.className = "full";
+      li.title = inWords(it);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "Save";
+      b.setAttribute("aria-label", `Save box ${k + 1}, ${it.name}, to this computer`);
+      b.addEventListener("click", () => { download(it.bytes, fileName(it)); tell(`Downloading ${it.name} as ${fileName(it)}.`); });
+      li.append(b);
+    }
+    return li;
+  }));
+  return seen;
+}
+
+// ------------------------------------------------------------------------------------------------- from a computer ---
+async function choose(name, get) {
+  await job(`Opening ${name}…`, async () => {
+    const it = await look(await get());
+    if (!it.ok) { sorry(`${name} was not opened. ${it.why}`); return; }
+    card = it;
+    document.querySelector('input[name="to"][value="play"]').checked = true;
+    tell("");
+  });
+  if (card && !$("card").hidden && (place() || !asked)) toCard();
+}
+function toCard() { $("card").scrollIntoView({ block: "center" }); $("card").focus({ preventScroll: true }); }
+$("file").addEventListener("change", () => {
+  const f = $("file").files[0];
+  $("file").value = "";                                  // (the same one can be chosen again)
+  if (!f) return;                                        // the picker was closed: nothing was asked for
+  card = null;
+  opener = $("file");
+  // (nothing longer than a creation can be is read: that is enough to say so)
+  choose(f.name, async () => new Uint8Array(await f.slice(0, 4096).arrayBuffer()));
+});
+function tryOurs(slug) {
+  const b = document.querySelector(`#ours button[data-try="${CSS.escape(slug)}"]`);
+  if (!b) return Promise.resolve();
+  card = null;
+  opener = b;
+  return choose(b.textContent, async () => {
+    const r = await fetch(`../examples/${slug}.zoomies`);
+    if (!r.ok) throw new Error("the example didn't load. Check your connection and try again.");
+    return new Uint8Array(await r.arrayBuffer());
+  });
+}
+for (const b of document.querySelectorAll("#ours button")) b.addEventListener("click", () => tryOurs(b.dataset.try));
+
+function drawCard() {
+  $("card").hidden = !card;
+  if (!card) return;
+  const at = place(), usb = picked("where") === "fm1", box = picked("to") === "box", k = +$("box").value || 0;
+  const it = seen && seen[k];
+  $("card-name").textContent = card.name;
+  $("card-what").textContent = inWords(card);
+  $("to-legend").textContent = usb ? "On your FM-1" : "On this page";
+  $("box-pick").hidden = !box || !seen;
+  $("first").hidden = box || !at;
+  $("first").disabled = busy;
+  $("do").textContent = !box ? "Play it now" : !seen ? "Put it in a box" : it ? `Replace what's in box ${k + 1}` : `Put it in box ${k + 1}`;
+  $("do").disabled = busy || !at || (box && !seen);
+  $("card-warn").textContent = !at ? (usb ? "Connect your FM-1 first." : "Switch Zoomies on first, up at the top. Nothing changes until you choose here.")
+    : !box ? "This replaces what's playing now. If you'd miss that, save it first. Holding HOME gets it back too, but only until your next big change."
+    : it ? `${it.name} is in box ${k + 1}, and this replaces it. Hold HOME straight afterwards if you want the old one back.`
+    : "What's playing now won't change.";
+}
+function fillBoxes() {
+  const was = $("box").value;
+  $("box").replaceChildren(...seen.map((it, k) => new Option(`${k + 1}: ${it ? it.name : "empty"}`, k)));
+  const free = seen.findIndex((it) => !it);
+  $("box").value = was && !seen[+was] ? was : String(Math.max(0, free));
+}
+for (const r of document.querySelectorAll('input[name="to"]')) r.addEventListener("change", async () => {
+  if (picked("to") === "box" && place()) await job("Looking in the boxes…", async () => { await lookInBoxes(); fillBoxes(); tell(""); });
+  show();
+});
+$("box").addEventListener("change", show);
+$("never").addEventListener("click", () => { card = null; tell("Cancelled. Nothing changed."); show(); (opener || $("file")).focus(); });
+$("do").addEventListener("click", async () => {
+  const it = card, at = place(), k = +$("box").value;
+  if (picked("to") === "play") {
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; tell(`${it.name} is playing. Hold HOME if you want the last one back.`); });
+  } else {
+    await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
+      const before = at === here ? stored() : null, same = seen[k] && String(seen[k].bytes) === String(it.bytes);
+      try {
+        await at.pack(k, it, seen[k]);
+      } catch (e) {
+        if (e.code === "changed") { await lookInBoxes(); fillBoxes(); }
+        throw e;
+      }
+      const kept = at !== here || same || await changed(before);
+      card = null;
+      await lookInBoxes();
+      if (kept) tell(`${it.name} is in box ${k + 1}.`);
+      else sorry(`${it.name} is in box ${k + 1}, but this browser couldn't save it. It'll be gone when you close the page, so save it to your computer now.`);
+    });
+  }
+});
+// the browser's half of keeping: the instrument's page writes its flash to localStorage, and says nothing if it can't
+function stored() { try { return localStorage.getItem(STORE); } catch { return null; } }
+async function changed(before) {
+  for (let t = 0; t < 30; t++) {
+    if (stored() !== before) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+}
+
+// ------------------------------------------------------------------------------------------------------- an FM-1 ---
+for (const r of document.querySelectorAll('input[name="where"]')) r.addEventListener("change", () => {
+  seen = null;
+  $("list").replaceChildren();
+  document.querySelector('input[name="to"][value="play"]').checked = true;
+  tell("");
+  if (picked("where") === "fm1" && !navigator.requestMIDIAccess) {
+    $("plug-why").textContent = "This browser can't talk to an FM-1. Chrome and Edge on a computer can. You can still save and open files for the Zoomies on this page.";
+    $("connect").hidden = true;
+  }
+  show();
+});
+$("connect").addEventListener("click", () => job("Looking for your FM-1…", async () => {
+  let access;
+  try {
+    access = await navigator.requestMIDIAccess({ sysex: true });
+  } catch {
+    sorry("The browser didn't give this page permission to use MIDI, so it can't see your FM-1. You can allow it in the site settings, next to the address, then press Connect again.");
+    return;
+  }
+  const found = await findCompanions(access);
+  const ok = found.filter((f) => !notOurs(f.hello));
+  if (!ok.length) {
+    sorry(found.length ? notOurs(found[0].hello)
+      : "No FM-1 answered. Check that your cable carries data as well as power, close anything else that's using the FM-1, and press Connect again.");
+    return;
+  }
+  if (ok.length > 1) { sorry("There's more than one FM-1 here. Leave one plugged in, so nothing goes to the wrong one."); return; }
+  if (fm1) fm1.close();
+  const mine = fm1 = new Zoomies(ok[0].input, ok[0].output, "your FM-1");
+  access.addEventListener("statechange", () => {
+    if (fm1 !== mine || !mine.gone || busy) return;
+    mine.close();
+    fm1 = null;
+    if (picked("where") === "fm1") { seen = null; $("list").replaceChildren(); sorry("Your FM-1 was unplugged. Plug it in and press Connect again."); }
+    show();
+  });
+  tell(`Connected. ${cap("your FM-1")} is running Zoomies ${ok[0].hello.appVersion}.`);
+}));
+
+const asked = new URLSearchParams(location.search).get("try");
+start();
+show();
+looker().catch(() => sorry("Part of this page didn't load, so it can't open creations. Try reloading."));
+if (asked) tryOurs(asked).then(() => {
+  if (!card || here) return;
+  $("waiting").textContent = `${card.name} is ready. Switch Zoomies on, and you'll get to choose before it replaces anything.`;
+  $("waiting").hidden = false;
+});

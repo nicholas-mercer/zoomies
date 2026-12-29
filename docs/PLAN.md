@@ -4,13 +4,15 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: M0 in progress. Written 29 December 2026.
+Status: a version 1 candidate that runs in the simulator and the browser, and has not been on an FM-1 yet.
+[V1-CANDIDATE.md](V1-CANDIDATE.md) says what is in it, what was checked and what is not done; [MANUAL.md](MANUAL.md) how to
+play it; [PUBLISHING.md](PUBLISHING.md) what has to be true before anyone else gets it. Where this plan and those two differ, they are right. Written 29 December 2026.
 
 ## 1. What we promise the player
 
 1. **Sound first.** Turn it on and it is already playing, softly. You start by shaping a sound, not by building one.
 2. **No wrong notes.** Every key, bounce and surprise lands in the current mood's scale.
-3. **Anything you touch is yours.** The music drifts by itself, but a knob you have turned stops drifting.
+3. **Anything you touch is yours.** The tune wanders by itself. A knob never moves unless you, or a new vibe, move it.
 4. **Nothing is lost by accident.** Every surprise can be undone, and switching off keeps your place.
 5. **Plain words up front, real words underneath.** A knob says GROWL, with "wavefold" in small print below it.
 6. **Solid beats clever.** A feature that can crash, click or confuse does not ship.
@@ -25,7 +27,7 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | Warns "EDITED, TURN AGAIN" before dropping your edits | Same idea, when changing vibe |
 | Shows a changed value's name in big type for a moment | Same |
 | Glides values between knob clicks | Same, on every sound control |
-| Opens on a preset, with the depth on pages of OSC, LFO and matrix | Opens on a playing room, with 24 controls in total and no matrix |
+| Opens on a preset, with the depth on pages of OSC, LFO and matrix | Opens on a playing room, with plain-word pages of four knobs and no matrix |
 
 ## 2. Your answers, as decisions
 
@@ -33,7 +35,7 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | --- | --- |
 | 1 | Plays at power-on. A setting, START: PLAYING / ASLEEP, makes it wait for a key instead |
 | 2 | White keys drop yarn, always in tune |
-| 3 | Bouncy and on the beat by default. A FEEL knob runs from loose to looped |
+| 3 | Bouncy and on the beat. The FEEL knob became ZOOMIES, MISCHIEF and SWING |
 | 4 | One deep sound plus a simple bass or drone. No drums in 1.0 |
 | 5 | Knobs 1-4 are BRIGHT, FUZZY, BOUNCY, DREAMY, with detail pages underneath |
 | 6 | 24 sound controls in total, four at a time |
@@ -52,88 +54,113 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | First knob turn | The sound changes at once and the knob's name appears big |
 | First white key | A yarn ball drops, with its note sounding on the press, then it bounces in time |
 | Turn ZOOMIES up | The cats wake, run and bat everything. Down again, they curl up |
-| Tap SURPRISE | New pattern, same sound. Hold it: new sound, same pattern |
-| Hear something good | Press CATCH and the last two bars loop while you shape the sound |
+| Tap ARP | New pattern, same sound. Hold it: new sound, same pattern |
+| Hear something good | Press SEQ and the loop stays as it is while you shape the sound |
+| Play with others | Press GLO, tap a white key in time, turn KEY to match, turn G down if you have a bass player |
 
 ## 4. The controls
 
-Printed FM-1 labels on the left. The four knobs always shape sound, except on the BEAT, MOOD and SETTINGS pages.
+**One screen, everywhere** (since 29 December 2026). The top is always your four knobs, in the order they sit on the FM-1.
+The middle is a picture of what they do, drawn from the sound itself. The foot says where you are or what you are touching.
+There are no menus and no lists: every page is four knobs. Two colours a vibe, white only for what is touched or sounding
+this moment, and fur is the only other colour. The idea of knobs on top with the sound in the middle was learned from
+Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 
 | Control | Zoomies |
 | --- | --- |
-| KNOB 1-4 | The page's four controls. On the room: BRIGHT, FUZZY, BOUNCY, DREAMY |
-| ALGORITHM | **ZOOMIES**: how wild the cats are, from any page |
-| PRESETS | The vibe |
-| SELECT | Next or previous sound page |
-| White keys (16) | Drop a yarn ball, low notes left, high notes right |
-| Black keys 1-3 | G, Pancake, Zed: tap to call one, hold to send it to bed or wake it |
-| Black key 4 | Mr. Pickles |
-| Other black keys | Unused and unlit in 1.0 |
-| OCT- / OCT+ | Shift the yarn's octave |
-| PLAY | Pause or resume the room |
-| REC | **CATCH**: loop the last two bars. Press again to let go |
-| ARP | **SURPRISE**: tap for notes, hold for sound |
-| HOME | Back to the room. Hold: **undo** the last surprise or vibe change |
-| EDIT | TONE, press again for CLAWS |
-| ENV | TOUCH |
-| LFO | WIGGLE |
-| FX | SPACE |
-| SEQ | BEAT: tempo, FEEL, swing, density |
-| SEL | MOOD: scale, root note, bass style, drift on/off |
-| SAVE | Save, load and share |
-| GLO | Settings: start mode, brightness, key lights, MIDI channel |
+| KNOB 1-4 | The page's four. On the room: BRIGHT, FUZZY, BOUNCY, DREAMY |
+| ALGORITHM | **ZOOMIES**: how busy it is and how much the cats meddle, from any page |
+| PRESETS | The vibe. Asks for a second turn when your own sound would be lost |
+| SELECT | Next or previous page |
+| White keys (16) | Drop yarn: it sounds at once, bounces on the beat, and stays in the loop four times round |
+| OCT- / OCT+ | Shift the octave |
+| PLAY | Nap or wake. Hold: whether it starts asleep at power-on |
+| ARP | **SURPRISE**: tap for a new hook, hold for a new sound |
+| SEQ | **CATCH**: the loop stays exactly as it is, and so does the part of the song. Again: let go |
+| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise, vibe change, opened, packed-over or emptied box, creation from a computer, or yarn thrown into a caught loop. Keep holding: **clean slate**, everything as the vibe has it (undo works on that too) |
+| EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
+| SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player. Again: **THE HOUSEHOLD**, how they are. Hold: whether their moods get into the music |
+| GLO | THE BAND: tempo, key, mood, swing. White keys there tap the tempo. Hold one: the vibe's own tempo, key, mood and swing. GLO again, or held anywhere: **ASK A CAT** |
+| REC | **Mr. Pickles**: the drop, on the next bar |
+| Black keys 1-4 | Send G, Pancake, Zed or Mr. Pickles to bed, or call them back |
+| Black key 5 | SONG (it arranges itself) or LOOP (everyone, all the time) |
+| Black keys 6-10, held | STUTTER, BACKWARDS, ZOOMIES! (twice as fast), UP (an octave), DIVE (under water) |
+| Black key 11 | Mr. Pickles again |
+| SAVE | **BOXES**: sixteen cardboard boxes, one for each white key. Tap an empty one to pack what is playing, a full one to open it, hold to pack over it |
 
-CATCH, SURPRISE and ZOOMIES do not match their printed labels, so the room screen shows small reminders until each has
-been used once. A printable overlay is a cheap extra.
+**Ask a cat** is the help: hold GLO, touch anything, and whoever knows says what it does, in four short lines and how it is now. Nothing changes.
+Let go of GLO and it stays; tap GLO and you are back where you were (docs/HELP-UX.md). The words are all in `app/ui/help.h`, and a test checks that they fit. Turning ALGORITHM swaps the four knobs for one long
+thread from CALM to CHAOS, because the word printed on the FM-1 says nothing about what it does here.
 
-### The 24 sound controls
+Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
+
+### The pages
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
 | **ROOM** (macros) | BRIGHT | FUZZY | BOUNCY | DREAMY |
-| **TONE** | SHAPE (waveform) | WIDE (detune) | METAL (FM) | UNDER (bass level) |
+| **TONE** | SHAPE (waveform) | WIDE (detune) | METAL (FM) | CHONK (sub oscillator) |
 | **CLAWS** | GROWL (wavefold) | GRIT (drive) | AIR (noise) | SQUELCH (resonance) |
 | **TOUCH** | SOFT (attack) | LENGTH (decay) | TAIL (release) | SNAP (filter envelope) |
 | **WIGGLE** | SPEED (LFO rate) | AMOUNT (LFO depth) | WHERE (target) | SWIRL (chorus) |
 | **SPACE** | ECHO (delay mix) | GAP (delay time) | ROOMY (reverb) | PUMP (ducking) |
+| **THE CREW** | PANCAKE (hook) | ZED (sparkles) | G (bass) | PICKLES (warm chords) |
+| **MISCHIEF** | TANGLE (notes wander) | LEAP (octave jumps) | TRIP (stutters and stumbles) | LEASH (steps before it starts over) |
+| **THE BAND** | TEMPO | KEY | MOOD | SWING |
 
 Macros push several detail controls together, around wherever you left them, so opening a detail page never undoes a
 macro:
 
-- **BRIGHT:** filter cutoff, plus a little METAL
+- **BRIGHT:** filter cutoff, for everyone
 - **FUZZY:** GROWL, GRIT and AIR
 - **BOUNCY:** shorter LENGTH and TAIL, more SNAP
 - **DREAMY:** SOFT, TAIL, SWIRL, ECHO and ROOMY
 
 ## 5. How yarn becomes music
 
-### Bounces that land on the beat
+The first version played wherever balls happened to land. It was always in tune, but nothing in it could be remembered, so
+it was replaced on 29 December 2026 by a hook the cats play with.
 
-A normal physics simulation hits walls at random moments. Delaying the note to the next beat would make the picture and
-sound disagree. So Zoomies plans each flight in advance:
+- **The hook** is two bars, knitted from a seed: a rhythm that suits the vibe, small steps, a step back after a leap. The
+  second bar starts as the first did, answers it, and comes home.
+- **Every sixteenth has a stitch with a rank.** ZOOMIES decides how many play: at 0 only the bones, at 100 nearly all.
+- **The boys** bat a stitch up or down now and then, more often as ZOOMIES rises. **Zed** puts them back exactly where they
+  were, but the livelier it gets the less they listen, and with her in bed nobody does. A loop you caught, or took out of a
+  box, is what she keeps them to from then on. She also adds
+  sparkles above.
+- **G** has the bass, in the vibe's own rhythm. **Mr. Pickles**, asleep, is the chords. Four chords, two bars each.
+- On a beat, a note never sits a semitone or a tritone from the bass. At most three notes start at once.
+- **What you see is what plays.** Balls on the thread are the notes, faint dots are the ones ZOOMIES would bring in, the
+  thread shakes with the sound, and the white ball is where the music is.
 
-1. When a ball leaves a surface, work out its path and where it lands.
-2. Work out how long that would naturally take.
-3. Stretch or squeeze the time so it lands on a beat division.
-4. Play the note and draw the impact at that same moment.
+Whole numbers only, so the browser and the FM-1 always agree.
 
-This also makes patterns cheap to run and exactly repeatable, which saving and sharing depend on. The planner uses whole
-numbers only, so the browser and the FM-1 always agree. Balls pass through each other in 1.0.
+### Chaos that lands on its feet
 
-**FEEL**, one knob:
+- **MISCHIEF** is four kinds of chance. All but LEASH grow with ZOOMIES, and at the very bottom the loop stands still.
+- **LEASH** shortens the hook to as few as 3 steps while bass and chords keep their bars, so it slides against them.
+- **Held keys** bend time and always come back in on the beat, because the song never stops counting underneath.
+- **CATCH** freezes the chance too: the stutters and leaps you heard come round again exactly. With a short LEASH the whole
+  thing comes round after as many bars as it takes the hook and the chords to meet again.
 
-| Range | Result |
-| --- | --- |
-| Loose | Natural bounce times, like wind chimes |
-| Bouncy (default) | Bounces land on sixteenths |
-| Looped | On the beat, and increasingly likely to repeat the last bar instead of improvising |
+### The song
 
-### Which note plays
+On by default. Parts of 4 or 8 bars, round and round: waking up, finding their feet, everybody, a breather with the drop,
+zoomies, just the cats, settling down. Each part decides who rests and how lively it is, on top of your ZOOMIES. Anyone you
+send to bed stays there, and anyone you call gets up at once.
 
-- Each ball remembers its key's note. The floor plays that note, and each shelf plays a few scale steps higher.
-- A harder hit is louder and brighter. A bigger ball is lower and rings longer.
-- At most 6 balls, and at most 2 new notes at once. When a seventh drops, a cat carries the oldest away.
-- Unless the cats are asleep or the room is paused, the room is never silent for more than two bars: a cat fetches a ball.
+**CATCH holds the part too:** whoever is resting goes on resting, and the song's own drop does not come. You can still call
+Mr. Pickles; afterwards it is as it was. Press SONG with a loop caught and the song arranges that loop. Let go, and the part it
+was in starts over.
+
+### MIDI
+
+- **Out, over USB only.** The FM-1's jack is an input. Channels: 1 Pancake and your yarn, 2 Zed, 3 G, 4 Mr. Pickles.
+- **Clock out,** with Start on the first beat of a bar, so a DAW counts the same bars.
+- **Clock in,** from USB or the jack: Zoomies takes its tempo, Start, Stop and Continue. The first clock to speak leads and any
+  other is ignored until it stops. A second without it and Zoomies plays on by itself at that tempo, which is then the tempo.
+- **No note stays on.** A note goes out only with room to let go of it, a note-off that finds no room waits, and a computer that
+  is plugged in again is first told to let go of everything.
 
 ### Moods
 
@@ -149,41 +176,63 @@ Five notes per octave, so 16 white keys cover just over three octaves.
 
 ## 6. The cast
 
-The real household. G and Pancake are boys, Zed is the one girl cat.
+The real household. G and Pancake are boys, Zed is the one girl cat. G is the oldest, Pancake the middle one, Zed the youngest.
 
 | Cat | Looks | Personality | Musical job |
 | --- | --- | --- | --- |
-| **Pancake** | Tabby | The steady hunter | Bats yarn on strong beats and keeps the groove going |
-| **Zed** | Torbie | The agent of chaos | Off-beat swats, sudden sprints, sometimes knocks yarn to a new note |
-| **G** | Black Bombay | The shadow | Sleeps on the bass. Every few bars, stretches and moves it to another note that fits |
+| **Pancake** (PC) | Tabby: big cheeks, a white blaze that leans to one side, white bib and mitts, orange belly | The cattiest cat there is. Huggable, chill, always happy; loves love, treats, chasing and naps | Chases the yarn, plays the tune, and knocks it about because it is fun. Brings your yarn back |
+| **Zed** (Zephyr) | Torbie: small, big ears, black patch and orange blaze on her forehead, eyes half shut, coral collar | The little big baby. Stubborn, rock solid, wants things exactly as they were | Sparkles, between the beats. Keeps the boys in line by putting the tune back |
+| **G** (Mr. Guinness) | Black Bombay: small curled ears, pale eyes under heavy lids, a white heart on his chest | Not a beginner's cat. Grumpy, hard headed, jealous of the dog; a big scary panther who is a big baby and wants his dad | The bass. After Mr. Pickles' drop he plays more of it, so as not to be outdone |
 
 ### Mr. Pickles
 
-A little black pitbull, and the big moment. He is not a fourth player. He is an event, like the drop in a dance track:
+A black pitbull with a white blaze, a white freckled chest, one ear that never decided, and a purple and pink collar. Ten
+months old, and twice the size of anyone else. Love, chaos and insanity: he is always at your side, asleep or at full speed.
 
-1. **The warning.** Ears go up, the cats freeze, and the sound thins out for up to a bar.
-2. **The charge.** He barrels through, the cats leap to the shelves, and all the yarn scatters.
-3. **The drop.** On the next bar everything lands at once, with a new pattern and the full sound back.
+Asleep he is the chords. Awake he is the big moment, like the drop in a dance track:
 
-Black key 4 calls him. With ZOOMIES at maximum he sometimes turns up uninvited, never twice within 16 bars. He never
-changes your sound settings, he leaves a caught loop alone, and undo brings back the pattern he wrecked.
+1. **The warning.** He sits up. G watches him. It builds, and then it all goes quiet.
+2. **The drop.** Everything lands at once, and he has the zoomies: laps of the whole room. Pancake chases him, G growls as he
+   goes by, and Zed leaves until it is over. The tune gets knocked about at the drop and again halfway.
+3. **The flop.** Then he is out cold, and the chords carry on.
+
+Called back to sleep, or when you press PLAY, he needs one lap first. He follows you to every sound page.
+
+He never changes your sound settings and he leaves a caught loop alone.
+
+As built: REC or the last black key calls him, and the song calls him once each time round. One bar of climbing notes and noise,
+a beat of silence, then the boom, with everyone up and a few stitches knocked about.
 
 G and Mr. Pickles are both black, so they need clearly different shapes, eye colours and a rim light to read on a dark room.
 
 **ZOOMIES** runs from all asleep (yarn settles, only the bass remains), through one curious cat, to all three sprinting.
 Sending one cat to bed removes its job from the music, which gives beginners an arrangement tool without a mixer.
 
-Idle details: ears follow the knob being turned, eyes shine in dark vibes, and the cats curl up together when paused.
+Zed does not dance. A new tune, sound or vibe gets wide eyes and then her back for a few seconds. A caught loop gets a slow
+blink. Asleep, she now and then has one leg in the air.
+
+Pancake is happy about all of it. Yarn, or being woken, is a treat: a leap and a heart. While he is up your yarn stays in the
+loop twice as long. When it is calm he sits and purrs instead of running. He sleeps on his back and kneads the air, and
+wears his blue bandana for the drop and when something is kept.
+
+G glares; it is only his face. He keeps an eye on Mr. Pickles, and is content when the dog stops playing. Left alone for 45
+seconds he comes right up to the glass and stares; touch anything and he melts. He sleeps on your pillow.
+
+As built: whoever is awake dips on the beat and watches the yarn, or the red dot in Laser Pointer. Whoever rests curls up.
+Each vibe has its own faint backdrop. Hearts go up when you catch a loop or pack a box.
 
 ## 7. The sound engine
 
 ```
-yarn notes -> up to 6 notes of one deep sound:
-              2 oscillators (shape, detune, FM) + noise
-              -> wavefolder -> filter -> envelope  --+
-G          -> 1 bass or drone note                  --+-> drive -> chorus -> echo -> reverb -> limiter
+hook, sparkles, your yarn -> up to 6 notes of one deep sound:
+              3 oscillators (shape, stereo detune) + in-tune FM + sub + noise
+              -> wavefolder -> 3-pole stereo filter -> envelope --> drive --+
+Mr. Pickles -> 3 notes, 6 soft saws, slow filter ---------------------------+-> chorus -> echo -> reverb --+
+G           -> bass ---------------------------------------------------------------------------------------+-> limiter
 ```
 
+- The folder, drive and FM are built to add only overtones of the note. How much else they add is measured in dB, not
+  guessed.
 - One LFO and one filter envelope. No patching or matrix in 1.0.
 - PUMP ducks the sound on the beat, giving a dance-music pulse without a kick drum.
 - Each vibe sets a safe range for every control, so full-left and full-right are both usable.
@@ -191,7 +240,7 @@ G          -> 1 bass or drone note                  --+-> drive -> chorus -> ech
 
 ### Vibes
 
-A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12, starting with these 6. The names
+A vibe sets the sound, mood, tempo, rhythm, room colours and safe ranges. Version 1 has these eight. The names
 describe a feeling and never use an artist's name.
 
 | Vibe | Feeling | Starting point |
@@ -201,26 +250,41 @@ describe a feeling and never use an artist's name.
 | **Rust Claws** | Industrial, broken, tense | Wavefold, noise, SPOOKY |
 | **Sunbeam** | Warm afternoon | Soft triangle, long room |
 | **3 AM** | Late, glassy, restless | FM bells, dotted echo |
-| **Toy Box** | Bright and silly | Short plucks, high notes |
+| **Toy Box** | Bright and silly | Short plucks, quick and light |
+| **Rainy Window** | Slow, soft, far away | Long tails, COZY, a little air |
+| **Laser Pointer** | Can't. Stop. Chasing. | Squelchy saw, fast, driving |
 
 The first three come from your taste: Deadmau5, Lorn (*The Maze to Nowhere* is the touchstone for
 Black Fur) and NIN.
 
-**Drift** slowly moves untouched controls inside the vibe's range and occasionally varies the pattern. It can be turned
-off on the MOOD page.
+**Drift**, slowly moving the controls you have not touched, is not in version 1. The tune already wanders by itself, with
+ZOOMIES and MISCHIEF saying how far; a sound that also moves by itself has to be judged by ear, and would have to say which
+knobs are whose. Nothing in the firmware pretends to do it.
 
 ## 8. Saving and sharing
 
-- **Autosave:** your place is stored a few seconds after you stop changing things.
-- **Slots:** 32 creations, named automatically ("Sleepy Rust 12"), so there is no letter-by-letter typing.
-- **Undo:** one level in 1.0, covering surprises and vibe changes.
-- **Share by QR code:** SAVE, then SHARE, draws a QR code. Scanning it opens the browser version playing your creation.
-  The creation travels inside the link itself, so there is no account or server storage.
-- **Load a shared one:** the web page sends it to an FM-1 over USB.
+- **Autosave:** your place is stored two seconds after a change, and at most every 30 seconds while it plays, because each
+  write is a moment of silence on the FM-1. If flash refuses, the screen says NOT SAVED and it tries three more times.
+- **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
+  exactly as it went. The layout has a version and is described in `app/save/creation.h`; saves from before it still open.
+- **Hints:** left alone, the room suggests one thing you have not tried yet. Each goes for good once you have.
+- **Undo:** one level, for everything HOME is said to undo in section 4. Undo again and it is as it was.
+- **Share a file:** a creation is a file of 196 bytes, to and from a computer over USB. It is checked whole before anything
+  changes, and undo takes it out again. No account, no server.
+- **On the website,** the Play page saves and opens the same files, for the browser version and for an FM-1 on USB. The FM-1's own code
+  reads them there too, so the two can't disagree.
+- **QR codes** are for later: they need a web page to land on, and ours has no address yet. A creation as it is would be 262 letters in
+  a link, more than the 230 this screen can draw well, so it would have to be packed tighter first.
 
-A creation stores the vibe, random seed, 24 controls, tempo, FEEL, mood, cats, yarn, and the caught loop if there is one.
-The whole link must fit a version 9 QR code (230 characters), which draws at 3 pixels per square on this screen.
-Every record carries a version number so old creations keep loading.
+A creation has the vibe, all 32 controls, ZOOMIES, tempo, key, mood, swing, octave, who is in bed, the part of the song, the
+seed, and the phrase as it goes: every stitch with its loudness, and the yarn in it. How well the household knows you is not in it.
+
+### The household
+
+Each of them slowly gets to know you, and has a mood that passes. The rules are at the top of `app/pets/pets.h`: the same thing
+again within 15 seconds counts once, at most 2 a minute each, time counts only while you are there, nothing ever goes down and
+nothing is locked. A good mood nudges the music when the chords come round, never in a caught loop: Pancake keeps your yarn
+longer, Zed is tidier, G steps up to the next round, Mr. Pickles stirs a little more. Hold SEL and they play it straight.
 
 ## 9. How it is built
 
@@ -235,9 +299,12 @@ Every record carries a version number so old creations keep loading.
 
 ```
 app/            app.c, app.h, fm1.toml   entry points and settings
-app/music/      yarn planner, cats, moods, clock, catch     (whole numbers only)
-app/sound/      voice, bass, effects, vibes
-app/ui/         room, pages, sprites, QR
+app/play.h      the music plays the sound; MIDI and clocks; who owns what
+app/music/      the hook, the song, the cats, catch     (whole numbers only)
+app/sound/      voice, bass, effects
+app/save/       creations as bytes: flash and files
+app/pets/       the household's bonds and moods
+app/ui/         room, pages, sprites, help
 app/tests/      simulator scripts
 base/           fm1-base, a git submodule
 docs/           this plan, the manual
@@ -265,6 +332,9 @@ storage than one.
 
 Each stage ends with something you can play and a yes or no from you. We do not start the next until this one feels good.
 
+The order changed on 29 December 2026: hardware waits until the browser version has real sound and plays itself. M0's
+check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back that up first.
+
 ### M0: It runs
 - Copy the template, rename it, pick an unused firmware identity, add the licence and README
 - Browser version, simulator tests, and GitHub device builds working
@@ -288,12 +358,12 @@ Each stage ends with something you can play and a yes or no from you. We do not 
 - **Done when:** you can hear which cat is awake with your eyes closed
 
 ### M4: Depth
-- All 24 controls, 12 vibes, Drift, SURPRISE and undo
+- All 24 controls, eight vibes (12 were planned: eight good ones are enough), SURPRISE and undo
 - **Done when:** 50 surprises in a row give no duds, and undo always works
 
 ### M5: Keep and share
-- Autosave, 32 slots, QR sharing, web page to load a shared creation
-- **Done when:** a phone scan plays what the FM-1 was playing, and pulling the power mid-save loses nothing older
+- Autosave, 16 boxes, creations as files over USB
+- **Done when:** a file plays on one FM-1 what another was playing, and pulling the power mid-save loses nothing older
 
 ### M6: Public beta, then 1.0
 - Settings, manual, first-use hints, installer page
@@ -301,7 +371,7 @@ Each stage ends with something you can play and a yes or no from you. We do not 
 - **Done when:** the release checks below pass, then submit to The Firmware Hub
 
 ### After 1.0
-MIDI out so the cats play other synths, clock sync, simple drums, more rooms and cats, yarn-string patching, Bluetooth.
+QR sharing, Drift, simple drums, more rooms and cats, yarn-string patching, Bluetooth.
 
 ## 11. Release checks
 
@@ -324,7 +394,7 @@ By hand on an FM-1, before each release:
 | Bounces feel robotic once they fit the beat | Prove it in M2 with circles, before any art. FEEL has a loose end |
 | Six rich notes are too heavy | Measure in M1. Then use the second core, or drop to four notes |
 | Random sounds include ugly ones | Safe ranges per vibe, and the 50-surprise test |
-| It grows complicated | 24 controls is a ceiling. Something new replaces something old |
+| It grows complicated | 28 sound and mischief knobs, plus the crew and the band, is a ceiling. Something new replaces something old |
 | fm1-base changes under us | Pinned version, upgraded between stages |
 | Someone's unit fails to save | fm1-base accepts both flash chips. Test both before 1.0 |
 

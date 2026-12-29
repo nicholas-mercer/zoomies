@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# The website: build the browser version and the site around it, then test sharing against the simulator, and every page and link.
+# Needs what ./build.sh --web needs (base/tools/setup_toolchain.sh --only zig,fm1-reader), and Node
+set -e
+cd "$(dirname "$0")/.."
+mkdir -p app/build
+./build.sh --host > app/build/host.log 2>&1 & host=$!
+./build.sh --web > app/build/web.log 2>&1 || { cat app/build/web.log; exit 1; }
+wait $host || { cat app/build/host.log; exit 1; }
+python3 site/build.py
+python3 site/make_examples.py --check
+node tests/share_test.mjs
+python3 tests/site_test.py
