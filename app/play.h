@@ -2,7 +2,6 @@
 /* The music playing the sound. play_render runs in the audio interrupt and owns the music; the main loop asks for
  * things through a queue and looks at a copy. */
 #pragma once
-#include <string.h>
 #include "vibes.h"
 
 enum { CMD_DROP, CMD_SEED, CMD_VIBE, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE };
@@ -88,8 +87,9 @@ static void play_events(void)
 
 static void play_render(int32_t *lr, uint32_t n, float gain)
 {
-    /* ticks in SND_SUB frames, in 1/65536: bpm / 60 * 96 ticks a second */
-    uint32_t inc = (uint32_t)((uint64_t)play_bpm10 * 96u * SND_SUB * 65536u / (600u * 44100u)), i;
+    /* ticks in SND_SUB frames, in 1/65536: bpm / 60 * 96 ticks a second, so bpm10 * 7.60871 (no 64-bit divide: the
+     * FM-1 has none to spare in the audio interrupt) */
+    uint32_t inc = play_bpm10 * 498645u >> 16, i;
     play_seq++;
     play_cmds();
     play_events();
