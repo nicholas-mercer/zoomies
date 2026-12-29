@@ -129,3 +129,32 @@ static const char *const SPR_DOG[RUN_BODY] = {
     "..bbbbbbbbbbbbbbbcc.....",
     "..bbbbbbbbbbbbbccc......",
 };
+/* curled up, a cat (stripes and patches where there are any) and the dog: asleep */
+#define NAP_W 24
+#define NAP_H 11
+static const char *const SPR_NAP[NAP_H] = {
+    "..b.....b...............",
+    "..bb...bb...............",
+    "..bib.bib..bbsbbsbbb....",
+    "..bbbbbbb.bbbsbbsbbsbb..",
+    ".bbbbbbbbbbbbbbbbbbsbbb.",
+    ".beebbbeebbboobbbbbbbbb.",
+    ".bbbbnbbbbbooooobbbbbbbb",
+    ".bbmmmmmbbbbooobbbbbbbbb",
+    "..bbmmmbbccbbbbbbbbbbsbb",
+    "..ffbbbbffccbbbbbbbssbb.",
+    "..ffbbbbffbbbbsbbsbbbb..",
+};
+static const char *const SPR_DOG_NAP[NAP_H] = {
+    "..........bbbbbbbb......",
+    "..bbbbbb.bbbbbbbbbbbb...",
+    ".ibbbbbbibbbbbbbbbbbbb..",
+    ".ibeebeebibbbbbbbbbbbbb.",
+    ".ibbbbbbbibbbbbbbbbbbbb.",
+    ".ibbmmmbbibbbbbbbbbbbbbb",
+    "..bmnnnmbbbbbbbbbbbbbbbb",
+    "..mmmmmmmccbbbbbbbbbbbbb",
+    "..mmmttmmcccbbbbbbbbbb.b",
+    "....fftffffccbbbbbffff..",
+    "....fffffffbbbbbbbffff..",
+};

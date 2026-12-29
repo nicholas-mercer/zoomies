@@ -17,14 +17,14 @@ static const struct { const char *name, *what; } PARAM[NPAGES * 4u] = {       /*
     {"TANGLE", "how much notes wander"}, {"LEAP", "octave jumps"}, {"TRIP", "stutters and stumbles"}, {"LEASH", "steps before it starts over"},
     {"TEMPO", "beats a minute"}, {"KEY", "to match your band"}, {"MOOD", "which notes are home"}, {"SWING", "straight to loose"},
 };
-static const struct { const char *name, *what; } PAGE[NPAGES] = {
+static const struct { const char *name, *what; } PAGE[NPAGES + 1u] = {
     {0, 0}, {"TONE", "what the sound is made of"}, {"CLAWS", "how rough it gets"}, {"TOUCH", "how each note starts and ends"},
     {"WIGGLE", "movement"}, {"SPACE", "where they are playing"}, {"THE CREW", "who is playing, and how loud"}, {"MISCHIEF", "what kind of chaos"},
-    {"THE BAND", "to fit in with yours"},
+    {"THE BAND", "to fit in with yours"}, {"BOXES", "if it fits, it sits"},
 };
 
 /* everything that is kept: where you were, whole */
-#define SET_MAGIC 0x5A4D3035u            /* "ZM05": saved settings of another shape are ignored */
+#define SET_MAGIC 0x5A4D3036u            /* "ZM06": saved settings of another shape are ignored */
 typedef struct {
     uint32_t magic, seed;
     uint16_t bpm10;
@@ -35,14 +35,18 @@ typedef struct {
     int8_t octave, deg[MUS_STEPS];
     uint8_t rank[MUS_STEPS];
     uint8_t p[NPARAM];
+    uint16_t tried;                      /* what you have used so far: no more hints about those */
 } settings_t;
 static settings_t set, before;           /* before: what undo goes back to */
+static settings_t box[NBOXES];           /* the cardboard boxes: a magic of 0 is an empty one */
+static uint8_t box_vibe[NBOXES], box_dirty;
 static uint8_t can_undo;
 static uint32_t save_at;                 /* when to autosave, 0 for nothing to save */
 
 static struct {
     uint32_t keys, btn;
     uint32_t toys, was_home, home_t, arp_t, glo_t, play_t;       /* when they went down, 0 once dealt with */
+    uint32_t slate_t, box_t, box_k, box_at, love_t, idle_t;
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
     char say[24], sub[36];               /* what just happened */
     uint32_t say_until, turned_until, warn_until;
@@ -112,31 +116,43 @@ static void apply(int knit)              /* the music and the sound as set says;
     send_params();
 }
 
-static int settings_good(void)
+static int settings_good(const settings_t *s)
 {
     uint32_t i;
-    if (set.magic != SET_MAGIC || set.vibe >= NVIBES || set.zoom > 100u || set.asleep > 1u || set.octave < -2 || set.octave > 2
-        || set.bpm10 < 400u || set.bpm10 > 2200u || set.key > 11u || set.mood >= NMOODS || set.swing > 100u || set.own > 1u
-        || set.caught > 1u || set.song > 1u || set.bed > 15u)
+    if (s->magic != SET_MAGIC || s->vibe >= NVIBES || s->zoom > 100u || s->asleep > 1u || s->octave < -2 || s->octave > 2
+        || s->bpm10 < 400u || s->bpm10 > 2200u || s->key > 11u || s->mood >= NMOODS || s->swing > 100u || s->own > 1u
+        || s->caught > 1u || s->song > 1u || s->bed > 15u)
         return 0;
     for (i = 0; i < NPARAM; i++)
-        if (set.p[i] > 100u)
+        if (s->p[i] > 100u)
             return 0;
     for (i = 0; i < MUS_STEPS; i++)
-        if (set.deg[i] < 0 || set.deg[i] > 20)
+        if (s->deg[i] < 0 || s->deg[i] > 20)
             return 0;
     return 1;
 }
 
 void app_init(void)
 {
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || !settings_good()) {
+    uint32_t i;
+    memset(&ui, 0, sizeof ui);
+    can_undo = box_dirty = 0;
+    save_at = 0;
+    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || !settings_good(&set)) {
         memset(&set, 0, sizeof set);
         set.magic = SET_MAGIC;
         set.seed = 7;
         set.song = 1;
         take_vibe(0);
     }
+    if (plat_store_load(OBJ_BOXES, box, sizeof box) != (int)sizeof box)
+        memset(box, 0, sizeof box);
+    for (i = 0; i < NBOXES; i++) {
+        if (!settings_good(&box[i]))
+            box[i].magic = 0;
+        box_vibe[i] = box[i].magic ? box[i].vibe + 1u : 0u;
+    }
+    ui.box_at = NBOXES;
     ui.edited = memcmp(set.p, VIBES[set.vibe].p, NPARAM) != 0;
     ui.playing = !set.asleep;
     play_init(set.seed, set.vibe);
@@ -144,7 +160,6 @@ void app_init(void)
     apply(0);
     play_cmds();
     if (set.caught) {                    /* the loop you caught, as it was */
-        uint32_t i;
         for (i = 0; i < MUS_STEPS; i++) {
             mus.hook[i].deg = set.deg[i];
             mus.hook[i].rank = set.rank[i];
@@ -199,10 +214,20 @@ static const char *param_what(uint32_t p)
     return PARAM[p].what;
 }
 
+static uint32_t knob_page(void) { return ui.page == PAGE_BOXES ? PAGE_ROOM : ui.page; }  /* at the boxes, the room's four */
+
+static void tried(uint32_t what)
+{
+    if (set.tried >> what & 1u)
+        return;
+    set.tried |= (uint16_t)(1u << what);
+    touched();
+}
+
 static uint32_t knob_value(uint32_t k)   /* 0..100, where the ball sits on its thread */
 {
     if (ui.page != PAGE_BAND)
-        return set.p[ui.page * 4u + k];
+        return set.p[knob_page() * 4u + k];
     switch (k) {
     case 0: return (set.bpm10 - 400u) / 18u;
     case 1: return set.key * 100u / 11u;
@@ -237,7 +262,7 @@ static void tempo(uint32_t bpm10)
 
 static void turn(uint32_t k, int32_t d)
 {
-    uint32_t p = ui.page * 4u + k, now = plat_ms();
+    uint32_t p = knob_page() * 4u + k, now = plat_ms();
     if (ui.page == PAGE_BAND) {
         set.own = 1;
         if (k == 0u) {
@@ -323,9 +348,37 @@ static void black(uint32_t k)
     }
 }
 
+static void snap(settings_t *s)          /* the hook as it goes right now, whatever Zed did to it */
+{
+    uint32_t i;
+    for (i = 0; i < MUS_STEPS; i++) {
+        s->deg[i] = seen.hook[i].deg;
+        s->rank[i] = seen.hook[i].rank;
+    }
+}
+
+static void become(const settings_t *to)         /* all of it: from undo, or out of a box */
+{
+    uint32_t song = set.song, asleep = set.asleep, seen_so_far = set.tried;
+    set = *to;
+    set.asleep = (uint8_t)asleep;        /* (these are the player's, not the song's) */
+    set.tried = (uint16_t)seen_so_far;
+    apply(1);
+    memcpy(hook_in.deg, set.deg, MUS_STEPS);
+    memcpy(hook_in.rank, set.rank, MUS_STEPS);
+    play_ask(CMD_HOOK, 0);
+    play_ask(CMD_CATCH, set.caught);
+    play_ask(CMD_BED, set.bed);
+    if (set.song != song)
+        play_ask(CMD_SONG, set.song);
+    ui.edited = memcmp(set.p, VIBES[set.vibe].p, NPARAM) != 0;
+    touched();
+}
+
 static void keep_for_undo(void)
 {
     before = set;
+    snap(&before);
     can_undo = 1;
 }
 
@@ -333,31 +386,89 @@ static void undo(void)
 {
     settings_t t = set;
     if (!can_undo) {
-        app_say("NOTHING TO UNDO", "");
+        app_say("NOTHING TO UNDO", "keep holding to start afresh");
         return;
     }
-    set = before;
+    snap(&t);
+    become(&before);
     before = t;                          /* so undo again puts it back */
-    set.caught = 0;
-    apply(set.seed != t.seed || set.vibe != t.vibe);
+    app_say("UNDONE", "keep holding to start afresh");
+}
+
+/* HOME, held on: everything as the vibe has it, everyone up, from the first bar. The boxes stay, and undo undoes it */
+static void clean_slate(void)
+{
+    if (can_undo) {                      /* HOME undid something on the way here: from where you were, not from there */
+        uint32_t asleep = set.asleep, so_far = set.tried;
+        set = before;
+        set.asleep = (uint8_t)asleep;
+        set.tried = (uint16_t)so_far;
+    } else {
+        keep_for_undo();
+    }
+    set.own = set.caught = set.bed = 0;
+    set.song = 1;
+    set.octave = 0;
+    take_vibe(set.vibe);
+    apply(1);
     play_ask(CMD_CATCH, 0);
-    play_ask(CMD_BED, set.bed);
-    if (set.song != t.song)
-        play_ask(CMD_SONG, set.song);
-    ui.edited = memcmp(set.p, VIBES[set.vibe].p, NPARAM) != 0;
+    play_ask(CMD_BED, 0);
+    play_ask(CMD_SONG, 1);
+    if (!ui.playing)
+        play(1);
+    ui.page = PAGE_ROOM;
+    ui.box_at = NBOXES;
     touched();
-    app_say("UNDONE", "hold HOME again to put it back");
+    app_say("CLEAN SLATE", "hold HOME if you want it back");
+}
+
+static const char *title(const settings_t *s)    /* a name from what is in it: the same song, the same name */
+{
+    static const char *const A[16] = {"SLEEPY", "FUZZY", "HUNGRY", "SNEAKY", "GRUMPY", "TINY", "CHONKY", "DIZZY", "COZY", "FERAL",
+        "VELVET", "MOONLIT", "SPICY", "WOBBLY", "FANCY", "HAUNTED"};
+    static const char *const B[16] = {"MITTENS", "BISCUIT", "WHISKERS", "SOCKS", "NOODLE", "PICKLE", "TOEBEANS", "LOAF", "GOBLIN",
+        "DUMPLING", "WAFFLE", "BLANKET", "SARDINE", "MUFFIN", "THUNDER", "PUDDLE"};
+    static char t[20];
+    uint32_t h = s->seed ^ s->vibe * 0x9E3779B1u ^ s->bpm10 * 0x85EBCA6Bu, i;
+    for (i = 0; i < NPARAM; i++)
+        h = (h ^ s->p[i]) * 0x01000193u;
+    h ^= h >> 15;
+    put(t, sizeof t, A[h & 15u]);
+    for (i = 0; t[i]; i++)
+        ;
+    t[i++] = ' ';
+    put(t + i, sizeof t - i, B[h >> 4 & 15u]);
+    return t;
+}
+
+static void pack(uint32_t k)
+{
+    set.magic = SET_MAGIC;
+    box[k] = set;
+    snap(&box[k]);
+    box_vibe[k] = set.vibe + 1u;
+    box_dirty = 1;
+    ui.box_at = k;
+    ui.love_t = plat_ms() | 1u;
+    app_say(title(&box[k]), "is in the box");
+}
+
+static void unpack(uint32_t k)
+{
+    keep_for_undo();
+    become(&box[k]);
+    ui.box_at = k;
+    if (!ui.playing)
+        play(1);
+    app_say(title(&box[k]), "is out of the box");
 }
 
 static void catch_it(void)               /* the loop as it goes right now, held; again lets it wander */
 {
-    uint32_t i;
     set.caught ^= 1u;
-    for (i = 0; i < MUS_STEPS; i++)
-    {
-        set.deg[i] = seen.hook[i].deg;
-        set.rank[i] = seen.hook[i].rank;
-    }
+    snap(&set);
+    if (set.caught)
+        ui.love_t = plat_ms() | 1u;
     play_ask(CMD_CATCH, set.caught);
     touched();
     app_say(set.caught ? "CAUGHT IT" : "LET GO", set.caught ? "this loop stays as it is" : "the cats can get at it again");
@@ -451,16 +562,36 @@ static void input(void)
 {
     static const uint8_t WHITE[16] = PLAT_WHITE_KEYS, BLACK[11] = PLAT_BLACK_KEYS;
     static const struct { uint8_t btn, page; } GO[] = {{B_ENV, PAGE_TOUCH}, {B_LFO, PAGE_WIGGLE}, {B_FX, PAGE_SPACE}, {B_SEL, PAGE_CREW}};
-    uint32_t keys = plat_keys(), btn = plat_buttons(), hit = keys & ~ui.keys, down = btn & ~ui.btn, i, lit = 0, on = 0, toys = 0;
+    uint32_t keys = plat_keys(), btn = plat_buttons(), hit = keys & ~ui.keys, down = btn & ~ui.btn, i, lit = 0, on = 0, toys = 0, moved = 0;
     uint32_t now = plat_ms();
     int32_t e;
     for (i = 0; i < 16u; i++) {
         lit |= 1u << WHITE[i];
-        if (hit >> WHITE[i] & 1u) {
+        if (ui.page == PAGE_BOXES) {
+            on |= box_vibe[i] ? 1u << WHITE[i] : 0u;
+            if (!(hit >> WHITE[i] & 1u))
+                continue;
+            tried(8);
+            if (box_vibe[i]) {
+                ui.box_k = i;
+                ui.box_t = now | 1u;
+                app_say(title(&box[i]), "let go to open, hold to pack over it");
+            } else {
+                pack(i);
+            }
+        } else if (hit >> WHITE[i] & 1u) {
+            tried(2);
             if (!ui.playing)
                 play(1);
             play_ask(CMD_DROP, i);
         }
+    }
+    if (ui.box_t && held(now, ui.box_t, 1000u)) {
+        ui.box_t = 0;
+        pack(ui.box_k);
+    } else if (ui.box_t && !(keys >> WHITE[ui.box_k] & 1u)) {
+        ui.box_t = 0;
+        unpack(ui.box_k);
     }
     for (i = 0; i < 11u; i++) {
         lit |= 1u << BLACK[i];
@@ -470,6 +601,7 @@ static void input(void)
             toys |= 1u << (i - 5u);
     }
     if (toys != ui.toys) {
+        tried(5);
         ui.toys = toys;
         play_ask(CMD_TOY, toys & 15u);
         snd_dive(toys >> 4 & 1u);
@@ -479,9 +611,14 @@ static void input(void)
         play_said = 0;
     }
     for (i = 0; i < 4u; i++)
-        if ((e = plat_enc(EN_K1 + (int)i)) != 0)
+        if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
             turn(i, e);
+            tried(0);
+            moved = 1;
+        }
     if ((e = plat_enc(EN_ALGO)) != 0) {
+        tried(1);
+        moved = 1;
         set.zoom = (uint8_t)clamp(set.zoom + e * 4, 0, 100);
         play_ask(CMD_ZOOM, set.zoom);
         touched();
@@ -489,10 +626,13 @@ static void input(void)
         put(ui.say + 8, 5, num(set.zoom));
         ui.say[7] = ' ';
     }
-    if ((e = plat_enc(EN_PRESET)) != 0)
+    if ((e = plat_enc(EN_PRESET)) != 0) {
+        tried(3);
+        moved = 1;
         change_vibe(e);
+    }
     if ((e = plat_enc(EN_SELECT)) != 0)
-        go_page((ui.page + NPAGES + (e > 0 ? 1u : NPAGES - 1u)) % NPAGES);
+        go_page((knob_page() + NPAGES + (e > 0 ? 1u : NPAGES - 1u)) % NPAGES);
     if (down >> B_EDIT & 1u)
         go_page(ui.page == PAGE_TONE ? PAGE_CLAWS : PAGE_TONE);
     for (i = 0; i < sizeof GO / sizeof GO[0]; i++)
@@ -515,6 +655,10 @@ static void input(void)
         catch_it();
     if (down >> B_REC & 1u)
         charge();
+    if (down >> B_SAVE & 1u)
+        go_page(ui.page == PAGE_BOXES ? PAGE_ROOM : PAGE_BOXES);
+    if (down)
+        tried(down >> B_ARP & 1u ? 4u : down >> B_REC & 1u ? 6u : down >> B_SEQ & 1u ? 7u : 10u);
     if (down >> B_GLO & 1u) {            /* GLO: the band; there, tapped, the tempo; held, the vibe's own again */
         if (ui.page == PAGE_BAND)
             tap(now);
@@ -552,8 +696,18 @@ static void input(void)
     }
     if (ui.home_t && held(now, ui.home_t, HOLD_MS)) {
         ui.home_t = 0;
+        tried(9);
         undo();
+        ui.slate_t = now | 1u;
     }
+    if (ui.slate_t && !(btn >> B_HOME & 1u))
+        ui.slate_t = 0;
+    if (ui.slate_t && held(now, ui.slate_t, 1400u)) {
+        ui.slate_t = 0;
+        clean_slate();
+    }
+    if (moved || keys != ui.keys || btn != ui.btn)
+        ui.idle_t = now;
     if (down >> B_ARP & 1u)              /* SURPRISE: let go, new notes; held, a new sound */
         ui.arp_t = now | 1u;
     if (ui.arp_t && !(btn >> B_ARP & 1u)) {
@@ -566,7 +720,7 @@ static void input(void)
     }
     ui.keys = keys;
     ui.btn = btn;
-    if (seen.now - seen.lit_t < 10u && seen.lit < 16u)   /* a key lights as its note sounds */
+    if (seen.now - seen.lit_t < 10u && seen.lit < 16u && ui.page != PAGE_BOXES)   /* a key lights as its note sounds */
         on |= 1u << WHITE[seen.lit];
     if (ui.playing) {                    /* and the black ones: who is up, the song, the dog */
         on |= (uint32_t)music_awake(&seen, WHO_G) << BLACK[0] | (uint32_t)music_awake(&seen, WHO_PANCAKE) << BLACK[1]
@@ -577,20 +731,43 @@ static void input(void)
     on |= (uint32_t)set.song << BLACK[4];
     plat_lights(btn | (ui.playing ? LED_PLAY_GREEN : 0u) | (set.caught ? 1u << B_SEQ : 0u), (keys & lit) | on,
                 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_ARP | 1u << B_HOME | 1u << B_EDIT | 1u << B_ENV | 1u << B_LFO | 1u << B_FX
-                | 1u << B_GLO | 1u << B_PLAY | 1u << B_SEQ | 1u << B_SEL | 1u << B_REC, lit, 1);
+                | 1u << B_GLO | 1u << B_PLAY | 1u << B_SEQ | 1u << B_SEL | 1u << B_REC | 1u << B_SAVE, lit, 1);
 }
 
 void app_input_only(void) { input(); }
+
+/* left alone in the room, it says what you have not tried yet: one thing at a time, and never again once you have */
+static const char *hint(uint32_t now)
+{
+    static const char *const HINT[10] = {"turn KNOB 1: what does it do?", "turn ALGORITHM for more zoomies", "white keys drop yarn",
+        "turn PRESETS to go somewhere else", "tap ARP for a new tune", "hold a black key, on the right", "REC wakes the dog",
+        "SEQ keeps this loop going", "SAVE puts this in a box", "hold HOME to undo"};
+    uint32_t i, n = 0, k;
+    if (ui.page || !ui.playing || now - ui.idle_t < 5000u || (now - ui.idle_t) / 4000u % 2u == 0u)
+        return 0;
+    for (i = 0; i < 10u; i++)
+        n += !(set.tried >> i & 1u);
+    if (!n)
+        return 0;
+    k = (now - ui.idle_t) / 8000u % n;
+    for (i = 0; i < 10u; i++)
+        if (!(set.tried >> i & 1u) && !k--)
+            return HINT[i];
+    return 0;
+}
 
 static void draw(uint32_t now)
 {
     static const char *const PART_NAME[MUS_SECTIONS] = {"waking up", "finding their feet", "everybody", "a breather", "zoomies!",
         "just the cats", "settling down"};
-    uint32_t i, first = ui.page * 4u;
+    uint32_t i, first = knob_page() * 4u;
     view.m = &seen;
     view.v = &VIBES[set.vibe];
     view.page = ui.page;
     view.p = set.p;
+    view.box = box_vibe;
+    view.box_at = ui.box_at;
+    view.love = ui.love_t ? now - ui.love_t : 0xFFFFu;
     view.led = led;
     view.bpm = ((led ? play_bpm10 : set.bpm10) + 5u) / 10u;
     view.key = KEY_NAME[set.key];
@@ -615,6 +792,8 @@ static void draw(uint32_t now)
     } else if (!ui.page) {
         view.big = VIBES[set.vibe].name;
         view.small = !ui.playing ? "napping" : set.song ? PART_NAME[seen.section % MUS_SECTIONS] : set.caught ? "caught" : ui.edited ? "your sound" : MOOD_NAME[set.mood];
+        if (hint(now))
+            view.small = hint(now);
     } else {
         view.big = PAGE[ui.page].name;
         view.small = PAGE[ui.page].what;
@@ -640,6 +819,11 @@ void app_frame(void)
         if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) != 0)
             app_say("SAVE", "FAILED");
     }
+    if (box_dirty) {
+        box_dirty = 0;
+        if (plat_store_save(OBJ_BOXES, box, sizeof box) != 0)
+            app_say("THE BOX", "did not close: try again");
+    }
     if (ann_on() && ann_where())
         ann_say(VIBES[set.vibe].name, "WHITE KEYS DROP YARN", ANN_NOW);
     ann_tick(now);
@@ -661,6 +845,11 @@ int app_expect(const char *what, int *got)
         *got = mus.root;
     else if (!strcmp(what, "mood"))
         *got = mus.mood;
+    else if (!strcmp(what, "boxes")) {
+        for (*got = 0, i = 0; i < NBOXES; i++)
+            *got += box_vibe[i] != 0;
+    } else if (!strcmp(what, "tried"))
+        *got = set.tried;
     else if (!strcmp(what, "song"))
         *got = mus.song;
     else if (!strcmp(what, "part"))

@@ -6,7 +6,7 @@
 #include "vibes.h"
 
 enum { CMD_DROP, CMD_SEED, CMD_VIBE, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD,
-       CMD_SWING, CMD_CATCH, CMD_CHAOS, CMD_TOY, CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_BED };
+       CMD_SWING, CMD_CATCH, CMD_CHAOS, CMD_TOY, CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_BED, CMD_HOOK };
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
 
@@ -86,6 +86,8 @@ static void midi_tick(void)              /* before each tick of the music */
     if (!led && mus.now % (MUS_TICKS / 6u) == 0u)
         midi(0xF8, 0, 0);                /* 24 a beat */
 }
+
+static struct { int8_t deg[MUS_STEPS]; uint8_t rank[MUS_STEPS]; } hook_in;       /* the hook CMD_HOOK brings: filled first */
 
 static int play_ask(uint32_t what, uint32_t v)       /* main loop; 0 when the queue is full */
 {
@@ -175,6 +177,14 @@ static void play_cmds(void)
             play_resting();
             break;
         case CMD_BED: mus.bed = (uint8_t)v; play_resting(); break;
+        case CMD_HOOK: {
+            uint32_t i;
+            for (i = 0; i < MUS_STEPS; i++) {
+                mus.hook[i].deg = hook_in.deg[i];
+                mus.hook[i].rank = hook_in.rank[i];
+            }
+            break;
+        }
         case CMD_CHARGE: music_charge(&mus); break;
         case CMD_SONG:
             mus.song = (uint8_t)v;

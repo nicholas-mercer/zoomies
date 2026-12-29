@@ -5,7 +5,7 @@ Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
 Status: M0 runs in the browser and builds for the FM-1, but has not been on one yet. M1 is in progress, with the notes, the
-cats and all the controls pulled forward. Four vibes so far. Written 29 December 2026.
+cats and all the controls pulled forward. Eight vibes so far. Written 29 December 2026.
 
 ## 1. What we promise the player
 
@@ -76,7 +76,7 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | PLAY | Nap or wake. Hold: whether it starts asleep at power-on |
 | ARP | **SURPRISE**: tap for a new hook, hold for a new sound |
 | SEQ | **CATCH**: the loop stays exactly as it is. Again: let go |
-| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise or vibe change |
+| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise, vibe change or opened box. Keep holding: **clean slate**, everything as the vibe has it (undo works on that too) |
 | EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
 | SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player |
 | GLO | THE BAND: tempo, key, mood, swing. Tap it there to set the tempo; hold it for the vibe's own |
@@ -85,7 +85,7 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | Black key 5 | SONG (it arranges itself) or LOOP (everyone, all the time) |
 | Black keys 6-10, held | STUTTER, BACKWARDS, ZOOMIES! (twice as fast), UP (an octave), DIVE (under water) |
 | Black key 11 | Mr. Pickles again |
-| SAVE | Unlit for now |
+| SAVE | **BOXES**: sixteen cardboard boxes, one for each white key. Tap an empty one to pack what is playing, a full one to open it, hold to pack over it |
 
 Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
 
@@ -154,7 +154,7 @@ Five notes per octave, so 16 white keys cover just over three octaves.
 | Mood | Based on |
 | --- | --- |
 | SUNNY | major pentatonic |
-| COZY (later) | five notes from a major seventh and ninth |
+| COZY | five notes from a major seventh and ninth |
 | MOODY | minor pentatonic |
 | MIDNIGHT | five notes from natural minor |
 | SPOOKY | five notes from Phrygian, tense on purpose |
@@ -188,7 +188,8 @@ G and Mr. Pickles are both black, so they need clearly different shapes, eye col
 **ZOOMIES** runs from all asleep (yarn settles, only the bass remains), through one curious cat, to all three sprinting.
 Sending one cat to bed removes its job from the music, which gives beginners an arrangement tool without a mixer.
 
-Idle details: ears follow the knob being turned, eyes shine in dark vibes, and the cats curl up together when paused.
+As built: whoever is awake dips on the beat and watches the yarn, or the red dot in Laser Pointer. Whoever rests curls up.
+Each vibe has its own faint backdrop. Hearts go up when you catch a loop or pack a box.
 
 ## 7. The sound engine
 
@@ -209,7 +210,7 @@ G           -> bass ------------------------------------------------------------
 
 ### Vibes
 
-A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12, starting with these 6 (the first four are in). The names
+A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12; these eight are in. The names
 describe a feeling and never use an artist's name.
 
 | Vibe | Feeling | Starting point |
@@ -219,7 +220,9 @@ describe a feeling and never use an artist's name.
 | **Rust Claws** | Industrial, broken, tense | Wavefold, noise, SPOOKY |
 | **Sunbeam** | Warm afternoon | Soft triangle, long room |
 | **3 AM** | Late, glassy, restless | FM bells, dotted echo |
-| **Toy Box** | Bright and silly | Short plucks, high notes |
+| **Toy Box** | Bright and silly | Short plucks, quick and light |
+| **Rainy Window** | Slow, soft, far away | Long tails, COZY, a little air |
+| **Laser Pointer** | Can't. Stop. Chasing. | Squelchy saw, fast, driving |
 
 The first three come from your taste: Deadmau5, Lorn (*The Maze to Nowhere* is the touchstone for
 Black Fur) and NIN.
@@ -230,8 +233,10 @@ off with CATCH.
 ## 8. Saving and sharing
 
 - **Autosave:** your place is stored a few seconds after you stop changing things.
-- **Slots:** 32 creations, named automatically ("Sleepy Rust 12"), so there is no letter-by-letter typing.
-- **Undo:** one level in 1.0, covering surprises and vibe changes.
+- **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
+  exactly as it went. Its layout has to be frozen before the first release, so that old boxes keep opening.
+- **Hints:** left alone, the room suggests one thing you have not tried yet. Each goes for good once you have.
+- **Undo:** one level in 1.0, covering surprises, vibe changes, opened boxes and the clean slate.
 - **Share by QR code:** SAVE, then SHARE, draws a QR code. Scanning it opens the browser version playing your creation.
   The creation travels inside the link itself, so there is no account or server storage.
 - **Load a shared one:** the web page sends it to an FM-1 over USB.
@@ -313,7 +318,7 @@ check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back 
 - **Done when:** 50 surprises in a row give no duds, and undo always works
 
 ### M5: Keep and share
-- Autosave, 32 slots, QR sharing, web page to load a shared creation
+- Autosave, 16 boxes, QR sharing, web page to load a shared creation
 - **Done when:** a phone scan plays what the FM-1 was playing, and pulling the power mid-save loses nothing older
 
 ### M6: Public beta, then 1.0

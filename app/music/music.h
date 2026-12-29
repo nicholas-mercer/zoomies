@@ -14,7 +14,7 @@
 #define MUS_BOUNCES 4
 #define MUS_KEEP 4                       /* dropped yarn stays this many times round */
 
-enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, NMOODS };
+enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, MOOD_COZY, NMOODS };
 enum { FEEL_DRIVE, FEEL_SLOW, FEEL_JAGGED, FEEL_GENTLE, NFEELS };       /* the hook's rhythms */
 enum { BASS_HOLD, BASS_OFFBEAT, BASS_PULSE, BASS_LOPE, NBASSES };
 

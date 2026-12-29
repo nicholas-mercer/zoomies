@@ -5,7 +5,9 @@ sound, add as much chaos as you like, and it arranges itself into a song, drop i
 it through your pedals, or play other synths with it over USB MIDI.
 Firmware for the M-VAVE FM-1. No music theory needed.
 
-**Status: early.** It plays by itself, the knobs shape the sound, and there are four vibes. It has only run in the
+Keep the good ones in cardboard boxes, sixteen of them. Hold HOME to undo, and keep holding to start afresh.
+
+**Status: early.** It plays by itself, the knobs shape the sound, and there are eight vibes. It has only run in the
 simulator and the browser so far, so please don't install it yet. [docs/PLAN.md](docs/PLAN.md) has the full design and
 roadmap.
 

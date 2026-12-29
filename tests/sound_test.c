@@ -157,7 +157,7 @@ int main(int argc, char **argv)
             hear(0.1, 0);
             for (k = 0, n = 0; k < 16u * 128u; k++)
                 n += cable[k / 128u][k % 128u] != 0;
-            if (n || wrong || ons < 200 || labs(clocks - (long)(45.0 * VIBES[v].bpm10 / 600.0 * 24.0)) > 6) {
+            if (n || wrong || ons * 6 < clocks / 2 || labs(clocks - (long)(45.0 * VIBES[v].bpm10 / 600.0 * 24.0)) > 6) {
                 printf("FAIL %s MIDI: %ld notes, %u left on, %ld wrong, %ld clocks\n", VIBES[v].name, ons, n, wrong, clocks);
                 fails++;
             }

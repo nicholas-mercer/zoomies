@@ -16,7 +16,8 @@
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (152 - (int32_t)(d) * 6)        /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES };
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES };     /* (the boxes: from SAVE only) */
+#define NBOXES 16u
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
@@ -42,6 +43,8 @@ typedef struct {
     const uint8_t *p;                    /* every control, 0..100 */
     uint32_t bpm;
     const char *key, *mood;
+    const uint8_t *box;                  /* NBOXES: the vibe in each cardboard box + 1, 0 an empty one */
+    uint32_t box_at, love;               /* the one last opened or packed; ms since something was kept */
     int led;                             /* following a clock */
     int8_t scope[SND_SCOPE];
 } view_t;
@@ -60,6 +63,8 @@ static uint32_t root_of(uint32_t n)
         r++;
     return r;
 }
+
+static int32_t watching = -1, groove;    /* what the awake ones look at (x), and how far they dip on the beat */
 
 /* ----------------------------------------------------------------- fur --- */
 static char fur_at(const char *const *a, int32_t na, const char *const *b, int32_t w, int32_t h, int32_t x, int32_t y)
@@ -80,6 +85,11 @@ static void fur_draw(const char *const *a, int32_t na, const char *const *b, int
         for (x = -1; x <= w; x++) {
             char t = fur_at(a, na, b, w, h, x, y);
             uint16_t k;
+            if ((t == 'e' || t == 'p') && watching >= 0 && a != SPR_RUN && a != SPR_DOG) {      /* the pupil goes to the side it looks to */
+                int left = fur_at(a, na, b, w, h, x + 1, y) == 'e' || fur_at(a, na, b, w, h, x + 1, y) == 'p';
+                if (t == 'p' || fur_at(a, na, b, w, h, x + (left ? 1 : -1), y) == 'p')
+                    t = (watching < px + w) == left ? 'p' : 'e';
+            }
             switch (t) {
             case '.':                    /* a rim one pixel wide, so black fur reads on a dark room */
                 if (fur_at(a, na, b, w, h, x - 1, y) == '.' && fur_at(a, na, b, w, h, x + 1, y) == '.'
@@ -106,11 +116,15 @@ static void fur_draw(const char *const *a, int32_t na, const char *const *b, int
 static void sit(uint32_t who, int32_t x, int32_t foot, int asleep, uint16_t zs)
 {
     uint32_t ms = plat_ms();
-    fur_draw(PET_SPR[who], SPR_H, 0, SPR_W, SPR_H, who, x, foot - 2 * SPR_H,
-             asleep || (ms + who * 1300u) % (3700u + who * 500u) < 130u);
+    if (asleep)                                          /* curled up, breathing */
+        fur_draw(who == PICKLES ? SPR_DOG_NAP : SPR_NAP, NAP_H, 0, NAP_W, NAP_H, who, x - 4,
+                 foot - 2 * NAP_H + ((ms + who * 700u) % 2800u < 1300u ? 1 : 0), 1);
+    else
+        fur_draw(PET_SPR[who], SPR_H, 0, SPR_W, SPR_H, who, x, foot - 2 * SPR_H + groove,
+                 (ms + who * 1300u) % (3700u + who * 500u) < 130u);
     if (asleep) {
         int32_t up = (int32_t)((ms / 70u + who * 9u) % 24u);
-        cv_text(x + 33 + up / 5, foot - 50 - up / 2, &FONT_XS, "Z", zs);
+        cv_text(x + 33 + up / 5, foot - 32 - up / 2, &FONT_XS, "Z", zs);
     }
 }
 
@@ -180,6 +194,139 @@ static void ball_at(const music_t *m, int32_t *x, int32_t *y, int32_t *land)
         *y = KNOBS_H + 8;
 }
 
+static void heart(int32_t x, int32_t y, uint16_t c)
+{
+    cv_rect(x + 1, y, 3, 2, c);
+    cv_rect(x + 6, y, 3, 2, c);
+    cv_rect(x, y + 1, 10, 3, c);
+    cv_rect(x + 1, y + 4, 8, 2, c);
+    cv_rect(x + 3, y + 6, 4, 1, c);
+    cv_rect(x + 4, y + 7, 2, 1, c);
+}
+
+static int32_t swing_of(float t, int32_t r) { return (int32_t)(fm_sin_turns(t - fm_floorf(t)) * (float)r); }
+
+/* where each vibe is: faint, behind everything, and moving a little. Gives what there is to look at, -1 for the yarn */
+static int32_t backdrop(const view_t *w)
+{
+    const vibe_t *v = w->v;
+    uint16_t dim = mix(v->ground, v->soft, 3), low = mix(v->ground, v->soft, 5);
+    uint32_t ms = plat_ms(), i;
+    float t = (float)(ms % 64000u) / 64000.0f;
+    int32_t x, y;
+    switch ((uint32_t)(v - VIBES)) {
+    case 0:                                              /* a big room: beams, sweeping */
+        for (i = 0; i < 5u; i++) {
+            x = 24 + (int32_t)i * 48;
+            y = x + swing_of(t * 5.0f + (float)i * 0.17f, 60);
+            strand(x, KNOBS_H + 2, y, FLOOR_Y, dim);
+            strand(x + 2, KNOBS_H + 2, y + 9, FLOOR_Y, dim);
+        }
+        break;
+    case 1:                                              /* a moon, and not much else */
+        dot(188, 82, 27, dim);
+        dot(179, 75, 5, v->ground);
+        dot(196, 90, 7, v->ground);
+        dot(193, 69, 3, v->ground);
+        break;
+    case 2:                                              /* two wheels that turn each other */
+        for (i = 0; i < 9u; i++) {
+            float a = (float)i / 9.0f;
+            x = 62 + swing_of(a + t * 4.0f, 28);
+            y = 96 + swing_of(a + t * 4.0f + 0.25f, 28);
+            dot(x, y, 5, dim);
+            x = 121 + swing_of(a + 0.055f - t * 4.0f, 28);
+            y = 116 + swing_of(a + 0.055f - t * 4.0f + 0.25f, 28);
+            dot(x, y, 5, dim);
+        }
+        dot(62, 96, 25, dim);
+        dot(62, 96, 9, v->ground);
+        dot(121, 116, 25, dim);
+        dot(121, 116, 9, v->ground);
+        break;
+    case 3:                                              /* the sun */
+        dot(54, 86, 18, dim);
+        for (i = 0; i < 12u; i++) {
+            float a = (float)i / 12.0f + t;
+            strand(54 + swing_of(a, 24), 86 + swing_of(a + 0.25f, 24), 54 + swing_of(a, i & 1u ? 32 : 38), 86 + swing_of(a + 0.25f, i & 1u ? 32 : 38), dim);
+        }
+        break;
+    case 4:                                              /* the clock, and stars */
+        for (i = 0; i < 26u; i++)
+            if ((ms / 260u + i * 7u) % 23u)
+                cv_rect(8 + (int32_t)(i * 89u % 226u), 44 + (int32_t)(i * 53u % 92u), 1 + (i % 3u == 0u), 1 + (i % 3u == 0u), low);
+        cv_text(152, 58, &FONT_L, ms / 1000u & 1u ? "3:00" : "3 00", low);
+        break;
+    case 5:                                              /* balloons */
+        for (i = 0; i < 4u; i++) {
+            x = 36 + (int32_t)i * 56 + swing_of(t * 6.0f + (float)i * 0.3f, 5);
+            y = 78 + (int32_t)(i * 37u % 30u) + swing_of(t * 9.0f + (float)i * 0.21f, 7);
+            dot(x, y, 13, dim);
+            dot(x, y + 5, 10, dim);
+            cv_rect(x - 2, y + 15, 5, 3, dim);
+            cv_line(x, y + 18, 36 + (int32_t)i * 56, y + 52, dim);
+        }
+        break;
+    case 6:                                              /* the window, and rain down it */
+        cv_rect(119, KNOBS_H + 2, 3, 128, dim);
+        cv_rect(0, 104, 240, 3, dim);
+        for (i = 0; i < 34u; i++) {
+            x = (int32_t)(i * 71u % 238u);
+            y = KNOBS_H + 2 + (int32_t)((ms / (7u + i % 4u) + i * 97u) % 150u);
+            cv_rect(x, y, 1, 5 + (int32_t)(i % 5u), low);
+        }
+        break;
+    default:                                             /* the dot. THE dot */
+        x = 120 + swing_of(t * 23.0f, 70) + swing_of(t * 61.0f, 34);
+        y = 104 + swing_of(t * 31.0f, 30) + swing_of(t * 83.0f, 18);
+        dot(x, y, 6, mix(v->ground, v->yarn, 5));
+        dot(x, y, 3, v->yarn);
+        cv_rect(x - 1, y - 1, 2, 2, C_WHITE);
+        return x;
+    }
+    return -1;
+}
+
+/* the shelf: a cardboard box for each white key, eight and eight. If there is a song in it, somebody is in it */
+static void middle_boxes(const view_t *w)
+{
+    static const uint8_t WHO[NVIBES] = {PANCAKE, G, ZED, PANCAKE, ZED, PANCAKE, G, ZED};
+    const vibe_t *v = w->v;
+    uint32_t i;
+    for (i = 0; i < NBOXES; i++) {
+        int32_t x = 8 + (int32_t)(i % 8u) * 28, y = i < 8u ? 84 : 150, r, c;
+        int at = i == w->box_at;
+        uint16_t card = RGB(188, 142, 96), edge = RGB(134, 96, 62);
+        if (!w->box[i]) {                                /* flat, and waiting */
+            cv_rect(x, y + 17, 26, 1, mix(v->ground, v->soft, 8));
+            cv_rect(x, y + 1, 1, 16, mix(v->ground, v->soft, 5));
+            cv_rect(x + 25, y + 1, 1, 16, mix(v->ground, v->soft, 5));
+            continue;
+        }
+        if (at && w->m->playing)
+            y += groove;
+        for (r = 0; r < 12; r++)                         /* a head, small, with a rim round it */
+            for (c = 0; c < SPR_W; c++)
+                if (PET_SPR[WHO[w->box[i] - 1u]][r][c] != '.')
+                    cv_rect(x + 2 + c, y - 11 + r, 3, 3, PET_COAT[WHO[w->box[i] - 1u]].rim);
+        for (r = 0; r < 12; r++)
+            for (c = 0; c < SPR_W; c++) {
+                char t = PET_SPR[WHO[w->box[i] - 1u]][r][c];
+                const coat_t *k = &PET_COAT[WHO[w->box[i] - 1u]];
+                if (t != '.')
+                    cv_rect(x + 3 + c, y - 10 + r, 1, 1, t == 's' ? k->mark : t == 'o' ? k->patch : t == 'e' ? k->eye : t == 'p' ? C_BLACK
+                            : t == 'i' || t == 'n' ? RGB(214, 130, 140) : t == 'm' ? k->muzzle : k->coat);
+            }
+        cv_rect(x - 2, y, 30, 3, edge);                  /* the flaps, the box, and a stripe of its yarn */
+        cv_rect(x, y + 2, 26, 16, card);
+        cv_rect(x, y + 8, 26, 4, VIBES[w->box[i] - 1u].yarn);
+        if (at)
+            cv_rect(x, y + 21, 26, 2, C_WHITE);
+    }
+    centred(120, 44, &FONT_XS, "white keys: tap to pack or open", v->soft);
+    centred(120, 180, &FONT_XS, "hold one to pack over it", v->soft);
+}
+
 static void middle_room(const view_t *w)
 {
     const music_t *m = w->m;
@@ -189,6 +336,7 @@ static void middle_room(const view_t *w)
     int32_t px = -1, py = 0, bx, by, land;
     int up = m->playing, charging = up && m->charge == CHARGE_BUILD, landed = up && slam < 192u;
     int zed_up = up && music_awake(m, WHO_ZED) && !m->caught && m->stir >= 10u && since < 40u;
+    int32_t look = backdrop(w);
     uint16_t note = music_awake(m, WHO_PANCAKE) ? v->yarn : mix(v->ground, v->soft, 8);
     for (s = 0; s <= MUS_STEPS; s += 4u)                 /* the beats, and the bar */
         cv_rect(STEP_X(s) - 4, 154, s % 16u ? 2 : 3, s % 16u ? 2 : 5, faint);
@@ -232,6 +380,10 @@ static void middle_room(const view_t *w)
             dot(x, y, 2, v->ground);
         }
     }
+    if (up) {
+        ball_at(m, &bx, &by, &land);
+        watching = look >= 0 ? look : bx;
+    }
     if (landed && slam < 60u)                            /* everyone is in the air */
         run(G, 6, FLOOR_Y - (int32_t)(slam * (60u - slam)) / 16, 0);
     else
@@ -252,7 +404,6 @@ static void middle_room(const view_t *w)
         sit(ZED, 194, FLOOR_Y, !up || !music_awake(m, WHO_ZED), v->soft);
     }
     if (up) {
-        ball_at(m, &bx, &by, &land);
         i = m->now / 8u;
         if (music_awake(m, WHO_PANCAKE)) {
             run(PANCAKE, bx - 52, FLOOR_Y + 2, i);       /* he never quite gets it */
@@ -431,9 +582,19 @@ static void foot(const view_t *w)
     if (w->page == PAGE_ROOM)
         for (i = 0; i < 5u; i++)                         /* ZOOMIES */
             paw(168 + (int32_t)i * 13, 226, w->m->zoom >= 10u + i * 20u ? v->yarn : mix(v->ground, v->soft, 5));
-    else
+    else if (w->page < NPAGES)
         for (i = 0; i < NPAGES; i++)                     /* which page */
             dot(176 + (int32_t)i * 7, 231, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
+}
+
+static void hearts(const view_t *w)      /* something was kept */
+{
+    uint32_t i;
+    for (i = 0; i < 6u && w->love < 1500u; i++) {
+        int32_t t = (int32_t)w->love - (int32_t)i * 90;
+        if (t > 0 && t < 1050)
+            heart(20 + (int32_t)i * 38 + ((t / 130 & 1) ? 2 : 0), 160 - t / 10, i & 1u ? C_WHITE : w->v->yarn);
+    }
 }
 
 static void screen_draw(const view_t *w)
@@ -442,6 +603,8 @@ static void screen_draw(const view_t *w)
     const vibe_t *v = w->v;
     uint32_t slam = w->m->now - w->m->slam_t;
     int32_t oy, shake = w->m->playing && slam < 28u ? ((slam / 4u & 1u) ? 3 : -3) : 0;       /* he is not a small dog */
+    watching = -1;
+    groove = w->m->playing && w->m->now % (4u * MUS_TICKS) < 30u ? 2 : 0;
     for (oy = 0; oy < 240; oy += STRIP_H) {
         cv_begin(240, STRIP_H, v->ground);
         cv_oy = shake - oy;                                     /* everything below is in screen rows */
@@ -462,10 +625,12 @@ static void screen_draw(const view_t *w)
         case PAGE_WIGGLE: plot(w, curve_wiggle, PIC_Y, 40, v->yarn); break;
         case PAGE_SPACE: middle_space(w); break;
         case PAGE_CREW: middle_crew(w); break;
+        case PAGE_BOXES: middle_boxes(w); break;
         default: middle_band(w); break;
         }
         if (w->page >= PAGE_TONE && w->page <= PAGE_SPACE)
             sit(HOST[w->page], 100, FLOOR_Y, !w->m->playing, v->soft);
+        hearts(w);
         cv_rect(0, FLOOR_Y, 240, 41, v->ground);         /* (paws end at the floor) */
         cv_rect(0, FLOOR_Y, 240, 1, mix(v->ground, v->soft, 5));
         knobs(w);
