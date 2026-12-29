@@ -3,7 +3,7 @@
  * and the FM-1 always agree, and it knows nothing of the screen or the sound.
  *
  * Every step of the phrase has a stitch with a rank. ZOOMIES decides how many of them play: at 0 only the bones of the
- * hook, further up its ghosts too. Pancake plays the hook, Zed adds sparkles above it and bats stitches out of place, G
+ * hook, further up its ghosts too. Pancake plays the hook, Zed adds sparkles above it and puts back what the boys knock out of place, G
  * has the bass and Mr. Pickles, asleep, the chords. Yarn the player drops bounces, and stays in the loop for a while. */
 #pragma once
 #include <stdint.h>
@@ -34,11 +34,13 @@ typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..1
 typedef struct {
     uint32_t now, seed, rng;             /* now: ticks since the start */
     stitch_t hook[MUS_STEPS], spark[MUS_STEPS];
-    stitch_t home[MUS_STEPS];            /* the hook before Zed got to it */
+    stitch_t home[MUS_STEPS];            /* the hook as it should be, which Zed knows */
     uint8_t drop[MUS_STEPS], keep[MUS_STEPS];    /* dropped yarn's key, and how many times round it has left */
     uint32_t hit_t[MUS_STEPS];           /* when each stitch last sounded */
     bounce_t bounce[MUS_BOUNCES];
-    uint32_t bat_t, chord_t, lit_t;      /* Zed's last swat; G's last move; the last note */
+    uint32_t treat_t;                    /* Pancake was last given yarn, or got up */
+    uint8_t fix;                         /* the stitch Zed last put back */
+    uint32_t fix_t, bat_t, chord_t, lit_t;       /* when; the boys' last swat; G's last move; the last note */
     uint8_t bat, lit;                    /* the stitch she hit; the last note's key */
     uint8_t chaos[NCHAOS], toy, song, out, bed;  /* out: resting in this part of the song; bed: sent there by the player */
     uint8_t section, stir, surge, charge;        /* stir: ZOOMIES as it is now, with the song and Mr. Pickles on top */
@@ -57,6 +59,7 @@ void music_top(music_t *m);                      /* from the first bar */
 void music_chord(music_t *m);                    /* the chord as it is, now: Mr. Pickles back in the middle of a bar */
 void music_toy(music_t *m, uint32_t toys);       /* the ones held now */
 void music_charge(music_t *m);
+void music_settle(music_t *m);                   /* the hook as it goes now is how it should be, from here on */
 void music_call(music_t *m, uint32_t who);       /* to bed, or up again */
 int music_awake(const music_t *m, uint32_t who);
 uint32_t music_length(const music_t *m);         /* the hook's steps before it starts over */

@@ -169,7 +169,11 @@ static void play_cmds(void)
         case CMD_KEY: mus.root = play_root(v); break;
         case CMD_MOOD: mus.mood = (uint8_t)v; break;
         case CMD_SWING: mus.swing = (uint8_t)v; break;
-        case CMD_CATCH: mus.caught = (uint8_t)v; break;
+        case CMD_CATCH:
+            mus.caught = (uint8_t)v;
+            if (v)
+                music_settle(&mus);      /* what you caught is what Zed keeps them to, once it is let go */
+            break;
         case CMD_CHAOS: mus.chaos[v >> 8 & 3u] = (uint8_t)v; break;
         case CMD_TOY: music_toy(&mus, v); break;
         case CMD_CALL:
@@ -183,6 +187,7 @@ static void play_cmds(void)
                 mus.hook[i].deg = hook_in.deg[i];
                 mus.hook[i].rank = hook_in.rank[i];
             }
+            music_settle(&mus);
             break;
         }
         case CMD_CHARGE: music_charge(&mus); break;

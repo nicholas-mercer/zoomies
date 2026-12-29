@@ -23,14 +23,14 @@ typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } co
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
 static const char *const *const PET_SPR[NPETS] = {SPR_G, SPR_PANCAKE, SPR_ZED, SPR_PICKLES};
 static const coat_t PET_COAT[NPETS] = {
-    {RGB(38, 34, 52), RGB(38, 34, 52), RGB(38, 34, 52), RGB(255, 200, 40), RGB(52, 47, 70), RGB(38, 34, 52), RGB(52, 47, 70),
+    {RGB(38, 34, 52), RGB(38, 34, 52), RGB(38, 34, 52), RGB(222, 226, 140), RGB(52, 47, 70), RGB(38, 34, 52), RGB(52, 47, 70),
      RGB(112, 104, 160)},
-    {RGB(166, 124, 82), RGB(88, 60, 40), RGB(166, 124, 82), RGB(150, 220, 110), RGB(240, 220, 190), RGB(226, 200, 164),
-     RGB(240, 220, 190), RGB(70, 46, 34)},
-    {RGB(108, 88, 76), RGB(54, 42, 40), RGB(232, 138, 62), RGB(150, 230, 170), RGB(244, 232, 214), RGB(244, 232, 214),
-     RGB(244, 232, 214), RGB(46, 34, 36)},
-    {RGB(30, 30, 38), RGB(30, 30, 38), RGB(30, 30, 38), RGB(150, 92, 48), RGB(58, 58, 70), RGB(236, 236, 240),
-     RGB(236, 236, 240), RGB(100, 116, 136)},
+    {RGB(154, 116, 78), RGB(70, 48, 36), RGB(214, 142, 80), RGB(214, 206, 96), RGB(230, 182, 132), RGB(248, 242, 232),
+     RGB(248, 242, 232), RGB(60, 40, 30)},
+    {RGB(124, 102, 82), RGB(60, 48, 42), RGB(224, 134, 66), RGB(184, 218, 96), RGB(244, 234, 222), RGB(232, 184, 128),
+     RGB(222, 178, 126), RGB(48, 36, 38)},
+    {RGB(32, 31, 38), RGB(150, 146, 156), RGB(32, 31, 38), RGB(158, 92, 48), RGB(92, 88, 98), RGB(248, 242, 232),
+     RGB(248, 242, 232), RGB(104, 118, 138)},
 };
 
 struct help_s;
@@ -48,6 +48,9 @@ typedef struct {
     uint32_t box_at, love;               /* the one last opened or packed; ms since something was kept */
     int zooming;                         /* ALGORITHM is being turned */
     const struct help_s *help;           /* help.h: what is being asked about */
+    uint32_t huff;                       /* ms since something was changed that Zed liked as it was */
+    uint32_t lap, here;                  /* ms since Mr. Pickles set off, and since you came to this page */
+    uint32_t stare, snug;                /* ms G has been up close, wanting you, 0 not; ms since you gave in */
     int led;                             /* following a clock */
     int8_t scope[SND_SCOPE];
 } view_t;
@@ -67,6 +70,9 @@ static uint32_t root_of(uint32_t n)
     return r;
 }
 
+static int zed_wide, zed_back, zed_calm;         /* her mood: something changed; she is not speaking to you; all is as it should be */
+static int g_soft, g_wide;               /* G: melting; staring at you */
+static int pc_happy, pc_best;            /* Pancake: something lovely just happened; there is a party, so he is wearing his bandana */
 static int32_t watching = -1, groove;    /* what the awake ones look at (x), and how far they dip on the beat */
 
 /* ----------------------------------------------------------------- fur --- */
@@ -77,53 +83,104 @@ static char fur_at(const char *const *a, int32_t na, const char *const *b, int32
     return y < na ? a[y][x] : b[y - na][x];
 }
 
+static uint16_t fur_of(char t, uint32_t who, int blink)
+{
+    const coat_t *c = &PET_COAT[who];
+    switch (t) {
+    case 's': return c->mark;
+    case 'o': return c->patch;
+    case 'i': return who == G ? RGB(132, 82, 96) : RGB(214, 130, 140);
+    case 'r': return c->rim;
+    case 'u': return (who == G ? g_wide && !blink : zed_wide) ? c->eye : c->mark;
+    case 'e': return blink ? c->rim : c->eye;
+    case 'p': return blink ? c->rim : C_BLACK;
+    case 'n': return who == PICKLES || who == G ? C_BLACK : who == PANCAKE ? RGB(204, 104, 84) : RGB(226, 120, 130);
+    case 'm': return c->muzzle;
+    case 'c': return c->chest;
+    case 'f': return c->feet;
+    case 't': return RGB(240, 110, 130);
+    case 'k': return RGB(30, 26, 30);
+    case 'w': return RGB(248, 242, 232);
+    case 'L':
+        if (who == PANCAKE)
+            return pc_best ? RGB(24, 32, 84) : c->chest;
+        return RGB(226, 92, 168);
+    case 'l':
+        if (who == PANCAKE)
+            return pc_best ? RGB(48, 104, 220) : c->chest;
+        return who == PICKLES ? RGB(116, 76, 214) : RGB(255, 104, 100);
+    case 'y': return RGB(236, 226, 190);
+    default: return c->coat;
+    }
+}
+
+static int32_t fur_z = 2;                /* screen pixels to one of theirs */
+static int fur_flip;                     /* facing left */
 static void fur_draw(const char *const *a, int32_t na, const char *const *b, int32_t w, int32_t h, uint32_t who, int32_t px,
                      int32_t top, int blink)
 {
     const coat_t *c = &PET_COAT[who];
     int32_t x, y;
-    if (top - 2 + cv_oy >= STRIP_H || top + 2 * h + 2 + cv_oy < 0 || px >= 240 || px + 2 * w < 0)
+    if (top - fur_z + cv_oy >= STRIP_H || top + fur_z * h + fur_z + cv_oy < 0 || px >= 240 || px + fur_z * w < 0)
         return;                          /* not in this strip */
     for (y = -1; y <= h; y++)
         for (x = -1; x <= w; x++) {
-            char t = fur_at(a, na, b, w, h, x, y);
+            int32_t u = fur_flip ? w - 1 - x : x;
+            char t = fur_at(a, na, b, w, h, u, y);
             uint16_t k;
-            if ((t == 'e' || t == 'p') && watching >= 0 && a != SPR_RUN && a != SPR_DOG) {      /* the pupil goes to the side it looks to */
-                int left = fur_at(a, na, b, w, h, x + 1, y) == 'e' || fur_at(a, na, b, w, h, x + 1, y) == 'p';
-                if (t == 'p' || fur_at(a, na, b, w, h, x + (left ? 1 : -1), y) == 'p')
-                    t = (watching < px + w) == left ? 'p' : 'e';
+            if ((t == 'e' || t == 'p') && watching >= 0 && (w == SPR_W || w == DOG_W)) {      /* the pupil goes to the side it looks to */
+                int left = fur_at(a, na, b, w, h, u + 1, y) == 'e' || fur_at(a, na, b, w, h, u + 1, y) == 'p';
+                if (t == 'p' || fur_at(a, na, b, w, h, u + (left ? 1 : -1), y) == 'p')
+                    t = (watching < px + w * fur_z / 2) == left ? 'p' : 'e';
             }
-            switch (t) {
-            case '.':                    /* a rim one pixel wide, so black fur reads on a dark room */
-                if (fur_at(a, na, b, w, h, x - 1, y) == '.' && fur_at(a, na, b, w, h, x + 1, y) == '.'
-                    && fur_at(a, na, b, w, h, x, y - 1) == '.' && fur_at(a, na, b, w, h, x, y + 1) == '.')
+            if (t == '.') {              /* a rim one pixel wide, so black fur reads on a dark room */
+                if (fur_at(a, na, b, w, h, u - 1, y) == '.' && fur_at(a, na, b, w, h, u + 1, y) == '.'
+                    && fur_at(a, na, b, w, h, u, y - 1) == '.' && fur_at(a, na, b, w, h, u, y + 1) == '.')
                     continue;
                 k = c->rim;
-                break;
-            case 's': k = c->mark; break;
-            case 'o': k = c->patch; break;
-            case 'i': k = RGB(214, 130, 140); break;
-            case 'e': k = blink ? c->rim : c->eye; break;
-            case 'p': k = blink ? c->rim : C_BLACK; break;
-            case 'n': k = who == PICKLES ? C_BLACK : RGB(226, 120, 130); break;
-            case 'm': k = c->muzzle; break;
-            case 'c': k = c->chest; break;
-            case 'f': k = c->feet; break;
-            case 't': k = RGB(240, 110, 130); break;
-            default: k = c->coat;
+            } else {
+                k = fur_of(t, who, blink);
             }
-            cv_rect(px + 2 * x, top + 2 * y, 2, 2, k);
+            cv_rect(px + fur_z * x, top + fur_z * y, fur_z, fur_z, k);
         }
 }
 
 static void sit(uint32_t who, int32_t x, int32_t foot, int asleep, uint16_t zs)
 {
     uint32_t ms = plat_ms();
-    if (asleep)                                          /* curled up, breathing */
-        fur_draw(who == PICKLES ? SPR_DOG_NAP : SPR_NAP, NAP_H, 0, NAP_W, NAP_H, who, x - 4,
+    if (who == PICKLES) {
+        if (asleep)                                      /* flat out, running in his dreams */
+            fur_draw(SPR_PICKLES_NAP, FLOP_H - 1, SPR_PICKLES_KICK[ms % 8000u < 2600u ? ms / 130u & 1u : 0u], FLOP_W, FLOP_H, who, x - 12,
+                     foot - 2 * FLOP_H + (ms % 2600u < 1200u ? 1 : 0), 1);
+        else                                             /* the tail never stops */
+            fur_draw(SPR_PICKLES, DOG_H - DOG_TAIL, SPR_PICKLES_TAIL[ms / 140u & 1u], DOG_W, DOG_H, who, x - 6, foot - 2 * DOG_H + groove,
+                     ms % 4300u < 130u);
+    } else if (asleep && who == ZED && ms % 19000u < 5000u) {   /* one leg in the air, as she does */
+        cv_rect(x + 27, foot - 31, 8, 15, PET_COAT[ZED].rim);
+        cv_rect(x + 29, foot - 29, 4, 13, PET_COAT[ZED].coat);
+        cv_rect(x + 29, foot - 29, 4, 4, PET_COAT[ZED].feet);
+        cv_rect(x + 29, foot - 23, 4, 2, PET_COAT[ZED].mark);
+    }
+    if (asleep && who == G) {                            /* he has the pillow. It is your pillow */
+        cv_rect(x - 6, foot - 8, 54, 7, RGB(104, 62, 134));
+        cv_rect(x - 4, foot - 10, 50, 10, RGB(104, 62, 134));
+        cv_rect(x - 4, foot - 10, 50, 2, RGB(146, 98, 176));
+        foot -= 7;
+    }
+    if (who == PICKLES)
+        ;
+    else if (asleep && who == PANCAKE)                   /* on his back, making biscuits in the air */
+        fur_draw(SPR_PANCAKE_PAWS[ms % 9000u < 4000u ? ms / 420u & 1u : 0u], KNEAD, SPR_PANCAKE_NAP, NAP_W, NAP_H, who, x - 4,
+                 foot - 2 * NAP_H + (ms % 3200u < 1500u ? 1 : 0), 0);
+    else if (asleep)                                     /* curled up, breathing */
+        fur_draw(who == ZED ? SPR_ZED_NAP : SPR_G_NAP, NAP_H, 0, NAP_W, NAP_H, who, x - 4,
                  foot - 2 * NAP_H + ((ms + who * 700u) % 2800u < 1300u ? 1 : 0), 1);
+    else if (who == ZED)                                 /* she does not dance. A slow blink is as good as it gets */
+        fur_draw(zed_back ? SPR_ZED_BACK : SPR_ZED, SPR_H, 0, SPR_W, SPR_H, who, x, foot - 2 * SPR_H,
+                 !zed_wide && ms % (zed_calm ? 2600u : 4700u) < (zed_calm ? 800u : 130u));
     else
-        fur_draw(PET_SPR[who], SPR_H, 0, SPR_W, SPR_H, who, x, foot - 2 * SPR_H + groove,
+        fur_draw(who == PANCAKE && (pc_happy || ms % 6000u < 1500u) ? SPR_PANCAKE_LOVE
+                 : who == G && g_soft ? SPR_G_SOFT : PET_SPR[who], SPR_H, 0, SPR_W, SPR_H, who, x, foot - 2 * SPR_H + groove,
                  (ms + who * 1300u) % (3700u + who * 500u) < 130u);
     if (asleep) {
         int32_t up = (int32_t)((ms / 70u + who * 9u) % 24u);
@@ -135,7 +192,12 @@ static void run(uint32_t who, int32_t x, int32_t foot, uint32_t stride)
 {
     static const uint8_t LEGS[4] = {0, 1, 2, 1};
     uint32_t k = LEGS[stride & 3u];
-    fur_draw(who == PICKLES ? SPR_DOG : SPR_RUN, RUN_BODY, SPR_LEGS[k], RUN_W, RUN_H, who, x, foot - 2 * RUN_H - (k == 0u ? 5 : 0), 0);
+    if (who == PICKLES) {
+        fur_draw(SPR_PICKLES_RUN, LAP_H - LAP_LEGS, SPR_PICKLES_LEGS[k], LAP_W, LAP_H, who, x, foot - 2 * LAP_H - (k == 0u ? 6 : 0), 0);
+        return;
+    }
+    fur_draw(who == ZED ? SPR_ZED_RUN : who == PANCAKE ? SPR_PANCAKE_RUN : SPR_G_RUN, RUN_BODY, SPR_LEGS[k], RUN_W, RUN_H, who, x, foot - 2 * RUN_H - (k == 0u ? 5 : 0),
+             who == PANCAKE && pc_happy);
 }
 
 /* ---------------------------------------------------------------- yarn --- */
@@ -315,10 +377,8 @@ static void middle_boxes(const view_t *w)
         for (r = 0; r < 12; r++)
             for (c = 0; c < SPR_W; c++) {
                 char t = PET_SPR[WHO[w->box[i] - 1u]][r][c];
-                const coat_t *k = &PET_COAT[WHO[w->box[i] - 1u]];
                 if (t != '.')
-                    cv_rect(x + 3 + c, y - 10 + r, 1, 1, t == 's' ? k->mark : t == 'o' ? k->patch : t == 'e' ? k->eye : t == 'p' ? C_BLACK
-                            : t == 'i' || t == 'n' ? RGB(214, 130, 140) : t == 'm' ? k->muzzle : k->coat);
+                    cv_rect(x + 3 + c, y - 10 + r, 1, 1, fur_of(t, WHO[w->box[i] - 1u], 0));
             }
         cv_rect(x - 2, y, 30, 3, edge);                  /* the flaps, the box, and a stripe of its yarn */
         cv_rect(x, y + 2, 26, 16, card);
@@ -330,15 +390,49 @@ static void middle_boxes(const view_t *w)
     centred(120, 180, &FONT_XS, "hold one to pack over it", v->soft);
 }
 
+/* left alone too long: G comes right up to the glass. Then you touch something, and that was all he wanted */
+static void close_up(const view_t *w)
+{
+    int snug = w->snug < 3000u;
+    uint32_t t = snug ? w->snug : w->stare, in = snug ? 600u : t < 600u ? t : 600u;
+    int32_t down = 66 - (int32_t)in * 66 / 600, look = watching;
+    if (snug && t > 2500u)
+        down = (int32_t)(t - 2500u) * 66 / 500;
+    watching = -1;                                       /* (not at the yarn. At you) */
+    g_wide = !snug;
+    fur_z = 3;
+    fur_draw(snug ? SPR_G_SOFT : SPR_G, SPR_H, 0, SPR_W, SPR_H, G, 4, FLOOR_Y - 60 + down, !snug && t % 3100u > 2950u);
+    fur_z = 2;
+    g_wide = 0;
+    watching = look;
+    if (snug && t < 2500u) {
+        heart(66, FLOOR_Y - 58 - (int32_t)(t / 250u % 3u), w->v->yarn);
+        cv_text(66, FLOOR_Y - 44, &FONT_XS, "purr", w->v->soft);
+    } else if (!snug && t > 1200u) {
+        cv_text(66, FLOOR_Y - 58, t > 5000u ? &FONT_B : &FONT_XS, t > 5000u ? "HEY." : t > 3000u ? "dad." : "hey.", C_WHITE);
+    }
+}
+
+/* pitbull zoomies: a lap of the whole room, t 0..LAP. Where he is (x), and which way he is going */
+#define LAP 192
+static int32_t lap_at(int32_t t, int *left)
+{
+    int32_t d = t * 632 / LAP;                           /* out to the right, all the way back, and in again to where he sleeps */
+    *left = d >= 158 && d < 474;
+    return d < 158 ? 92 + d : d < 474 ? 250 - (d - 158) : d - 474 - 66;
+}
+
 static void middle_room(const view_t *w)
 {
     const music_t *m = w->m;
     const vibe_t *v = w->v;
     uint16_t faint = mix(v->ground, v->soft, 4), thread = mix(v->ground, v->yarn, 8);
-    uint32_t s, i, len = music_length(m), since = m->now - m->bat_t, slam = m->now - m->slam_t;
+    uint32_t s, i, len = music_length(m), since = m->now - m->bat_t, fixed = m->now - m->fix_t, slam = m->now - m->slam_t;
     int32_t px = -1, py = 0, bx, by, land;
     int up = m->playing, charging = up && m->charge == CHARGE_BUILD, landed = up && slam < 192u;
-    int zed_up = up && music_awake(m, WHO_ZED) && !m->caught && m->stir >= 10u && since < 40u;
+    int32_t lap = up && slam < LAP ? (int32_t)slam : up && w->lap < 4000u ? (int32_t)w->lap * LAP / 4000 : -1, dog = 120;
+    int left = 0, chase = lap >= 0 && music_awake(m, WHO_PANCAKE), flee = landed && music_awake(m, WHO_ZED);
+    int zed_up = up && !flee && music_awake(m, WHO_ZED) && fixed < 40u;
     int32_t look = backdrop(w);
     uint16_t note = music_awake(m, WHO_PANCAKE) ? v->yarn : mix(v->ground, v->soft, 8);
     for (s = 0; s <= MUS_STEPS; s += 4u)                 /* the beats, and the bar */
@@ -387,18 +481,48 @@ static void middle_room(const view_t *w)
         ball_at(m, &bx, &by, &land);
         watching = look >= 0 ? look : bx;
     }
-    if (landed && slam < 60u)                            /* everyone is in the air */
+    look = watching;
+    if (lap >= 0)
+        dog = lap_at(lap, &left) + 30;
+    if (up && (charging || lap >= 0 || plat_ms() % 11000u < 1900u))
+        watching = dog < 0 ? 0 : dog;                    /* he is watching that dog */
+    if (w->stare || w->snug < 3000u)
+        ;                                                /* G is up close: see below */
+    else if (landed && slam < 60u)                       /* everyone is in the air */
         run(G, 6, FLOOR_Y - (int32_t)(slam * (60u - slam)) / 16, 0);
     else
         sit(G, 6, FLOOR_Y, !up || !music_awake(m, WHO_G), v->soft);
-    if (landed)                                          /* he comes through .. */
-        run(PICKLES, 100 + (int32_t)slam * 3 / 2 - (slam > 100u ? 300 : 0), FLOOR_Y + 2, m->now / 6u);
+    watching = look;
+    if (lap >= 0 && dog < 110 && up && music_awake(m, WHO_G) && !w->stare && w->snug >= 3000u && !(landed && slam < 60u))
+        cv_text(50, FLOOR_Y - 48, &FONT_XS, "grrr", C_WHITE);
+    if (lap >= 0) {                                      /* laps! */
+        if (chase) {                                     /* and Pancake after him: best day ever */
+            int pl;
+            int32_t px2 = lap_at(lap > 24 ? lap - 24 : 0, &pl) - (lap < 24 ? (24 - lap) * 3 : 0);
+            pc_happy = 1;
+            fur_flip = pl;
+            run(PANCAKE, px2, FLOOR_Y + 1, (uint32_t)lap / 5u + 1u);
+        }
+        fur_flip = left;
+        run(PICKLES, dog - 30, FLOOR_Y + 2, (uint32_t)lap / 5u);
+        fur_flip = 0;
+    }
     else if (charging)                                   /* .. having heard something .. */
-        sit(PICKLES, 100 + (int32_t)(m->now / 4u % 3u) - 1, FLOOR_Y, 0, v->soft);
+        sit(PICKLES, 104 + (int32_t)(m->now / 4u % 3u) - 1, FLOOR_Y, 0, v->soft);
     else                                                 /* .. in his sleep, which is where the chords come from */
-        sit(PICKLES, 100, FLOOR_Y, !up || music_awake(m, WHO_PICKLES), v->soft);
-    if (zed_up) {                                        /* she goes up for the stitch, and it moves */
-        int32_t t = (int32_t)since, x = STEP_X(m->bat), y = DEG_Y(m->hook[m->bat].deg);
+        sit(PICKLES, 104, FLOOR_Y, !up || (music_awake(m, WHO_PICKLES) && w->love >= 2600u), v->soft);
+    if (up && since < 20u)                               /* one of the boys had that one */
+        dot(STEP_X(m->bat), DEG_Y(m->hook[m->bat].deg), 6, C_WHITE);
+    if (flee) {                                          /* Zed leaves until it is over */
+        if (slam < 32u)
+            run(ZED, 190 + (int32_t)slam * 2, FLOOR_Y + 1, slam / 5u);
+        else if (slam > 164u) {
+            fur_flip = 1;
+            run(ZED, 190 + (int32_t)(192u - slam) * 2, FLOOR_Y + 1, slam / 6u);
+            fur_flip = 0;
+        }
+    } else if (zed_up) {                                 /* she goes up, and puts it back where it was */
+        int32_t t = (int32_t)fixed, x = STEP_X(m->fix), y = DEG_Y(m->hook[m->fix].deg);
         int32_t foot = FLOOR_Y - (FLOOR_Y - y - 26) * 4 * t / 40 * (40 - t) / 40;
         run(ZED, x - 40 < 0 ? 0 : x - 40, foot, 0);
         if (t < 24)
@@ -408,10 +532,25 @@ static void middle_room(const view_t *w)
     }
     if (up) {
         i = m->now / 8u;
-        if (music_awake(m, WHO_PANCAKE)) {
-            run(PANCAKE, bx - 52, FLOOR_Y + 2, i);       /* he never quite gets it */
-            run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y + 2, i);
+        if (music_awake(m, WHO_PANCAKE) && m->stir < 22u) {      /* so calm he would rather sit with you, and purr */
+            uint32_t t = plat_ms() % 5200u;
+            if (!chase)
+                sit(PANCAKE, 52, FLOOR_Y, 0, v->soft);
+            if (t < 1800u && !chase)
+                cv_text(56, FLOOR_Y - 56 - (int32_t)t / 200, &FONT_XS, "purr", v->soft);
+            if (pc_happy && !chase)
+                heart(67, FLOOR_Y - 60 - (int32_t)(m->now / 6u % 4u), v->yarn);
             yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
+        } else if (music_awake(m, WHO_PANCAKE)) {
+            uint32_t treat = m->now - m->treat_t, jump = since < 24u ? since : treat < 24u ? treat : 24u;
+            int32_t hop = (int32_t)(jump * (24u - jump)) / 8;
+            if (!chase) {                                /* he never quite gets it */
+                run(PANCAKE, bx - 52, FLOOR_Y + 2 - hop, i);
+                run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y + 2 - hop, i);
+            }
+            yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
+            if (pc_happy && !chase && bx > 30)
+                heart(bx - 30, FLOOR_Y - 46 - hop - (int32_t)(m->now / 6u % 4u), v->yarn);
         } else {
             sit(PANCAKE, 52, FLOOR_Y, 1, v->soft);
         }
@@ -426,6 +565,8 @@ static void middle_room(const view_t *w)
     } else {
         sit(PANCAKE, 52, FLOOR_Y, 1, v->soft);
     }
+    if (w->stare || w->snug < 3000u)
+        close_up(w);
 }
 
 #define PIC_X0 14
@@ -619,6 +760,12 @@ static void screen_draw(const view_t *w)
     uint32_t slam = w->m->now - w->m->slam_t;
     int32_t oy, shake = w->m->playing && slam < 28u ? ((slam / 4u & 1u) ? 3 : -3) : 0;       /* he is not a small dog */
     watching = -1;
+    zed_wide = w->huff < 900u || w->m->charge == CHARGE_BUILD;
+    zed_back = w->huff >= 900u && w->huff < 6000u && w->page != PAGE_HELP;
+    zed_calm = w->m->caught;
+    g_soft = w->love < 2600u || !music_awake(w->m, WHO_PICKLES);      /* (no dog: bliss) */
+    pc_happy = w->huff < 2200u || w->love < 2600u || (w->m->playing && w->m->now - w->m->treat_t < 72u);
+    pc_best = w->love < 6000u || (w->m->playing && slam < 384u);
     groove = w->m->playing && w->m->now % (4u * MUS_TICKS) < 30u ? 2 : 0;
     for (oy = 0; oy < 240; oy += STRIP_H) {
         cv_begin(240, STRIP_H, v->ground);
@@ -644,8 +791,13 @@ static void screen_draw(const view_t *w)
         case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }
-        if (w->page >= PAGE_TONE && w->page <= PAGE_SPACE)
+        if (w->page >= PAGE_TONE && w->page <= PAGE_SPACE) {
             sit(HOST[w->page], 100, FLOOR_Y, !w->m->playing, v->soft);
+            if (w->here < 700u)                          /* he never leaves your side */
+                run(PICKLES, 154 - (int32_t)(700u - w->here) / 3, FLOOR_Y + 2, w->here / 70u);
+            else
+                sit(PICKLES, 166, FLOOR_Y, !w->m->playing || (w->here > 3200u && music_awake(w->m, WHO_PICKLES)), v->soft);
+        }
         hearts(w);
         cv_rect(0, FLOOR_Y, 240, 41, v->ground);         /* (paws end at the floor) */
         cv_rect(0, FLOOR_Y, 240, 1, mix(v->ground, v->soft, 5));

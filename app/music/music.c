@@ -213,7 +213,7 @@ void music_init(music_t *m, uint32_t seed)
     m->chaos[CH_TANGLE] = 50;
     m->chaos[CH_LEASH] = 100;
     m->playing = 1;
-    m->bat_t = m->chord_t = m->lit_t = m->slam_t = 0u - 100000u;
+    m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = 0u - 100000u;
     music_seed(m, seed);
 }
 
@@ -245,6 +245,7 @@ void music_drop(music_t *m, uint32_t key)
     b->to = step + HOPS[0];
     sound(m, EV_NOTE, (int32_t)key, 112, step);
     m->drop[step % MUS_STEPS] = (uint8_t)key;
+    m->treat_t = m->now;
     m->keep[step % MUS_STEPS] = MUS_KEEP + 1u;   /* the first time round is this one */
     m->hit_t[step % MUS_STEPS] = m->now;
 }
@@ -267,6 +268,13 @@ static void bass(music_t *m, uint32_t s16)
     uint32_t note = music_bass(m);
     while (note < 33u)
         note += 12u;
+    if (m->charge == CHARGE_RUN) {       /* the dog has had his moment. G will not be outdone by a dog */
+        int slow = m->bass != BASS_OFFBEAT && m->bass != BASS_PULSE && m->bass != BASS_LOPE;
+        if (slow ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u) {
+            emit(m, EV_BASS, note + 12u, 98, slow ? 7 : 1);
+            return;
+        }
+    }
     switch (m->bass) {
     case BASS_OFFBEAT:
         if (s16 % 4u == 2u)
@@ -286,20 +294,15 @@ static void bass(music_t *m, uint32_t s16)
     }
 }
 
-/* Zed: a stitch that plays goes up or down, or back where it was; tangled further, it changes places with the one beside
- * it, so the rhythm goes too */
-static void swat(music_t *m)
+/* the boys: a stitch that plays goes up or down; tangled further, it changes places with the one beside it, so the rhythm
+ * goes too */
+static void knock(music_t *m)
 {
     uint32_t s = rnd(m) % MUS_STEPS, i, h = rnd(m), tangle = m->chaos[CH_TANGLE];
     for (i = 0; i < MUS_STEPS && !music_plays(m, &m->hook[s]); i++)
         s = (s + 1u) % MUS_STEPS;
     m->bat = (uint8_t)s;
     m->bat_t = m->now;
-    if ((m->hook[s].deg != m->home[s].deg || m->hook[s].rank != m->home[s].rank) && h % 130u > m->stir / 2u + tangle / 2u) {
-        m->hook[s] = m->home[s];
-        m->hook[s ^ 1u] = m->home[s ^ 1u];
-        return;
-    }
     if ((h >> 12) % 100u < tangle / 2u && s % 16u > 1u) {
         stitch_t t = m->hook[s];
         m->hook[s] = m->hook[s ^ 1u];
@@ -307,6 +310,43 @@ static void swat(music_t *m)
         return;
     }
     m->hook[s].deg = (int8_t)within(m->hook[s].deg + ((h >> 8 & 1u) ? 1 : -1) * (1 + (int32_t)((h >> 9) % (1u + tangle / 25u))), 2, 13);
+}
+
+static int astray(const music_t *m, uint32_t s) { return m->hook[s].deg != m->home[s].deg || m->hook[s].rank != m->home[s].rank; }
+
+/* Zed: puts one back exactly where it was. 0: there is nothing to put back */
+static int tidy(music_t *m)
+{
+    uint32_t s = rnd(m) % MUS_STEPS, i;
+    for (i = 0; i < MUS_STEPS && !astray(m, s); i++)
+        s = (s + 1u) % MUS_STEPS;
+    if (i == MUS_STEPS)
+        return 0;
+    m->hook[s] = m->home[s];
+    m->hook[s ^ 1u] = m->home[s ^ 1u];   /* (they may have changed places) */
+    m->fix = (uint8_t)s;
+    m->fix_t = m->now;
+    return 1;
+}
+
+/* one of them does something. While she is up she keeps the tune together, but the livelier it is the less they listen;
+ * in bed, nobody does, and it drifts */
+static void swat(music_t *m)
+{
+    uint32_t s, n = 0, order;
+    for (s = 0; s < MUS_STEPS; s++)
+        n += (uint32_t)astray(m, s);
+    order = 66u - m->stir / 2u + n * 3u;
+    if (music_awake(m, WHO_ZED) && rnd(m) % 100u < (order > 85u ? 85u : order) && tidy(m))
+        return;
+    knock(m);
+}
+
+void music_settle(music_t *m)
+{
+    uint32_t s;
+    for (s = 0; s < MUS_STEPS; s++)
+        m->home[s] = m->hook[s];
 }
 
 void music_toy(music_t *m, uint32_t toys)
@@ -330,7 +370,7 @@ void music_top(music_t *m)
         m->bounce[i].live = 0;
     for (i = 0; i < MUS_STEPS; i++)
         m->hit_t[i] = 0u - 100000u;
-    m->bat_t = m->chord_t = m->lit_t = m->slam_t = 0u - 100000u;
+    m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = 0u - 100000u;
 }
 
 void music_charge(music_t *m)
@@ -367,7 +407,11 @@ static void new_bar(music_t *m, uint32_t step)
         emit(m, EV_SLAM, music_bass(m), 120, 0);
         if (!m->caught)
             for (i = 0; i < 4u; i++)
-                swat(m);
+                knock(m);
+    } else if (m->charge == CHARGE_RUN && step - m->charge_step == 16u) {        /* and round again */
+        if (!m->caught)
+            for (i = 0; i < 2u; i++)
+                knock(m);
     } else if (m->charge == CHARGE_RUN && step - m->charge_step >= 32u) {
         m->charge = CHARGE_NO;
     }
@@ -461,7 +505,8 @@ static void play_step(music_t *m, uint32_t step)
             sound(m, EV_NOTE, m->drop[k], 64u + m->keep[k] * 8u, k);
             notes++;
         }
-        if (!m->caught || m->keep[k] > MUS_KEEP)
+        /* with Pancake up it goes twice as many rounds: he brings it back */
+        if (m->keep[k] > MUS_KEEP || (!m->caught && ((m->round & 1u) || !music_awake(m, WHO_PANCAKE))))
             m->keep[k]--;
     }
     if (music_awake(m, WHO_ZED) && !building && music_plays(m, &m->spark[s]) && notes < 3u)

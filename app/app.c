@@ -54,7 +54,7 @@ static uint32_t save_at;                 /* when to autosave, 0 for nothing to s
 static struct {
     uint32_t keys, btn;
     uint32_t toys, was_home, home_t, arp_t, glo_t, play_t;       /* when they went down, 0 once dealt with */
-    uint32_t asked, asked_by, asked_t, zoom_until, vibe_until, slate_t, box_t, box_k, box_at, love_t, idle_t;
+    uint32_t huff_t, asked, asked_by, asked_t, zoom_until, vibe_until, slate_t, box_t, box_k, box_at, love_t, idle_t, snug_t, lap_t, page_t;
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
     char say[24], sub[36];               /* what just happened */
     uint32_t say_until, turned_until, warn_until;
@@ -173,6 +173,7 @@ void app_init(void)
             mus.hook[i].rank = set.rank[i];
         }
         mus.caught = 1;
+        music_settle(&mus);
     }
     mus.song = set.song;
     mus.bed = set.bed;
@@ -302,6 +303,8 @@ static void turn(uint32_t k, int32_t d)
 
 static void go_page(uint32_t p)
 {
+    if (p != ui.page)
+        ui.page_t = plat_ms() | 1u;
     ui.page = (uint8_t)p;
     ui.turned_until = ui.say_until = ui.zoom_until = ui.vibe_until = 0;
     ui.taps = 0;
@@ -311,8 +314,20 @@ static void go_page(uint32_t p)
 
 static void play(uint32_t on)
 {
+    if (on && !ui.playing)
+        ui.lap_t = plat_ms() | 1u;       /* you're up! you're up! */
     ui.playing = (uint8_t)on;
     play_ask(CMD_PLAY, on);
+}
+
+/* G, when nobody has touched anything for a while: how long he has been staring at you, 0 not */
+static uint32_t stare(uint32_t now)
+{
+    uint32_t alone = now - ui.idle_t;
+    if (ui.page || !ui.playing || !music_awake(&seen, WHO_G) || seen.charge != CHARGE_NO || alone < 45000u)
+        return 0;
+    alone = (alone - 45000u) % 90000u;
+    return alone < 9000u ? alone + 1u : 0;
 }
 
 static void call(uint32_t who)
@@ -324,8 +339,13 @@ static void call(uint32_t who)
     else
         set.bed &= (uint8_t)~(1u << who);
     play_ask(CMD_CALL, who);
+    if (who == WHO_PICKLES)              /* (he has to run it off before he can sleep) */
+        ui.lap_t = up ? 0 : plat_ms() | 1u;
     touched();
-    app_say(NAME[who], up ? "to bed" : "up and playing");
+    app_say(NAME[who], who == WHO_ZED ? (up ? "to bed. Who minds the boys now?" : "up, and keeping order")
+            : who == WHO_PANCAKE ? (up ? "to bed. Belly up, of course" : "up! Did someone say treats?")
+            : who == WHO_G ? (up ? "to bed. On your pillow, obviously" : "up. Not mad. That is his face")
+            : who == WHO_PICKLES ? (up ? "wide awake. No chords, happy G" : "one lap, then back to sleep") : up ? "to bed" : "up and playing");
 }
 
 static void charge(void)
@@ -356,7 +376,7 @@ static void black(uint32_t k)
     }
 }
 
-static void snap(settings_t *s)          /* the hook as it goes right now, whatever Zed did to it */
+static void snap(settings_t *s)          /* the hook as it goes right now, whatever the cats did to it */
 {
     uint32_t i;
     for (i = 0; i < MUS_STEPS; i++) {
@@ -400,6 +420,7 @@ static void undo(void)
     snap(&t);
     become(&before);
     before = t;                          /* so undo again puts it back */
+    ui.huff_t = 0;                       /* (just as it was: good) */
     app_say("UNDONE", "keep holding to start afresh");
 }
 
@@ -479,7 +500,8 @@ static void catch_it(void)               /* the loop as it goes right now, held;
         ui.love_t = plat_ms() | 1u;
     play_ask(CMD_CATCH, set.caught);
     touched();
-    app_say(set.caught ? "CAUGHT IT" : "LET GO", set.caught ? "this loop stays as it is" : "the cats can get at it again");
+    ui.huff_t = 0;
+    app_say(set.caught ? "CAUGHT IT" : "LET GO", set.caught ? "just so. Zed approves" : "the boys can get at it again");
 }
 
 static void tap(uint32_t now)            /* a white key at THE BAND, in time: two taps and more */
@@ -513,6 +535,7 @@ static void change_vibe(int32_t d)
     ui.page = PAGE_ROOM;
     ui.turned_until = ui.say_until = ui.zoom_until = 0;
     ui.vibe_until = now + 3500u;
+    ui.huff_t = now | 1u;
     if (ann_on())
         ann_say(VIBES[set.vibe].name, 0, ANN_NOW);
 }
@@ -534,7 +557,8 @@ static void surprise_notes(void)
     set.caught = 0;
     play_ask(CMD_SEED, set.seed);
     touched();
-    app_say("NEW YARN", "hold HOME for the last one");
+    ui.huff_t = plat_ms() | 1u;
+    app_say("NEW YARN", "Zed liked the old one (hold HOME)");
 }
 
 static void surprise_sound(void)         /* a stretch of the vibe, not a leap out of it */
@@ -553,7 +577,8 @@ static void surprise_sound(void)         /* a stretch of the vibe, not a leap ou
     send_params();
     ui.edited = 1;
     touched();
-    app_say("NEW SOUND", "hold HOME for the last one");
+    ui.huff_t = plat_ms() | 1u;
+    app_say("NEW SOUND", "Zed was not consulted (hold HOME)");
 }
 
 static void octave_step(int32_t d)
@@ -804,8 +829,11 @@ static void input(void)
         ui.slate_t = 0;
         clean_slate();
     }
-    if (moved || keys != ui.keys || btn != ui.btn)
+    if (moved || keys != ui.keys || btn != ui.btn) {
+        if (stare(now))
+            ui.snug_t = now | 1u;        /* that is all he wanted */
         ui.idle_t = now;
+    }
     if (down >> B_ARP & 1u)              /* SURPRISE: let go, new notes; held, a new sound */
         ui.arp_t = now | 1u;
     if (ui.arp_t && !(btn >> B_ARP & 1u)) {
@@ -867,6 +895,11 @@ static void draw(uint32_t now)
     view.box = box_vibe;
     view.box_at = ui.box_at;
     view.love = ui.love_t ? now - ui.love_t : 0xFFFFu;
+    view.huff = ui.huff_t ? now - ui.huff_t : 0xFFFFu;
+    view.lap = ui.lap_t ? now - ui.lap_t : 0xFFFFu;
+    view.here = ui.page_t ? now - ui.page_t : 0xFFFFu;
+    view.stare = stare(now);
+    view.snug = ui.snug_t ? now - ui.snug_t : 0xFFFFu;
     view.led = led;
     view.bpm = ((led ? play_bpm10 : set.bpm10) + 5u) / 10u;
     view.key = KEY_NAME[set.key];
@@ -956,6 +989,13 @@ int app_expect(const char *what, int *got)
         *got = mus.root;
     else if (!strcmp(what, "mood"))
         *got = mus.mood;
+    else if (!strcmp(what, "astray"))    /* stitches that are not where Zed wants them */
+        for (*got = 0, i = 0; i < MUS_STEPS; i++)
+            *got += mus.hook[i].deg != mus.home[i].deg || mus.hook[i].rank != mus.home[i].rank;
+    else if (!strcmp(what, "stare"))
+        *got = stare(plat_ms()) != 0;
+    else if (!strcmp(what, "snug"))
+        *got = ui.snug_t && plat_ms() - ui.snug_t < 3000u;
     else if (!strcmp(what, "asked"))
         *got = (int)ui.asked;
     else if (!strcmp(what, "toowide")) { /* words that do not fit */

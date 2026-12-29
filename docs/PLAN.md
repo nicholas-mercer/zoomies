@@ -123,7 +123,9 @@ it was replaced on 29 December 2026 by a hook the cats play with.
 - **The hook** is two bars, knitted from a seed: a rhythm that suits the vibe, small steps, a step back after a leap. The
   second bar starts as the first did, answers it, and comes home.
 - **Every sixteenth has a stitch with a rank.** ZOOMIES decides how many play: at 0 only the bones, at 100 nearly all.
-- **Zed** bats a stitch up or down now and then, more often as ZOOMIES rises, and sometimes puts one back. She also adds
+- **The boys** bat a stitch up or down now and then, more often as ZOOMIES rises. **Zed** puts them back exactly where they
+  were, but the livelier it gets the less they listen, and with her in bed nobody does. A loop you caught, or took out of a
+  box, is what she keeps them to from then on. She also adds
   sparkles above.
 - **G** has the bass, in the vibe's own rhythm. **Mr. Pickles**, asleep, is the chords. Four chords, two bars each.
 - On a beat, a note never sits a semitone or a tritone from the bass. At most three notes start at once.
@@ -165,24 +167,29 @@ Five notes per octave, so 16 white keys cover just over three octaves.
 
 ## 6. The cast
 
-The real household. G and Pancake are boys, Zed is the one girl cat.
+The real household. G and Pancake are boys, Zed is the one girl cat. G is the oldest, Pancake the middle one, Zed the youngest.
 
 | Cat | Looks | Personality | Musical job |
 | --- | --- | --- | --- |
-| **Pancake** | Tabby | The steady hunter | Bats yarn on strong beats and keeps the groove going |
-| **Zed** | Torbie | The agent of chaos | Off-beat swats, sudden sprints, sometimes knocks yarn to a new note |
-| **G** | Black Bombay | The shadow | Sleeps on the bass. Every few bars, stretches and moves it to another note that fits |
+| **Pancake** (PC) | Tabby: big cheeks, a white blaze that leans to one side, white bib and mitts, orange belly | The cattiest cat there is. Huggable, chill, always happy; loves love, treats, chasing and naps | Chases the yarn, plays the tune, and knocks it about because it is fun. Brings your yarn back |
+| **Zed** (Zephyr) | Torbie: small, big ears, black patch and orange blaze on her forehead, eyes half shut, coral collar | The little big baby. Stubborn, rock solid, wants things exactly as they were | Sparkles, between the beats. Keeps the boys in line by putting the tune back |
+| **G** (Mr. Guinness) | Black Bombay: small curled ears, pale eyes under heavy lids, a white heart on his chest | Not a beginner's cat. Grumpy, hard headed, jealous of the dog; a big scary panther who is a big baby and wants his dad | The bass. After Mr. Pickles' drop he plays more of it, so as not to be outdone |
 
 ### Mr. Pickles
 
-A little black pitbull, and the big moment. He is not a fourth player. He is an event, like the drop in a dance track:
+A black pitbull with a white blaze, a white freckled chest, one ear that never decided, and a purple and pink collar. Ten
+months old, and twice the size of anyone else. Love, chaos and insanity: he is always at your side, asleep or at full speed.
 
-1. **The warning.** Ears go up, the cats freeze, and the sound thins out for up to a bar.
-2. **The charge.** He barrels through, the cats leap to the shelves, and all the yarn scatters.
-3. **The drop.** On the next bar everything lands at once, with a new pattern and the full sound back.
+Asleep he is the chords. Awake he is the big moment, like the drop in a dance track:
 
-He never
-changes your sound settings and he leaves a caught loop alone.
+1. **The warning.** He sits up. G watches him. It builds, and then it all goes quiet.
+2. **The drop.** Everything lands at once, and he has the zoomies: laps of the whole room. Pancake chases him, G growls as he
+   goes by, and Zed leaves until it is over. The tune gets knocked about at the drop and again halfway.
+3. **The flop.** Then he is out cold, and the chords carry on.
+
+Called back to sleep, or when you press PLAY, he needs one lap first. He follows you to every sound page.
+
+He never changes your sound settings and he leaves a caught loop alone.
 
 As built: REC or the last black key calls him, and the song calls him once each time round. One bar of climbing notes and noise,
 a beat of silence, then the boom, with everyone up and a few stitches knocked about.
@@ -191,6 +198,16 @@ G and Mr. Pickles are both black, so they need clearly different shapes, eye col
 
 **ZOOMIES** runs from all asleep (yarn settles, only the bass remains), through one curious cat, to all three sprinting.
 Sending one cat to bed removes its job from the music, which gives beginners an arrangement tool without a mixer.
+
+Zed does not dance. A new tune, sound or vibe gets wide eyes and then her back for a few seconds. A caught loop gets a slow
+blink. Asleep, she now and then has one leg in the air.
+
+Pancake is happy about all of it. Yarn, or being woken, is a treat: a leap and a heart. While he is up your yarn stays in the
+loop twice as long. When it is calm he sits and purrs instead of running. He sleeps on his back and kneads the air, and
+wears his blue bandana for the drop and when something is kept.
+
+G glares; it is only his face. He keeps an eye on Mr. Pickles, and is content when the dog stops playing. Left alone for 45
+seconds he comes right up to the glass and stares; touch anything and he melts. He sleeps on your pillow.
 
 As built: whoever is awake dips on the beat and watches the yarn, or the red dot in Laser Pointer. Whoever rests curls up.
 Each vibe has its own faint backdrop. Hearts go up when you catch a loop or pack a box.

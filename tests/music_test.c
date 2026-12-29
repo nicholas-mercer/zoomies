@@ -78,6 +78,65 @@ static void song(uint32_t seed)
     }
 }
 
+/* Zed keeps the tune together: astray on the whole, with her up and with her in bed */
+static uint32_t mess(uint32_t seed, int zoom, int abed)
+{
+    static music_t m;
+    uint32_t t, i, n = 0;
+    set(&m, seed, seed % NMOODS, seed % NFEELS, zoom);
+    m.chaos[CH_TANGLE] = 50;
+    m.bed = abed ? 1u << WHO_ZED : 0u;
+    for (t = 0; t < 64u * 16u * MUS_TICKS; t++) {
+        m.nev = 0;
+        music_tick(&m);
+        if (t % (16u * MUS_TICKS) == 0u)
+            for (i = 0; i < MUS_STEPS; i++)
+                n += m.hook[i].deg != m.home[i].deg || m.hook[i].rank != m.home[i].rank;
+    }
+    return n;
+}
+
+/* the bass notes in the two bars after a drop, and in two ordinary ones */
+static void outdone(uint32_t seed, uint32_t *before, uint32_t *after)
+{
+    static music_t m;
+    uint32_t t, i;
+    *before = *after = 0;
+    set(&m, seed, seed % NMOODS, seed % NFEELS, 40);
+    for (t = 0; t < 12u * 16u * MUS_TICKS; t++) {
+        if (t == 3u * 16u * MUS_TICKS)
+            music_charge(&m);
+        m.nev = 0;
+        music_tick(&m);
+        for (i = 0; i < m.nev; i++)
+            if (m.ev[i].kind == EV_BASS) {
+                *before += t < 2u * 16u * MUS_TICKS;
+                *after += m.charge == CHARGE_RUN;
+            }
+    }
+}
+
+/* your yarn: how many times round it stays, with Pancake up and with him in bed */
+static uint32_t stays(uint32_t seed, int abed)
+{
+    static music_t m;
+    uint32_t t, i, left = 1;
+    set(&m, seed, seed % NMOODS, seed % NFEELS, 40);
+    m.bed = abed ? 1u << WHO_PANCAKE : 0u;
+    for (t = 0; t < 30u; t++) {
+        m.nev = 0;
+        music_tick(&m);
+    }
+    music_drop(&m, 5);
+    for (t = 0; left && t < 40u * MUS_STEPS * MUS_TICKS; t++) {
+        m.nev = 0;
+        music_tick(&m);
+        for (i = 0, left = 0; i < MUS_STEPS; i++)
+            left += m.keep[i];
+    }
+    return t / (MUS_STEPS * MUS_TICKS);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -146,6 +205,26 @@ int main(int argc, char **argv)
         }
     for (seed = 1; seed <= 200; seed++)
         song(seed);
+    for (seed = 1; seed <= 20; seed++) {
+        uint32_t before, after;
+        outdone(seed, &before, &after);
+        NEED(after > before, "seed %u: G was outdone by the dog, %u bass notes after %u", seed, (unsigned)after, (unsigned)before);
+    }
+    for (seed = 1; seed <= 20; seed++) {
+        uint32_t up = stays(seed, 0), abed = stays(seed, 1);
+        if (seed == 1)
+            printf("  yarn stays %u times round with Pancake up, %u with him in bed\n", (unsigned)up, (unsigned)abed);
+        NEED(up > abed && up < 20u, "seed %u: yarn stays %u rounds with Pancake up, %u without", seed, (unsigned)up, (unsigned)abed);
+    }
+    for (z = 40; z <= 100; z += 60) {
+        long up = 0, abed = 0;
+        for (seed = 1; seed <= 60; seed++) {
+            up += mess(seed, (int)z, 0);
+            abed += mess(seed, (int)z, 1);
+        }
+        printf("  zoomies %3d: %.1f stitches astray with Zed up, %.1f with her in bed\n", (int)z, up / 3840.0, abed / 3840.0);
+        NEED(up > 0 && up * 2 < abed, "Zed makes no difference at zoomies %d", (int)z);
+    }
     NEED(moved * 10 > chances * 9, "zoomies 80 should not stand still");
     for (z = 0; z < 6; z++)
         printf("  zoomies %3d: %4.1f notes a bar\n", ZOOM[z], total[z] / (double)games);

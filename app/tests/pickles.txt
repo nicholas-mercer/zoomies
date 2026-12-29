@@ -1,0 +1,26 @@
+# Mr. Pickles: never leaves your side, except at speed.
+wait 1000
+tapkey b4
+wait 3000
+shot flop.png
+tap EDIT
+wait 400
+shot comes.png
+wait 1200
+shot side.png
+wait 3500
+shot side2.png
+tap HOME
+wait 300
+tapkey b3
+wait 900
+shot awake.png
+tapkey b3
+wait 700
+shot lap1.png
+wait 900
+shot lap2.png
+wait 1100
+shot lap3.png
+wait 3000
+shot out.png
