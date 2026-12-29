@@ -16,7 +16,7 @@
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (152 - (int32_t)(d) * 6)        /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_BAND, NPAGES };
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES };
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
@@ -42,6 +42,7 @@ typedef struct {
     const uint8_t *p;                    /* every control, 0..100 */
     uint32_t bpm;
     const char *key, *mood;
+    int led;                             /* following a clock */
     int8_t scope[SND_SCOPE];
 } view_t;
 
@@ -117,7 +118,7 @@ static void run(uint32_t who, int32_t x, int32_t foot, uint32_t stride)
 {
     static const uint8_t LEGS[4] = {0, 1, 2, 1};
     uint32_t k = LEGS[stride & 3u];
-    fur_draw(SPR_RUN, RUN_BODY, SPR_LEGS[k], RUN_W, RUN_H, who, x, foot - 2 * RUN_H - (k == 0u ? 5 : 0), 0);
+    fur_draw(who == PICKLES ? SPR_DOG : SPR_RUN, RUN_BODY, SPR_LEGS[k], RUN_W, RUN_H, who, x, foot - 2 * RUN_H - (k == 0u ? 5 : 0), 0);
 }
 
 /* ---------------------------------------------------------------- yarn --- */
@@ -159,20 +160,20 @@ static void centred(int32_t x, int32_t y, const felucca_font_t *f, const char *s
 /* where the ball is: it goes from each stitch that plays to the next, in time */
 static void ball_at(const music_t *m, int32_t *x, int32_t *y, int32_t *land)
 {
-    uint32_t t = m->now % (MUS_STEPS * MUS_TICKS), s = t / MUS_TICKS, a = s, b = s + 1u, i;
+    uint32_t len = music_length(m), s = music_at(m, m->now / MUS_TICKS), t = s * MUS_TICKS + m->now % MUS_TICKS, a = s, b = s + 1u, i;
     int32_t from, to, y0, y1, d, h;
-    for (i = 0; i < MUS_STEPS && !music_plays(m, &m->hook[a % MUS_STEPS]); i++)
-        a += MUS_STEPS - 1u;
-    for (i = 0; i < MUS_STEPS && !music_plays(m, &m->hook[b % MUS_STEPS]); i++)
+    for (i = 0; i < len && !music_plays(m, &m->hook[a % len]); i++)
+        a += len - 1u;
+    for (i = 0; i < len && !music_plays(m, &m->hook[b % len]); i++)
         b++;
-    from = (int32_t)(s * MUS_TICKS) - (int32_t)((s + MUS_STEPS - a % MUS_STEPS) % MUS_STEPS * MUS_TICKS);
+    from = (int32_t)(s * MUS_TICKS) - (int32_t)((s + len - a % len) % len * MUS_TICKS);
     to = (int32_t)(b * MUS_TICKS);
-    y0 = DEG_Y(music_degree(m, a % MUS_STEPS)) - 7;
-    y1 = DEG_Y(music_degree(m, b % MUS_STEPS)) - 7;
+    y0 = DEG_Y(music_degree(m, a % len)) - 7;
+    y1 = DEG_Y(music_degree(m, b % len)) - 7;
     d = to - from;
     h = d / 5 > 30 ? 30 : 6 + d / 6;
     *x = STEP_X(0) + (int32_t)t * 7 / MUS_TICKS;
-    t -= (uint32_t)from;
+    t = (uint32_t)((int32_t)t - from);
     *y = y0 + (y1 - y0) * (int32_t)t / d - 4 * h * (int32_t)t / d * (d - (int32_t)t) / d;
     *land = (int32_t)t;
     if (*y < KNOBS_H + 8)
@@ -184,12 +185,16 @@ static void middle_room(const view_t *w)
     const music_t *m = w->m;
     const vibe_t *v = w->v;
     uint16_t faint = mix(v->ground, v->soft, 4), thread = mix(v->ground, v->yarn, 8);
-    uint32_t s, i, ms = plat_ms(), since = m->now - m->bat_t;
+    uint32_t s, i, len = music_length(m), since = m->now - m->bat_t, slam = m->now - m->slam_t;
     int32_t px = -1, py = 0, bx, by, land;
-    int zed_up = m->playing && !m->caught && m->zoom >= 10u && since < 40u;
+    int up = m->playing, charging = up && m->charge == CHARGE_BUILD, landed = up && slam < 192u;
+    int zed_up = up && music_awake(m, WHO_ZED) && !m->caught && m->stir >= 10u && since < 40u;
+    uint16_t note = music_awake(m, WHO_PANCAKE) ? v->yarn : mix(v->ground, v->soft, 8);
     for (s = 0; s <= MUS_STEPS; s += 4u)                 /* the beats, and the bar */
         cv_rect(STEP_X(s) - 4, 154, s % 16u ? 2 : 3, s % 16u ? 2 : 5, faint);
-    for (s = 0; s < MUS_STEPS; s++) {                    /* the thread through the hook: it shakes with the sound */
+    if (len < MUS_STEPS)                                 /* LEASH: where it starts over */
+        cv_rect(STEP_X(len) - 4, KNOBS_H + 8, 1, 112, mix(v->ground, v->soft, 9));
+    for (s = 0; s < len; s++) {                          /* the thread through the hook: it shakes with the sound */
         int32_t x = STEP_X(s), y;
         if (!music_plays(m, &m->hook[s]))
             continue;
@@ -210,14 +215,14 @@ static void middle_room(const view_t *w)
     for (s = 0; s < MUS_STEPS; s++) {
         int32_t x = STEP_X(s), y = DEG_Y(m->hook[s].deg);
         uint32_t ago = m->now - m->hit_t[s];
-        if (m->spark[s].rank != 255u && music_plays(m, &m->spark[s])) {
+        if (s < len && music_awake(m, WHO_ZED) && m->spark[s].rank != 255u && music_plays(m, &m->spark[s])) {
             int32_t sy = DEG_Y(m->spark[s].deg + 1);     /* Zed's: little crosses, above */
             cv_rect(x - 2, sy, 5, 1, v->soft);
             cv_rect(x, sy - 2, 1, 5, v->soft);
         }
-        if (music_plays(m, &m->hook[s])) {
+        if (s < len && music_plays(m, &m->hook[s])) {
             y = DEG_Y(music_degree(m, s));
-            dot(x, y, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : v->yarn);
+            dot(x, y, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : note);
         } else {
             cv_rect(x, y, 2, 2, faint);                  /* a ghost: ZOOMIES brings it in */
         }
@@ -227,8 +232,16 @@ static void middle_room(const view_t *w)
             dot(x, y, 2, v->ground);
         }
     }
-    sit(G, 6, FLOOR_Y, !m->playing || m->now - m->chord_t > 200u, v->soft);
-    sit(PICKLES, 100, FLOOR_Y, 1, v->soft);
+    if (landed && slam < 60u)                            /* everyone is in the air */
+        run(G, 6, FLOOR_Y - (int32_t)(slam * (60u - slam)) / 16, 0);
+    else
+        sit(G, 6, FLOOR_Y, !up || !music_awake(m, WHO_G), v->soft);
+    if (landed)                                          /* he comes through .. */
+        run(PICKLES, 100 + (int32_t)slam * 3 / 2 - (slam > 100u ? 300 : 0), FLOOR_Y + 2, m->now / 6u);
+    else if (charging)                                   /* .. having heard something .. */
+        sit(PICKLES, 100 + (int32_t)(m->now / 4u % 3u) - 1, FLOOR_Y, 0, v->soft);
+    else                                                 /* .. in his sleep, which is where the chords come from */
+        sit(PICKLES, 100, FLOOR_Y, !up || music_awake(m, WHO_PICKLES), v->soft);
     if (zed_up) {                                        /* she goes up for the stitch, and it moves */
         int32_t t = (int32_t)since, x = STEP_X(m->bat), y = DEG_Y(m->hook[m->bat].deg);
         int32_t foot = FLOOR_Y - (FLOOR_Y - y - 26) * 4 * t / 40 * (40 - t) / 40;
@@ -236,14 +249,18 @@ static void middle_room(const view_t *w)
         if (t < 24)
             dot(x, y, 6, C_WHITE);
     } else {
-        sit(ZED, 194, FLOOR_Y, !m->playing || m->caught || m->zoom < 10u, v->soft);
+        sit(ZED, 194, FLOOR_Y, !up || !music_awake(m, WHO_ZED), v->soft);
     }
-    if (m->playing) {
+    if (up) {
         ball_at(m, &bx, &by, &land);
         i = m->now / 8u;
-        run(PANCAKE, bx - 52, FLOOR_Y + 2, i);           /* he never quite gets it */
-        run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y + 2, i);
-        yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
+        if (music_awake(m, WHO_PANCAKE)) {
+            run(PANCAKE, bx - 52, FLOOR_Y + 2, i);       /* he never quite gets it */
+            run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y + 2, i);
+            yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
+        } else {
+            sit(PANCAKE, 52, FLOOR_Y, 1, v->soft);
+        }
         for (s = 0; s < MUS_BOUNCES; s++) {              /* and what you dropped */
             const bounce_t *b = &m->bounce[s];
             int32_t t = (int32_t)(m->now - b->from * MUS_TICKS), d = (int32_t)((b->to - b->from) * MUS_TICKS), h;
@@ -255,7 +272,6 @@ static void middle_room(const view_t *w)
     } else {
         sit(PANCAKE, 52, FLOOR_Y, 1, v->soft);
     }
-    (void)ms;
 }
 
 #define PIC_X0 14
@@ -373,7 +389,7 @@ static void middle_band(const view_t *w)
         yarn(48 + (int32_t)i * 48, 134 - (now ? (int32_t)(in * (96u - in)) / 200 : 0), 6, now ? C_WHITE : mix(v->ground, v->yarn, 9), v->ground, i);
         dot(72 + (int32_t)i * 48 + late, 136, 2, v->soft);               /* and where SWING puts what is between */
     }
-    centred(120, 156, &FONT_XS, "tap GLO in time to set the tempo", v->soft);
+    centred(120, 156, &FONT_XS, w->led ? "following the clock that comes in" : "tap GLO in time to set the tempo", v->soft);
 }
 
 /* ------------------------------------------------------------- the rest --- */
@@ -417,19 +433,20 @@ static void foot(const view_t *w)
             paw(168 + (int32_t)i * 13, 226, w->m->zoom >= 10u + i * 20u ? v->yarn : mix(v->ground, v->soft, 5));
     else
         for (i = 0; i < NPAGES; i++)                     /* which page */
-            dot(180 + (int32_t)i * 7, 231, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
+            dot(176 + (int32_t)i * 7, 231, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
 }
 
 static void screen_draw(const view_t *w)
 {
-    static const uint8_t HOST[NPAGES] = {0, PANCAKE, ZED, G, ZED, PANCAKE, 0, 0};
+    static const uint8_t HOST[NPAGES] = {0, PANCAKE, ZED, G, ZED, PANCAKE, 0, 0, 0};
     const vibe_t *v = w->v;
-    int32_t oy;
+    uint32_t slam = w->m->now - w->m->slam_t;
+    int32_t oy, shake = w->m->playing && slam < 28u ? ((slam / 4u & 1u) ? 3 : -3) : 0;       /* he is not a small dog */
     for (oy = 0; oy < 240; oy += STRIP_H) {
         cv_begin(240, STRIP_H, v->ground);
-        cv_oy = -oy;                                     /* everything below is in screen rows */
+        cv_oy = shake - oy;                                     /* everything below is in screen rows */
         switch (w->page) {
-        case PAGE_ROOM: middle_room(w); break;
+        case PAGE_ROOM: case PAGE_MISCHIEF: middle_room(w); break;
         case PAGE_TONE:
             if (w->p[P_CHONK] > 3u)
                 plot(w, curve_chonk, PIC_Y, 4 + w->p[P_CHONK] * 40 / 100, mix(v->ground, v->soft, 8));

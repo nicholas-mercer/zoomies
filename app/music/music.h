@@ -21,18 +21,28 @@ enum { BASS_HOLD, BASS_OFFBEAT, BASS_PULSE, BASS_LOPE, NBASSES };
 typedef struct { int8_t deg; uint8_t rank, vel; } stitch_t;     /* rank 255: nothing here */
 typedef struct { uint8_t live, deg, vel, hop; uint32_t from, to; } bounce_t;    /* steps */
 
-enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT };
+enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT, EV_RISE, EV_HUSH, EV_SLAM };
+enum { WHO_PANCAKE, WHO_ZED, WHO_G, WHO_PICKLES };       /* who plays: a bit each in out and bed */
+/* the mischief, 0..100 each: notes wander, notes jump an octave, notes stutter or go missing, and how long the hook is
+ * before it starts over (100: all 32 steps; shorter, and it slides against the bass) */
+enum { CH_TANGLE, CH_LEAP, CH_TRIP, CH_LEASH, NCHAOS };
+enum { TOY_STUTTER = 1, TOY_REVERSE = 2, TOY_FAST = 4, TOY_UP = 8 };    /* while a key is held */
+enum { CHARGE_NO, CHARGE_ASKED, CHARGE_BUILD, CHARGE_RUN };      /* Mr. Pickles: on the next bar he wakes, a bar later he is through */
+#define MUS_SECTIONS 7
 typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..127; a bass note's sixteenths; which chord note */
 
 typedef struct {
     uint32_t now, seed, rng;             /* now: ticks since the start */
     stitch_t hook[MUS_STEPS], spark[MUS_STEPS];
-    int8_t home[MUS_STEPS];              /* the hook before Zed got to it */
+    stitch_t home[MUS_STEPS];            /* the hook before Zed got to it */
     uint8_t drop[MUS_STEPS], keep[MUS_STEPS];    /* dropped yarn's key, and how many times round it has left */
     uint32_t hit_t[MUS_STEPS];           /* when each stitch last sounded */
     bounce_t bounce[MUS_BOUNCES];
     uint32_t bat_t, chord_t, lit_t;      /* Zed's last swat; G's last move; the last note */
     uint8_t bat, lit;                    /* the stitch she hit; the last note's key */
+    uint8_t chaos[NCHAOS], toy, song, out, bed;  /* out: resting in this part of the song; bed: sent there by the player */
+    uint8_t section, stir, surge, charge;        /* stir: ZOOMIES as it is now, with the song and Mr. Pickles on top */
+    uint32_t toy_step, round, part_bar, charge_step, slam_t;
     uint8_t zoom, mood, root, swing, playing, caught, feel, bass, chord, next;
     int8_t octave;
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
@@ -43,6 +53,14 @@ void music_init(music_t *m, uint32_t seed);
 void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
 void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop */
 void music_tick(music_t *m);
+void music_top(music_t *m);                      /* from the first bar */
+void music_chord(music_t *m);                    /* the chord as it is, now: Mr. Pickles back in the middle of a bar */
+void music_toy(music_t *m, uint32_t toys);       /* the ones held now */
+void music_charge(music_t *m);
+void music_call(music_t *m, uint32_t who);       /* to bed, or up again */
+int music_awake(const music_t *m, uint32_t who);
+uint32_t music_length(const music_t *m);         /* the hook's steps before it starts over */
+uint32_t music_at(const music_t *m, uint32_t step);      /* which stitch that step plays */
 int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */
 int32_t music_degree(const music_t *m, uint32_t step);   /* the hook's note there, eased off a clash with the bass */
 uint32_t music_note(const music_t *m, int32_t degree);   /* a MIDI note, always in the mood */

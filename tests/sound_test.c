@@ -9,8 +9,29 @@
 
 static const char *const NAME[NPARAM] = {"BRIGHT", "FUZZY", "BOUNCY", "DREAMY", "SHAPE", "WIDE", "METAL", "CHONK", "GROWL",
     "GRIT", "AIR", "SQUELCH", "SOFT", "LENGTH", "TAIL", "SNAP", "SPEED", "AMOUNT", "WHERE", "SWIRL", "ECHO", "GAP", "ROOMY", "PUMP",
-    "PANCAKE", "ZED", "G", "PICKLES"};
+    "PANCAKE", "ZED", "G", "PICKLES",
+    "TANGLE", "LEAP", "TRIP", "LEASH"};
 static int fails;
+
+/* the other end of the MIDI cable: every note let go of, none twice */
+static int cable[16][128];
+static long ons, clocks, wrong;
+uint32_t plat_midi_out_link(void) { return 1; }
+uint32_t plat_midi_out_room(uint32_t to) { (void)to; return 64; }
+void plat_midi_send(uint32_t pkt, uint32_t to)
+{
+    uint32_t st = pkt >> 8 & 0xFFu, n = pkt >> 16 & 0x7Fu;
+    int *k = &cable[st & 15u][n];
+    (void)to;
+    if (st == 0xF8u)
+        clocks++;
+    if (st >> 4 == 9u) {
+        ons++;
+        wrong += (*k)++ != 0;
+    }
+    if (st >> 4 == 8u)
+        wrong += --*k != 0;
+}
 
 typedef struct { double peak, rms, dc, high; } heard_t;     /* high: how much of it is quick movement, a rough brightness */
 
@@ -110,6 +131,36 @@ int main(int argc, char **argv)
             snprintf(what, sizeof what, "%s at full", NAME[p]);
             judge(VIBES[v].name, what, b, -36);
             printf("    %-8s level %5.1f .. %5.1f   bright %5.1f .. %5.1f\n", NAME[p], a.rms, b.rms, a.high, b.high);
+        }
+        {                                            /* the drop, diving, everything held: loud but safe; and no note left on */
+            uint32_t k, r = v + 1u, n;
+            begin(v, 7);
+            memset(cable, 0, sizeof cable);          /* (what the runs before left ringing) */
+            ons = clocks = wrong = 0;
+            mus.song = 1;
+            mus.zoom = 90;
+            snd_set(P_FUZZY, 1.0f);
+            snd_set(P_BRIGHT, 1.0f);
+            for (k = 0; k < 90u; k++) {
+                r = r * 1664525u + 1013904223u;
+                play_ask(CMD_TOY, r >> 28);
+                play_ask(CMD_CHARGE, 0);
+                if (k % 7u == 0u)
+                    play_ask(CMD_CALL, r >> 20 & 3u);
+                snd_dive(k % 9u > 6u);
+                h = hear(0.5, 0);
+                snprintf(what, sizeof what, "chaos %u", k);
+                if (h.peak > 0.99)
+                    judge(VIBES[v].name, what, h, -99);
+            }
+            play_ask(CMD_PLAY, 0);
+            hear(0.1, 0);
+            for (k = 0, n = 0; k < 16u * 128u; k++)
+                n += cable[k / 128u][k % 128u] != 0;
+            if (n || wrong || ons < 200 || labs(clocks - (long)(45.0 * VIBES[v].bpm10 / 600.0 * 24.0)) > 6) {
+                printf("FAIL %s MIDI: %ld notes, %u left on, %ld wrong, %ld clocks\n", VIBES[v].name, ons, n, wrong, clocks);
+                fails++;
+            }
         }
         for (p = 0; p < 16u; p++) {                  /* the four macros at every mix of their ends */
             uint32_t k;

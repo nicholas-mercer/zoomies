@@ -13,6 +13,7 @@ enum {
     P_SPEED, P_AMOUNT, P_WHERE, P_SWIRL,
     P_ECHO, P_GAP, P_ROOMY, P_PUMP,
     P_PANCAKE, P_ZED, P_G, P_PICKLES,    /* how loud each of them is */
+    P_TANGLE, P_LEAP, P_TRIP, P_LEASH,   /* the mischief: the music's (music/music.h), not the sound's */
     NPARAM
 };
 #define SND_SUB 32u                      /* frames between looks at the controls */
@@ -32,7 +33,13 @@ void snd_note(uint32_t note, float vel, float pan, int spark);       /* pan 0..1
 void snd_bass(uint32_t note, float vel, float secs);
 void snd_chord(uint32_t which, uint32_t note);
 void snd_rest(void);                     /* the bass and the chord let go */
+void snd_bass_off(void);
+void snd_chord_off(void);
 void snd_beat(void);                     /* a beat starts: PUMP ducks */
+void snd_rise(float secs);               /* the drop: noise climbing, .. */
+void snd_hush(void);                     /* .. everything cut but its echoes, .. */
+void snd_slam(uint32_t note);            /* .. and a boom on the bass's note */
+void snd_dive(int on);                   /* main loop: under water while it is held */
 void snd_silence(void);
 void snd_render(int32_t *lr, uint32_t n, float gain);    /* n: SND_SUB at most */
 

@@ -14,23 +14,26 @@ static const struct { const char *name, *what; } PARAM[NPAGES * 4u] = {       /*
     {"SPEED", "LFO rate"}, {"AMOUNT", "LFO depth"}, {"WHERE", 0}, {"SWIRL", "chorus"},
     {"ECHO", "delay"}, {"GAP", 0}, {"ROOMY", "reverb"}, {"PUMP", "ducks on the beat"},
     {"PANCAKE", "the hook"}, {"ZED", "sparkles"}, {"G", "the bass"}, {"PICKLES", "warm chords"},
+    {"TANGLE", "how much notes wander"}, {"LEAP", "octave jumps"}, {"TRIP", "stutters and stumbles"}, {"LEASH", "steps before it starts over"},
     {"TEMPO", "beats a minute"}, {"KEY", "to match your band"}, {"MOOD", "which notes are home"}, {"SWING", "straight to loose"},
 };
 static const struct { const char *name, *what; } PAGE[NPAGES] = {
     {0, 0}, {"TONE", "what the sound is made of"}, {"CLAWS", "how rough it gets"}, {"TOUCH", "how each note starts and ends"},
-    {"WIGGLE", "movement"}, {"SPACE", "where they are playing"}, {"THE CREW", "who is playing, and how loud"},
+    {"WIGGLE", "movement"}, {"SPACE", "where they are playing"}, {"THE CREW", "who is playing, and how loud"}, {"MISCHIEF", "what kind of chaos"},
     {"THE BAND", "to fit in with yours"},
 };
 
 /* everything that is kept: where you were, whole */
-#define SET_MAGIC 0x5A4D3034u            /* "ZM04": saved settings of another shape are ignored */
+#define SET_MAGIC 0x5A4D3035u            /* "ZM05": saved settings of another shape are ignored */
 typedef struct {
     uint32_t magic, seed;
     uint16_t bpm10;
     uint8_t vibe, zoom, asleep;          /* asleep: waits for a key at power-on */
     uint8_t key, mood, swing, own;       /* own: these and the tempo are yours, a new vibe leaves them */
     uint8_t caught;                      /* the loop is held, and deg is how it goes */
+    uint8_t song, bed;                   /* it arranges itself; who you sent to bed */
     int8_t octave, deg[MUS_STEPS];
+    uint8_t rank[MUS_STEPS];
     uint8_t p[NPARAM];
 } settings_t;
 static settings_t set, before;           /* before: what undo goes back to */
@@ -39,7 +42,7 @@ static uint32_t save_at;                 /* when to autosave, 0 for nothing to s
 
 static struct {
     uint32_t keys, btn;
-    uint32_t home_t, arp_t, glo_t, play_t;       /* when they went down, 0 once dealt with */
+    uint32_t toys, was_home, home_t, arp_t, glo_t, play_t;       /* when they went down, 0 once dealt with */
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
     char say[24], sub[36];               /* what just happened */
     uint32_t say_until, turned_until, warn_until;
@@ -54,8 +57,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t pkt;
     int port;
-    while (plat_midi_in(&pkt, &port))    /* not used yet, but its queue must not fill */
-        ;
+    while (plat_midi_in(&pkt, &port))    /* only a clock is listened to, from the computer or the jack */
+        if ((pkt & 15u) == 15u || (pkt & 15u) == 5u)
+            play_led(pkt >> 8 & 0xFFu);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
     play_render(lr, n, (float)master_q12 / 4096.0f * fade);
 }
@@ -63,6 +67,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     mus.playing = 0;
+    midi_all_off(16);
     snd_silence();
 }
 
@@ -74,6 +79,8 @@ static void send_params(void)
     uint32_t i;
     for (i = 0; i < NPARAM; i++)
         snd_set(i, (float)set.p[i] / 100.0f);
+    for (i = 0; i < NCHAOS; i++)
+        play_ask(CMD_CHAOS, i << 8 | set.p[P_TANGLE + i]);
 }
 
 static void take_vibe(uint32_t v)        /* its sound and its feel; the hook's seed stays, and so does what is yours */
@@ -110,7 +117,7 @@ static int settings_good(void)
     uint32_t i;
     if (set.magic != SET_MAGIC || set.vibe >= NVIBES || set.zoom > 100u || set.asleep > 1u || set.octave < -2 || set.octave > 2
         || set.bpm10 < 400u || set.bpm10 > 2200u || set.key > 11u || set.mood >= NMOODS || set.swing > 100u || set.own > 1u
-        || set.caught > 1u)
+        || set.caught > 1u || set.song > 1u || set.bed > 15u)
         return 0;
     for (i = 0; i < NPARAM; i++)
         if (set.p[i] > 100u)
@@ -127,6 +134,7 @@ void app_init(void)
         memset(&set, 0, sizeof set);
         set.magic = SET_MAGIC;
         set.seed = 7;
+        set.song = 1;
         take_vibe(0);
     }
     ui.edited = memcmp(set.p, VIBES[set.vibe].p, NPARAM) != 0;
@@ -137,10 +145,15 @@ void app_init(void)
     play_cmds();
     if (set.caught) {                    /* the loop you caught, as it was */
         uint32_t i;
-        for (i = 0; i < MUS_STEPS; i++)
+        for (i = 0; i < MUS_STEPS; i++) {
             mus.hook[i].deg = set.deg[i];
+            mus.hook[i].rank = set.rank[i];
+        }
         mus.caught = 1;
     }
+    mus.song = set.song;
+    mus.bed = set.bed;
+    music_top(&mus);
 }
 
 /* ------------------------------------------------------------------- UI --- */
@@ -206,6 +219,11 @@ static const char *knob_says(uint32_t k)
         return KEY_NAME[set.key];
     if (ui.page == PAGE_BAND && k == 2u)
         return MOOD_NAME[set.mood];
+    if (ui.page == PAGE_MISCHIEF && k == 3u) {
+        static music_t m;                /* (only for the length it would give) */
+        m.chaos[CH_LEASH] = set.p[P_LEASH];
+        return num(music_length(&m));
+    }
     return num(knob_value(k));
 }
 
@@ -237,6 +255,8 @@ static void turn(uint32_t k, int32_t d)
     } else {
         set.p[p] = (uint8_t)clamp(set.p[p] + d * 2, 0, 100);
         snd_set(p, (float)set.p[p] / 100.0f);
+        if (p >= P_TANGLE && p < NPARAM)
+            play_ask(CMD_CHAOS, (p - P_TANGLE) << 8 | set.p[p]);
         ui.edited = 1;
     }
     ui.turned = (uint8_t)k;
@@ -254,6 +274,53 @@ static void go_page(uint32_t p)
     ui.taps = 0;
     if (ann_on())
         ann_say(PAGE[p].name ? PAGE[p].name : VIBES[set.vibe].name, 0, ANN_NOW);
+}
+
+static void play(uint32_t on)
+{
+    ui.playing = (uint8_t)on;
+    play_ask(CMD_PLAY, on);
+}
+
+static void call(uint32_t who)
+{
+    static const char *const NAME[4] = {"PANCAKE", "ZED", "G", "PICKLES"};
+    int up = music_awake(&seen, who);
+    if (up)
+        set.bed |= (uint8_t)(1u << who);
+    else
+        set.bed &= (uint8_t)~(1u << who);
+    play_ask(CMD_CALL, who);
+    touched();
+    app_say(NAME[who], up ? "to bed" : "up and playing");
+}
+
+static void charge(void)
+{
+    if (!ui.playing)
+        play(1);
+    play_ask(CMD_CHARGE, 0);
+    app_say("MR. PICKLES", "has heard something");
+}
+
+/* the black keys, left to right: call each of them, the song on and off, then five to hold down, and the dog */
+static void black(uint32_t k)
+{
+    static const uint8_t WHO[4] = {WHO_G, WHO_PANCAKE, WHO_ZED, WHO_PICKLES};
+    static const struct { const char *name, *what; } TOY[5] = {{"STUTTER", "while you hold it"}, {"BACKWARDS", "while you hold it"},
+        {"ZOOMIES!", "twice as fast"}, {"UP", "an octave higher"}, {"DIVE", "under water"}};
+    if (k < 4u) {
+        call(WHO[k]);
+    } else if (k == 4u) {
+        set.song ^= 1u;
+        play_ask(CMD_SONG, set.song);
+        touched();
+        app_say(set.song ? "SONG" : "LOOP", set.song ? "it arranges itself" : "everyone plays, all the time");
+    } else if (k < 10u) {
+        app_say(TOY[k - 5u].name, TOY[k - 5u].what);
+    } else {
+        charge();
+    }
 }
 
 static void keep_for_undo(void)
@@ -274,6 +341,9 @@ static void undo(void)
     set.caught = 0;
     apply(set.seed != t.seed || set.vibe != t.vibe);
     play_ask(CMD_CATCH, 0);
+    play_ask(CMD_BED, set.bed);
+    if (set.song != t.song)
+        play_ask(CMD_SONG, set.song);
     ui.edited = memcmp(set.p, VIBES[set.vibe].p, NPARAM) != 0;
     touched();
     app_say("UNDONE", "hold HOME again to put it back");
@@ -284,7 +354,10 @@ static void catch_it(void)               /* the loop as it goes right now, held;
     uint32_t i;
     set.caught ^= 1u;
     for (i = 0; i < MUS_STEPS; i++)
+    {
         set.deg[i] = seen.hook[i].deg;
+        set.rank[i] = seen.hook[i].rank;
+    }
     play_ask(CMD_CATCH, set.caught);
     touched();
     app_say(set.caught ? "CAUGHT IT" : "LET GO", set.caught ? "this loop stays as it is" : "the cats can get at it again");
@@ -363,12 +436,6 @@ static void surprise_sound(void)         /* a stretch of the vibe, not a leap ou
     app_say("NEW SOUND", "hold HOME for the last one");
 }
 
-static void play(uint32_t on)
-{
-    ui.playing = (uint8_t)on;
-    play_ask(CMD_PLAY, on);
-}
-
 static void octave_step(int32_t d)
 {
     static const char *const NAME[5] = {"-2", "-1", "0", "+1", "+2"};
@@ -382,9 +449,9 @@ static int held(uint32_t now, uint32_t since, uint32_t ms) { return (int32_t)(no
 
 static void input(void)
 {
-    static const uint8_t WHITE[16] = PLAT_WHITE_KEYS;
+    static const uint8_t WHITE[16] = PLAT_WHITE_KEYS, BLACK[11] = PLAT_BLACK_KEYS;
     static const struct { uint8_t btn, page; } GO[] = {{B_ENV, PAGE_TOUCH}, {B_LFO, PAGE_WIGGLE}, {B_FX, PAGE_SPACE}, {B_SEL, PAGE_CREW}};
-    uint32_t keys = plat_keys(), btn = plat_buttons(), hit = keys & ~ui.keys, down = btn & ~ui.btn, i, lit = 0, on = 0;
+    uint32_t keys = plat_keys(), btn = plat_buttons(), hit = keys & ~ui.keys, down = btn & ~ui.btn, i, lit = 0, on = 0, toys = 0;
     uint32_t now = plat_ms();
     int32_t e;
     for (i = 0; i < 16u; i++) {
@@ -394,6 +461,22 @@ static void input(void)
                 play(1);
             play_ask(CMD_DROP, i);
         }
+    }
+    for (i = 0; i < 11u; i++) {
+        lit |= 1u << BLACK[i];
+        if (hit >> BLACK[i] & 1u)
+            black(i);
+        if (i >= 5u && i < 10u && (keys >> BLACK[i] & 1u))
+            toys |= 1u << (i - 5u);
+    }
+    if (toys != ui.toys) {
+        ui.toys = toys;
+        play_ask(CMD_TOY, toys & 15u);
+        snd_dive(toys >> 4 & 1u);
+    }
+    if (play_said) {                     /* a clock's Start or Stop */
+        ui.playing = play_said == 1u;
+        play_said = 0;
     }
     for (i = 0; i < 4u; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0)
@@ -430,6 +513,8 @@ static void input(void)
     }
     if (down >> B_SEQ & 1u)
         catch_it();
+    if (down >> B_REC & 1u)
+        charge();
     if (down >> B_GLO & 1u) {            /* GLO: the band; there, tapped, the tempo; held, the vibe's own again */
         if (ui.page == PAGE_BAND)
             tap(now);
@@ -454,12 +539,17 @@ static void input(void)
         octave_step(-1);
     if (down >> B_OCTUP & 1u)
         octave_step(1);
-    if (down >> B_HOME & 1u) {           /* HOME: the room at once; held, undo */
+    if (down >> B_HOME & 1u) {           /* HOME: the room at once, and from there the mischief; held, undo */
         ui.home_t = now | 1u;
-        go_page(0);
+        ui.was_home = ui.page == PAGE_ROOM;
+        if (!ui.was_home)
+            go_page(PAGE_ROOM);
     }
-    if (ui.home_t && !(btn >> B_HOME & 1u))
+    if (ui.home_t && !(btn >> B_HOME & 1u)) {
         ui.home_t = 0;
+        if (ui.was_home)
+            go_page(PAGE_MISCHIEF);
+    }
     if (ui.home_t && held(now, ui.home_t, HOLD_MS)) {
         ui.home_t = 0;
         undo();
@@ -478,21 +568,31 @@ static void input(void)
     ui.btn = btn;
     if (seen.now - seen.lit_t < 10u && seen.lit < 16u)   /* a key lights as its note sounds */
         on |= 1u << WHITE[seen.lit];
+    if (ui.playing) {                    /* and the black ones: who is up, the song, the dog */
+        on |= (uint32_t)music_awake(&seen, WHO_G) << BLACK[0] | (uint32_t)music_awake(&seen, WHO_PANCAKE) << BLACK[1]
+              | (uint32_t)music_awake(&seen, WHO_ZED) << BLACK[2] | (uint32_t)music_awake(&seen, WHO_PICKLES) << BLACK[3];
+        if (seen.charge >= CHARGE_BUILD && now / 90u % 2u)
+            on |= 1u << BLACK[10];
+    }
+    on |= (uint32_t)set.song << BLACK[4];
     plat_lights(btn | (ui.playing ? LED_PLAY_GREEN : 0u) | (set.caught ? 1u << B_SEQ : 0u), (keys & lit) | on,
                 1u << B_OCTDN | 1u << B_OCTUP | 1u << B_ARP | 1u << B_HOME | 1u << B_EDIT | 1u << B_ENV | 1u << B_LFO | 1u << B_FX
-                | 1u << B_GLO | 1u << B_PLAY | 1u << B_SEQ | 1u << B_SEL, lit, 1);
+                | 1u << B_GLO | 1u << B_PLAY | 1u << B_SEQ | 1u << B_SEL | 1u << B_REC, lit, 1);
 }
 
 void app_input_only(void) { input(); }
 
 static void draw(uint32_t now)
 {
+    static const char *const PART_NAME[MUS_SECTIONS] = {"waking up", "finding their feet", "everybody", "a breather", "zoomies!",
+        "just the cats", "settling down"};
     uint32_t i, first = ui.page * 4u;
     view.m = &seen;
     view.v = &VIBES[set.vibe];
     view.page = ui.page;
     view.p = set.p;
-    view.bpm = (set.bpm10 + 5u) / 10u;
+    view.led = led;
+    view.bpm = ((led ? play_bpm10 : set.bpm10) + 5u) / 10u;
     view.key = KEY_NAME[set.key];
     view.mood = MOOD_NAME[set.mood];
     view.lit = 4;
@@ -506,12 +606,15 @@ static void draw(uint32_t now)
         view.big = PARAM[first + ui.turned].name;
         view.right = knob_says(ui.turned);
         view.small = param_what(first + ui.turned);
+    } else if (seen.playing && seen.charge >= CHARGE_BUILD && (seen.charge == CHARGE_BUILD || seen.now - seen.slam_t < 192u)) {
+        view.big = "MR. PICKLES";
+        view.small = seen.charge == CHARGE_BUILD ? "has heard something" : "!!!";
     } else if (now < ui.say_until) {
         view.big = ui.say;
         view.small = ui.sub;
     } else if (!ui.page) {
         view.big = VIBES[set.vibe].name;
-        view.small = !ui.playing ? "napping" : set.caught ? "caught" : ui.edited ? "your sound" : MOOD_NAME[set.mood];
+        view.small = !ui.playing ? "napping" : set.song ? PART_NAME[seen.section % MUS_SECTIONS] : set.caught ? "caught" : ui.edited ? "your sound" : MOOD_NAME[set.mood];
     } else {
         view.big = PAGE[ui.page].name;
         view.small = PAGE[ui.page].what;
@@ -558,6 +661,20 @@ int app_expect(const char *what, int *got)
         *got = mus.root;
     else if (!strcmp(what, "mood"))
         *got = mus.mood;
+    else if (!strcmp(what, "song"))
+        *got = mus.song;
+    else if (!strcmp(what, "part"))
+        *got = mus.section;
+    else if (!strcmp(what, "charge"))
+        *got = mus.charge;
+    else if (!strcmp(what, "bed"))
+        *got = mus.bed;
+    else if (!strcmp(what, "toy"))
+        *got = mus.toy;
+    else if (!strcmp(what, "led"))
+        *got = led;
+    else if (!strcmp(what, "playbpm"))
+        *got = ((int)play_bpm10 + 5) / 10;
     else if (!strcmp(what, "caught"))
         *got = mus.caught;
     else if (!strcmp(what, "hook")) {    /* a number for how the hook goes */

@@ -26,7 +26,7 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | Warns "EDITED, TURN AGAIN" before dropping your edits | Same idea, when changing vibe |
 | Shows a changed value's name in big type for a moment | Same |
 | Glides values between knob clicks | Same, on every sound control |
-| Opens on a preset, with the depth on pages of OSC, LFO and matrix | Opens on a playing room, with 24 controls in total and no matrix |
+| Opens on a preset, with the depth on pages of OSC, LFO and matrix | Opens on a playing room, with plain-word pages of four knobs and no matrix |
 
 ## 2. Your answers, as decisions
 
@@ -76,11 +76,16 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | PLAY | Nap or wake. Hold: whether it starts asleep at power-on |
 | ARP | **SURPRISE**: tap for a new hook, hold for a new sound |
 | SEQ | **CATCH**: the loop stays exactly as it is. Again: let go |
-| HOME | Back to the room. Hold: **undo** the last surprise or vibe change |
+| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise or vibe change |
 | EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
 | SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player |
 | GLO | THE BAND: tempo, key, mood, swing. Tap it there to set the tempo; hold it for the vibe's own |
-| Black keys, SAVE, REC | Unlit for now |
+| REC | **Mr. Pickles**: the drop, on the next bar |
+| Black keys 1-4 | Send G, Pancake, Zed or Mr. Pickles to bed, or call them back |
+| Black key 5 | SONG (it arranges itself) or LOOP (everyone, all the time) |
+| Black keys 6-10, held | STUTTER, BACKWARDS, ZOOMIES! (twice as fast), UP (an octave), DIVE (under water) |
+| Black key 11 | Mr. Pickles again |
+| SAVE | Unlit for now |
 
 Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
 
@@ -95,6 +100,7 @@ Tempo, key, mood and swing are the vibe's until you change one. From then on the
 | **WIGGLE** | SPEED (LFO rate) | AMOUNT (LFO depth) | WHERE (target) | SWIRL (chorus) |
 | **SPACE** | ECHO (delay mix) | GAP (delay time) | ROOMY (reverb) | PUMP (ducking) |
 | **THE CREW** | PANCAKE (hook) | ZED (sparkles) | G (bass) | PICKLES (warm chords) |
+| **MISCHIEF** | TANGLE (notes wander) | LEAP (octave jumps) | TRIP (stutters and stumbles) | LEASH (steps before it starts over) |
 | **THE BAND** | TEMPO | KEY | MOOD | SWING |
 
 Macros push several detail controls together, around wherever you left them, so opening a detail page never undoes a
@@ -121,6 +127,25 @@ it was replaced on 29 December 2026 by a hook the cats play with.
   thread shakes with the sound, and the white ball is where the music is.
 
 Whole numbers only, so the browser and the FM-1 always agree.
+
+### Chaos that lands on its feet
+
+- **MISCHIEF** is four kinds of chance. All but LEASH grow with ZOOMIES, and at the very bottom the loop stands still.
+- **LEASH** shortens the hook to as few as 3 steps while bass and chords keep their bars, so it slides against them.
+- **Held keys** bend time and always come back in on the beat, because the song never stops counting underneath.
+- **CATCH** freezes the chance too: the stutters and leaps you heard come round again exactly.
+
+### The song
+
+On by default. Parts of 4 or 8 bars, round and round: waking up, finding their feet, everybody, a breather with the drop,
+zoomies, just the cats, settling down. Each part decides who rests and how lively it is, on top of your ZOOMIES. Anyone you
+send to bed stays there, and anyone you call gets up at once.
+
+### MIDI
+
+- **Out, over USB only.** The FM-1's jack is an input. Channels: 1 Pancake and your yarn, 2 Zed, 3 G, 4 Mr. Pickles.
+- **Clock out,** with Start on the first beat of a bar, so a DAW counts the same bars.
+- **Clock in,** from USB or the jack: Zoomies takes its tempo, Start and Stop. A second without it and Zoomies leads again.
 
 ### Moods
 
@@ -152,8 +177,11 @@ A little black pitbull, and the big moment. He is not a fourth player. He is an 
 2. **The charge.** He barrels through, the cats leap to the shelves, and all the yarn scatters.
 3. **The drop.** On the next bar everything lands at once, with a new pattern and the full sound back.
 
-Black key 4 calls him. With ZOOMIES at maximum he sometimes turns up uninvited, never twice within 16 bars. He never
-changes your sound settings, he leaves a caught loop alone, and undo brings back the pattern he wrecked.
+He never
+changes your sound settings and he leaves a caught loop alone.
+
+As built: REC or the last black key calls him, and the song calls him once each time round. One bar of climbing notes and noise,
+a beat of silence, then the boom, with everyone up and a few stitches knocked about.
 
 G and Mr. Pickles are both black, so they need clearly different shapes, eye colours and a rim light to read on a dark room.
 
@@ -294,7 +322,7 @@ check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back 
 - **Done when:** the release checks below pass, then submit to The Firmware Hub
 
 ### After 1.0
-MIDI out so the cats play other synths, clock sync, simple drums, more rooms and cats, yarn-string patching, Bluetooth.
+Simple drums, more rooms and cats, yarn-string patching, Bluetooth.
 
 ## 11. Release checks
 
@@ -317,7 +345,7 @@ By hand on an FM-1, before each release:
 | Bounces feel robotic once they fit the beat | Prove it in M2 with circles, before any art. FEEL has a loose end |
 | Six rich notes are too heavy | Measure in M1. Then use the second core, or drop to four notes |
 | Random sounds include ugly ones | Safe ranges per vibe, and the 50-surprise test |
-| It grows complicated | 24 controls is a ceiling. Something new replaces something old |
+| It grows complicated | 28 sound and mischief knobs, plus the crew and the band, is a ceiling. Something new replaces something old |
 | fm1-base changes under us | Pinned version, upgraded between stages |
 | Someone's unit fails to save | fm1-base accepts both flash chips. Test both before 1.0 |
 

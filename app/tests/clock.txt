@@ -1,0 +1,18 @@
+# A drum machine leads: Zoomies takes its tempo, starts and stops with it, and goes on by itself when it is unplugged.
+wait 600
+expect led 0
+midi TRS FA 00 00
+clock 200 25
+expect led 1
+expect playbpm >98
+expect playbpm <102
+expect playing 1
+tap GLO
+wait 10
+clock 20 25
+shot led.png
+midi TRS FC 00 00
+wait 100
+expect playing 0
+wait 1500
+expect led 0

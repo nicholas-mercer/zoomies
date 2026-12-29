@@ -1,7 +1,8 @@
 # Zoomies
 
 Switch it on and it is already playing: a hook, bass and chords, knitted by three cats and a sleeping dog. You shape the
-sound, match your band's tempo and key, and send it through your pedals.
+sound, add as much chaos as you like, and it arranges itself into a song, drop included. Match your band's tempo and key, send
+it through your pedals, or play other synths with it over USB MIDI.
 Firmware for the M-VAVE FM-1. No music theory needed.
 
 **Status: early.** It plays by itself, the knobs shape the sound, and there are four vibes. It has only run in the

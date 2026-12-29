@@ -42,6 +42,10 @@ static float bass_ph, bass_inc, bass_want, bass_env, bass_amp, bass_left, bass_v
 static filt_t bass_f, pad_l, pad_r;
 static coef_t bass_c, pad_c;
 static float lfo_ph, lfo_val, swirl_ph, duck, duck_now, limit, gain_now;
+static float rise_t, rise_d, hush, hush_left, boom_ph, boom_inc, boom_bend, boom_amp, crash_amp, dive;
+static volatile float dive_want;
+static filt_t rise_l, rise_r;
+static coef_t rise_c;
 static uint32_t noise = 0x1234567u, half, swirl_w, echo_w;
 static float dc_l, dc_r, low_l, low_r;                   /* what the low cuts take away */
 static float grit_l, grit_r, tone_l, tone_r;
@@ -105,6 +109,9 @@ void snd_silence(void)
     clear(&bass_f);
     clear(&pad_l);
     clear(&pad_r);
+    clear(&rise_l);
+    clear(&rise_r);
+    rise_d = hush = hush_left = boom_amp = crash_amp = 0.0f;
     bass_amp = bass_env = bass_left = pad_on = pad_amp = 0.0f;
     grit_l = grit_r = tone_l = tone_r = dc_l = dc_r = low_l = low_r = 0.0f;
     wet_l = wet_r = prev_l = prev_r = echo_dl = echo_dr = 0.0f;
@@ -162,6 +169,9 @@ void snd_chord(uint32_t which, uint32_t note)
     pad_on = 1.0f;
 }
 
+void snd_bass_off(void) { bass_left = 0.0f; }
+void snd_chord_off(void) { pad_on = 0.0f; }
+
 void snd_rest(void)
 {
     bass_left = 0.0f;
@@ -169,6 +179,32 @@ void snd_rest(void)
 }
 
 void snd_beat(void) { duck = 1.0f; }
+
+void snd_rise(float secs)
+{
+    rise_t = 0.0f;
+    rise_d = secs * FS;
+}
+
+void snd_hush(void)
+{
+    hush_left = FS;                      /* a second at most: it always lets go by itself */
+    rise_d = 0.0f;
+}
+
+void snd_slam(uint32_t note)
+{
+    float f = hz((float)note);
+    while (f > 62.0f)
+        f *= 0.5f;
+    hush_left = rise_d = 0.0f;
+    boom_inc = f / FS;
+    boom_bend = 1.0f;
+    boom_amp = crash_amp = 1.0f;
+    boom_ph = 0.0f;
+}
+
+void snd_dive(int on) { dive_want = on ? 1.0f : 0.0f; }
 
 /* the macros, on top of where the detail controls were left */
 static void controls(void)
@@ -183,7 +219,8 @@ static void controls(void)
     f = now_[P_FUZZY] * 2.0f - 1.0f;
     o = now_[P_BOUNCY] * 2.0f - 1.0f;
     d = now_[P_DREAMY] * 2.0f - 1.0f;
-    cutoff_oct = b * 2.8f;
+    dive += (dive_want - dive) * (dive_want > dive ? 0.0025f : 0.012f);  /* down in about a third of a second, up quicker */
+    cutoff_oct = b * 2.8f - 4.2f * dive;
     eff[P_GROWL] += 0.5f * f;
     eff[P_GRIT] += 0.65f * f;
     eff[P_AIR] += 0.2f * f;
@@ -194,7 +231,8 @@ static void controls(void)
     eff[P_TAIL] += 0.35f * d;
     eff[P_SWIRL] += 0.5f * d;
     eff[P_ECHO] += 0.4f * d;
-    eff[P_ROOMY] += 0.55f * d;
+    eff[P_ROOMY] += 0.55f * d + 0.25f * dive;
+    eff[P_SQUELCH] += 0.35f * dive;
     for (i = P_SHAPE; i < NPARAM; i++)
         eff[i] = sat01(eff[i]);
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
@@ -486,6 +524,40 @@ static void bass(float *out, uint32_t n)
     rest(&bass_f);
 }
 
+static void drop(float *l, float *r, float *low, uint32_t n)     /* what Mr. Pickles sounds like, coming and arriving */
+{
+    uint32_t j;
+    float at, vol, f;
+    coef_t to, by;
+    if (rise_d > 0.0f || crash_amp > 1e-4f) {
+        at = rise_d > 0.0f ? fm_minf(rise_t / rise_d, 1.0f) : 0.0f;
+        f = rise_d > 0.0f ? 250.0f * fm_exp2f(at * 4.6f) : 900.0f + 6500.0f * crash_amp;
+        to = tune(f, rise_d > 0.0f ? 0.5f : 1.4f);
+        if (rise_c.a1 == 0.0f)
+            rise_c = to;
+        by = toward(&rise_c, &to, 1.0f / (float)n);
+        vol = rise_d > 0.0f ? 0.2f * at * at : 0.0f;
+        for (j = 0; j < n; j++) {
+            float v;
+            crash_amp *= 0.99994f;
+            v = vol + (rise_d > 0.0f ? 0.0f : 0.22f * crash_amp * crash_amp);
+            step(&rise_c, &by);
+            l[j] += filt(&rise_l, &rise_c, rnd01() * 2.0f - 1.0f) * v;
+            r[j] += filt(&rise_r, &rise_c, rnd01() * 2.0f - 1.0f) * v;
+        }
+        rise_t += (float)n;
+    }
+    if (boom_amp > 1e-4f)
+        for (j = 0; j < n; j++) {
+            boom_bend *= 0.9988f;
+            boom_amp *= 0.99995f;
+            turn(&boom_ph, boom_inc * (1.0f + 3.0f * boom_bend));
+            low[j] += 0.75f * boom_amp * fm_sin_turns(boom_ph);
+        }
+    rest(&rise_l);
+    rest(&rise_r);
+}
+
 /* echo and room run at half the rate: half the work, twice the time in the same memory, and softer highs */
 static void wet_step(float l, float r, float fb, float to_room, float decay)
 {
@@ -591,6 +663,15 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     }
     pads(l, r, n);
     bass(low, n);
+    if (hush_left > 0.0f)
+        hush_left -= (float)n;
+    for (j = 0; j < n; j++) {                            /* the silence: before the echoes, so those go on */
+        hush += ((hush_left > 0.0f ? 1.0f : 0.0f) - hush) * 0.004f;
+        l[j] *= 1.0f - hush;
+        r[j] *= 1.0f - hush;
+        low[j] *= 1.0f - hush;
+    }
+    drop(l, r, low, n);
     swirl = eff[P_SWIRL];
     swirl_ph += 0.35f * (float)n / FS;
     if (swirl_ph >= 1.0f)

@@ -19,8 +19,63 @@ static void set(music_t *m, uint32_t seed, uint32_t mood, uint32_t feel, uint32_
     m->feel = (uint8_t)feel;
     m->bass = (uint8_t)(seed % NBASSES);
     m->swing = (uint8_t)(seed * 7u % 101u);
-    m->zoom = (uint8_t)zoom;
+    m->zoom = m->stir = (uint8_t)zoom;
+    m->chaos[CH_LEAP] = (uint8_t)(seed * 13u % 101u);
+    m->chaos[CH_TRIP] = (uint8_t)(seed * 29u % 101u);
     music_seed(m, seed);
+}
+
+/* the whole song, with everything turned and held at random: in the mood, never more than three at once, nobody plays from
+ * bed, everybody is heard, and Mr. Pickles comes by himself, with a silence before he lands */
+static void song(uint32_t seed)
+{
+    static music_t m;
+    uint32_t t, i, r = seed * 7919u, heard[4] = {0}, slams = 0, hush = 0, wild = seed & 1u, quiet = 0, most = 0;
+    set(&m, seed, seed % NMOODS, seed % NFEELS, 20 + seed * 11 % 60);
+    m.song = 1;
+    for (t = 0; t < 52u * 16u * MUS_TICKS; t++) {
+        uint32_t n = 0;
+        if (wild && t % 97u == 0u) {
+            r = r * 1664525u + 1013904223u;
+            switch (r >> 28) {
+            case 0: case 1: m.chaos[r >> 8 & 3u] = (uint8_t)((r >> 12) % 101u); break;
+            case 2: case 3: case 4: music_toy(&m, r >> 8 & 15u); break;
+            case 5: music_call(&m, r >> 8 & 3u); break;
+            case 6: music_charge(&m); break;
+            case 7: music_drop(&m, r >> 8 & 15u); break;
+            case 8: m.mood = (uint8_t)((r >> 8) % NMOODS); break;
+            case 9: m.zoom = (uint8_t)((r >> 8) % 101u); break;
+            default: break;
+            }
+        }
+        m.nev = 0;
+        music_tick(&m);
+        NEED(m.nev < MUS_EVENTS, "seed %u: too many events", seed);
+        for (i = 0; i < m.nev; i++) {
+            const mevent_t *e = &m.ev[i];
+            if (e->kind <= EV_SPARK) {
+                n++;
+                NEED(music_in_mood(&m, e->note), "song %u: note %u is not in the mood", seed, e->note);
+                NEED(!hush, "song %u: a note in the silence before the drop", seed);
+            }
+            if (e->kind == EV_SPARK || e->kind == EV_BASS)
+                NEED(music_awake(&m, e->kind == EV_SPARK ? WHO_ZED : WHO_G), "song %u: one played from bed", seed);
+            if (e->kind <= EV_CHORD)
+                heard[e->kind]++;
+            hush = e->kind == EV_HUSH ? 1u : e->kind == EV_SLAM ? 0u : hush;
+            slams += e->kind == EV_SLAM;
+        }
+        NEED(n <= 3u, "song %u: %u at once", seed, n);
+        quiet = n ? 0 : quiet + 1u;
+        most = quiet > most ? quiet : most;
+    }
+    if (!wild) {
+        NEED(slams == 1u, "song %u: Mr. Pickles came %u times", seed, slams);
+        for (i = 0; i < 4u; i++)
+            NEED(heard[i] > (i == EV_SPARK ? 2u : 8u),   /* (Zed is quiet when ZOOMIES is low) */
+                  "song %u: player %u hardly played (%u)", seed, i, heard[i]);
+        NEED(most < 5u * 16u * MUS_TICKS, "song %u: no tune for %u ticks", seed, most);
+    }
 }
 
 int main(int argc, char **argv)
@@ -58,7 +113,7 @@ int main(int argc, char **argv)
                                 uint32_t late = step & 1u ? m.swing * 9u / 100u : 0u;
                                 n++;
                                 NEED(music_in_mood(&m, e->note), "seed %u mood %u: note %u is not in it", seed, mood, e->note);
-                                NEED(in16 == late || in16 == late + 12u, "seed %u: a note off the grid", seed);
+                                NEED(in16 == late || in16 == late + 12u || in16 == late + 8u || in16 == late + 16u, "seed %u: a note off the grid", seed);
                                 NEED(e->note >= 28 && e->note <= 103, "seed %u: note %u out of range", seed, e->note);
                                 if (round && n <= 4u)
                                     tape[round - 1][t][n - 1u] = e->note;
@@ -82,13 +137,15 @@ int main(int argc, char **argv)
                     moved += memcmp(tape[0], tape[1], sizeof tape[0]) != 0;
                 }
                 if (z != 2)
-                    NEED((int)notes >= before, "seed %u: fewer notes at zoomies %d", seed, ZOOM[z]);
+                    NEED((int)notes * 100 >= before * 85, "seed %u: far fewer notes at zoomies %d", seed, ZOOM[z]);
                 if (z != 2)                      /* (that one had yarn dropped in) */
                     before = (int)notes;
                 total[z] += notes / 24.0;
             }
             games++;
         }
+    for (seed = 1; seed <= 200; seed++)
+        song(seed);
     NEED(moved * 10 > chances * 9, "zoomies 80 should not stand still");
     for (z = 0; z < 6; z++)
         printf("  zoomies %3d: %4.1f notes a bar\n", ZOOM[z], total[z] / (double)games);

@@ -55,7 +55,7 @@ turn K3 -50
 wait 50
 expect p26 0
 shot crew.png
-turn SELECT 2
+turn SELECT 3
 wait 50
 expect page 0
 expect seed 7

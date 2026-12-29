@@ -1,0 +1,77 @@
+# Black keys, mischief, the song and the dog; and what goes out over USB.
+master 4096
+wait 1500
+expect song 1
+expect part 0
+tapkey b0
+wait 60
+expect bed 0
+tapkey b0
+wait 60
+expect bed 4
+tapkey b0
+wait 60
+expect bed 0
+tap HOME
+wait 60
+expect page 7
+turn K4 -30 20
+wait 60
+expect p31 40
+wait 900
+shot mischief.png
+turn K4 40 20
+tap HOME
+wait 60
+expect page 0
+key b5 down
+wait 100
+expect toy 1
+wait 600
+key b5 up
+wait 100
+expect toy 0
+key b8 down
+key b9 down
+wait 500
+shot toys.png
+key b8 up
+key b9 up
+tap REC
+wait 3300
+expect charge >1
+shot build.png
+wait 700
+shot slam.png
+wait 400
+shot slam2.png
+wait 1500
+shot after.png
+expect midi_out >20
+tapkey b4
+wait 60
+expect song 0
+# Undo brings back who was in bed and the song.
+tapkey b0
+wait 60
+expect bed 4
+tap ARP
+wait 100
+tapkey b0
+tapkey b4
+wait 60
+expect bed 0
+expect song 1
+press HOME
+wait 1000
+release HOME
+wait 100
+expect bed 4
+expect song 0
+out
+tap PLAY
+wait 100
+expect_out USB FC 00 00
+tap PLAY
+wait 2500
+expect_out USB FA 00 00

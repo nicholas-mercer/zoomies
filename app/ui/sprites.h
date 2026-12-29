@@ -116,3 +116,16 @@ static const char *const SPR_LEGS[3][RUN_LEGS] = {
     {"....bbbb.......bbbb.....", "....bb.bb......bb.bb....", "....bb..bb.....bb..bb...", "....ff..ff.....ff..ff..."},
     {"....bbbb......bbbb......", ".....bbbb....bbbb.......", "......bbbb..bbbb........", ".......ff.ffff.ff......."},
 };
+/* and the dog, who shares the legs */
+static const char *const SPR_DOG[RUN_BODY] = {
+    "................bbbbbb..",
+    "...............bbbbbbbb.",
+    "b..............ibbeebbbb",
+    "bb.............ibbepbbbn",
+    ".bbbbbbbbbbbbbbibbbmmmmm",
+    "..bbbbbbbbbbbbbbbbbmmmmm",
+    "..bbbbbbbbbbbbbbbbbmttm.",
+    "..bbbbbbbbbbbbbbbbb.tt..",
+    "..bbbbbbbbbbbbbbbcc.....",
+    "..bbbbbbbbbbbbbccc......",
+};

@@ -4,7 +4,7 @@ expect bpm 126
 expect root 53
 tap GLO
 wait 100
-expect page 7
+expect page 8
 turn K1 -6
 turn K2 4
 wait 50
