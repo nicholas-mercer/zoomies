@@ -47,11 +47,27 @@ typedef struct {
     uint32_t toy_step, round, part_bar, charge_step, slam_t;
     uint8_t zoom, mood, root, swing, playing, caught, feel, bass, chord, next;
     int8_t octave;
+    uint8_t held, held_out;              /* CATCH holds the part of the song too, and who rests in it */
+    uint8_t cheer, cheer_next;           /* how they feel, 0..3 each, two bits a WHO_*; the next waits for a new round of chords */
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
     uint8_t nev;
 } music_t;
 
+/* what it takes to play a phrase again as it goes: kept in saves, boxes and undo. Not in it: what passes by itself (yarn still
+ * in the air, held keys, Mr. Pickles on his way) and where in the bar it was. The sparkles and the chances (leaps, trips)
+ * follow from seed and round, so a change to pick() or to knit()'s sparkles needs a new save version (save/creation.h) */
+typedef struct {
+    uint32_t seed, round;
+    stitch_t hook[MUS_STEPS];
+    uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
+    uint8_t caught, held, song, bed, out, section, cheer;
+} phrase_t;
+
 void music_init(music_t *m, uint32_t seed);
+void music_take(const music_t *m, phrase_t *to);
+void music_put(music_t *m, const phrase_t *from);        /* time goes on; the hook as it comes is how it should be, from here on */
+void music_catch(music_t *m, uint32_t on);       /* hold the loop, and the part of the song it is in; or let both go on */
+void music_song(music_t *m, uint32_t on);        /* asked for with a loop caught: the song arranges that loop */
 void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
 void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop */
 void music_tick(music_t *m);
@@ -59,9 +75,9 @@ void music_top(music_t *m);                      /* from the first bar */
 void music_chord(music_t *m);                    /* the chord as it is, now: Mr. Pickles back in the middle of a bar */
 void music_toy(music_t *m, uint32_t toys);       /* the ones held now */
 void music_charge(music_t *m);
-void music_settle(music_t *m);                   /* the hook as it goes now is how it should be, from here on */
 void music_call(music_t *m, uint32_t who);       /* to bed, or up again */
 int music_awake(const music_t *m, uint32_t who);
+uint32_t music_cheer(const music_t *m, uint32_t who);    /* 0 (as they always play) .. 3 */
 uint32_t music_length(const music_t *m);         /* the hook's steps before it starts over */
 uint32_t music_at(const music_t *m, uint32_t step);      /* which stitch that step plays */
 int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */

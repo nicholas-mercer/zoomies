@@ -4,14 +4,15 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: M0 runs in the browser and builds for the FM-1, but has not been on one yet. M1 is in progress, with the notes, the
-cats and all the controls pulled forward. Eight vibes so far. Written 29 December 2026.
+Status: a version 1 candidate that runs in the simulator and the browser, and has not been on an FM-1 yet.
+[V1-CANDIDATE.md](V1-CANDIDATE.md) says what is in it, what was checked and what is not done; [MANUAL.md](MANUAL.md) how to
+play it; [PUBLISHING.md](PUBLISHING.md) what has to be true before anyone else gets it. Where this plan and those two differ, they are right. Written 29 December 2026.
 
 ## 1. What we promise the player
 
 1. **Sound first.** Turn it on and it is already playing, softly. You start by shaping a sound, not by building one.
 2. **No wrong notes.** Every key, bounce and surprise lands in the current mood's scale.
-3. **Anything you touch is yours.** The music drifts by itself, but a knob you have turned stops drifting.
+3. **Anything you touch is yours.** The tune wanders by itself. A knob never moves unless you, or a new vibe, move it.
 4. **Nothing is lost by accident.** Every surprise can be undone, and switching off keeps your place.
 5. **Plain words up front, real words underneath.** A knob says GROWL, with "wavefold" in small print below it.
 6. **Solid beats clever.** A feature that can crash, click or confuse does not ship.
@@ -34,7 +35,7 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | --- | --- |
 | 1 | Plays at power-on. A setting, START: PLAYING / ASLEEP, makes it wait for a key instead |
 | 2 | White keys drop yarn, always in tune |
-| 3 | Bouncy and on the beat by default. A FEEL knob runs from loose to looped |
+| 3 | Bouncy and on the beat. The FEEL knob became ZOOMIES, MISCHIEF and SWING |
 | 4 | One deep sound plus a simple bass or drone. No drums in 1.0 |
 | 5 | Knobs 1-4 are BRIGHT, FUZZY, BOUNCY, DREAMY, with detail pages underneath |
 | 6 | 24 sound controls in total, four at a time |
@@ -53,8 +54,8 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | First knob turn | The sound changes at once and the knob's name appears big |
 | First white key | A yarn ball drops, with its note sounding on the press, then it bounces in time |
 | Turn ZOOMIES up | The cats wake, run and bat everything. Down again, they curl up |
-| Tap SURPRISE | New pattern, same sound. Hold it: new sound, same pattern |
-| Hear something good | Press CATCH and the loop stays as it is while you shape the sound |
+| Tap ARP | New pattern, same sound. Hold it: new sound, same pattern |
+| Hear something good | Press SEQ and the loop stays as it is while you shape the sound |
 | Play with others | Press GLO, tap a white key in time, turn KEY to match, turn G down if you have a bass player |
 
 ## 4. The controls
@@ -75,11 +76,11 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | OCT- / OCT+ | Shift the octave |
 | PLAY | Nap or wake. Hold: whether it starts asleep at power-on |
 | ARP | **SURPRISE**: tap for a new hook, hold for a new sound |
-| SEQ | **CATCH**: the loop stays exactly as it is. Again: let go |
-| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise, vibe change or opened box. Keep holding: **clean slate**, everything as the vibe has it (undo works on that too) |
+| SEQ | **CATCH**: the loop stays exactly as it is, and so does the part of the song. Again: let go |
+| HOME | Back to the room, and from the room to MISCHIEF. Hold: **undo** the last surprise, vibe change, opened, packed-over or emptied box, creation from a computer, or yarn thrown into a caught loop. Keep holding: **clean slate**, everything as the vibe has it (undo works on that too) |
 | EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
-| SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player |
-| GLO | THE BAND: tempo, key, mood, swing. White keys there tap the tempo. Again: **ASK A CAT**. Again: back. Hold: the vibe's own tempo and key |
+| SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player. Again: **THE HOUSEHOLD**, how they are. Hold: whether their moods get into the music |
+| GLO | THE BAND: tempo, key, mood, swing. White keys there tap the tempo. Hold one: the vibe's own tempo, key, mood and swing. GLO again, or held anywhere: **ASK A CAT** |
 | REC | **Mr. Pickles**: the drop, on the next bar |
 | Black keys 1-4 | Send G, Pancake, Zed or Mr. Pickles to bed, or call them back |
 | Black key 5 | SONG (it arranges itself) or LOOP (everyone, all the time) |
@@ -87,8 +88,8 @@ Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 | Black key 11 | Mr. Pickles again |
 | SAVE | **BOXES**: sixteen cardboard boxes, one for each white key. Tap an empty one to pack what is playing, a full one to open it, hold to pack over it |
 
-**Ask a cat** is the help: touch anything and whoever knows says what it does, in five short lines, and nothing changes.
-The same button or key again does it, which leaves help, so nobody gets stuck there. GLO always goes back. The words are all in `app/ui/help.h`, and a test checks that they fit. Turning ALGORITHM swaps the four knobs for one long
+**Ask a cat** is the help: hold GLO, touch anything, and whoever knows says what it does, in four short lines and how it is now. Nothing changes.
+Let go of GLO and it stays; tap GLO and you are back where you were (docs/HELP-UX.md). The words are all in `app/ui/help.h`, and a test checks that they fit. Turning ALGORITHM swaps the four knobs for one long
 thread from CALM to CHAOS, because the word printed on the FM-1 says nothing about what it does here.
 
 Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
@@ -139,7 +140,8 @@ Whole numbers only, so the browser and the FM-1 always agree.
 - **MISCHIEF** is four kinds of chance. All but LEASH grow with ZOOMIES, and at the very bottom the loop stands still.
 - **LEASH** shortens the hook to as few as 3 steps while bass and chords keep their bars, so it slides against them.
 - **Held keys** bend time and always come back in on the beat, because the song never stops counting underneath.
-- **CATCH** freezes the chance too: the stutters and leaps you heard come round again exactly.
+- **CATCH** freezes the chance too: the stutters and leaps you heard come round again exactly. With a short LEASH the whole
+  thing comes round after as many bars as it takes the hook and the chords to meet again.
 
 ### The song
 
@@ -147,11 +149,18 @@ On by default. Parts of 4 or 8 bars, round and round: waking up, finding their f
 zoomies, just the cats, settling down. Each part decides who rests and how lively it is, on top of your ZOOMIES. Anyone you
 send to bed stays there, and anyone you call gets up at once.
 
+**CATCH holds the part too:** whoever is resting goes on resting, and the song's own drop does not come. You can still call
+Mr. Pickles; afterwards it is as it was. Press SONG with a loop caught and the song arranges that loop. Let go, and the part it
+was in starts over.
+
 ### MIDI
 
 - **Out, over USB only.** The FM-1's jack is an input. Channels: 1 Pancake and your yarn, 2 Zed, 3 G, 4 Mr. Pickles.
 - **Clock out,** with Start on the first beat of a bar, so a DAW counts the same bars.
-- **Clock in,** from USB or the jack: Zoomies takes its tempo, Start and Stop. A second without it and Zoomies leads again.
+- **Clock in,** from USB or the jack: Zoomies takes its tempo, Start, Stop and Continue. The first clock to speak leads and any
+  other is ignored until it stops. A second without it and Zoomies plays on by itself at that tempo, which is then the tempo.
+- **No note stays on.** A note goes out only with room to let go of it, a note-off that finds no room waits, and a computer that
+  is plugged in again is first told to let go of everything.
 
 ### Moods
 
@@ -231,7 +240,7 @@ G           -> bass ------------------------------------------------------------
 
 ### Vibes
 
-A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12; these eight are in. The names
+A vibe sets the sound, mood, tempo, rhythm, room colours and safe ranges. Version 1 has these eight. The names
 describe a feeling and never use an artist's name.
 
 | Vibe | Feeling | Starting point |
@@ -248,23 +257,34 @@ describe a feeling and never use an artist's name.
 The first three come from your taste: Deadmau5, Lorn (*The Maze to Nowhere* is the touchstone for
 Black Fur) and NIN.
 
-**Drift** slowly moves untouched controls inside the vibe's range and occasionally varies the pattern. It can be turned
-off with CATCH.
+**Drift**, slowly moving the controls you have not touched, is not in version 1. The tune already wanders by itself, with
+ZOOMIES and MISCHIEF saying how far; a sound that also moves by itself has to be judged by ear, and would have to say which
+knobs are whose. Nothing in the firmware pretends to do it.
 
 ## 8. Saving and sharing
 
-- **Autosave:** your place is stored a few seconds after you stop changing things.
+- **Autosave:** your place is stored two seconds after a change, and at most every 30 seconds while it plays, because each
+  write is a moment of silence on the FM-1. If flash refuses, the screen says NOT SAVED and it tries three more times.
 - **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
-  exactly as it went. Its layout has to be frozen before the first release, so that old boxes keep opening.
+  exactly as it went. The layout has a version and is described in `app/save/creation.h`; saves from before it still open.
 - **Hints:** left alone, the room suggests one thing you have not tried yet. Each goes for good once you have.
-- **Undo:** one level in 1.0, covering surprises, vibe changes, opened boxes and the clean slate.
-- **Share by QR code:** SAVE, then SHARE, draws a QR code. Scanning it opens the browser version playing your creation.
-  The creation travels inside the link itself, so there is no account or server storage.
-- **Load a shared one:** the web page sends it to an FM-1 over USB.
+- **Undo:** one level, for everything HOME is said to undo in section 4. Undo again and it is as it was.
+- **Share a file:** a creation is a file of 196 bytes, to and from a computer over USB. It is checked whole before anything
+  changes, and undo takes it out again. No account, no server.
+- **On the website,** the Play page saves and opens the same files, for the browser version and for an FM-1 on USB. The FM-1's own code
+  reads them there too, so the two can't disagree.
+- **QR codes** are for later: they need a web page to land on, and ours has no address yet. A creation as it is would be 262 letters in
+  a link, more than the 230 this screen can draw well, so it would have to be packed tighter first.
 
-A creation stores the vibe, random seed, 24 controls, tempo, FEEL, mood, cats, yarn, and the caught loop if there is one.
-The whole link must fit a version 9 QR code (230 characters), which draws at 3 pixels per square on this screen.
-Every record carries a version number so old creations keep loading.
+A creation has the vibe, all 32 controls, ZOOMIES, tempo, key, mood, swing, octave, who is in bed, the part of the song, the
+seed, and the phrase as it goes: every stitch with its loudness, and the yarn in it. How well the household knows you is not in it.
+
+### The household
+
+Each of them slowly gets to know you, and has a mood that passes. The rules are at the top of `app/pets/pets.h`: the same thing
+again within 15 seconds counts once, at most 2 a minute each, time counts only while you are there, nothing ever goes down and
+nothing is locked. A good mood nudges the music when the chords come round, never in a caught loop: Pancake keeps your yarn
+longer, Zed is tidier, G steps up to the next round, Mr. Pickles stirs a little more. Hold SEL and they play it straight.
 
 ## 9. How it is built
 
@@ -279,9 +299,12 @@ Every record carries a version number so old creations keep loading.
 
 ```
 app/            app.c, app.h, fm1.toml   entry points and settings
-app/music/      yarn planner, cats, moods, clock, catch     (whole numbers only)
-app/sound/      voice, bass, effects, vibes
-app/ui/         room, pages, sprites, QR
+app/play.h      the music plays the sound; MIDI and clocks; who owns what
+app/music/      the hook, the song, the cats, catch     (whole numbers only)
+app/sound/      voice, bass, effects
+app/save/       creations as bytes: flash and files
+app/pets/       the household's bonds and moods
+app/ui/         room, pages, sprites, help
 app/tests/      simulator scripts
 base/           fm1-base, a git submodule
 docs/           this plan, the manual
@@ -335,12 +358,12 @@ check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back 
 - **Done when:** you can hear which cat is awake with your eyes closed
 
 ### M4: Depth
-- All 24 controls, 12 vibes, Drift, SURPRISE and undo
+- All 24 controls, eight vibes (12 were planned: eight good ones are enough), SURPRISE and undo
 - **Done when:** 50 surprises in a row give no duds, and undo always works
 
 ### M5: Keep and share
-- Autosave, 16 boxes, QR sharing, web page to load a shared creation
-- **Done when:** a phone scan plays what the FM-1 was playing, and pulling the power mid-save loses nothing older
+- Autosave, 16 boxes, creations as files over USB
+- **Done when:** a file plays on one FM-1 what another was playing, and pulling the power mid-save loses nothing older
 
 ### M6: Public beta, then 1.0
 - Settings, manual, first-use hints, installer page
@@ -348,7 +371,7 @@ check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back 
 - **Done when:** the release checks below pass, then submit to The Firmware Hub
 
 ### After 1.0
-Simple drums, more rooms and cats, yarn-string patching, Bluetooth.
+QR sharing, Drift, simple drums, more rooms and cats, yarn-string patching, Bluetooth.
 
 ## 11. Release checks
 

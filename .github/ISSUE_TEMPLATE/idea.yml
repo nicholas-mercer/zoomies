@@ -1,0 +1,15 @@
+name: An idea
+description: Something you wish it did, or did differently
+labels: [enhancement]
+body:
+  - type: textarea
+    id: wish
+    attributes:
+      label: "What were you trying to do?"
+      description: "The moment you wished for it helps more than the feature."
+      placeholder: "Playing with a friend, I couldn't tell which box I'd just opened."
+    validations: {required: true}
+  - type: textarea
+    id: how
+    attributes:
+      label: "What would you like to happen?"

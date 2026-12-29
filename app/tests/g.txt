@@ -31,10 +31,9 @@ tap REC
 wait 2500
 shot jealous.png
 wait 6000
-tap GLO
-wait 60
-tap GLO
+press GLO
 wait 60
 tapkey b0
 wait 200
 shot help.png
+release GLO

@@ -1,0 +1,35 @@
+# Flash that says no: it says so, tries again a few times and no more, loses nothing, and says when it worked.
+wait 1500
+flash_fail 1
+turn K1 5
+wait 2600
+expect unsaved 1
+expect p0 60
+shot notsaved.png
+wait 60000
+expect store_tries >3
+expect store_tries <7
+expect store_writes 0
+expect unsaved 1
+shot chip.png
+flash_fail 0
+turn K1 5
+wait 12000
+expect unsaved 0
+expect store_writes >0
+power
+wait 1000
+expect p0 70
+flash_fail 1
+tap SAVE
+wait 60
+tapkey w2
+wait 200
+expect boxes 1
+shot openbox.png
+flash_fail 0
+wait 4000
+expect unsaved 0
+power
+wait 1000
+expect boxes 1

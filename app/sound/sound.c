@@ -68,7 +68,6 @@ void snd_init(void)
     for (i = 0; i < NPARAM; i++)
         now_[i] = want[i] = 0.5f;
     snd_silence();
-    limit = 1.0f;
 }
 
 void snd_vibe(const snd_vibe_t *v)
@@ -81,7 +80,7 @@ void snd_vibe(const snd_vibe_t *v)
 void snd_set(uint32_t p, float v)
 {
     if (p < NPARAM)
-        want[p] = sat01(v);
+        want[p] = v >= 0.0f ? sat01(v) : 0.0f;           /* (also what is not a number) */
 }
 
 void snd_tempo(uint32_t bpm10) { beat_hz = (float)bpm10 / 600.0f; }
@@ -92,7 +91,8 @@ void snd_silence(void)
 {
     uint32_t i;
     for (i = 0; i < VOICES; i++) {
-        vo[i].fast = vo[i].slow = vo[i].amp = vo[i].up = 0.0f;
+        vo[i].fast = vo[i].slow = vo[i].amp = vo[i].up = vo[i].phm = vo[i].phs = vo[i].xl = vo[i].xr = 0.0f;
+        vo[i].ph[0] = vo[i].ph[1] = vo[i].ph[2] = 0.0f;
         clear(&vo[i].l);
         clear(&vo[i].r);
     }
@@ -114,7 +114,17 @@ void snd_silence(void)
     rise_d = hush = hush_left = boom_amp = crash_amp = 0.0f;
     bass_amp = bass_env = bass_left = pad_on = pad_amp = 0.0f;
     grit_l = grit_r = tone_l = tone_r = dc_l = dc_r = low_l = low_r = 0.0f;
-    wet_l = wet_r = prev_l = prev_r = echo_dl = echo_dr = 0.0f;
+    wet_l = wet_r = prev_l = prev_r = echo_dl = echo_dr = half_l = half_r = 0.0f;
+    bass_ph = bass_inc = bass_vel = boom_ph = boom_bend = duck = duck_now = lfo_ph = lfo_val = swirl_ph = 0.0f;
+    for (i = 0; i < 3u; i++)
+        pad[i].ph[0] = pad[i].ph[1] = pad[i].inc = 0.0f;
+    for (i = 0; i < NPARAM; i++)
+        now_[i] = want[i];
+    cut_base = trim = dive = cutoff_oct = 0.0f;          /* (they glide to where they belong) */
+    bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
+    echo_len = 0.25f * FS;
+    limit = 1.0f;
+    gain_now = 0.0f;
 }
 
 static float rnd01(void)
@@ -629,6 +639,12 @@ static inline float knee(float x)        /* clean up to 0.7, then rounded off: n
     return x < 0.0f ? -t : t;
 }
 
+static inline int finite_(float x)       /* asked of the bits, so no compiler reasons it away */
+{
+    union { float f; uint32_t u; } v = {x};
+    return (v.u & 0x7F800000u) != 0x7F800000u;
+}
+
 void snd_render(int32_t *lr, uint32_t n, float gain)
 {
     static const float GAPS[6] = {0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f};      /* beats */
@@ -745,6 +761,11 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         }
         lr[2 * j] = (int32_t)(x * gain_now * FULL);
         lr[2 * j + 1] = (int32_t)(y * gain_now * FULL);
+    }
+    if (!finite_(dc_l + dc_r + limit + gain_now + room_lp[0] + echo_dl + echo_dr + bass_amp + bass_f.lp + bass_ph + duck_now + cut_base + trim)) {
+        snd_silence();                   /* it should never happen, and if it does it must not last: from silence, a moment later */
+        for (j = 0; j < 2u * n; j++)
+            lr[j] = 0;
     }
     duck = fm_flush(duck);
     echo_dl = fm_flush(echo_dl);

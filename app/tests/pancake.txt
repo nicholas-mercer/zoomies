@@ -28,8 +28,8 @@ shot nap2.png
 tapkey b1
 wait 200
 shot up.png
-tap GLO
+press GLO
 wait 60
-tap GLO
 wait 200
 shot help.png
+release GLO

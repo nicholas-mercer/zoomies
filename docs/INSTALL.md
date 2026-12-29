@@ -1,0 +1,63 @@
+# Installing Zoomies on an FM-1
+
+<!-- no installer -->
+**Status.** This build hasn't been tested on an FM-1, so there's nothing to install yet. You can play it in your browser in the meantime.
+If you come across a test build, please leave it alone unless you're helping to test and know how to get back.
+<!-- /no installer -->
+
+Here's how it works, what to back up, and how to get back to the firmware you have now.
+
+## What you need
+
+- **An M-VAVE FM-1.** There are two memory chips around, 856014 and B36014. The build is made for both, and the release notes will say which have been tested.
+- **Chrome or Edge on a computer.** The installer uses MIDI to talk to the FM-1, and not every browser supports that.
+- **A USB cable that carries data,** plugged straight into the computer rather than a hub.
+- **A charged battery** and about ten minutes when you won't need to unplug anything.
+
+## Before you install: keep what you have
+
+Installing replaces the firmware on your FM-1. It can also overwrite sounds and songs saved by the old one, and going back later won't restore them. So first:
+
+1. **Get a copy of your current firmware.** M-VAVE's own is on [their download page](https://www.m-vave.com/download). For anything else, get the installer
+   or package from whoever makes it.
+2. **Back up your sounds and songs** using that firmware's own tool, if it has one. Open the backup and check your work is really in there.
+3. **Updating Zoomies?** Use "Save every box" on the Play page first.
+
+> **You need both kinds of backup.** A zip of your boxes holds your creations, but can't bring back a firmware. A firmware package does the opposite.
+
+## Install
+
+1. Plug the FM-1 into your computer and switch it on. You don't need a special mode.
+2. Close anything else that might be using it, including other browser tabs.
+3. Open the installer and press Install. Allow MIDI when the browser asks.
+4. The FM-1 will show UPDATING and a progress bar, or its screen will go dark. This can take several minutes. **Don't unplug it or switch it off until the page
+   says Done.**
+5. It restarts, and the band's already playing.
+
+The installer then checks which version is on the FM-1 and tells you if it isn't the one it just wrote.
+
+You'll also see an offer to install m-bootloader, a separate recovery menu by Julius Vitkauskas. It replaces M-VAVE's bootloader. Zoomies doesn't need it.
+
+## Update
+
+Save every box to your computer, then install the new version the same way. Your boxes should still be there afterwards, because each version is meant to open what
+older ones saved. The copies are for the day that goes wrong.
+
+Going back to an older version? It won't open creations made by a newer one. It leaves them alone, so you can update again to get to them.
+
+## Go back
+
+Save your boxes first, because another firmware may overwrite them.
+
+- **To M-VAVE's firmware:** download it from [M-VAVE](https://www.m-vave.com/download), then choose that file under "Back to the stock firmware" on the installer page.
+  The page checks it's really theirs before writing. M-VAVE's own updater, M-UPGRADE, works too.
+- **To any other firmware:** use its own installer.
+
+## If something goes wrong
+
+- **It stopped partway.** The FM-1 stays in update mode until it's finished. Plug it back in and press Install again.
+- **The page can't find the FM-1.** Try another cable first. Then close any other program or tab that might be using it.
+- **It installed but won't start.** Switch it off and on again. If it still won't start, a Mac or Linux computer can restore M-VAVE's firmware through the chip's own update
+  mode. You'll need to be comfortable with a terminal: [recovering an FM-1 that won't start](https://github.com/hugelton/felucca-bsp/tree/main/tools). It saves
+  a copy of the whole memory before it writes anything.
+- **It crashed while playing.** Leave it switched on, connect it, and press "Read the crash report" at the bottom of the installer page.

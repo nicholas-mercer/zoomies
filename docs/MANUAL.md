@@ -1,0 +1,191 @@
+# How to play
+
+Three cats and a dog are already playing something. Join in, rearrange them, or make it worse on purpose. You don't need to know any music,
+and everything here works the same on an FM-1 and in your browser.
+
+- [Make your first little mess](#make-your-first-little-mess)
+- [Ask a cat](#ask-a-cat)
+- [Keep something you like](#keep-something-you-like)
+- [Bring back a box](#bring-back-a-box)
+- [Share a creation](#share-a-creation)
+- [Play with other gear](#play-with-other-gear)
+- [Get to know the household](#get-to-know-the-household)
+- [When something feels wrong](#when-something-feels-wrong)
+- [Every control](#every-control)
+
+## Make your first little mess
+
+1. **Switch it on.** They'll be playing already. If that's too much too soon, press PLAY and they'll all nap. PLAY again wakes them.
+2. **Tap a white key.** A ball of yarn drops, makes a note, and keeps bouncing in time until it settles into the tune. Low notes are on the left, high
+   ones on the right, and they all fit.
+3. **Turn KNOB 1** and the sound goes from dark to sparkly. The top of the screen always shows what the four knobs do, in the same order as
+   the knobs themselves.
+4. **Turn ALGORITHM** for more notes and more meddling. It runs from calm to chaos.
+5. **Press REC** to wake Mr. Pickles. Something big happens on the next bar.
+
+> **Pancake:** That was YOUR yarn? I love your yarn.
+
+**Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It remembers one step. Keep holding
+and you get a clean slate, with the vibe back the way it came. You can undo that too.
+
+**Want a change of scene?** Turn PRESETS to pick one of eight vibes. If you've been shaping the sound, it asks for a second turn before it lets
+go of your changes.
+
+## Ask a cat
+
+**Hold GLO and touch anything.** Someone who knows will explain it. Nothing changes while you're asking, and the music keeps going.
+
+- **Let go of GLO** and the explanation stays on screen for as long as you like. Touch something else to ask about that.
+- **Tap GLO** to go back to where you were.
+- **Only have one hand free, or a mouse?** Hold GLO on its own for a moment and let go. Then touch things one at a time.
+
+MASTER is the only control they can't explain, because it always sets the volume, whatever else you're holding.
+
+## Keep something you like
+
+**Press SEQ to catch it.** The loop keeps going round exactly as it is, and you can still shape the sound. Press SEQ again to let it go.
+
+> **Zed:** Finally. Leave it there.
+
+**Then put it in a box.** You have sixteen, one for each white key.
+
+1. Press SAVE. Empty boxes are flat, and full ones have someone sitting in them.
+2. Tap an empty one. Your creation is in the box, and the music carries on.
+
+**Careful with full boxes.** A tap opens one. *Holding* one packs your creation over what's inside. If you didn't mean to, hold HOME right away
+and the old one comes back.
+
+You don't have to catch something before you box it. A caught loop comes back note for note. One you haven't caught starts out the same and then
+wanders off by itself.
+
+**Your current sound** saves automatically, but it can take up to 30 seconds while you're playing. If you're about to switch off and the last thing you did
+matters, press PLAY so they nap, then give it a few seconds.
+
+**If you see "not saved" in red,** the last save didn't work. Boxes you saved earlier aren't affected, and what you're hearing stays as long
+as Zoomies is on. It tries again a few times by itself. If the message is still there after that, turn a knob or pack the box again. And if it keeps
+happening, save what you can to a computer before you switch off.
+
+## Bring back a box
+
+1. Press SAVE.
+2. Tap the box you want. It replaces what's playing.
+3. If that was the wrong one, hold HOME.
+
+A box remembers the tune, the sound, the tempo and key, who was in bed, and any yarn that had settled into the loop. It doesn't remember yarn that was
+still in the air, keys you were holding, or a drop that was already under way.
+
+## Share a creation
+
+The website's Play page saves creations as small files, which you can send to anyone. It works with the Zoomies in your browser, or with one on
+an FM-1 that's plugged in over USB.
+
+- **Save to this computer** downloads what's playing. The music doesn't stop, and nothing on the instrument changes.
+- **Open a creation** shows you what's in a file first. Then you decide whether to play it now or put it in a box.
+- **Play it now** replaces what's playing. You can save that first if you'd miss it. Holding HOME also brings it back, but only until your next big change.
+- **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved.
+
+If a file is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes.
+
+**To back up everything,** use "Save every box" on the same page. You get one zip with all your boxes and whatever's playing. How well the pets
+know you isn't included.
+
+**To use an FM-1 with the page,** you'll need Chrome or Edge on a computer and a USB cable that carries data. The browser asks for permission to
+use MIDI, because that's how the page and the FM-1 talk. Your creations aren't sent anywhere else.
+
+## Play with other gear
+
+**With a band.** Press GLO, tap a white key in time to set the tempo, and turn KEY to match everyone else. If there's already a bass player, press SEL and
+turn G down.
+
+> **G:** Fine. I was tired anyway.
+
+**Through speakers or pedals.** Use the FM-1's output, and start with MASTER turned low.
+
+**With a computer.** Over USB, the FM-1 shows up as an audio device and a MIDI device. Everyone gets a channel:
+
+| Channel | Who |
+| --- | --- |
+| 1 | Pancake's tune, and your yarn |
+| 2 | Zed's sparkles |
+| 3 | G's bass |
+| 4 | Mr. Pickles' chords |
+
+It sends a clock as well, and Start lands on the first beat of a bar.
+
+**With a drum machine.** Send its clock to the FM-1 over USB or into the MIDI jack, and Zoomies follows its tempo, Start, Stop and Continue. The screen says
+"following the clock", and TEMPO does nothing until that clock goes away. If two clocks arrive, the first one leads. When the clock stops coming,
+Zoomies carries on at the same tempo.
+
+The MIDI jack is input only. Notes go out over USB.
+
+## Get to know the household
+
+Press SEL twice to see how everyone's doing. The hearts are their mood right now, which comes and goes. The row of dashes is how well they know you, and
+that never goes down.
+
+- **Pancake** likes it when you throw yarn.
+- **Zed** likes a caught loop.
+- **G** likes attention, whatever he says.
+- **Mr. Pickles** likes the drop.
+- **Everyone** likes a box.
+
+A pet in a good mood plays a little differently. You're not missing any features if they don't know you yet, and nobody sulks if you've been away. If
+you'd rather keep their moods out of the music, hold SEL.
+
+## When something feels wrong
+
+| What's happening | What to try |
+| --- | --- |
+| It's all a mess | Hold HOME and keep holding for a clean slate. Your boxes stay as they are |
+| There's no sound | Turn MASTER up. Then press PLAY, in case they're napping. Then press SEL, in case someone's turned down |
+| Someone's missing | Check who's in bed. Black keys 1 to 4 get them up. If the song keeps sending them back, press black key 5 so everyone plays all the time |
+| TEMPO does nothing | Zoomies is following a clock from other gear. Stop that clock and wait a second |
+| PRESETS wants another turn | You've changed the sound, and a new vibe will replace it. Turn again to go ahead, or leave it alone to stay |
+| A note is stuck on your computer | Press PLAY. That ends every note |
+| "Not saved", in red | See [Keep something you like](#keep-something-you-like) |
+| "A LATER ZOOMIES" | A newer version packed these boxes, so this one won't touch them. Update Zoomies to open them |
+| The browser forgot everything | Clearing the site's data does that, and so does closing a private window. Save your favorites to your computer |
+| The page can't find your FM-1 | Use Chrome or Edge, a USB cable that carries data, and close anything else that's using the FM-1 |
+
+> **Mr. Pickles:** Did somebody say drop?
+
+## Every control
+
+You don't need to memorize any of this. Hold GLO and ask.
+
+| Control | What it does |
+| --- | --- |
+| KNOB 1 to 4 | The four things named at the top of the screen |
+| ALGORITHM | How lively it gets, from calm to chaos. Works on every page |
+| PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
+| SELECT | Moves to the next page of knobs, or the one before |
+| MASTER | Volume |
+| White keys | Throw yarn. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
+| Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up |
+| Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
+| Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
+| Black key 11 | The drop, same as REC |
+| PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
+| REC | The drop. Mr. Pickles gets up on the next bar |
+| SEQ | Catches the loop, or lets it go |
+| ARP | A new tune. Hold it for a new sound |
+| SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
+| HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS |
+| SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD. Hold it to keep their moods in or out of the music |
+| GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
+| OCT-, OCT+ | Down or up an octave |
+
+### The pages of knobs
+
+| Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- | --- |
+| The room | BRIGHT | FUZZY | BOUNCY | DREAMY |
+| TONE | SHAPE | WIDE | METAL | CHONK |
+| CLAWS | GROWL | GRIT | AIR | SQUELCH |
+| TOUCH | SOFT | LENGTH | TAIL | SNAP |
+| WIGGLE | SPEED | AMOUNT | WHERE | SWIRL |
+| SPACE | ECHO | GAP | ROOMY | PUMP |
+| THE CREW | PANCAKE | ZED | G | PICKLES |
+| MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
+| THE BAND | TEMPO | KEY | MOOD | SWING |

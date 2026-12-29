@@ -1,0 +1,35 @@
+name: Something went wrong
+description: It did something odd, or didn't do something it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened, and what did you expect?"
+      placeholder: "I pressed SEQ and the bass vanished. I thought it would stay."
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How can we make it happen?"
+      description: "What you pressed or turned, in order. \"It just did it\" is fine if that's how it was."
+      value: "1. \n2. \n3. "
+    validations: {required: true}
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where were you playing?"
+      options: [In a browser, On an FM-1, The website or a file rather than the playing, Somewhere else]
+    validations: {required: true}
+  - type: input
+    id: which
+    attributes:
+      label: "Which version and which browser or FM-1?"
+      description: "On an FM-1, the Play page says the version when you connect. In a browser, the browser's name and version. Not sure? Say so."
+      placeholder: "1.0, FM-1 on USB power / Firefox 145 on a laptop"
+    validations: {required: true}
+  - type: textarea
+    id: file
+    attributes:
+      label: "A creation"
+      description: "Only if it's about one, and only if you're happy to share it: it will be public. Put the .zoomies file in a zip first, because GitHub doesn't take it as it is."

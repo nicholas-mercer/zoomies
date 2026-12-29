@@ -1,0 +1,65 @@
+# One key press
+
+What happens between a finger on a white key and a ball of yarn, a note and a cat who is interested. It's the quickest way to see how the parts
+fit.
+
+## Who does what
+
+Two things run. The **main loop** draws the screen, reads the panel and saves. The **audio interrupt** breaks in every 5.8 ms, needs 256 more
+frames of sound, and cannot be late.
+
+| | Main loop (`app.c`) | Audio interrupt (`play.h`) |
+| --- | --- | --- |
+| Owns | Your settings, the pages, undo, the boxes, the household | The music as it is right now (`mus`), MIDI out, the clock coming in |
+| May | Draw, write to flash, take its time | Work out the next notes and make the sound. Nothing else |
+
+There is one core. The interrupt runs whole between two instructions of the main loop, so the main loop may see things change under it, and the
+interrupt never does.
+
+## The journey
+
+1. **The key goes down.** fm1-base reads the panel. `app_frame()` sees a new key and asks what it means just now: a question for a cat if GLO is held, a box on
+   the boxes page, a tap of the tempo at THE BAND, or yarn.
+2. **The main loop asks.** It doesn't touch the music. It puts a request in a small queue: `play_ask(CMD_DROP, key)`. Only the main loop moves the
+   queue's writing end, only the interrupt moves its reading end, so nobody waits. If it's full the request is dropped and noticed
+   (`play_missed`), and the settings are sent again whole.
+3. **The interrupt picks it up,** at the start of the next block: `play_cmds()` calls `music_drop()`.
+4. **The music decides.** `app/music/` turns the key into a step of the current scale, which is why it can't be wrong. It sounds the first note at once,
+   works out where the ball bounces, in time, and ties it into the loop for the next rounds.
+5. **Events come out.** The music makes no sound. Each tick it lists events: a note, a sparkle, a bass note, a hush.
+6. **`play_events()` plays them twice:** to the sound (`snd_note()`), and to USB as MIDI, only when there is room left to send the note-off as well.
+7. **The sound is made.** `app/sound/` renders 256 frames, limited so nothing can get out of hand.
+8. **The room catches up.** On its next frame, the main loop takes a whole copy of the music under a short lock (`play_look()`) and draws from the copy: the
+   yarn, the thread, whoever is looking. Drawing never changes the music.
+9. **It's remembered.** The key marks your place as worth saving, and tells the household someone is playing.
+
+## Rules for the interrupt
+
+- No flash, no drawing, no waiting for anything, no loops whose length depends on the player.
+- It owns `mus`. The main loop reads a copy and asks for changes.
+- A whole creation arrives in one go (`play_become()`): all of it, or none of it yet.
+- The music uses whole numbers only, so a seed gives the same tune on every machine. The simulator and the FM-1 can then be compared note for note.
+
+## Keeping things
+
+Erasing flash stops everything on the chip, the interrupt too, for longer than one block of sound lasts. So the sound is hushed for a moment
+around a save, and saves are kept rare: boxes when you pack them, your place at most every 30 seconds while it plays. Each save goes to a second copy, and
+the first is left alone until the new one is whole.
+
+A creation is written byte by byte, with a version and a checksum, never as a C struct. `app/save/creation.h` has the layout.
+
+## Files and the website
+
+fm1-base's companion protocol carries files over USB: file 0 is what's playing, 1 to 16 are the boxes (`app_file_*` in `app.c`). Something coming in
+is gathered, checked whole, and only then used. A box answers "done" once it's in flash.
+
+The website uses that same protocol for both kinds of Zoomies:
+
+```
+site/js/play.js    the buttons
+      carry.js     read, play, pack: over fm1-base's companion.js
+      look.js      what is in a file? asks app/web.c, inside the browser version's app.wasm
+```
+
+To an FM-1 it goes over Web MIDI. To the one in the browser, over the instrument's own USB MIDI, straight through its frame. The page has no reading of the
+format of its own: names, checks and limits all come from the C that runs on the FM-1.

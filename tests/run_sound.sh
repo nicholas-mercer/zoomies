@@ -1,17 +1,27 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# The music's rules and every sound control, without the simulator. Everything runs side by side.
+# The music's rules, what is kept, the MIDI, the household and the sound's limits, without the simulator. Side by side.
 set -e
 cd "$(dirname "$0")/.."
 out=app/build/sound
 mkdir -p "$out"
-cc=${CC:-cc}
-$cc -O2 -std=gnu99 -Wall -Wextra -o "$out/music_test" tests/music_test.c app/music/music.c
-$cc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device \
-    -o "$out/sound_test" tests/sound_test.c app/sound/sound.c app/music/music.c -lm
-"$out/music_test" > "$out/music.txt" 2>&1 & pids="$!"
-for v in 0 1 2 3 4 5 6 7; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="$pids $!"; done
+rm -f "$out"/*.txt
+cc="${CC:-cc} -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device"
+music=app/music/music.c
+all="app/sound/sound.c $music app/save/creation.c"
+$cc -o "$out/music_test" tests/music_test.c $music & a=$!
+$cc -o "$out/save_test" tests/save_test.c app/save/creation.c app/pets/pets.c $music & b=$!
+$cc -o "$out/pets_test" tests/pets_test.c app/pets/pets.c $music & c=$!
+$cc -o "$out/midi_test" tests/midi_test.c $all -lm & d=$!
+$cc -o "$out/sound_test" tests/sound_test.c $all -lm & e=$!
+for p in $a $b $c $d $e; do wait $p; done
+pids=
+for t in music save pets midi; do "$out/${t}_test" > "$out/$t.txt" 2>&1 & pids="$pids $!"; done
+v=0
+n=$("$out/sound_test" count)
+while [ $v -lt "$n" ]; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="$pids $!"; v=$((v + 1)); done
 bad=0
 for p in $pids; do wait "$p" || bad=1; done
-cat "$out/music.txt" "$out"/vibe*.txt
+for t in music save pets midi; do cat "$out/$t.txt"; done
+cat "$out"/vibe*.txt
 exit $bad

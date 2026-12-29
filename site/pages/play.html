@@ -1,0 +1,90 @@
+title: Play
+description: The whole of Zoomies, in your browser.
+room: BIG ROOM, SMALL CAT
+script: play.js
+---
+<div class="top"><h1>Play</h1><p>Switch it on. They'll start without you.</p></div>
+
+<noscript><p class="note">The instrument needs JavaScript. <a href="{{root}}guide/">The field guide</a> reads fine without it.</p></noscript>
+
+<p id="waiting" class="note" hidden></p>
+
+<div class="bench">
+<div id="instrument">
+  <div id="elsewhere" class="note" hidden><p><strong>Zoomies is already open in another tab.</strong> Two at once would fight over the same
+  boxes. Close the other one, then come back here.</p><p><button type="button" id="retry">Try again</button></p></div>
+  <div id="frame"></div>
+</div>
+<div class="pokes">
+  <h2>Things to poke</h2>
+  <ul>
+    <li><strong>A white key</strong> throws yarn.</li>
+    <li><kbd>ALGORITHM</kbd> goes from calm to chaos. Drag it up.</li>
+    <li><kbd>REC</kbd> wakes the dog.</li>
+    <li><kbd>SEQ</kbd> catches a good bit.</li>
+    <li>Hold <kbd>HOME</kbd> to undo a surprise.</li>
+  </ul>
+  <h2>Ask a cat</h2>
+  <p>Hold <kbd>GLO</kbd> for a moment and let go. Now touch anything to hear what it does. Tap <kbd>GLO</kbd> to carry on.</p>
+  <p><a href="#keep">Save or open a creation</a></p>
+</div>
+</div>
+<div class="under"><button type="button" id="off" disabled>Switch off</button>
+<p>Boxes save right away. Your current sound saves automatically, but it can take up to 30 seconds while you're playing. In a hurry? Press
+<kbd>PLAY</kbd> to send everyone for a nap and give it a few seconds. It's all kept in this browser, so clearing this site's data clears it too.</p></div>
+<p id="forgetful" class="note" hidden><strong>This browser won't let us save anything.</strong> That's usual in a private window. You can still
+play, but save what you like to your computer before you close the page.</p>
+
+<section id="keep">
+<h2>Keep and share</h2>
+<div class="keep">
+  <fieldset id="where"><legend>Working with</legend>
+    <label><input type="radio" name="where" value="here" checked> <span>Zoomies on this page</span></label>
+    <label><input type="radio" name="where" value="fm1"> <span>An FM-1 over USB</span></label>
+  </fieldset>
+  <p id="asleep">Switch Zoomies on first, up at the top. Then you can save what's playing or open something new.</p>
+  <div id="plug" class="panel" hidden>
+    <p id="plug-why">Plug in an FM-1 that's running Zoomies and press Connect. Your browser will ask to use MIDI, which is how this page talks to it.
+    Your creations aren't sent anywhere else.</p>
+    <p><button type="button" id="connect">Connect</button></p>
+  </div>
+
+  <p id="said" role="status"></p>
+  <p id="wrong" role="alert"></p>
+
+  <div id="card" role="group" tabindex="-1" hidden aria-labelledby="card-name">
+    <h3 id="card-name"></h3>
+    <p id="card-what"></p>
+    <fieldset id="to"><legend id="to-legend"></legend>
+      <label><input type="radio" name="to" value="play" checked> Play it now</label>
+      <label><input type="radio" name="to" value="box"> Put it in a box</label>
+      <label id="box-pick" hidden><span class="sr">Which box</span> <select id="box"></select></label>
+    </fieldset>
+    <p id="card-warn"></p>
+    <p class="buttons"><button type="button" id="do" class="button"></button>
+    <button type="button" id="first">Save what's playing first</button>
+    <button type="button" id="never">Cancel</button></p>
+  </div>
+
+  <div class="two">
+    <div>{{sit:PANCAKE_BOX}}<div>
+      <h3>Save</h3>
+      <p>Download what's playing as a small file. The music doesn't stop.</p>
+      <p><button type="button" id="save">Save to this computer</button></p>
+    </div></div>
+    <div>{{sit:ZED_NAP}}<div>
+      <h3>Open</h3>
+      <p>Choose a <code>.zoomies</code> file. You'll see what's in it before anything changes.</p>
+      <p><label class="file"><input type="file" id="file" accept=".zoomies"><span>Open a creation</span></label></p>
+      <p>Or try one of ours:<br><span id="ours">{{example_buttons}}</span></p>
+    </div></div>
+  </div>
+
+  <details id="boxes"><summary>The sixteen boxes</summary>
+    <p>See what's in each one, save them one at a time, or take the lot.</p>
+    <p class="buttons"><button type="button" id="look">Look in the boxes</button>
+    <button type="button" id="all">Save every box</button></p>
+    <ol id="list"></ol>
+  </details>
+</div>
+</section>

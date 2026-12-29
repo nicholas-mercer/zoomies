@@ -1,216 +1,46 @@
-# GLO twice: touch anything, hear what it is, and nothing changes. GLO again: back.
+# Ask a cat. Every string fits its card, and there is a card for everything. (Who says what, and that nothing changes: tests/help_test.py)
 wait 1200
 expect toowide 0
-turn ALGO 3
-wait 60
-shot zoomies.png
-turn ALGO -3
-wait 2000
-turn K2 1
-wait 60
-shot knob.png
-turn K2 -1
-turn PRESET 1
-wait 400
-shot place.png
-turn PRESET -1
-wait 400
-tap GLO
-wait 60
-expect page 8
-shot band.png
-tap GLO
-wait 60
-expect page 10
-expect asked 0
-shot a00.png
-turn K3 5
-wait 60
-expect asked 1
-shot a01.png
-turn SELECT 1
-wait 60
-expect asked 2
-shot a02.png
-turn ALGO 9
-wait 60
-expect asked 3
-shot a03.png
-turn PRESET 2
-wait 60
-expect asked 4
-shot a04.png
-tapkey w4
-wait 60
-expect asked 5
-shot a05.png
-tap FX
-wait 60
-expect asked 6
-shot a06.png
-tap SEL
-wait 60
-expect asked 7
-shot a07.png
-tap ENV
-wait 60
-expect asked 8
-shot a08.png
-tap LFO
-wait 60
-expect asked 9
-shot a09.png
-tap EDIT
-wait 60
-expect asked 10
-shot a10.png
-tap HOME
-wait 60
-expect asked 12
-shot a12.png
-tap SAVE
-wait 60
-expect asked 13
-shot a13.png
-tap ARP
-wait 60
-expect asked 14
-shot a14.png
-tap SEQ
-wait 60
-expect asked 15
-shot a15.png
-tap PLAY
-wait 60
-expect asked 16
-shot a16.png
-tap REC
-wait 60
-expect asked 17
-shot a17.png
-tap OCT-
-wait 60
-expect asked 18
-shot a18.png
-tap OCT+
-wait 60
-expect asked 19
-shot a19.png
-tapkey b0
-wait 60
-expect asked 20
-shot a20.png
-tapkey b1
-wait 60
-expect asked 21
-shot a21.png
-tapkey b2
-wait 60
-expect asked 22
-shot a22.png
-tapkey b3
-wait 60
-expect asked 23
-shot a23.png
-tapkey b4
-wait 60
-expect asked 24
-shot a24.png
-tapkey b5
-wait 60
-expect asked 25
-shot a25.png
-tapkey b6
-wait 60
-expect asked 26
-shot a26.png
-tapkey b7
-wait 60
-expect asked 27
-shot a27.png
-tapkey b8
-wait 60
-expect asked 28
-shot a28.png
-tapkey b9
-wait 60
-expect asked 29
-shot a29.png
-tapkey b10
-wait 60
-expect asked 30
-shot a30.png
-expect page 10
-expect yarn 0
-expect zoom 42
-expect vibe 0
-expect p2 50
-expect bed 0
-expect octave 0
-expect playing 1
-expect caught 0
-expect charge 0
-expect boxes 0
-expect song 1
-expect toy 0
+# A tap is a tap: at 600 ms it is still THE BAND, and the page has not moved meanwhile.
 press GLO
-wait 60
-expect asked 11
-shot a11.png
+wait 600
+expect page 0
 release GLO
 wait 60
+expect page 8
+tap HOME
+wait 60
 expect page 0
+# Held on its own: help, from 700 ms, and it stays when GLO goes.
+press GLO
+wait 660
+expect page 0
+wait 100
+expect page 10
+expect asked 0
+shot holding.png
+release GLO
+wait 300
+expect page 10
+shot hello.png
+# For as long as you like: nobody closes it for you.
+wait 90000
+expect page 10
+expect asked 0
+# The same thing pressed again and again is the same question, never the thing itself.
+tap ARP
+wait 600
+tap ARP
+wait 600
+tap ARP
+wait 600
+expect page 10
+expect asked 52
+expect seed 7
+tap GLO
+wait 60
+expect page 0
+expect seed 7
 tapkey w4
 wait 60
 expect yarn 1
-# Nobody gets stuck: the same press again does it and leaves. A double click is one question.
-wait 700
-tap GLO
-wait 60
-tap GLO
-wait 60
-expect page 10
-tap EDIT
-wait 60
-tap EDIT
-wait 60
-expect page 10
-expect asked 10
-shot again.png
-wait 500
-tap EDIT
-wait 60
-expect page 1
-tap GLO
-wait 60
-tap GLO
-wait 60
-tap HOME
-wait 600
-expect page 10
-tap HOME
-wait 100
-expect page 0
-tap GLO
-wait 60
-tap GLO
-wait 60
-tapkey b1
-wait 600
-tapkey b4
-wait 600
-expect page 10
-expect song 1
-tapkey b4
-wait 60
-expect page 0
-expect song 0
-tapkey b4
-wait 60
-tap GLO
-wait 60
-tap GLO
-wait 39000
-expect page 10
-wait 2000
-expect page 0

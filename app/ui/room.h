@@ -3,21 +3,49 @@
  *   the top     your four knobs, in the order they are on the FM-1, each a ball on a thread
  *   the middle  a picture of what they do, drawn from the sound itself
  *   the foot    where you are, or the words for what you are touching
- * Two colours a vibe: soft for what is at rest, yarn for what sounds or is set. White only for what is being touched or
- * is sounding this moment. Fur is the only other colour. It looks at the music, it never changes it. */
+ * A vibe has two colours: yarn for what sounds or is set, soft for scenery. Words are ink, which is soft taken most of the
+ * way to white, so they read the same in every vibe. White only for what is being touched or is sounding this moment. Fur
+ * is the only other colour, and red for what went wrong. It looks at the music, it never changes it. */
 #pragma once
 #include "fastmath.h"
 #include "sprites.h"
+#include "type.h"
 #include "../vibes.h"
 
-#define KNOBS_H 38
-#define FLOOR_Y 199                      /* the household sits here */
+/* Where things go, top to bottom. For words these are the top row of a capital's ink, not of its cell: AT() turns one into
+ * the other. 4 pixels between things that belong together, 8 at the edge */
+#define INSET 8
+#define NEAR 4
+#define LABEL_Y 6                        /* the knobs' names */
+#define TRACK_Y 27                       /* .. and their threads */
+#define KNOBS_H 36
+#define STATUS_Y 39                      /* kept for not saved, following clock, caught: each has its own place */
+#define STATUS_H 15
+#define FLOOR_Y 191                      /* a ledge, FLOOR_H thick: the household sits on it, and the foot is under it */
+#define FLOOR_H 2
+#define NAME_Y 199
+#define SMALL_Y 221
+#define AT(y, F) ((y) - F##_TOP)
+#define COLUMN_W 58
+#define COLUMN(i) (33 + (int32_t)(i) * COLUMN_W)     /* the middle of a knob's: even, and the longest name clears the glass */
+_Static_assert(NAME_Y - (FLOOR_Y + FLOOR_H) >= NEAR, "the title touches the floor");
+_Static_assert(SMALL_Y - (NAME_Y + UI_TITLE_CAP) >= NEAR, "the foot's two lines touch");
+_Static_assert(240 - (SMALL_Y + UI_TEXT_CAP) >= INSET, "the foot is on the edge");
+_Static_assert(TRACK_Y - 4 - (LABEL_Y + UI_LABEL_CAP) >= NEAR && KNOBS_H > TRACK_Y + 6, "a knob's name touches its ball");
+
+#define PAWS_X 169                       /* ROOM's five paws, right of the small words */
+#define PAGES_X 170                      /* the page dots, right of the title */
+#define LED_X 74
+#define HELP_CHIPS_Y 155                 /* the same three on a help card, in two rows */
+#define SAYS_UNSAVED "not saved"
+#define SAYS_LED "following clock"
+#define SAYS_CAUGHT "caught"
+
 #define STRIP_H 120                      /* the screen goes out in two strips */
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
-#define DEG_Y(d) (152 - (int32_t)(d) * 6)        /* a note's height: 0..17 */
+#define DEG_Y(d) (148 - (int32_t)(d) * 11 / 2)   /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP };     /* (the boxes: from SAVE only; help: GLO, twice) */
-#define NBOXES 16u
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice) */
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
@@ -52,6 +80,9 @@ typedef struct {
     uint32_t lap, here;                  /* ms since Mr. Pickles set off, and since you came to this page */
     uint32_t stare, snug;                /* ms G has been up close, wanting you, 0 not; ms since you gave in */
     int led;                             /* following a clock */
+    int caught, unsaved, moods_off;      /* a loop is held; flash would not take it; moods stay out of the music */
+    uint8_t level[4], feel[4];           /* by WHO_*: how well they know you, 0..4; how they feel, 0..3 */
+    uint32_t secs, kept;                 /* played together; put in boxes */
     int8_t scope[SND_SCOPE];
 } view_t;
 
@@ -184,7 +215,7 @@ static void sit(uint32_t who, int32_t x, int32_t foot, int asleep, uint16_t zs)
                  (ms + who * 1300u) % (3700u + who * 500u) < 130u);
     if (asleep) {
         int32_t up = (int32_t)((ms / 70u + who * 9u) % 24u);
-        cv_text(x + 33 + up / 5, foot - 32 - up / 2, &FONT_XS, "Z", zs);
+        cv_text(x + 33 + up / 5, foot - 32 - up / 2, &UI_TEXT, "Z", zs);
     }
 }
 
@@ -201,6 +232,8 @@ static void run(uint32_t who, int32_t x, int32_t foot, uint32_t stride)
 }
 
 /* ---------------------------------------------------------------- yarn --- */
+static uint16_t ink_of(const vibe_t *v) { return mix(v->soft, C_WHITE, 8); }        /* words */
+
 static void dot(int32_t x, int32_t y, int32_t r, uint16_t c)
 {
     int32_t i;
@@ -359,7 +392,7 @@ static void middle_boxes(const view_t *w)
     const vibe_t *v = w->v;
     uint32_t i;
     for (i = 0; i < NBOXES; i++) {
-        int32_t x = 8 + (int32_t)(i % 8u) * 28, y = i < 8u ? 84 : 150, r, c;
+        int32_t x = 8 + (int32_t)(i % 8u) * 28, y = i < 8u ? 87 : 147, r, c;
         int at = i == w->box_at;
         uint16_t card = RGB(188, 142, 96), edge = RGB(134, 96, 62);
         if (!w->box[i]) {                                /* flat, and waiting */
@@ -386,8 +419,8 @@ static void middle_boxes(const view_t *w)
         if (at)
             cv_rect(x, y + 21, 26, 2, C_WHITE);
     }
-    centred(120, 44, &FONT_XS, "white keys: tap to pack or open", v->soft);
-    centred(120, 180, &FONT_XS, "hold one to pack over it", v->soft);
+    centred(120, AT(59, UI_TEXT), &UI_TEXT, "white keys: tap to pack or open", ink_of(v));
+    centred(120, AT(177, UI_TEXT), &UI_TEXT, "hold one to pack over it", ink_of(v));
 }
 
 /* left alone too long: G comes right up to the glass. Then you touch something, and that was all he wanted */
@@ -407,9 +440,9 @@ static void close_up(const view_t *w)
     watching = look;
     if (snug && t < 2500u) {
         heart(66, FLOOR_Y - 58 - (int32_t)(t / 250u % 3u), w->v->yarn);
-        cv_text(66, FLOOR_Y - 44, &FONT_XS, "purr", w->v->soft);
+        cv_text(66, FLOOR_Y - 44, &UI_TEXT, "purr", ink_of(w->v));
     } else if (!snug && t > 1200u) {
-        cv_text(66, FLOOR_Y - 58, t > 5000u ? &FONT_B : &FONT_XS, t > 5000u ? "HEY." : t > 3000u ? "dad." : "hey.", C_WHITE);
+        cv_text(66, FLOOR_Y - 58, t > 5000u ? &UI_LABEL : &UI_TEXT, t > 5000u ? "HEY." : t > 3000u ? "dad." : "hey.", C_WHITE);
     }
 }
 
@@ -438,7 +471,7 @@ static void middle_room(const view_t *w)
     for (s = 0; s <= MUS_STEPS; s += 4u)                 /* the beats, and the bar */
         cv_rect(STEP_X(s) - 4, 154, s % 16u ? 2 : 3, s % 16u ? 2 : 5, faint);
     if (len < MUS_STEPS)                                 /* LEASH: where it starts over */
-        cv_rect(STEP_X(len) - 4, KNOBS_H + 8, 1, 112, mix(v->ground, v->soft, 9));
+        cv_rect(STEP_X(len) - 4, KNOBS_H + 8, 1, 108, mix(v->ground, v->soft, 9));
     for (s = 0; s < len; s++) {                          /* the thread through the hook: it shakes with the sound */
         int32_t x = STEP_X(s), y;
         if (!music_plays(m, &m->hook[s]))
@@ -494,17 +527,17 @@ static void middle_room(const view_t *w)
         sit(G, 6, FLOOR_Y, !up || !music_awake(m, WHO_G), v->soft);
     watching = look;
     if (lap >= 0 && dog < 110 && up && music_awake(m, WHO_G) && !w->stare && w->snug >= 3000u && !(landed && slam < 60u))
-        cv_text(50, FLOOR_Y - 48, &FONT_XS, "grrr", C_WHITE);
+        cv_text(50, FLOOR_Y - 48, &UI_TEXT, "grrr", C_WHITE);
     if (lap >= 0) {                                      /* laps! */
         if (chase) {                                     /* and Pancake after him: best day ever */
             int pl;
             int32_t px2 = lap_at(lap > 24 ? lap - 24 : 0, &pl) - (lap < 24 ? (24 - lap) * 3 : 0);
             pc_happy = 1;
             fur_flip = pl;
-            run(PANCAKE, px2, FLOOR_Y + 1, (uint32_t)lap / 5u + 1u);
+            run(PANCAKE, px2, FLOOR_Y, (uint32_t)lap / 5u + 1u);
         }
         fur_flip = left;
-        run(PICKLES, dog - 30, FLOOR_Y + 2, (uint32_t)lap / 5u);
+        run(PICKLES, dog - 30, FLOOR_Y, (uint32_t)lap / 5u);
         fur_flip = 0;
     }
     else if (charging)                                   /* .. having heard something .. */
@@ -515,10 +548,10 @@ static void middle_room(const view_t *w)
         dot(STEP_X(m->bat), DEG_Y(m->hook[m->bat].deg), 6, C_WHITE);
     if (flee) {                                          /* Zed leaves until it is over */
         if (slam < 32u)
-            run(ZED, 190 + (int32_t)slam * 2, FLOOR_Y + 1, slam / 5u);
+            run(ZED, 190 + (int32_t)slam * 2, FLOOR_Y, slam / 5u);
         else if (slam > 164u) {
             fur_flip = 1;
-            run(ZED, 190 + (int32_t)(192u - slam) * 2, FLOOR_Y + 1, slam / 6u);
+            run(ZED, 190 + (int32_t)(192u - slam) * 2, FLOOR_Y, slam / 6u);
             fur_flip = 0;
         }
     } else if (zed_up) {                                 /* she goes up, and puts it back where it was */
@@ -537,7 +570,7 @@ static void middle_room(const view_t *w)
             if (!chase)
                 sit(PANCAKE, 52, FLOOR_Y, 0, v->soft);
             if (t < 1800u && !chase)
-                cv_text(56, FLOOR_Y - 56 - (int32_t)t / 200, &FONT_XS, "purr", v->soft);
+                cv_text(56, FLOOR_Y - 56 - (int32_t)t / 200, &UI_TEXT, "purr", ink_of(v));
             if (pc_happy && !chase)
                 heart(67, FLOOR_Y - 60 - (int32_t)(m->now / 6u % 4u), v->yarn);
             yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
@@ -545,8 +578,8 @@ static void middle_room(const view_t *w)
             uint32_t treat = m->now - m->treat_t, jump = since < 24u ? since : treat < 24u ? treat : 24u;
             int32_t hop = (int32_t)(jump * (24u - jump)) / 8;
             if (!chase) {                                /* he never quite gets it */
-                run(PANCAKE, bx - 52, FLOOR_Y + 2 - hop, i);
-                run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y + 2 - hop, i);
+                run(PANCAKE, bx - 52, FLOOR_Y - hop, i);
+                run(PANCAKE, bx - 52 + 7 * MUS_STEPS + 24, FLOOR_Y - hop, i);
             }
             yarn(bx, by, 6, C_WHITE, v->yarn, m->now / 10u);
             if (pc_happy && !chase && bx > 30)
@@ -651,7 +684,7 @@ static void middle_crew(const view_t *w)
     uint32_t i;
     int32_t y;
     for (i = 0; i < 4u; i++) {                                           /* each on a pile of yarn as high as they are loud */
-        int32_t x = 30 + (int32_t)i * 60, top = FLOOR_Y - 8 - (int32_t)w->value[i] * 88 / 100;
+        int32_t x = COLUMN(i), top = FLOOR_Y - 8 - (int32_t)w->value[i] * 80 / 100;
         for (y = FLOOR_Y - 4; y > top; y -= 7)
             yarn(x + ((FLOOR_Y - y) / 7 % 2 ? 4 : -4), y, 6, w->lit == i ? C_WHITE : w->v->yarn, w->v->ground, (uint32_t)y / 7u);
         sit(WHO[i], x - 20, (w->value[i] ? y + 8 : FLOOR_Y), !w->value[i] || !w->m->playing, w->v->soft);
@@ -670,44 +703,87 @@ static const char *digits(uint32_t v)
     return t + n;
 }
 
+/* the household: each over their own knob. Hearts are how they feel now, which gets into the music a little; the word and the
+ * paw prints are how well they know you, which only ever goes up */
+static void paw(int32_t x, int32_t y, uint16_t c);
+static void heart(int32_t x, int32_t y, uint16_t c);
+static const char *const KNOWS[4][5] = {{"loves you", "loves you!", "besotted", "devoted", "soulmate"},
+        {"wary", "polite", "fond", "loyal", "yours"}, {"glaring", "curious", "clingy", "big baby", "your baby"},
+        {"wiggly", "bouncy", "smitten", "shadow", "always"}};
+static void middle_pets(const view_t *w)
+{
+    static const uint8_t WHO[4] = {PANCAKE, ZED, G, PICKLES};
+    const vibe_t *v = w->v;
+    char t[32];
+    uint32_t i, k, n = 0, hours = w->secs / 3600u, mins = w->secs / 60u % 60u;
+    const char *d;
+    for (i = 0; i < 4u; i++) {
+        int32_t x = COLUMN(i);
+        for (k = 0; k < 3u; k++)
+            heart(x - 18 + (int32_t)k * 13, 64, k < w->feel[i] ? (w->moods_off ? v->soft : v->yarn) : mix(v->ground, v->soft, 4));
+        centred(x, AT(82, UI_TEXT), &UI_TEXT, KNOWS[i][w->level[i]], ink_of(v));
+        for (k = 0; k < 5u; k++)
+            cv_rect(x - 19 + (int32_t)k * 8, 97, 6, 3, k <= w->level[i] ? v->yarn : mix(v->ground, v->soft, 4));
+        sit(WHO[i], x - 20, FLOOR_Y, !w->m->playing || !music_awake(w->m, i), v->soft);
+    }
+    if (hours) {
+        for (d = digits(hours); *d; )
+            t[n++] = *d++;
+        t[n++] = 'h';
+        t[n++] = ' ';
+    }
+    for (d = digits(mins); *d; )
+        t[n++] = *d++;
+    for (d = " min together, "; *d; )
+        t[n++] = *d++;
+    for (d = digits(w->kept > 9999u ? 9999u : w->kept); *d; )
+        t[n++] = *d++;
+    for (d = " kept"; *d && n < sizeof t - 1u; )
+        t[n++] = *d++;
+    t[n] = 0;
+    centred(120, AT(118, UI_TEXT), &UI_TEXT, t, ink_of(v));
+}
+
 static void middle_band(const view_t *w)
 {
     const vibe_t *v = w->v;
     uint32_t beat = w->m->now / (4u * MUS_TICKS) % 4u, in = w->m->now % (4u * MUS_TICKS), i;
     centred(76, 62, &FONT_L, digits(w->bpm), w->lit == 0u ? C_WHITE : v->yarn);
-    centred(76, 98, &FONT_XS, "beats a minute", v->soft);
+    centred(76, AT(100, UI_TEXT), &UI_TEXT, "beats a minute", ink_of(v));
     centred(180, 62, &FONT_L, w->key, w->lit == 1u ? C_WHITE : v->yarn);
-    centred(180, 98, &FONT_XS, w->mood, w->lit == 2u ? C_WHITE : v->soft);
+    centred(180, AT(100, UI_TEXT), &UI_TEXT, w->mood, w->lit == 2u ? C_WHITE : ink_of(v));
     for (i = 0; i < 4u; i++) {                                           /* the count: a ball on each beat */
         int32_t late = (int32_t)w->value[3] / 12;
         int now = w->m->playing && i == beat;
         yarn(48 + (int32_t)i * 48, 134 - (now ? (int32_t)(in * (96u - in)) / 200 : 0), 6, now ? C_WHITE : mix(v->ground, v->yarn, 9), v->ground, i);
         dot(72 + (int32_t)i * 48 + late, 136, 2, v->soft);               /* and where SWING puts what is between */
     }
-    centred(120, 156, &FONT_XS, w->led ? "following the clock that comes in" : "tap any white key in time: that's the tempo", v->soft);
+    centred(120, AT(155, UI_TEXT), &UI_TEXT, w->led ? "following the clock that comes in" : "tap a white key in time: the tempo", ink_of(v));
+    centred(120, AT(172, UI_TEXT), &UI_TEXT, "hold one: back to the vibe's own", ink_of(v));
 }
 
 /* ------------------------------------------------------------- the rest --- */
 static void knobs(const view_t *w)
 {
+    uint16_t thread = mix(w->v->ground, w->v->soft, 8);
     uint32_t i;
     if (w->zooming) {                                    /* ALGORITHM: one long thread, with both its ends named */
         int32_t at = 14 + (int32_t)w->m->zoom * 212 / 100;
-        cv_text(10, 3, &FONT_S, "CALM", w->v->soft);
-        centred(120, 3, &FONT_S, "ZOOMIES", C_WHITE);
-        cv_text(230 - text_w(&FONT_S, "CHAOS"), 3, &FONT_S, "CHAOS", w->v->soft);
-        cv_rect(14, 28, 212, 1, mix(w->v->ground, w->v->soft, 7));
-        cv_rect(14, 27, at - 14, 3, C_WHITE);
-        yarn(at, 28, 6, C_WHITE, w->v->yarn, (uint32_t)at / 5u);
+        cv_text(INSET, AT(LABEL_Y, UI_LABEL), &UI_LABEL, "CALM", ink_of(w->v));
+        centred(120, AT(LABEL_Y, UI_LABEL), &UI_LABEL, "ZOOMIES", C_WHITE);
+        cv_text(240 - INSET - text_w(&UI_LABEL, "CHAOS"), AT(LABEL_Y, UI_LABEL), &UI_LABEL, "CHAOS", ink_of(w->v));
+        cv_rect(14, TRACK_Y, 212, 1, thread);
+        cv_rect(14, TRACK_Y - 1, at - 14, 3, C_WHITE);
+        yarn(at, TRACK_Y, 6, C_WHITE, w->v->yarn, (uint32_t)at / 5u);
         return;
     }
     for (i = 0; i < 4u; i++) {
-        int32_t x = 30 + (int32_t)i * 60, at = x - 22 + (int32_t)w->value[i] * 44 / 100;
+        int32_t x = COLUMN(i), at = x - 22 + (int32_t)w->value[i] * 44 / 100;
         int lit = w->lit == i;
-        centred(x, 3, &FONT_S, w->knob[i], lit ? C_WHITE : w->v->soft);
-        cv_rect(x - 22, 28, 45, 1, mix(w->v->ground, w->v->soft, 7));
-        cv_rect(x - 22, 27, at - x + 22, 3, lit ? C_WHITE : w->v->yarn);
-        dot(at, 28, 4, lit ? C_WHITE : w->v->yarn);
+        centred(x, AT(LABEL_Y, UI_LABEL), &UI_LABEL, w->knob[i], lit ? C_WHITE : ink_of(w->v));
+        cv_rect(x - 22, TRACK_Y, 45, 1, thread);
+        cv_rect(x - 22, TRACK_Y - 1, at - x + 22, 3, lit ? C_WHITE : w->v->yarn);
+        dot(at, TRACK_Y, 4, lit ? C_WHITE : w->v->yarn);
     }
 }
 
@@ -721,24 +797,52 @@ static void paw(int32_t x, int32_t y, uint16_t c)        /* a print, 11 across *
     cv_rect(x + 9, y + 3, 2, 3, c);
 }
 
+/* one size of title: every name there is fits it, beside its value (app_expect's toowide, tests) */
 static void foot(const view_t *w)
 {
     const vibe_t *v = w->v;
     uint32_t i;
-    int32_t room = 224 - (w->right ? text_w(&FONT_M, w->right) + 8 : 0);
-    const felucca_font_t *f = text_w(&FONT_M, w->big) <= room ? &FONT_M : &FONT_B;
-    cv_text(8, f == &FONT_M ? 200 : 204, f, w->big, w->lit < 4u ? C_WHITE : v->yarn);
+    cv_text(INSET, AT(NAME_Y, UI_TITLE), &UI_TITLE, w->big, w->lit < 4u ? C_WHITE : v->yarn);
+    cv_text(INSET, AT(SMALL_Y, UI_TEXT), &UI_TEXT, w->small, ink_of(v));
     if (w->right)
-        cv_text(232 - text_w(&FONT_M, w->right), 200, &FONT_M, w->right, C_WHITE);
-    cv_text(8, 223, &FONT_XS, w->small, v->soft);
-    if (text_w(&FONT_XS, w->small) > 155 || w->lit < 4u)
-        return;
-    if (w->page == PAGE_ROOM)
+        cv_text(240 - INSET - text_w(&UI_TITLE, w->right), AT(NAME_Y, UI_TITLE), &UI_TITLE, w->right, C_WHITE);
+    else if (w->page == PAGE_ROOM && text_w(&UI_TEXT, w->small) <= PAWS_X - INSET - 2 * NEAR)
         for (i = 0; i < 5u; i++)                         /* ZOOMIES */
-            paw(168 + (int32_t)i * 13, 226, w->m->zoom >= 10u + i * 20u ? v->yarn : mix(v->ground, v->soft, 5));
-    else if (w->page < NPAGES)
-        for (i = 0; i < NPAGES; i++)                     /* which page */
-            dot(176 + (int32_t)i * 7, 231, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
+            paw(PAWS_X + (int32_t)i * 13, SMALL_Y, w->m->zoom >= 10u + i * 20u ? v->yarn : mix(v->ground, v->soft, 6));
+    else if (w->page != PAGE_ROOM && w->page < NPAGES && text_w(&UI_TITLE, w->big) <= PAGES_X - INSET - 2 * NEAR)
+        for (i = 0; i < NPAGES; i++)                     /* which page: beside its name, where no words reach */
+            dot(PAGES_X + 3 + (int32_t)i * 7, NAME_Y + UI_TITLE_CAP / 2, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
+}
+
+/* under the knobs, only when there is something to know. Each has its own place, so all three can be true at once */
+static void chip(int32_t x, int32_t y, int32_t wide, uint16_t paper)
+{
+    cv_rect(x, y + 1, wide, STATUS_H - 2, paper);
+    cv_rect(x + 1, y, wide - 2, STATUS_H, paper);
+}
+
+static void status(const view_t *w)
+{
+    const vibe_t *v = w->v;
+    int help = w->page == PAGE_HELP;                     /* (there, beside whoever is talking: the bubble has the top) */
+    int32_t wide, y = STATUS_Y, high = HELP_CHIPS_Y, low = HELP_CHIPS_Y + STATUS_H + 2;
+    if (w->unsaved) {
+        wide = text_w(&UI_TEXT, SAYS_UNSAVED) + 2 * NEAR;
+        chip(help ? 240 - INSET - wide : INSET, help ? high : y, wide, RGB(184, 32, 44));
+        cv_text((help ? 240 - INSET - wide : INSET) + NEAR, AT((help ? high : y) + 3, UI_TEXT), &UI_TEXT, SAYS_UNSAVED, C_WHITE);
+    }
+    if (w->led && w->page != PAGE_BAND) {
+        wide = text_w(&UI_TEXT, SAYS_LED) + 2 * NEAR;
+        chip(help ? INSET : LED_X, help ? low : y, wide, mix(v->ground, v->soft, 5));
+        cv_text((help ? INSET : LED_X) + NEAR, AT((help ? low : y) + 3, UI_TEXT), &UI_TEXT, SAYS_LED, ink_of(v));
+    }
+    if (w->caught) {
+        wide = text_w(&UI_TEXT, SAYS_CAUGHT) + 2 * NEAR + 14;
+        y = help ? low : y;
+        chip(240 - INSET - wide, y, wide, mix(v->ground, v->yarn, 4));
+        heart(240 - INSET - wide + NEAR, y + 4, v->yarn);
+        cv_text(240 - INSET - wide + NEAR + 14, AT(y + 3, UI_TEXT), &UI_TEXT, SAYS_CAUGHT, C_WHITE);
+    }
 }
 
 static void hearts(const view_t *w)      /* something was kept */
@@ -758,7 +862,8 @@ static void screen_draw(const view_t *w)
     static const uint8_t HOST[NPAGES] = {0, PANCAKE, ZED, G, ZED, PANCAKE, 0, 0, 0};
     const vibe_t *v = w->v;
     uint32_t slam = w->m->now - w->m->slam_t;
-    int32_t oy, shake = w->m->playing && slam < 28u ? ((slam / 4u & 1u) ? 3 : -3) : 0;       /* he is not a small dog */
+    int scene = w->page <= PAGE_SPACE || w->page == PAGE_MISCHIEF;
+    int32_t oy, shake = scene && w->m->playing && slam < 28u && !(slam / 4u & 1u) ? -4 : 0;  /* he is not a small dog: the room jumps, off its floor. The words stay put */
     watching = -1;
     zed_wide = w->huff < 900u || w->m->charge == CHARGE_BUILD;
     zed_back = w->huff >= 900u && w->huff < 6000u && w->page != PAGE_HELP;
@@ -769,7 +874,7 @@ static void screen_draw(const view_t *w)
     groove = w->m->playing && w->m->now % (4u * MUS_TICKS) < 30u ? 2 : 0;
     for (oy = 0; oy < 240; oy += STRIP_H) {
         cv_begin(240, STRIP_H, v->ground);
-        cv_oy = shake - oy;                                     /* everything below is in screen rows */
+        cv_oy = shake - oy;                                     /* (the scene, in screen rows) */
         switch (w->page) {
         case PAGE_ROOM: case PAGE_MISCHIEF: middle_room(w); break;
         case PAGE_TONE:
@@ -781,28 +886,35 @@ static void screen_draw(const view_t *w)
             break;
         case PAGE_CLAWS: plot(w, curve_claws, PIC_Y, 36, v->yarn); break;
         case PAGE_TOUCH:
-            plot(w, curve_snap, 146, 84, mix(v->ground, v->soft, 9));
-            plot(w, curve_level, 146, 84, v->yarn);
+            plot(w, curve_snap, 142, 80, mix(v->ground, v->soft, 9));
+            plot(w, curve_level, 142, 80, v->yarn);
             break;
         case PAGE_WIGGLE: plot(w, curve_wiggle, PIC_Y, 40, v->yarn); break;
         case PAGE_SPACE: middle_space(w); break;
         case PAGE_CREW: middle_crew(w); break;
         case PAGE_BOXES: middle_boxes(w); break;
+        case PAGE_PETS: middle_pets(w); break;
         case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }
         if (w->page >= PAGE_TONE && w->page <= PAGE_SPACE) {
             sit(HOST[w->page], 100, FLOOR_Y, !w->m->playing, v->soft);
             if (w->here < 700u)                          /* he never leaves your side */
-                run(PICKLES, 154 - (int32_t)(700u - w->here) / 3, FLOOR_Y + 2, w->here / 70u);
+                run(PICKLES, 154 - (int32_t)(700u - w->here) / 3, FLOOR_Y, w->here / 70u);
             else
                 sit(PICKLES, 166, FLOOR_Y, !w->m->playing || (w->here > 3200u && music_awake(w->m, WHO_PICKLES)), v->soft);
         }
-        hearts(w);
-        cv_rect(0, FLOOR_Y, 240, 41, v->ground);         /* (paws end at the floor) */
-        cv_rect(0, FLOOR_Y, 240, 1, mix(v->ground, v->soft, 5));
-        if (w->page != PAGE_HELP)
+        if (w->page != PAGE_HELP)                        /* (nothing drifts over what you are reading) */
+            hearts(w);
+        cv_oy = -oy;
+        cv_rect(0, FLOOR_Y, 240, 240 - FLOOR_Y, v->ground);
+        cv_rect(0, FLOOR_Y, 240, FLOOR_H, mix(v->ground, v->soft, 6));
+        if (w->page != PAGE_HELP) {
+            if (shake)
+                cv_rect(0, 0, 240, KNOBS_H, v->ground);
             knobs(w);
+        }
+        status(w);
         foot(w);
         cv_oy = 0;
         cv_blit(0, (uint32_t)oy);

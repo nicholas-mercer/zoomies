@@ -1,67 +1,146 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Ask a cat: GLO twice, then touch anything and whoever knows says what it is. The words are all here.
- * Five lines at most, each about 28 letters (the simulator checks that they fit). Say what it does for the player, in
- * words a child knows, and never what it is called inside. */
+/* Ask a cat: hold GLO and touch anything, and whoever knows says what it is, while nothing changes (asking() in app.c).
+ * The words are all here, for the screen and the screen reader alike. A card is at most four lines, each as wide as the
+ * bubble (the simulator checks), and a note: how that thing is right now, looked up once, when you ask.
+ * First what the control does to the music, then how to work it. The pet's own remark comes last, if there is room. */
 #pragma once
 #include "room.h"
 
-typedef struct help_s { uint8_t who; const char *name, *line[5]; } help_t;
-/* in the order of the controls: hello, the knobs, the white keys, then the buttons (B_*) and the black keys */
-enum { ASK_HELLO, ASK_KNOBS, ASK_SELECT, ASK_ALGO, ASK_PRESETS, ASK_WHITE, ASK_BTN, ASK_BLACK = ASK_BTN + NB, NASK = ASK_BLACK + 11 };
-static const help_t ASK[NASK] = {
-    {PANCAKE, "ASK A CAT", {"Hi hi hi! Touch anything:", "a knob, a button, a key.", "We'll tell you what it does.", "Press again to do it."}},
-    {PANCAKE, "KNOBS 1 TO 4", {"These shape the sound.", "Their names are at the top", "of the screen, in the", "same order."}},
-    {G, "SELECT", {"Turns the page.", "Every page is four new", "things for knobs 1 to 4.", "There. Now pet me."}},
-    {ZED, "ALGORITHM: ZOOMIES", {"How wild the boys get.", "Left: calm. Good.", "Right: chaos, notes all", "over the place. I can't", "watch. You'll love it."}},
-    {PANCAKE, "PRESETS: PLACES", {"Let's go somewhere else!", "Eight places, each with", "its own sound, speed", "and mood. I love them all."}},
-    {PANCAKE, "WHITE KEYS", {"YARN! Throw me some!", "It bounces into the tune,", "and I keep bringing it", "back. There are no", "wrong notes."}},
-    {PANCAKE, "FX: SPACE", {"Where we're playing.", "Echoes, a huge room, and", "PUMP, which makes it all", "breathe with the beat."}},
-    {G, "SEL: THE CREW", {"How loud each of us is.", "Got a bass player?", "Turn me down. I'll nap.", "And turn that dog down."}},
-    {G, "ENV: TOUCH", {"How each note begins", "and ends: soft or sharp,", "short or long."}},
-    {PANCAKE, "LFO: WIGGLE", {"Makes the sound move by", "itself: slow and seasick,", "or a fast shiver."}},
-    {PANCAKE, "EDIT: TONE, CLAWS", {"TONE: what the sound is", "made of. CLAWS: how rough", "it gets. EDIT flips", "between the two."}},
-    {G, "GLO: BAND, HELP", {"Once: speed and key, to", "fit in with your band.", "Twice: ask a cat. Hi.", "Hold: put the speed and", "key back how they were."}},
-    {PANCAKE, "HOME", {"Back to our room. From", "there: MISCHIEF, more chaos.", "Hold: undo.", "Keep holding: start", "all over, nice and clean."}},
-    {G, "SAVE: BOXES", {"Puts this song in a box.", "If it fits, it sits.", "Press it, then pick a", "white key."}},
-    {ZED, "ARP: SURPRISE", {"Tap: a brand new tune.", "Hold: a brand new sound.", "Why? The old one was", "fine. Hold HOME and", "we'll say no more."}},
-    {ZED, "SEQ: CATCH", {"Finally. This loop stays", "exactly as it is, and", "nobody touches it.", "Later, SEQ lets it go.", "If you must."}},
-    {G, "PLAY", {"Nap time, or wake up.", "I get the pillow.", "Hold: should we be awake", "when you switch on?"}},
-    {PICKLES, "REC: MR. PICKLES", {"That's me! I wake up,", "it builds, it all goes", "quiet, and then...", "LAPS! LAPS! LAPS!"}},
-    {G, "OCT -", {"Lower notes.", "Big, dark, rumbly.", "Like me."}},
-    {ZED, "OCT +", {"Higher notes.", "Small, bright, twinkly."}},
-    {G, "BLACK 1: MR. G", {"I play the bass. I'm not", "mad, this is my face.", "This key sends me to", "your pillow, or gets", "me up."}},
-    {PANCAKE, "BLACK 2: PANCAKE", {"That's me, on the tune!", "This key tucks me in for", "a nap, or gets me up.", "I love both."}},
-    {ZED, "BLACK 3: ZEPHYR", {"I play the sparkles, and", "put back what the boys", "knock over. This key", "sends me to bed. Then", "see what happens."}},
-    {PICKLES, "BLACK 4: MR. PICKLES", {"I'm the chords. I play", "them in my sleep!", "This key wakes me up.", "Again: one lap, and", "I'm out."}},
-    {PANCAKE, "BLACK 5: SONG", {"On: we play a whole song,", "quiet parts and all.", "Off: everybody plays,", "all the time."}},
-    {PANCAKE, "BLACK 6: STUTTER", {"Hold it and we get stuck", "on two notes. Let go and", "we're back on the beat."}},
-    {PANCAKE, "BLACK 7: BACKWARDS", {"Hold it and the tune", "turns around. I still", "chase it."}},
-    {PANCAKE, "BLACK 8: ZOOMIES!", {"Hold it and we run", "twice as fast. This is", "the best button."}},
-    {PANCAKE, "BLACK 9: UP", {"Hold it and we climb", "the curtains: everything", "goes higher."}},
-    {G, "BLACK 10: DIVE", {"Hold it and it all goes", "under water. Let go to", "come up for air."}},
-    {PICKLES, "BLACK 11: MR. PICKLES", {"Me again! Same as REC:", "laps of the whole room!", "Pancake comes too.", "G growls. Zed leaves."}},
+typedef struct { uint8_t who; const char *name, *line[4]; } ask_t;
+typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /* a card, as it is shown */
+
+/* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
+ * buttons (B_*); the black keys, left to right */
+enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, NASK = ASK_BLACK + 11 };
+static const ask_t ASK[NASK] = {
+    [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
+#define KNOB(p) [ASK_KNOB + (p)]
+    KNOB(P_BRIGHT) = {PANCAKE, 0, {"The filter. Left: dark and", "soft. Right: sparkle! Turn", "it slowly while we loop.", "Sunbeam acquired."}},
+    KNOB(P_FUZZY) = {ZED, 0, {"Left: smooth. Right: rough", "(folding, drive and noise).", "The middle adds nothing.", "I live in the middle."}},
+    KNOB(P_BOUNCY) = {PICKLES, 0, {"Right: short, snappy notes!", "Left: long, smooth ones.", "Middle: as they were.", "Boing! Boing! Nap."}},
+    KNOB(P_DREAMY) = {G, 0, {"Right: far away. Echoes, a", "big room, slow starts.", "Left: dry, and close.", "Close is good. Stay."}},
+    KNOB(P_SHAPE) = {ZED, 0, {"What each note is made of", "(oscillator). Left: round", "and plain. Right: buzzy.", "Round is tidier."}},
+    KNOB(P_WIDE) = {PANCAKE, 0, {"Copies of each note, a bit", "out of tune (detune). Left:", "just me. Right: a crowd!", "All of them love you."}},
+    KNOB(P_METAL) = {ZED, 0, {"Right: glassy, like a bell", "(FM). Left: none of that.", "The more of it, the less", "SHAPE matters. Noted."}},
+    KNOB(P_CHONK) = {G, 0, {"Weight: the same note, an", "octave down, underneath.", "Right: more of it.", "It's not fat. It's bass."}},
+    KNOB(P_GROWL) = {G, 0, {"Folds the wave over itself.", "Left: purr. Right: snarl.", "Slow turns sound best.", "I'm not mad. That's me."}},
+    KNOB(P_GRIT) = {ZED, 0, {"Overdrive on the tune.", "Left: clean. Right: dirty,", "like an amp turned up.", "Wipe your paws after."}},
+    KNOB(P_AIR) = {PANCAKE, 0, {"Breath and hiss (noise)", "mixed into each note.", "Left: none. Right: windy!", "I chase the wind."}},
+    KNOB(P_SQUELCH) = {PICKLES, 0, {"Makes the filter whistle", "(resonance). Right: wet!", "Then turn BRIGHT, back in", "the room. WOW wow wow!"}},
+    KNOB(P_SOFT) = {G, 0, {"How a note starts (attack).", "Left: at once. Right: it", "creeps in, for up to half", "a second. Like me at 5 AM."}},
+    KNOB(P_LENGTH) = {ZED, 0, {"How fast the loud part of", "a note fades (decay).", "Left: a tick. Right: a", "second or so. Be precise."}},
+    KNOB(P_TAIL) = {G, 0, {"The quiet end of each note.", "Left: it stops. Right: it", "hangs on for seconds.", "I was comfortable."}},
+    KNOB(P_SNAP) = {PICKLES, 0, {"A bright bite at the start", "of each note, on the filter", "(envelope). Right: more!", "I only bite toys."}},
+    KNOB(P_SPEED) = {PANCAKE, 0, {"How fast the sound wiggles", "by itself (LFO). Left: a", "slow sway. Right: a shiver.", "Needs some AMOUNT too."}},
+    KNOB(P_AMOUNT) = {ZED, 0, {"How far it wiggles. Left:", "not at all. Right: lots.", "WHERE picks what moves.", "Still is also an option."}},
+    KNOB(P_WHERE) = {ZED, 0, {"What wiggles. Four stops,", "left to right: brightness,", "pitch, growl, wave shape.", "Turn AMOUNT up to hear it."}},
+    KNOB(P_SWIRL) = {PANCAKE, 0, {"A watery double (chorus).", "Left: steady. Right: we're", "swimming! Good on slow,", "long notes."}},
+    KNOB(P_ECHO) = {PANCAKE, 0, {"Echoes (delay). Left: none.", "Right: louder, and more of", "them. GAP sets the timing.", "Hello! Hello! Hello!"}},
+    KNOB(P_GAP) = {ZED, 0, {"Time between echoes. Six", "stops, all in beats: 1/4,", "1/3, 1/2, 3/4, 1, 1 1/2.", "Always in time. Good."}},
+    KNOB(P_ROOMY) = {G, 0, {"The room around us (reverb).", "Left: a cupboard.", "Right: a cathedral.", "I fit in both."}},
+    KNOB(P_PUMP) = {PICKLES, 0, {"Everything ducks on each", "beat, then swells back.", "Right: deeper. It makes", "it dance! I'm dancing!"}},
+    KNOB(P_PANCAKE) = {PANCAKE, 0, {"How loud I am: the tune,", "and your yarn. All the way", "left: silent. To rest me,", "use black key 2 instead."}},
+    KNOB(P_ZED) = {ZED, 0, {"How loud I am: the high", "sparkles. All the way left:", "silent. I still tidy the", "tune. Someone has to."}},
+    KNOB(P_G) = {G, 0, {"How loud I am: the bass.", "All the way left: silent.", "Got a bass player? Turn", "me down. I'll cope."}},
+    KNOB(P_PICKLES) = {PICKLES, 0, {"How loud I am: the warm", "chords! All the way left:", "silent. My big drop stays", "loud. You're welcome!"}},
+    KNOB(P_TANGLE) = {ZED, 0, {"How often the boys knock", "notes about, and how far.", "Left: they behave. I put", "back what I can."}},
+    KNOB(P_LEAP) = {PANCAKE, 0, {"The chance that a note", "jumps an octave, up or", "down. Right: more jumps!", "I nearly caught one."}},
+    KNOB(P_TRIP) = {PICKLES, 0, {"The chance that a note", "stutters, or goes missing.", "Right: more. Oops! Oops!", "I meant that."}},
+    KNOB(P_LEASH) = {ZED, 0, {"How long the tune is before", "it starts again. Right: all", "32 steps. Left: down to 3,", "sliding against the bass."}},
+    KNOB(NPARAM) = {G, 0, {"Speed, in beats a minute.", "Or tap a white key in time", "on this page. PRESETS then", "leaves your speed alone."}},
+    KNOB(NPARAM + 1) = {ZED, 0, {"The home note. Playing with", "others? Ask them their key,", "and match it. Everything", "moves together."}},
+    KNOB(NPARAM + 2) = {PANCAKE, 0, {"Which notes we use (the", "scale): moody, midnight,", "spooky, sunny or cozy.", "Hearts are on SEL, not here."}},
+    KNOB(NPARAM + 3) = {PICKLES, 0, {"Left: straight, like a", "march. Right: every other", "note comes late (swing).", "I run like that!"}},
+#undef KNOB
+    [ASK_SELECT] = {G, "SELECT: PAGES", {"Turns the page. The screen", "names the new jobs of", "KNOBS 1 to 4. No sound", "changes. Now pet me."}},
+    [ASK_ALGO] = {ZED, "ALGORITHM: ZOOMIES", {"Calm to chaos. Right: more", "notes, and more meddling.", "All the way left, the tune", "hardly moves. Lovely."}},
+    [ASK_PRESETS] = {PANCAKE, "PRESETS: PLACES", {"Eight places, each with its", "own sound, speed and mood.", "Your own songs are in the", "boxes: press SAVE."}},
+    [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"Throw me a note! Left: low.", "Right: high. All of them", "fit. It bounces, then stays", "in the tune for a while."}},
+    [ASK_TAP] = {ZED, "WHITE KEYS: TAP TEMPO", {"Tap any of them in time:", "that's our speed. Hold one", "a second: speed, key, mood", "and swing go back to normal."}},
+    [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
+    [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
+#define BTN(b) [ASK_BTN + (b)]
+    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"Knobs for the space we're", "in: ECHO, GAP (its timing),", "ROOMY, and PUMP, which", "breathes with the beat."}},
+    BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel.", "Hold: our moods in the", "music, or out of it. Hmph."}},
+    BTN(B_ENV) = {G, "ENV: TOUCH", {"Knobs for how each note", "starts and ends (envelope):", "soft or sharp, short or", "long. Be gentle."}},
+    BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
+    BTN(B_EDIT) = {ZED, "EDIT: TONE, CLAWS", {"Once: TONE, what the sound", "is made of. Again: CLAWS,", "how rough it is. I sharpen", "mine daily."}},
+    BTN(B_GLO) = {G, "GLO: BAND, ASK", {"Tap: speed, key and mood,", "to fit in with a band.", "Hold it, touch something:", "we explain. Hi."}},
+    BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: undo a new", "tune, place or box. Keep", "holding: a clean slate."}},
+    BTN(B_SAVE) = {G, "SAVE: BOXES", {"Shows 16 boxes, one for", "each white key. Nothing is", "packed until you press one.", "An empty one is safest."}},
+    BTN(B_ARP) = {ZED, "ARP: SURPRISE", {"Tap: a new tune. Hold: a", "new sound, same tune.", "Miss the old one? I do.", "Hold HOME: it's back."}},
+    BTN(B_SEQ) = {ZED, "SEQ: CATCH", {"Holds these notes, and this", "part of the song. Turn the", "sound all you like. Press", "again: free. I like order."}},
+    BTN(B_PLAY) = {G, "PLAY: UP, OR NAP", {"Starts and stops us. Hold:", "whether we play as soon as", "you switch on. Napping is", "also a career."}},
+    BTN(B_REC) = {PICKLES, "REC: THE BIG DROP", {"That's me! On the next bar", "it builds for a bar, goes", "quiet for a blink, then...", "LAPS! LAPS! LAPS!"}},
+    BTN(B_OCTDN) = {G, "OCT -: LOWER", {"The tune and sparkles, an", "octave down. Two at most.", "My bass stays where it is.", "So do I."}},
+    BTN(B_OCTUP) = {ZED, "OCT +: HIGHER", {"The tune and sparkles, an", "octave up. Two at most.", "The best view is from the", "top shelf."}},
+#undef BTN
+#define BLACK(n) [ASK_BLACK + (n) - 1]
+    BLACK(1) = {G, "BLACK 1: G, BASS", {"Sends me to bed, or gets", "me up. No me, no bass.", "I'm not mad.", "This is my face."}},
+    BLACK(2) = {PANCAKE, "BLACK 2: PANCAKE", {"Tucks me in, or gets me up.", "I'm the tune! While I nap,", "your yarn still plays.", "I love both."}},
+    BLACK(3) = {ZED, "BLACK 3: ZED", {"Sends me to bed, or gets me", "up. No sparkles then, and", "nobody to tidy the tune.", "See how that goes."}},
+    BLACK(4) = {PICKLES, "BLACK 4: MR. PICKLES", {"I play the chords in my", "sleep! Press: I'm up, and", "the chords stop. Again:", "one lap, then back to bed."}},
+    BLACK(5) = {ZED, "BLACK 5: SONG, LOOP", {"Song: quiet parts and big", "ones come and go. Loop:", "everyone plays, always.", "Works on a caught tune too."}},
+    BLACK(6) = {PANCAKE, "BLACK 6: STUTTER", {"Hold: the tune gets stuck", "on two steps. Let go: back", "in place, in time.", "Again again again!"}},
+    BLACK(7) = {ZED, "BLACK 7: BACKWARDS", {"Hold: the tune runs in", "reverse. Let go: forwards,", "in time. I walk backwards", "too. With dignity."}},
+    BLACK(8) = {PANCAKE, "BLACK 8: ZOOMIES!", {"Hold: the tune runs twice", "as fast. Let go: normal.", "Just speed: the ALGORITHM", "knob is for chaos."}},
+    BLACK(9) = {PANCAKE, "BLACK 9: UP", {"Hold: the tune climbs an", "octave. Let go: back down.", "I can see the top", "of the fridge!"}},
+    BLACK(10) = {G, "BLACK 10: DIVE", {"Hold: everything goes", "under water, dark and", "echoey. Let go: up for air.", "It's not a bath. I checked."}},
+    BLACK(11) = {PICKLES, "BLACK 11: BIG DROP", {"Me again! Same as REC: it", "builds, a tiny quiet, then", "laps of the whole room!", "Pancake comes too."}},
+#undef BLACK
 };
 
+/* how it is right now */
+enum { NOTE_NONE, NOTE_IN_BED, NOTE_RESTING, NOTE_DOG_UP, NOTE_DOG_ASLEEP, NOTE_AWAKE, NOTE_CLOCK, NOTE_CLOCK_TAP, NOTE_CAUGHT, NOTE_WANDERS,
+       NOTE_CAUGHT_STAYS, NOTE_CAUGHT_STILL, NOTE_CAUGHT_ALONG, NOTE_CAUGHT_GOES, NOTE_TOO_CALM, NOTE_STILL, NOTE_NO_ECHO, NOTE_NO_UNDO, NOTE_UNSAVED,
+       NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
+       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NNOTES };
+static const char *const NOTE[NNOTES] = {
+    [NOTE_IN_BED] = "Now: in bed, so silent.", [NOTE_RESTING] = "Now: resting, in this part.", [NOTE_DOG_UP] = "Now: awake, so no chords.",
+    [NOTE_DOG_ASLEEP] = "Now: asleep, playing chords.", [NOTE_AWAKE] = "Now: up, and playing.",
+    [NOTE_CLOCK] = "Now: a clock sets the speed.", [NOTE_CLOCK_TAP] = "Now: a clock leads, not taps.",
+    [NOTE_CAUGHT] = "Now: caught. SEQ lets go.", [NOTE_WANDERS] = "Now: free to wander.",
+    [NOTE_CAUGHT_STAYS] = "Now: caught, so it stays.", [NOTE_CAUGHT_STILL] = "Now: caught, so they can't.",
+    [NOTE_CAUGHT_ALONG] = "Your caught tune comes too.", [NOTE_CAUGHT_GOES] = "A tap lets your catch go.", [NOTE_TOO_CALM] = "Now: ZOOMIES is too calm.",
+    [NOTE_STILL] = "Now: AMOUNT is at nothing.", [NOTE_NO_ECHO] = "Now: ECHO is all the way down.",
+    [NOTE_NO_UNDO] = "Now: nothing to undo yet.", [NOTE_UNSAVED] = "Not saved yet! Leave it on.",
+    [NOTE_NEWER] = "Locked: update Zoomies first.", [NOTE_NAPPING] = "Now: napping. PLAY wakes us.",
+    [NOTE_STARTS_ASLEEP] = "Now: starts asleep.", [NOTE_SONG] = "Now: a song.", [NOTE_LOOP] = "Now: a loop.",
+    [NOTE_MOODS_IN] = "Now: moods in the music.", [NOTE_MOODS_OUT] = "Now: moods just for show.",
+    [NOTE_W0] = "Now: brightness.", [NOTE_W1] = "Now: pitch.", [NOTE_W2] = "Now: growl.", [NOTE_W3] = "Now: wave shape.",
+    [NOTE_G0] = "Now: 1/4 of a beat.", [NOTE_G1] = "Now: 1/3 of a beat.", [NOTE_G2] = "Now: 1/2 a beat.", [NOTE_G3] = "Now: 3/4 of a beat.",
+    [NOTE_G4] = "Now: every beat.", [NOTE_G5] = "Now: 1 1/2 beats.",
+};
+
+static const char *const SPEAKER[NPETS] = {[G] = "G", [PANCAKE] = "PANCAKE", [ZED] = "ZED", [PICKLES] = "PICKLES"};
+
+#define HELP_END 137                     /* the bubble; its tail, and whoever is talking, are under it */
+#define HELP_LINE 23
+#define HELP_WIDE 206
 static void help_draw(const help_t *h, const view_t *w)
 {
     const vibe_t *v = w->v;
-    uint16_t paper = mix(v->ground, v->soft, 3), edge = mix(v->ground, v->soft, 9), ink = mix(v->soft, C_WHITE, 11);
+    uint16_t paper = mix(v->ground, v->soft, 3), edge = mix(v->ground, v->soft, 9), words = mix(v->soft, C_WHITE, 12);
     uint32_t i, n = 0;
-    int32_t top = 10, tall, x = 100;
-    while (n < 5u && h->line[n])
+    int32_t top, tall;
+    while (n < 4u && h->a->line[n])
         n++;
-    tall = 14 + (int32_t)n * 23;
-    top = 146 - tall;                                    /* the bubble sits just over whoever is talking */
+    tall = 14 + (int32_t)(n + (h->note != 0)) * HELP_LINE;
+    top = HELP_END - tall;                               /* the bubble sits just over whoever is talking */
     cv_rect(8, top + 3, 224, tall - 6, edge);
     cv_rect(11, top, 218, tall, edge);
     cv_rect(10, top + 4, 220, tall - 8, paper);
     cv_rect(12, top + 2, 216, tall - 4, paper);
     for (i = 0; i < 8u; i++) {                           /* its tail */
-        cv_rect(112 + (int32_t)i, 144 + (int32_t)i, 18 - 2 * (int32_t)i, 1, edge);
+        cv_rect(112 + (int32_t)i, HELP_END - 2 + (int32_t)i, 18 - 2 * (int32_t)i, 1, edge);
         if (i < 6u)
-            cv_rect(114 + (int32_t)i, 144 + (int32_t)i, 14 - 2 * (int32_t)i, 1, paper);
+            cv_rect(114 + (int32_t)i, HELP_END - 2 + (int32_t)i, 14 - 2 * (int32_t)i, 1, paper);
     }
     for (i = 0; i < n; i++)
-        centred(120, top + 8 + (int32_t)i * 23, &FONT_S, h->line[i], ink);
-    sit(h->who, x, FLOOR_Y, 0, v->soft);
+        centred(120, AT(top + 13 + (int32_t)i * HELP_LINE, UI_BODY), &UI_BODY, h->a->line[i], words);
+    if (h->note)
+        centred(120, AT(top + 13 + (int32_t)n * HELP_LINE, UI_BODY), &UI_BODY, h->note, v->yarn);
+    sit(h->a->who, 100, FLOOR_Y, 0, v->soft);
+    cv_text(INSET, AT(HELP_CHIPS_Y + 2, UI_LABEL), &UI_LABEL, SPEAKER[h->a->who], ink_of(v));
 }

@@ -31,9 +31,10 @@ expect yarn 0
 expect bpm >88
 expect bpm <108
 wait 2000
-press GLO
+key w0 down
 wait 1400
-release GLO
+key w0 up
 wait 50
+shot own.png
 expect bpm 84
 expect root 50

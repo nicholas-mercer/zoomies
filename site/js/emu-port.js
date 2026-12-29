@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Inside the instrument's frame (site/build.py adds it to emu/index.html). Once it is switched on, the page around it gets its USB
+// MIDI as a port pair, shaped like Web MIDI's. Straight from this frame and no other: with several open there is no mixing them up.
+import { toDevice, fromDevice } from "./parts/midi.js";
+
+// what is for later goes behind a flap: nothing is taken away, and whatever fm1-base's page does with these it goes on doing
+function tidy() {
+  const byId = (id) => document.getElementById(id);
+  const keys = byId("shortcuts").closest("label"), tools = [byId("cpu"), byId("session"), byId("session-why"), byId("reset"), byId("reset-why")];
+  const more = document.createElement("details");
+  more.className = "speak";
+  more.innerHTML = `<summary><h2>Keyboard and tools</h2></summary>
+    <p>Click the panel once, then play from your keyboard: Q to I and A to K are the white keys, 1 to 0 and the minus key are the black ones. P is PLAY, O is REC,
+    Z and X change octave, Escape is HOME. The up and down arrows turn SELECT.</p>
+    <p class="row"></p>
+    <p class="ports">MIDI ports lets your other instruments play this one, and the other way round. Your browser will ask first.</p>
+    <p>Copy session puts what you just played on the clipboard as a script, which helps when you report a problem. Factory reset clears your boxes and
+    everything else Zoomies has saved in this browser, and can't be undone.</p><p class="row"></p>`;
+  const [first, second] = more.querySelectorAll(".row");
+  first.append(keys);
+  second.append(...tools.slice(1), tools[0]);
+  second.classList.add("bar");
+  // (the MIDI part adds its button to the bar when the instrument is switched on)
+  const bar = byId("mute").closest(".bar"), ports = more.querySelector(".ports");
+  new MutationObserver((_, me) => {
+    const midi = bar.querySelector(".midi");
+    if (midi) { me.disconnect(); ports.after(midi); ports.hidden = false; }
+  }).observe(bar, { childList: true });
+  ports.hidden = true;
+  byId("speak").after(more);
+  document.querySelector(".turn").textContent = "The panel is wider than your phone. Slide it sideways, or turn your phone for bigger controls.";
+}
+try { tidy(); } catch (e) { console.warn("the instrument's page has changed; its tools stay where they are", e); }
+
+if (parent === self) {
+  location.replace("../play/");              // (on its own it would share its boxes with a copy on the Play page)
+} else {
+  const ears = new Set();
+  const input = { name: "Zoomies", state: "connected",
+    addEventListener: (t, f) => t === "midimessage" && ears.add(f), removeEventListener: (t, f) => ears.delete(f) };
+  const output = { name: "Zoomies", state: "connected", send: (data) => toDevice(data) };
+  fromDevice((data) => { for (const f of ears) f({ data }); });
+  const start = document.getElementById("start");
+  new MutationObserver((_, me) => {
+    if (!start.hidden) return;
+    me.disconnect();
+    parent.dispatchEvent(new CustomEvent("zoomies-on", { detail: { input, output } }));
+  }).observe(start, { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("pagehide", () => { input.state = output.state = "disconnected"; });
+}

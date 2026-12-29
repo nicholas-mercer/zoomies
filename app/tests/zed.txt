@@ -18,10 +18,9 @@ tap SEQ
 tapkey b2
 wait 1000
 shot nap.png
-tap GLO
-wait 60
-tap GLO
+press GLO
 wait 60
 tapkey b2
 wait 200
 shot help.png
+release GLO

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The sound with the music playing it: every control at both ends in every vibe is heard, never too loud, and has no
- * hidden offset. sound_test [vibe]: one vibe only, so they can run side by side. sound_test wav VIBE FILE [SECS P V ...] */
+/* The sound with the music playing it: at both ends of every control in every vibe there is sound, never too loud, with
+ * no hidden offset. (That is levels: whether a control does something worth having is for ears.) What is not a number does not
+ * stay. sound_test count: how many vibes. sound_test [vibe]: one vibe only, so they can run side by side. sound_test wav VIBE FILE [SECS P V ...] */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +17,8 @@ static int fails;
 /* the other end of the MIDI cable: every note let go of, none twice */
 static int cable[16][128];
 static long ons, clocks, wrong;
+uint32_t plat_lock(void) { return 0; }
+void plat_unlock(uint32_t f) { (void)f; }
 uint32_t plat_midi_out_link(void) { return 1; }
 uint32_t plat_midi_out_room(uint32_t to) { (void)to; return 64; }
 void plat_midi_send(uint32_t pkt, uint32_t to)
@@ -108,6 +111,10 @@ int main(int argc, char **argv)
         fclose(f);
         return 0;
     }
+    if (argc > 1 && !strcmp(argv[1], "count")) {
+        printf("%u\n", (unsigned)NVIBES);
+        return 0;
+    }
     if (argc > 1) {
         from = (uint32_t)atoi(argv[1]);
         to = from + 1u;
@@ -162,6 +169,37 @@ int main(int argc, char **argv)
                 fails++;
             }
         }
+        {                                            /* every control thrown about, quicker than hands can; then nonsense */
+            uint32_t k, r = v + 77u;
+            begin(v, 9);
+            for (k = 0; k < 1500u; k++) {
+                r = r * 1664525u + 1013904223u;
+                snd_set((r >> 24) % NPARAM, (r >> 8 & 3u) == 0u ? (float)(r >> 10 & 1u) : (float)(r >> 12 & 255u) / 255.0f);
+                if (k % 50u == 0u)
+                    snd_tempo(400u + (r >> 16) % 1801u);
+                h = hear(0.012, 0);
+                if (h.peak > 0.99) {
+                    judge(VIBES[v].name, "thrown about", h, -99);
+                    break;
+                }
+            }
+            for (k = 0; k < 3u; k++) {
+                double usual;
+                begin(v, 9);
+                hear(2.5, 0);
+                usual = hear(4, 0).rms;
+                begin(v, 9);
+                hear(1, 0);
+                snd_set(P_BRIGHT, k == 0 ? NAN : k == 1 ? INFINITY : -INFINITY);
+                snd_set(P_ECHO, NAN);
+                snd_note(60, k ? INFINITY : NAN, 0.5f, 0);       /* (nothing sends this: it stands for a sum gone wrong) */
+                hear(0.5, 0);
+                for (p = 0; p < NPARAM; p++)
+                    snd_set(p, VIBES[v].p[p] / 100.0f);
+                hear(1, 0);
+                judge(VIBES[v].name, "after nonsense", hear(4, 0), usual - 1.5);
+            }
+        }
         for (p = 0; p < 16u; p++) {                  /* the four macros at every mix of their ends */
             uint32_t k;
             begin(v, 7 + p);
@@ -172,6 +210,6 @@ int main(int argc, char **argv)
             judge(VIBES[v].name, what, hear(6, 0), -40);
         }
     }
-    printf(fails ? "sound: %d FAILED\n" : "sound: every control is heard and safe\n", fails);
+    printf(fails ? "sound: %d FAILED\n" : "sound: safe at both ends of every control\n", fails);
     return fails != 0;
 }

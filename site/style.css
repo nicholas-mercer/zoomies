@@ -1,0 +1,287 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* A house for pixel animals. Each page is one of the instrument's rooms: its ground, soft colour and yarn, from app/vibes.h (build.py).
+ * Everything is made of one pixel size or a whole number of them. Framing comes in three strengths: a full outline is for what you press and what you
+ * mustn't miss, a quiet one (--quiet) or a plain fill for what goes with it, and nothing at all where space is enough. */
+@font-face { font-family: "Zoomies Pixel"; src: url(fonts/zoomies-pixel.woff2) format("woff2"); font-display: swap; }
+:root { color-scheme: dark; --white: #f8f2e8; --bad: #ffb3a0; --card: #bc8e60; --fold: #86603e; --ink: #1d1209;
+  --px: 3px;                                             /* the thickness of a line */
+  --big: 2.5rem; --mid: 1.875rem; --small: 1.25rem;      /* 40, 30, 20: tens, so that the letters' pixels are whole ones */
+  --pixel: "Zoomies Pixel", "Barlow", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1.5rem; }
+body { margin: 0; --quiet: color-mix(in srgb, var(--soft) 42%, var(--ground)); background: var(--ground); color: var(--white); font: 400 1.125rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --panel: color-mix(in srgb, var(--soft) 16%, var(--ground)); overflow-x: clip; }
+body > header, main, footer { max-width: 73rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+main { padding-bottom: 3.5rem; }
+main:focus { outline: none; }
+main > section { margin-top: 3.75rem; }
+main > section:first-child { margin-top: 0; }
+h1, h2, h3 { font-family: var(--pixel); font-weight: 400; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: var(--mid); }
+h2 { font-size: var(--mid); margin-bottom: .75rem; }
+h3 { font-size: var(--small); color: var(--yarn); margin-bottom: .35rem; }
+p, ul, ol { margin: 0 0 1rem; }
+p, li { max-width: 38rem; }
+.lede { font-size: 1.25rem; line-height: 1.5; }
+a { color: var(--yarn); text-underline-offset: .2em; text-decoration-thickness: 2px; }
+a:hover { color: var(--white); }
+li + li { margin-top: .35rem; }
+code { font: 600 .92em ui-monospace, Menlo, Consolas, monospace; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--white); color: var(--ground); padding: .5rem 1rem; z-index: 2; }
+.say { display: inline-block; }                          /* a sentence that moves to the next line whole, if it can */
+.one { white-space: nowrap; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--white); outline-offset: 6px; }
+
+/* ---- the drawings: --n is how many screen pixels one of theirs is, always whole */
+.pet, .mark { display: block; width: calc(var(--w) * var(--n, 3) * 1px); height: calc(var(--h) * var(--n, 3) * 1px); flex: none; }
+.pet .f1, .room .f1 { display: none; }
+.shot { display: block; width: 240px; max-width: 100%; height: auto; image-rendering: pixelated; background: #000; }
+@media (prefers-reduced-motion: no-preference) {
+  .pet .f1, .room .f1 { display: inline; visibility: hidden; animation: turn 1s steps(1) -.5s 12; }
+  .pet .f0, .room .f0 { animation: turn 1s steps(1) 12; }
+  @keyframes turn { 0% { visibility: visible; } 50% { visibility: hidden; } }
+}
+
+/* ---- one outline, with a pixel missing from each corner: panels, buttons, screens, speech. The border itself can't be seen, except
+        where the system has thrown the shadows away (high contrast), and there it is the outline */
+.panel, .button, button, select, .file span, .shot, .says p, .bosses p, .index, #card, .note, .callout, kbd {
+  --line: var(--soft); --drop: transparent;
+  border: 1px solid transparent; border-radius: 0; margin: var(--px);
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--line), 0 var(--px) 0 var(--line), calc(var(--px) * -1) 0 0 var(--line), var(--px) 0 0 var(--line),
+    var(--px) calc(var(--px) * 2) 0 var(--drop); }
+.panel, .index { --line: transparent; }
+.shot { --px: 2px; }
+.says p, .bosses p, .shot, kbd { --line: var(--quiet); }
+.panel, .index, #card, .note, .callout, .says p, .bosses p { background: var(--panel); padding: 1rem 1.25rem; }
+.panel > :last-child, .note > :last-child, #card > :last-child, .callout > :last-child { margin-bottom: 0; }
+.note, .callout { --line: var(--yarn); max-width: 40rem; margin-block: 1.25rem; }
+
+.button, button, select, .file span { font: 400 var(--small)/1.25rem var(--pixel); display: inline-block; min-height: 2.75rem; padding: .7rem 1rem .6rem; cursor: pointer;
+  background: var(--panel); color: var(--white); text-decoration: none; text-align: center; --drop: #000; }
+button:hover:not(:disabled), .file:hover span, select:hover { --line: var(--yarn); }
+.button { background: var(--yarn); color: var(--ground); --line: var(--yarn); }
+.button:hover:not(:disabled) { background: var(--white); color: var(--ground); --line: var(--white); }
+.button:active, button:active:not(:disabled) { transform: translate(var(--px), var(--px)); --drop: transparent; }
+button:disabled, .file input:disabled + span, select:disabled { color: var(--soft); background: var(--ground); --line: color-mix(in srgb, var(--soft) 45%, var(--ground)); --drop: transparent; cursor: default; }
+select { font-family: "Barlow", sans-serif; font-weight: 600; font-size: 1.125rem; max-width: calc(100% - 6px); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; max-width: none; }
+kbd { --px: 2px; display: inline-block; background: var(--panel); font: 600 .86em/1.35 "Barlow", sans-serif; padding: 0 .35em; margin: 0 2px; white-space: nowrap; }
+
+/* somebody saying something */
+.says { display: flex; align-items: flex-end; gap: 1.1rem; margin-block: 1.5rem; }
+.says p { position: relative; margin-bottom: 1.25rem; }
+.says p::before, .says p::after { content: ""; position: absolute; left: -10px; bottom: 18px; width: 9px; height: 9px; background: var(--quiet); }
+.says p::after { left: -13px; bottom: 15px; width: 6px; height: 6px; }
+
+.says b, .bosses b { font: 400 var(--small)/1.2 var(--pixel); color: var(--yarn); display: block; }
+
+/* ---- the frame around every page */
+body > header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .25rem 2rem; padding-top: .75rem; }
+.name { position: relative; display: flex; align-items: flex-end; gap: .7rem; color: var(--yarn); text-decoration: none; --n: 2; }
+.name .mark { --n: 4; margin-bottom: 2px; }
+nav[aria-label="Pages"] ul { list-style: none; margin: 0 -.6rem; padding: 0; display: flex; flex-wrap: wrap; }
+nav[aria-label="Pages"] li { margin: 0; }
+nav[aria-label="Pages"] a { font: 400 var(--small)/1.25rem var(--pixel); color: var(--white); text-decoration: none; display: block; padding: .75rem .6rem .75rem; }
+nav[aria-label="Pages"] a:hover { color: var(--yarn); }
+nav[aria-label="Pages"] a[aria-current] { color: var(--yarn); text-decoration: underline 3px; text-underline-offset: 7px; }
+nav[aria-label="Pages"] a:focus-visible, footer a:focus-visible { outline-offset: 0; }
+.thread { height: 20px; margin-top: .5rem; background: var(--yarn); -webkit-mask: url(img/thread.svg) 0 0 / 192px 20px repeat-x; mask: url(img/thread.svg) 0 0 / 192px 20px repeat-x; }
+footer { font-size: 1rem; padding-bottom: 1rem; }
+footer > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 2rem; border-top: 2px solid var(--quiet); padding-block: .5rem; }
+footer p { margin: .5rem 0; }
+footer ul { list-style: none; margin: 0 -.3rem; padding: 0; display: flex; flex-wrap: wrap; }
+footer li { margin: 0; }
+footer li + li::before { content: "\B7"; content: "\B7" / ""; margin-inline: .3rem; }
+footer a { display: inline-block; padding: .6rem .3rem; }
+
+/* a page's opening: what it is, then get on with it */
+.top { padding-block: 2rem 1.75rem; }
+.top h1 { font-size: var(--big); margin-bottom: .9rem; }
+.top .lede { margin-bottom: 1.25rem; }
+
+/* ---- home */
+.home .hero { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2.5rem; align-items: center; padding-top: 2rem; }
+.hero h1 { font-size: 3.125rem; line-height: 1.2; margin-bottom: 1rem; }
+.hero .what { max-width: 30rem; margin: 0; }
+.room { display: block; --n: 5; width: calc(var(--w) * var(--n) * 1px); height: calc(var(--h) * var(--n) * 1px); }
+.moves { list-style: none; padding: 0; max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(246px, 1fr)); gap: 0 1.5rem; }
+/* (pet, picture, name, words: the rows are shared, so that they line up however tall anyone is) */
+.moves li { margin: 0; max-width: 17rem; display: grid; grid-row: span 4; grid-template-rows: subgrid; padding-bottom: 1rem; }
+.moves .pet, .crates .pet { margin-bottom: calc(var(--px) * -1); }
+.moves li > .pet { --n: 3; align-self: end; margin-left: 1.5rem; }
+.moves li:nth-child(even) > .pet { margin-left: 8.5rem; }
+.moves h3 { margin: .9rem 0 .25rem; }
+.moves p { margin: 0; line-height: 1.5; }
+.band { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; margin-top: 1.5rem; }
+.band > div { display: grid; grid-template-columns: 7rem 1fr; gap: 0 1.5rem; align-items: start; }
+.band .pet { --n: 4; justify-self: center; margin-top: calc((25 - var(--h)) * var(--n) * 1px); }      /* (all their feet at one height) */
+.band p { margin: 0; line-height: 1.5; }
+.pair { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2rem 3rem; align-items: start; }
+.pair > * > :last-child { margin-bottom: 0; }
+.lost { display: grid; grid-template-columns: auto 1fr; gap: 1.75rem; align-items: start; }
+
+/* ---- play: the instrument first, and as big as fits in the window */
+main.play, body:has(main.play) > header, body:has(main.play) > footer { max-width: 80rem; }
+.play .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.5rem; padding-block: .75rem .5rem; }
+.play .top h1 { font-size: var(--mid); margin: 0; }
+.play .top p { margin: 0; }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; justify-content: center; }
+#frame iframe { display: block; width: 100%; height: 44rem; border: 0; background: var(--ground); }
+.pokes h2 { font-size: var(--small); color: var(--yarn); }
+.pokes ul { list-style: none; padding: 0; margin-bottom: 1.25rem; }
+@media (min-width: 72rem) {
+  .bench { grid-template-columns: minmax(40rem, calc((100svh - 14.25rem) * 1.5625)) 14.5rem; }
+}
+@media (max-width: 71.99rem) { .pokes ul { columns: 18rem; } .pokes li { break-inside: avoid; } }
+.under { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; margin-top: .75rem; }
+.under p { flex: 1 1 20rem; margin: 0; max-width: 48rem; font-size: 1rem; line-height: 1.5; }
+fieldset { border: 0; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.6rem; min-width: 0; }
+legend { float: left; font-weight: 600; padding: 0; margin-right: .2rem; }
+fieldset label { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; }
+/* a round one, as round as nine pixels get */
+input[type="radio"] { appearance: none; width: 27px; height: 27px; margin: 0; flex: none; background: var(--soft); -webkit-mask: url(img/ring.svg); mask: url(img/ring.svg); }
+input[type="radio"]:checked { background: var(--yarn); -webkit-mask-image: url(img/dot.svg); mask-image: url(img/dot.svg); }
+input[type="radio"]:focus-visible { outline: none; }
+label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); outline-offset: 3px; }
+@media (forced-colors: active) { input[type="radio"] { appearance: auto; -webkit-mask: none; mask: none; } }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.75rem 3rem; margin: 1.5rem 0 1rem; }
+.two > div { display: grid; grid-template-columns: 5.75rem 1fr; gap: 0 1.25rem; align-items: start; }
+.two .pet { --n: 3; justify-self: center; }
+.two p { margin-bottom: .75rem; }
+.file { position: relative; display: inline-block; }
+.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.file input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 6px; }
+#ours { display: inline-flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+#said, #wrong { min-height: 1.6em; margin: 0; font-weight: 600; max-width: 44rem; }
+#said { color: var(--yarn); }
+#wrong { color: var(--bad); }
+#wrong::before { content: "Hmm. "; }
+#said:empty:not(:has(+ #wrong:empty)), #wrong:empty { display: none; }
+#card { --line: var(--yarn); --drop: #000; margin-block: 1rem 2rem; padding: 1.25rem 1.5rem 1.5rem; }
+#card h3 { font-size: var(--mid); margin-bottom: .25rem; }
+#card-warn { min-height: 3.2em; }
+summary { cursor: pointer; font: 400 var(--small)/1.25rem var(--pixel); color: var(--yarn); padding-block: .75rem; }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; display: inline-block; width: 9px; height: 15px; margin-right: .7rem; background: currentColor; forced-color-adjust: none;
+  clip-path: polygon(0 0, 3px 0, 3px 3px, 6px 3px, 6px 6px, 9px 6px, 9px 9px, 6px 9px, 6px 12px, 3px 12px, 3px 15px, 0 15px); }
+details[open] > summary::before { transform: rotate(90deg); }
+#list { max-width: none; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: 1rem; }
+#list li { margin: 0; padding: .8rem .8rem .7rem; border-top: 6px solid var(--panel); background: var(--panel); color: var(--white); line-height: 1.3; }
+#list li b { font: 400 var(--small)/1.2 var(--pixel); display: block; }
+#list .full { background: var(--card); border-color: var(--fold); color: var(--ink); font-weight: 600; }
+#list .full span { display: block; min-height: 2.6em; margin-bottom: .4rem; }
+#list button { --px: 2px; }
+
+/* ---- creations: a shelf of boxes, cardboard as the instrument draws it */
+.crates { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 33rem), 1fr)); gap: 2rem 2rem; }
+.crates > li { margin: 0; max-width: 36rem; }
+.crates > li { display: flex; flex-direction: column; justify-content: flex-end; }
+.crates .pet { --n: 5; margin-left: 3.75rem; margin-bottom: 0; }
+.crates > li:nth-child(even) .pet { margin-left: 57%; }
+.crate { position: relative; background: var(--card); color: var(--ink); border-top: 12px solid var(--fold); margin-inline: 12px; padding: 1.1rem 1.1rem 1.75rem;
+  display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: stretch; }
+.crate > div { display: flex; flex-direction: column; }
+.crate .buttons { margin-top: auto; }
+.crate::before { content: ""; position: absolute; top: -12px; left: -12px; right: -12px; height: 12px; background: var(--fold); }
+.crate::after { content: ""; position: absolute; inset: auto 0 0; height: 9px; background: var(--stripe); }
+.crate .shot { --line: var(--ink); }
+.crate h3 { color: var(--ink); margin: 0; }
+.crate .mood { font-weight: 600; margin-bottom: .5rem; }
+.crate p { line-height: 1.45; }
+.crate .buttons { margin-bottom: 0; }
+.crate a { color: var(--ink); font-weight: 600; }
+.crate a:hover { color: #000; }
+.crate a.button { background: var(--ink); color: var(--white); font-weight: 400; --line: var(--ink); --drop: transparent; }
+.crate a.button:hover { background: #000; --line: #000; }
+.crate :focus-visible { outline-color: var(--ink); }
+/* ---- about */
+.story { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem 3.5rem; align-items: end; padding-top: 2rem; }
+.story h1 { font-size: var(--big); grid-column: 1 / -1; margin-bottom: -.75rem; }
+.story .buttons { margin: 1.5rem 0 0; }
+.bosses { --n: 4; }
+.bosses > div { display: flex; align-items: flex-end; gap: 1rem; }
+.bosses p { position: relative; width: max-content; margin-bottom: 1.5rem; }
+.bosses p::before, .bosses p::after { content: ""; position: absolute; top: 100%; left: 36px; width: 9px; height: 9px; background: var(--quiet); }
+.bosses p::after { top: calc(100% + 9px); left: 36px; width: 6px; height: 6px; }
+.small { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; font-size: 1.0625rem; }
+.small h2 { font-size: var(--small); color: var(--yarn); margin-bottom: .4rem; }
+.small p { margin-bottom: .5rem; }
+.small ul { padding-left: 1.2rem; }
+.credits { grid-template-columns: minmax(0, 1fr); margin-top: 2.25rem; }
+.credits li, .credits p { max-width: 46rem; }
+
+.steps { padding-left: 1.4rem; }
+.steps li::marker { font: 400 var(--small) var(--pixel); color: var(--yarn); }
+
+/* ---- the guide and the install page, from docs/ */
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 3.5rem; }
+.index { padding-block: .25rem; align-self: start; }
+.index ol { list-style: none; padding: 0; margin: 0 0 .75rem; font-size: 1.05rem; line-height: 1.35; columns: 15rem; }
+.index li { margin: 0; break-inside: avoid; }
+.index a { color: var(--white); display: block; padding: .4rem 0; text-decoration-color: var(--soft); }
+.index a:hover, .index a[aria-current] { color: var(--yarn); }
+@media (min-width: 62rem) {
+  .field { grid-template-columns: 16rem minmax(0, 1fr); }
+  .index { position: sticky; top: 1.25rem; max-height: calc(100vh - 2.5rem); overflow: auto; }
+}
+.doc { max-width: 46rem; }
+.doc > :first-child { margin-top: 0; }
+.shelf { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 2px solid var(--quiet); margin: 2.75rem 0 1rem; }
+.shelf:first-child { margin-top: 0; }
+.shelf h2 { margin: 0; padding-bottom: .5rem; scroll-margin-top: 4rem; }
+.shelf .pet { margin-right: 1rem; }
+.doc h3 { margin-top: 2rem; }
+.doc ol { padding-left: 1.6rem; }
+.doc ol > li::marker { font: 400 var(--small) var(--pixel); color: var(--yarn); }
+.doc li + li { margin-top: .6rem; }
+.doc .table { overflow-x: auto; margin: 1rem 0 1.5rem; }
+.doc table { border-collapse: collapse; width: 100%; }
+.doc th { font: 400 var(--small)/1.2 var(--pixel); color: var(--yarn); }
+.doc th, .doc td { text-align: left; vertical-align: top; padding: .6rem 1.25rem .6rem 0; border-bottom: 2px solid var(--panel); }
+.doc td:first-child { font-weight: 600; min-width: 8.5rem; }
+.doc > :last-child { margin-bottom: 0; }
+.doc pre { overflow-x: auto; background: #000; padding: 1rem; line-height: 1.45; }
+
+/* ---- smaller */
+@media (max-width: 74rem) { .room { --n: 4; } .hero h1 { font-size: 2.5rem; } }
+@media (max-width: 61.99rem) {
+  .home .hero, .pair, .band, .story { grid-template-columns: minmax(0, 1fr); }
+  .room { margin-inline: auto; }
+}
+@media (max-width: 40rem) {
+  :root { --big: 1.875rem; --mid: 1.5625rem; }
+  body > header { padding-top: .75rem; }
+  .name .mark { --n: 3; }
+  /* (one line of five: one and a half to a pixel, which a phone's screen has the dots for) */
+  nav[aria-label="Pages"] ul { margin-inline: -.4rem; }
+  nav[aria-label="Pages"] a { font-size: .9375rem; padding-inline: .4rem; }
+  main { padding-bottom: 2.5rem; }
+  main > section { margin-top: 3rem; }
+  .top, .story, .home .hero { padding-top: 1.5rem; }
+  .top { padding-bottom: 1.25rem; }
+  .small { grid-template-columns: minmax(0, 1fr); }
+  .bosses { --n: 3; margin-inline: auto; }
+  .hero h1 { font-size: 2.5rem; }
+  .room { --n: 3; margin-inline: -4px; }
+  /* (half size is still whole pixels on a phone: they have two or three to one) */
+  .moves li { max-width: none; display: grid; grid-template-columns: 126px 1fr; grid-template-rows: auto auto 1fr; grid-row: auto; column-gap: 1rem; padding-bottom: 1.25rem; }
+  .moves li > .pet, .moves li:nth-child(even) > .pet { --n: 2; margin-left: 1rem; }
+  .moves .shot { width: 120px; grid-row: 2 / span 2; }
+  .moves h3 { grid-area: 2 / 2; margin-top: 0; }
+  .moves h3 + p { grid-area: 3 / 2; line-height: 1.45; }
+  .crates .pet { --n: 4; }
+  .band > div { grid-template-columns: 5.25rem 1fr; gap: 0 1rem; }
+  .band .pet { --n: 3; }
+  .lost { grid-template-columns: 126px 1fr; gap: 1rem; } .lost .shot { width: 120px; }
+  .crate { display: block; } .crate .shot { float: left; width: 120px; margin: 3px 1rem .5rem 3px; } .crate > div { display: block; } .crate .buttons { clear: both; padding-top: .25rem; }
+  .two > div { display: block; } .two .pet { --n: 2; float: right; margin-left: 1rem; }
+  .says { gap: .9rem; } .says .pet { --n: 2; }
+  .shelf .pet { --n: 2; margin-right: 0; }
+  .doc td:first-child { min-width: 7rem; }
+}
+@media (max-width: 22rem) { .room, .bosses { --n: 2; } }
+@media print { body { background: #fff; color: #000; } }

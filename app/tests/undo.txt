@@ -1,0 +1,66 @@
+# Nothing you made goes by accident: yarn in a caught loop, a box packed over, a vibe turned, all come back; and a caught loop
+# and its part of the song hold still.
+wait 6000
+tap SEQ
+wait 300
+expect caught 1
+expect held 1
+expect yarn 0
+shot held.png
+tapkey w3
+wait 300
+tapkey w7
+wait 1500
+expect yarn 2
+press HOME
+wait 700
+release HOME
+wait 100
+expect yarn 0
+expect caught 1
+turn PRESET 1
+wait 300
+expect vibe 1
+expect caught 1
+shot along.png
+press HOME
+wait 700
+release HOME
+wait 300
+expect vibe 0
+expect caught 1
+tapkey b4
+wait 100
+expect song 0
+tapkey b4
+wait 100
+expect song 1
+expect held 0
+expect caught 1
+tap SEQ
+wait 100
+expect caught 0
+tap SAVE
+wait 60
+tapkey w5
+wait 300
+expect boxes 1
+tapkey w5
+wait 300
+turn PRESET 1
+wait 200
+tap SAVE
+wait 60
+key w5 down
+wait 1200
+key w5 up
+wait 100
+expect boxes 1
+tapkey w5
+wait 200
+expect vibe 1
+tap SAVE
+wait 60
+turn PRESET 2 400
+wait 200
+expect vibe 3

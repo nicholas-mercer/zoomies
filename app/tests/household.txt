@@ -1,0 +1,52 @@
+# The household: they get to know you, their moods can stay out of the music, and none of it is part of a song.
+wait 1000
+expect bond 0
+expect moodsoff 0
+tapkey w3
+tap SEQ
+wait 300
+expect bond 2
+tap SEL
+wait 60
+expect page 6
+tap SEL
+wait 200
+expect page 11
+shot new.png
+tap SAVE
+wait 60
+tapkey w0
+wait 300
+expect bond 6
+tap SAVE
+tap SEQ
+wait 20000
+expect cheer >0
+tap SEL
+wait 60
+tap SEL
+wait 2000
+shot home.png
+press SEL
+wait 1400
+release SEL
+wait 200
+expect moodsoff 1
+shot off.png
+wait 25000
+expect cheer 0
+shot offlater.png
+expect secs >30
+tap PLAY
+wait 65000
+power
+wait 1000
+expect moodsoff 1
+expect bond >5
+expect secs >30
+tap SAVE
+wait 60
+tapkey w0
+wait 300
+expect bond >5
+expect moodsoff 1

@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "calm",
+    "name": "GRUMPY TOEBEANS",
+    "vibe": "RAINY WINDOW",
+    "who": "G_PEEK",
+    "mood": "Calm",
+    "line": "Rain on the glass and nobody going anywhere. Turn KNOB 4 up and let it drip."
+  },
+  {
+    "slug": "warm",
+    "name": "MOONLIT WHISKERS",
+    "vibe": "SUNBEAM",
+    "who": "PANCAKE_PEEK",
+    "mood": "Warm",
+    "line": "A patch of sun on the floor. Throw one ball of yarn, then lie down."
+  },
+  {
+    "slug": "playful",
+    "name": "COZY LOAF",
+    "vibe": "TOY BOX",
+    "who": "ZED_PEEK",
+    "mood": "Playful",
+    "line": "This loop is caught, so it stays just as it is. Press SEQ to let it go, then watch the boys."
+  },
+  {
+    "slug": "wild",
+    "name": "SLEEPY SARDINE",
+    "vibe": "LASER POINTER",
+    "who": "PICKLES_PEEK",
+    "mood": "Wild",
+    "line": "Nobody's in charge. Press REC and hold on to something."
+  }
+]
