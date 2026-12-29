@@ -14,7 +14,8 @@ Starring G, Pancake, Zed and Mr. Pickles.
     ./tests/run_tests.sh      # the simulator and its tests: needs a C compiler, Python 3 and Pillow
     ./build.sh --web          # the browser version: first run base/tools/setup_toolchain.sh --only zig,fm1-reader
 
-The FM-1 package is built on GitHub: run the "Build and attest firmware" workflow.
+GitHub builds an unsigned FM-1 test package on every push ("Test and build"). Signed releases ("Build and attest firmware")
+need the repository to be public.
 
 ## Licence and thanks
 

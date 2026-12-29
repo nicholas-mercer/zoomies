@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Every push: build the simulator and run the scripted tests.
-name: Test
+# Every push: run the scripted tests in the simulator, and build a test package for the FM-1.
+name: Test and build
 on: [push, pull_request]
 permissions:
   contents: read
@@ -13,3 +13,20 @@ jobs:
           submodules: recursive
       - run: pip install --user --break-system-packages pillow
       - run: sh tests/run_tests.sh
+
+  # A package for our own FM-1s, unsigned: signing (release.yml) needs a public repository.
+  fm1:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: pip install --user --break-system-packages pillow
+      - run: base/tools/setup_toolchain.sh --only jieli,ac79-sdk   # each checked against base/tools/toolchain.lock
+      - run: ./build.sh
+      - run: sha256sum app/build/zoomies.fwsc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-fm1-test-build
+          path: app/build/zoomies.fwsc
+          if-no-files-found: error
