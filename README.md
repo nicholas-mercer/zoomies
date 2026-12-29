@@ -1,0 +1,23 @@
+# Zoomies
+
+Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. Sometimes a dog happens.
+Firmware for the M-VAVE FM-1. No music theory needed.
+
+**Status: early.** The room is on screen and the white keys drop yarn, always in tune. It has only run in the simulator so
+far, so please don't install it yet. [docs/PLAN.md](docs/PLAN.md) has the full design and roadmap.
+
+Starring G, Pancake, Zed and Mr. Pickles.
+
+## Build
+
+    git clone --recursive https://github.com/nicholas-mercer/zoomies
+    ./tests/run_tests.sh      # the simulator and its tests: needs a C compiler, Python 3 and Pillow
+    ./build.sh --web          # the browser version: first run base/tools/setup_toolchain.sh --only zig,fm1-reader
+
+The FM-1 package is built on GitHub: run the "Build and attest firmware" workflow.
+
+## Licence and thanks
+
+GPL-3.0-only. Built on [fm1-base](https://github.com/tidelands/fm1-base) by Charles Vestal and
+[felucca-bsp](https://github.com/hugelton/felucca-bsp) by Leo Kuroshita, both MPL-2.0; `.github/workflows/release.yml` is
+adapted from fm1-base's template and stays MPL-2.0. Not affiliated with M-VAVE.

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Every push: build the simulator and run the scripted tests.
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: pip install --user --break-system-packages pillow
+      - run: sh tests/run_tests.sh

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "zoomies",
+  "name": "Zoomies",
+  "author": "Nicholas Mercer",
+  "license": "GPL-3.0-only",
+  "tagline": "three cats, some yarn, beautiful chaos",
+  "description": "Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. No music theory needed.",
+  "tags": ["synth"],
+  "source": "https://github.com/nicholas-mercer/zoomies",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "screen-reader"]
+  }
+}

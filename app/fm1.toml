@@ -1,0 +1,14 @@
+# Zoomies' build settings (read by base/tools/build.py, which describes every key)
+name = "ZOOMIES"
+id_prefix = "FM-1_6369"        # package identity: dev builds FM-1_636900, releases FM-1_6369XXYYZZ
+usb_manufacturer = "Zoomies"
+usb_product = "Zoomies FM-1"
+o2 = []
+words = "words.tsv"
+ble = false                    # M-VAVE's chip maker's Bluetooth library can't be linked with GPL code
+tagline = "three cats, some yarn, beautiful chaos"
+repo = "https://github.com/nicholas-mercer/zoomies"
+licence = "GPL-3.0-only"
+author = "Nicholas Mercer"
+description = "Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. No music theory needed."
+tags = ["synth"]
