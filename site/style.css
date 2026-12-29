@@ -3,13 +3,17 @@
  * Everything is made of one pixel size or a whole number of them. Framing comes in three strengths: a full outline is for what you press and what you
  * mustn't miss, a quiet one (--quiet) or a plain fill for what goes with it, and nothing at all where space is enough. */
 @font-face { font-family: "Zoomies Pixel"; src: url(fonts/zoomies-pixel.woff2) format("woff2"); font-display: swap; }
+/* what stands in while Barlow is on its way: Arial, made as wide as Barlow, so that lines don't break somewhere else when it arrives. (Fetching Barlow
+   early instead made the first words 100 ms later on a slow phone) */
+@font-face { font-family: "Nearly Barlow"; font-weight: 400; src: local("Arial"); size-adjust: 95%; }
+@font-face { font-family: "Nearly Barlow"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 90%; }
 :root { color-scheme: dark; --white: #f8f2e8; --bad: #ffb3a0; --card: #bc8e60; --fold: #86603e; --ink: #1d1209;
   --px: 3px;                                             /* the thickness of a line */
   --big: 2.5rem; --mid: 1.875rem; --small: 1.25rem;      /* 40, 30, 20: tens, so that the letters' pixels are whole ones */
   --pixel: "Zoomies Pixel", "Barlow", ui-monospace, monospace; }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 1.5rem; }
-body { margin: 0; --quiet: color-mix(in srgb, var(--soft) 42%, var(--ground)); background: var(--ground); color: var(--white); font: 400 1.125rem/1.6 "Barlow", "Helvetica Neue", Arial, sans-serif;
+body { margin: 0; --quiet: color-mix(in srgb, var(--soft) 42%, var(--ground)); background: var(--ground); color: var(--white); font: 400 1.125rem/1.6 "Barlow", "Nearly Barlow", "Helvetica Neue", Arial, sans-serif;
   --panel: color-mix(in srgb, var(--soft) 16%, var(--ground)); overflow-x: clip; }
 body > header, main, footer { max-width: 73rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
 main { padding-bottom: 3.5rem; }
@@ -129,7 +133,13 @@ main.play, body:has(main.play) > header, body:has(main.play) > footer { max-widt
 .play .top h1 { font-size: var(--mid); margin: 0; }
 .play .top p { margin: 0; }
 .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; justify-content: center; }
-#frame iframe { display: block; width: 100%; height: 44rem; border: 0; background: var(--ground); }
+/* (as tall as the instrument will be, so that nothing under it jumps when it arrives: the panel is 100 by 64 and never under 560 wide; then its own
+   line of buttons. play.js puts it in, and sets the exact height afterwards) */
+#instrument { container-type: inline-size; }
+#frame { --bar: 195px; }
+@container (max-width: 640px) { #frame { --bar: 253px; } }
+#frame iframe { display: block; width: 100%; height: calc(max(560px, 100cqw - 8px) * .64 + var(--bar)); border: 0; background: var(--ground); }
+@media (scripting: enabled) { #elsewhere[hidden] ~ #frame:empty { height: calc(max(560px, 100cqw - 8px) * .64 + var(--bar)); } }
 .pokes h2 { font-size: var(--small); color: var(--yarn); }
 .pokes ul { list-style: none; padding: 0; margin-bottom: 1.25rem; }
 @media (min-width: 72rem) {

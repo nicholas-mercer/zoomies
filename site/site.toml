@@ -2,11 +2,11 @@
 # domain, in a folder of one (a GitHub project page), or from python3 -m http.server.
 
 # Where it will live, with a slash at the end: "https://example.org/" or "https://someone.github.io/zoomies/". Only for the canonical
-# links and the pictures other sites show with a link. Empty: leave those out. Naming it here doesn't put anything there: the domain is
-# ours, but its DNS, hosting and certificate still have to be set up (docs/VERCEL-LAUNCH.md).
+# links, the sitemap, robots.txt and the picture other sites show with a link. Empty: leave those out (docs/VERCEL-LAUNCH.md).
 base_url = "https://ifitfitsitsits.cc/"
 
-# true once the repository (app/fm1.toml repo) can be opened by anyone: until then no page links to it
+# true once the repository (app/fm1.toml repo) can be opened by anyone: until then no page links to it. Only after you have opened it signed out
+# (docs/PUBLISHING.md). To see how that looks without changing this: python3 site/build.py --repo-public --out somewhere
 repo_public = false
 
 # true puts the source of the very commit the site is built from on the site itself (source/zoomies-source.tar.gz), and About links to it:
