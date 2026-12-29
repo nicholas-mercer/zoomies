@@ -3,8 +3,9 @@
 Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. Sometimes a dog happens.
 Firmware for the M-VAVE FM-1. No music theory needed.
 
-**Status: early.** The room is on screen and the white keys drop yarn, always in tune. It has only run in the simulator so
-far, so please don't install it yet. [docs/PLAN.md](docs/PLAN.md) has the full design and roadmap.
+**Status: early.** It plays by itself, the knobs shape the sound, and there are three vibes. It has only run in the
+simulator and the browser so far, so please don't install it yet. [docs/PLAN.md](docs/PLAN.md) has the full design and
+roadmap.
 
 Starring G, Pancake, Zed and Mr. Pickles.
 

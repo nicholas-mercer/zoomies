@@ -4,7 +4,8 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: M0 in progress. Written 29 December 2026.
+Status: M0 runs in the browser and builds for the FM-1, but has not been on one yet. M1 is in progress, with the core of
+M2 pulled forward so there are notes to shape. Written 29 December 2026.
 
 ## 1. What we promise the player
 
@@ -264,6 +265,9 @@ storage than one.
 ## 10. Roadmap
 
 Each stage ends with something you can play and a yes or no from you. We do not start the next until this one feels good.
+
+The order changed on 29 December 2026: hardware waits until the browser version has real sound and plays itself. M0's
+check on an FM-1 moves to the end of M1. The test unit has SHRUB on it, so back that up first.
 
 ### M0: It runs
 - Copy the template, rename it, pick an unused firmware identity, add the licence and README

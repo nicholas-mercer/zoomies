@@ -1,0 +1,56 @@
+# Knobs, pages, vibes, surprises and undo.
+master 3000
+wait 1000
+expect p0 50
+turn K1 10
+wait 50
+expect p0 70
+shot turn.png
+turn PRESET 1
+wait 50
+expect vibe 0
+shot warn.png
+turn PRESET 1
+wait 50
+expect vibe 1
+expect p0 50
+wait 1500
+shot blackfur.png
+press HOME
+wait 700
+release HOME
+wait 50
+expect vibe 0
+expect p0 70
+tap EDIT
+wait 50
+expect page 1
+tap EDIT
+wait 50
+expect page 2
+turn K1 -40
+wait 50
+expect p8 0
+turn K1 80
+wait 50
+expect p8 100
+shot claws.png
+turn SELECT 4
+wait 50
+expect page 0
+expect seed 7
+tap ARP
+wait 100
+expect seed >7
+press HOME
+wait 700
+release HOME
+wait 50
+expect seed 7
+press ARP
+wait 700
+release ARP
+wait 100
+expect seed 7
+expect p0 50
+expect p7 60

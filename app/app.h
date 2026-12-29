@@ -20,5 +20,5 @@ void app_frame(void);                    /* about 60 times a second */
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-#define APP_HOST_EXPECT                  /* the simulator's checks: note, notes, balls, octave */
+#define APP_HOST_EXPECT                  /* the simulator's checks, listed in app_expect */
 int app_expect(const char *what, int *got);
