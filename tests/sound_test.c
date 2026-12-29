@@ -7,8 +7,9 @@
 #include <string.h>
 #include "../app/play.h"
 
-static const char *const NAME[NPARAM] = {"BRIGHT", "FUZZY", "BOUNCY", "DREAMY", "SHAPE", "WIDE", "METAL", "UNDER", "GROWL",
-    "GRIT", "AIR", "SQUELCH", "SOFT", "LENGTH", "TAIL", "SNAP", "SPEED", "AMOUNT", "WHERE", "SWIRL", "ECHO", "GAP", "ROOMY", "PUMP"};
+static const char *const NAME[NPARAM] = {"BRIGHT", "FUZZY", "BOUNCY", "DREAMY", "SHAPE", "WIDE", "METAL", "CHONK", "GROWL",
+    "GRIT", "AIR", "SQUELCH", "SOFT", "LENGTH", "TAIL", "SNAP", "SPEED", "AMOUNT", "WHERE", "SWIRL", "ECHO", "GAP", "ROOMY", "PUMP",
+    "PANCAKE", "ZED", "G", "PICKLES"};
 static int fails;
 
 typedef struct { double peak, rms, dc, high; } heard_t;     /* high: how much of it is quick movement, a rough brightness */

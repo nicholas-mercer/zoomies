@@ -1,56 +1,50 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The yarn: where it flies, when it lands, which note that is. Whole numbers only, so the browser and the FM-1 always
- * agree, and it knows nothing of the screen or the sound.
+/* The music: a two-bar hook, knitted from a seed, and what the household does to it. Whole numbers only, so the browser
+ * and the FM-1 always agree, and it knows nothing of the screen or the sound.
  *
- * A flight is planned when a ball leaves a surface: first how many sixteenths it takes, then the arc that fits. So a
- * landing is always on the beat, and what is seen and heard is the same moment. Which way a ball goes is a hash of the
- * seed, the place in the two-bar phrase and the ball. The same place in the phrase makes the same choice, so patterns
- * settle into loops by themselves, and changing one place's salt varies them a little. */
+ * Every step of the phrase has a stitch with a rank. ZOOMIES decides how many of them play: at 0 only the bones of the
+ * hook, further up its ghosts too. Pancake plays the hook, Zed adds sparkles above it and bats stitches out of place, G
+ * has the bass and Mr. Pickles, asleep, the chords. Yarn the player drops bounces, and stays in the loop for a while. */
 #pragma once
 #include <stdint.h>
 
 #define MUS_TICKS 24                     /* a sixteenth */
 #define MUS_STEPS 32                     /* the phrase: two bars of sixteenths */
-#define MUS_BALLS 6
-#define MUS_NOTES 2                      /* new notes at once, at most */
-#define MUS_EVENTS 8
+#define MUS_EVENTS 16
+#define MUS_BOUNCES 4
+#define MUS_KEEP 4                       /* dropped yarn stays this many times round */
 
-enum { SURF_FLOOR, SURF_LEFT, SURF_RIGHT, SURF_SILL, NSURF };
-enum { CAT_G, CAT_PANCAKE, CAT_ZED, NCATS };
-enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, NMOODS };
+enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, NMOODS };
+enum { FEEL_DRIVE, FEEL_SLOW, FEEL_JAGGED, FEEL_GENTLE, NFEELS };       /* the hook's rhythms */
+enum { BASS_HOLD, BASS_OFFBEAT, BASS_PULSE, BASS_LOPE, NBASSES };
 
-typedef struct { int16_t x0, x1, y, lift; } surf_t;      /* where yarn can land, and how many scale steps up it plays */
-extern const surf_t MUS_SURF[NSURF];
+typedef struct { int8_t deg; uint8_t rank, vel; } stitch_t;     /* rank 255: nothing here */
+typedef struct { uint8_t live, deg, vel, hop; uint32_t from, to; } bounce_t;    /* steps */
 
-typedef struct {
-    int16_t x0, y0, x1, y1, arc;         /* pixels; arc: how far above the straight line the middle is */
-    uint32_t t0;                         /* ticks */
-    uint16_t dur;                        /* 0: lying still at x1, y1 */
-    uint8_t live, surf, energy, degree;  /* degree: its key, 0..15 */
-    int8_t twist;                        /* Zed knocked it this many scale steps off */
-    uint32_t hit_t;                      /* when it last landed */
-} mball_t;
-
-enum { EV_NOTE, EV_BASS, EV_BEAT };
-typedef struct { uint8_t kind, note, vel, pan; } mevent_t;   /* pan 0..127, 64 the middle */
+enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT };
+typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..127; a bass note's sixteenths; which chord note */
 
 typedef struct {
     uint32_t now, seed, rng;             /* now: ticks since the start */
-    uint8_t salt[MUS_STEPS];
-    mball_t ball[MUS_BALLS];
-    uint32_t cat_t[NCATS];               /* when each cat last moved */
-    uint8_t next, zoom, mood, root, playing, chord, quiet;
+    stitch_t hook[MUS_STEPS], spark[MUS_STEPS];
+    int8_t home[MUS_STEPS];              /* the hook before Zed got to it */
+    uint8_t drop[MUS_STEPS], keep[MUS_STEPS];    /* dropped yarn's key, and how many times round it has left */
+    uint32_t hit_t[MUS_STEPS];           /* when each stitch last sounded */
+    bounce_t bounce[MUS_BOUNCES];
+    uint32_t bat_t, chord_t, lit_t;      /* Zed's last swat; G's last move; the last note */
+    uint8_t bat, lit;                    /* the stitch she hit; the last note's key */
+    uint8_t zoom, mood, root, swing, playing, caught, feel, bass, chord, next;
     int8_t octave;
-    uint32_t step_t;                     /* the step the note count is for */
-    uint8_t step_notes, step_note[MUS_NOTES];
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
     uint8_t nev;
 } music_t;
 
 void music_init(music_t *m, uint32_t seed);
-void music_seed(music_t *m, uint32_t seed);      /* a new pattern: new yarn, the same room */
-void music_drop(music_t *m, uint32_t degree);    /* a white key: sounds now, lands on the beat */
+void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
+void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop */
 void music_tick(music_t *m);
-void music_place(const mball_t *b, uint32_t now, int32_t *x, int32_t *y);
+int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */
+int32_t music_degree(const music_t *m, uint32_t step);   /* the hook's note there, eased off a clash with the bass */
 uint32_t music_note(const music_t *m, int32_t degree);   /* a MIDI note, always in the mood */
 int music_in_mood(const music_t *m, uint32_t note);
+uint32_t music_bass(const music_t *m);           /* the chord's root, a MIDI note */

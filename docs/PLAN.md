@@ -4,8 +4,8 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: M0 runs in the browser and builds for the FM-1, but has not been on one yet. M1 is in progress, with the core of
-M2 pulled forward so there are notes to shape. Written 29 December 2026.
+Status: M0 runs in the browser and builds for the FM-1, but has not been on one yet. M1 is in progress, with the notes, the
+cats and all the controls pulled forward. Four vibes so far. Written 29 December 2026.
 
 ## 1. What we promise the player
 
@@ -54,87 +54,73 @@ SHRUB, by Steve Duda of Xfer Records, is the quality bar. It is free but closed 
 | First white key | A yarn ball drops, with its note sounding on the press, then it bounces in time |
 | Turn ZOOMIES up | The cats wake, run and bat everything. Down again, they curl up |
 | Tap SURPRISE | New pattern, same sound. Hold it: new sound, same pattern |
-| Hear something good | Press CATCH and the last two bars loop while you shape the sound |
+| Hear something good | Press CATCH and the loop stays as it is while you shape the sound |
+| Play with others | Tap GLO in time, turn KEY to match, turn G down if you have a bass player |
 
 ## 4. The controls
 
-Printed FM-1 labels on the left. The four knobs always shape sound, except on the BEAT, MOOD and SETTINGS pages.
+**One screen, everywhere** (since 29 December 2026). The top is always your four knobs, in the order they sit on the FM-1.
+The middle is a picture of what they do, drawn from the sound itself. The foot says where you are or what you are touching.
+There are no menus and no lists: every page is four knobs. Two colours a vibe, white only for what is touched or sounding
+this moment, and fur is the only other colour. The idea of knobs on top with the sound in the middle was learned from
+Baud Girl's FM-1+VA. Its code, colours and drawings are not used.
 
 | Control | Zoomies |
 | --- | --- |
-| KNOB 1-4 | The page's four controls. On the room: BRIGHT, FUZZY, BOUNCY, DREAMY |
-| ALGORITHM | **ZOOMIES**: how wild the cats are, from any page |
-| PRESETS | The vibe |
-| SELECT | Next or previous sound page |
-| White keys (16) | Drop a yarn ball, low notes left, high notes right |
-| Black keys 1-3 | G, Pancake, Zed: tap to call one, hold to send it to bed or wake it |
-| Black key 4 | Mr. Pickles |
-| Other black keys | Unused and unlit in 1.0 |
-| OCT- / OCT+ | Shift the yarn's octave |
-| PLAY | Pause or resume the room |
-| REC | **CATCH**: loop the last two bars. Press again to let go |
-| ARP | **SURPRISE**: tap for notes, hold for sound |
+| KNOB 1-4 | The page's four. On the room: BRIGHT, FUZZY, BOUNCY, DREAMY |
+| ALGORITHM | **ZOOMIES**: how busy it is and how much the cats meddle, from any page |
+| PRESETS | The vibe. Asks for a second turn when your own sound would be lost |
+| SELECT | Next or previous page |
+| White keys (16) | Drop yarn: it sounds at once, bounces on the beat, and stays in the loop four times round |
+| OCT- / OCT+ | Shift the octave |
+| PLAY | Nap or wake. Hold: whether it starts asleep at power-on |
+| ARP | **SURPRISE**: tap for a new hook, hold for a new sound |
+| SEQ | **CATCH**: the loop stays exactly as it is. Again: let go |
 | HOME | Back to the room. Hold: **undo** the last surprise or vibe change |
-| EDIT | TONE, press again for CLAWS |
-| ENV | TOUCH |
-| LFO | WIGGLE |
-| FX | SPACE |
-| SEQ | BEAT: tempo, FEEL, swing, density |
-| SEL | MOOD: scale, root note, bass style, drift on/off |
-| SAVE | Save, load and share |
-| GLO | Settings: start mode, brightness, key lights, MIDI channel |
+| EDIT, ENV, LFO, FX | TONE (again for CLAWS), TOUCH, WIGGLE, SPACE |
+| SEL | THE CREW: how loud each of them is. G at 0 leaves room for a bass player |
+| GLO | THE BAND: tempo, key, mood, swing. Tap it there to set the tempo; hold it for the vibe's own |
+| Black keys, SAVE, REC | Unlit for now |
 
-CATCH, SURPRISE and ZOOMIES do not match their printed labels, so the room screen shows small reminders until each has
-been used once. A printable overlay is a cheap extra.
+Tempo, key, mood and swing are the vibe's until you change one. From then on they are yours and stay when the vibe changes.
 
-### The 24 sound controls
+### The pages
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
 | **ROOM** (macros) | BRIGHT | FUZZY | BOUNCY | DREAMY |
-| **TONE** | SHAPE (waveform) | WIDE (detune) | METAL (FM) | UNDER (bass level) |
+| **TONE** | SHAPE (waveform) | WIDE (detune) | METAL (FM) | CHONK (sub oscillator) |
 | **CLAWS** | GROWL (wavefold) | GRIT (drive) | AIR (noise) | SQUELCH (resonance) |
 | **TOUCH** | SOFT (attack) | LENGTH (decay) | TAIL (release) | SNAP (filter envelope) |
 | **WIGGLE** | SPEED (LFO rate) | AMOUNT (LFO depth) | WHERE (target) | SWIRL (chorus) |
 | **SPACE** | ECHO (delay mix) | GAP (delay time) | ROOMY (reverb) | PUMP (ducking) |
+| **THE CREW** | PANCAKE (hook) | ZED (sparkles) | G (bass) | PICKLES (warm chords) |
+| **THE BAND** | TEMPO | KEY | MOOD | SWING |
 
 Macros push several detail controls together, around wherever you left them, so opening a detail page never undoes a
 macro:
 
-- **BRIGHT:** filter cutoff, plus a little METAL
+- **BRIGHT:** filter cutoff, for everyone
 - **FUZZY:** GROWL, GRIT and AIR
 - **BOUNCY:** shorter LENGTH and TAIL, more SNAP
 - **DREAMY:** SOFT, TAIL, SWIRL, ECHO and ROOMY
 
 ## 5. How yarn becomes music
 
-### Bounces that land on the beat
+The first version played wherever balls happened to land. It was always in tune, but nothing in it could be remembered, so
+it was replaced on 29 December 2026 by a hook the cats play with.
 
-A normal physics simulation hits walls at random moments. Delaying the note to the next beat would make the picture and
-sound disagree. So Zoomies plans each flight in advance:
+- **The hook** is two bars, knitted from a seed: a rhythm that suits the vibe, small steps, a step back after a leap. The
+  second bar starts as the first did, answers it, and comes home.
+- **Every sixteenth has a stitch with a rank.** ZOOMIES decides how many play: at 0 only the bones, at 100 nearly all.
+- **Zed** bats a stitch up or down now and then, more often as ZOOMIES rises, and sometimes puts one back. She also adds
+  sparkles above.
+- **G** has the bass, in the vibe's own rhythm. **Mr. Pickles**, asleep, is the chords. Four chords, two bars each.
+- On a beat, a note never sits a semitone or a tritone from the bass. At most three notes start at once.
+- **What you see is what plays.** Balls on the thread are the notes, faint dots are the ones ZOOMIES would bring in, the
+  thread shakes with the sound, and the white ball is where the music is.
 
-1. When a ball leaves a surface, work out its path and where it lands.
-2. Work out how long that would naturally take.
-3. Stretch or squeeze the time so it lands on a beat division.
-4. Play the note and draw the impact at that same moment.
-
-This also makes patterns cheap to run and exactly repeatable, which saving and sharing depend on. The planner uses whole
-numbers only, so the browser and the FM-1 always agree. Balls pass through each other in 1.0.
-
-**FEEL**, one knob:
-
-| Range | Result |
-| --- | --- |
-| Loose | Natural bounce times, like wind chimes |
-| Bouncy (default) | Bounces land on sixteenths |
-| Looped | On the beat, and increasingly likely to repeat the last bar instead of improvising |
-
-### Which note plays
-
-- Each ball remembers its key's note. The floor plays that note, and each shelf plays a few scale steps higher.
-- A harder hit is louder and brighter. A bigger ball is lower and rings longer.
-- At most 6 balls, and at most 2 new notes at once. When a seventh drops, a cat carries the oldest away.
-- Unless the cats are asleep or the room is paused, the room is never silent for more than two bars: a cat fetches a ball.
+Whole numbers only, so the browser and the FM-1 always agree.
 
 ### Moods
 
@@ -143,7 +129,7 @@ Five notes per octave, so 16 white keys cover just over three octaves.
 | Mood | Based on |
 | --- | --- |
 | SUNNY | major pentatonic |
-| COZY | five notes from a major seventh and ninth |
+| COZY (later) | five notes from a major seventh and ninth |
 | MOODY | minor pentatonic |
 | MIDNIGHT | five notes from natural minor |
 | SPOOKY | five notes from Phrygian, tense on purpose |
@@ -179,12 +165,15 @@ Idle details: ears follow the knob being turned, eyes shine in dark vibes, and t
 ## 7. The sound engine
 
 ```
-yarn notes -> up to 6 notes of one deep sound:
-              2 oscillators (shape, detune, FM) + noise
-              -> wavefolder -> filter -> envelope  --+
-G          -> 1 bass or drone note                  --+-> drive -> chorus -> echo -> reverb -> limiter
+hook, sparkles, your yarn -> up to 6 notes of one deep sound:
+              3 oscillators (shape, stereo detune) + in-tune FM + sub + noise
+              -> wavefolder -> 3-pole stereo filter -> envelope --> drive --+
+Mr. Pickles -> 3 notes, 6 soft saws, slow filter ---------------------------+-> chorus -> echo -> reverb --+
+G           -> bass ---------------------------------------------------------------------------------------+-> limiter
 ```
 
+- The folder, drive and FM are built to add only overtones of the note. How much else they add is measured in dB, not
+  guessed.
 - One LFO and one filter envelope. No patching or matrix in 1.0.
 - PUMP ducks the sound on the beat, giving a dance-music pulse without a kick drum.
 - Each vibe sets a safe range for every control, so full-left and full-right are both usable.
@@ -192,7 +181,7 @@ G          -> 1 bass or drone note                  --+-> drive -> chorus -> ech
 
 ### Vibes
 
-A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12, starting with these 6. The names
+A vibe sets the sound, mood, tempo, FEEL, room colours and safe ranges. Ship 12, starting with these 6 (the first four are in). The names
 describe a feeling and never use an artist's name.
 
 | Vibe | Feeling | Starting point |
@@ -208,7 +197,7 @@ The first three come from your taste: Deadmau5, Lorn (*The Maze to Nowhere* is t
 Black Fur) and NIN.
 
 **Drift** slowly moves untouched controls inside the vibe's range and occasionally varies the pattern. It can be turned
-off on the MOOD page.
+off with CATCH.
 
 ## 8. Saving and sharing
 

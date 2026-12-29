@@ -93,3 +93,26 @@ static const char *const SPR_PICKLES[SPR_H] = {
     ".bbbbbffbbbbffbbbbb.",
     ".bbbbbffbbbbffbbbbb.",
 };
+
+/* running, seen from the side: one body, three pairs of legs. 24 x 14. An 'o' is orange on Zed and coat on the others */
+#define RUN_W 24
+#define RUN_BODY 10
+#define RUN_LEGS 4
+#define RUN_H (RUN_BODY + RUN_LEGS)
+static const char *const SPR_RUN[RUN_BODY] = {
+    "bb................b...b.",
+    "sb................bb.bb.",
+    ".bb..............bbibbib",
+    ".sb.............bbbbbbbb",
+    "..bb.bbsbbsbbsobbbooeebb",
+    "...bbbbsbbsoosoobbbbepbb",
+    "....bbbsbbsoosbbbsbbbbbn",
+    "....bbbbbbbbbbbbbbsbmmmm",
+    "....bbbbbbbbbbbbbbbbmmm.",
+    "....bbbbccccccccbbbb....",
+};
+static const char *const SPR_LEGS[3][RUN_LEGS] = {
+    {"...bbbb.........bbbb....", "..bbb.............bbb...", ".bbb...............bbb..", ".ff.................ff.."},
+    {"....bbbb.......bbbb.....", "....bb.bb......bb.bb....", "....bb..bb.....bb..bb...", "....ff..ff.....ff..ff..."},
+    {"....bbbb......bbbb......", ".....bbbb....bbbb.......", "......bbbb..bbbb........", ".......ff.ffff.ff......."},
+};

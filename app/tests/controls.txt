@@ -1,4 +1,4 @@
-# Knobs, pages, vibes, surprises and undo.
+# Knobs, pages, vibes, surprises, catching and undo.
 master 3000
 wait 1000
 expect p0 50
@@ -25,6 +25,7 @@ expect p0 70
 tap EDIT
 wait 50
 expect page 1
+shot tone.png
 tap EDIT
 wait 50
 expect page 2
@@ -35,7 +36,26 @@ turn K1 80
 wait 50
 expect p8 100
 shot claws.png
-turn SELECT 4
+tap ENV
+wait 50
+expect page 3
+shot touch.png
+tap LFO
+wait 50
+expect page 4
+shot wiggle.png
+tap FX
+wait 50
+expect page 5
+shot space.png
+tap SEL
+wait 50
+expect page 6
+turn K3 -50
+wait 50
+expect p26 0
+shot crew.png
+turn SELECT 2
 wait 50
 expect page 0
 expect seed 7
@@ -53,4 +73,9 @@ release ARP
 wait 100
 expect seed 7
 expect p0 50
-expect p7 60
+tap SEQ
+wait 50
+expect caught 1
+tap SEQ
+wait 50
+expect caught 0

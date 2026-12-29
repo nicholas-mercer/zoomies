@@ -10,7 +10,7 @@ $cc -O2 -std=gnu99 -Wall -Wextra -o "$out/music_test" tests/music_test.c app/mus
 $cc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device \
     -o "$out/sound_test" tests/sound_test.c app/sound/sound.c app/music/music.c -lm
 "$out/music_test" > "$out/music.txt" 2>&1 & pids="$!"
-for v in 0 1 2; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="$pids $!"; done
+for v in 0 1 2 3; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="$pids $!"; done
 bad=0
 for p in $pids; do wait "$p" || bad=1; done
 cat "$out/music.txt" "$out"/vibe*.txt
