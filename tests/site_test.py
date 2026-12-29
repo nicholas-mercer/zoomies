@@ -3,9 +3,11 @@
 """The website, as built: every link goes somewhere in it, and works at the top of a domain or in a folder; nothing is asked of
 another site; words for pictures and controls; colours that can be read; and the address and the installer, when they are given.
     ./build.sh --web && python3 site/build.py && python3 tests/site_test.py"""
+import html
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -13,6 +15,7 @@ import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = tomllib.loads((Path(__file__).resolve().parents[1] / "site/site.toml").read_text())["base_url"]
@@ -76,10 +79,11 @@ def look_over(site, may=()):
             if u.scheme in ("http", "https"):
                 away.add(url)
                 continue
-            if url.startswith("/"):
-                dead.append(f"{where}: {url} only works at the top of a domain")
+            top = f.name == "404.html"                    # (the host shows it at any depth, so its links do start from the top)
+            if url.startswith("/") != top and not url.startswith("#"):
+                dead.append(f"{where}: {url} only works {'from one depth' if top else 'at the top of a domain'}")
                 continue
-            to = (f.parent / unquote(u.path)).resolve() if u.path else f
+            to = ((site if top else f.parent) / unquote(u.path).lstrip("/" if top else "")).resolve() if u.path else f
             if to.is_dir():
                 to /= "index.html"
             if not to.is_file() or not to.is_relative_to(site.resolve()):
@@ -141,17 +145,66 @@ def words_kept():
     return bad + [f"{x} was changed or deleted once" for x in gone.stdout.split()]
 
 
+def png_size(b):
+    return struct.unpack(">II", b[16:24]) if b[:8] == b"\x89PNG\r\n\x1a\n" else None
+
+
+def found(site, home):
+    """what a search engine and a shared link are told: one address for each page, words of its own, and nothing that isn't so"""
+    bad, seen = [], {"title": {}, "description": {}}
+    pages = {f.parent.relative_to(site).as_posix().replace(".", "", 1): f.read_text(encoding="utf-8") for f in site.rglob("index.html")
+             if f.relative_to(site).parts[0] not in ("emu", "installer")}
+    want = {home + (p + "/" if p else "") for p in pages}
+    for p, s in pages.items():
+        here, head = home + (p + "/" if p else ""), s[:s.index("</head>")]
+        meta = {k: html.unescape(v) for k, v in re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)"', head)}
+        told = {"title": html.unescape(re.search(r"<title>(.*?)</title>", head)[1]), "description": meta.get("description", "")}
+        for k, v in told.items():
+            if v in seen[k]:
+                bad.append(f"/{p}: the same {k} as /{seen[k][v]}")
+            seen[k][v] = p
+        bad += [f"/{p}: {why}" for why, wrong in (
+            ("a title that is missing, or too long to be read whole", not 15 <= len(told["title"]) <= 75), ("a description too short or too long", not 60 <= len(told["description"]) <= 200),
+            ("not one canonical address, its own", re.findall(r'rel="canonical" href="([^"]+)"', head) != [here]), ("another address in og:url", meta.get("og:url") != here),
+            ("its card isn't where it says", not meta.get("og:image", "").startswith(home) or not (site / meta["og:image"][len(home):]).is_file()),
+            ("kept out of search", "robots" in meta), ("no name of the thing in its title", "Zoomies" not in told["title"])) if wrong]
+        if "og:image" in meta and png_size((site / meta["og:image"][len(home):]).read_bytes()) != (int(meta["og:image:width"]), int(meta["og:image:height"])):
+            bad.append(f"/{p}: its card isn't the size it says")
+        data = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', s)]
+        if data != ([] if p else [{"@context": "https://schema.org", "@type": "WebSite", "name": "Zoomies", "url": home}]):
+            bad.append(f"/{p}: structured data that isn't just the site's name: ratings, offers and people need something true behind them first")
+    listed = [x.text for x in ElementTree.parse(site / "sitemap.xml").getroot().iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    bad += ["the sitemap isn't exactly the pages"] * (sorted(listed) != sorted(want))
+    robots = (site / "robots.txt").read_text()
+    bad += ["robots.txt doesn't name the sitemap, or closes something: a page behind it can't say noindex"] * (f"Sitemap: {home}sitemap.xml" not in robots or "Disallow" in robots)
+    lost = (site / "404.html").read_text()
+    bad += ["404.html wants to be found"] * ('name="robots" content="noindex"' not in lost or "canonical" in lost)
+    bad += ["the instrument on its own wants to be found"] * ('name="robots" content="noindex"' not in (site / "emu/index.html").read_text())
+    ico = (site / "favicon.ico").read_bytes()
+    bad += ["an icon that isn't one"] * (ico[:4] != b"\0\0\1\0" or png_size(ico[22:]) != (32, 32) or png_size((site / "icon-120.png").read_bytes()) != (120, 120)
+                                         or png_size((site / "apple-touch-icon.png").read_bytes()) != (180, 180))
+    return bad
+
+
 def main():
     known = ("https://www.m-vave.com/download", "https://github.com/hugelton/felucca-bsp/tree/main/tools")
-    dead, away, said = look_over(SITE, known + ((HOME,) if HOME else ()))
+    conf, fw = (tomllib.loads((ROOT / f).read_text()) for f in ("site/site.toml", "app/fm1.toml"))
+    ours = (fw["repo"],) if conf["repo_public"] else ()       # (once anyone can open it, it's where the source and the feedback are)
+    dead, away, said = look_over(SITE, known + ours + ((HOME,) if HOME else ()))
     check("every link goes somewhere, from any folder", dead)
     check("no page sends anyone somewhere we did not mean to", away)
     check("words, headings and places in order", said)
     text = "\n".join(f.read_text(encoding="utf-8") for f in SITE.rglob("*") if f.suffix in (".html", ".css", ".js") and "emu" not in f.parts)
-    check("no page of ours names this computer or an address nobody chose", re.findall(r"localhost|127\.0\.0\.1|nicholas-mercer|github\.io", text))
+    check("no page of ours names this computer or an address nobody chose", re.findall(r"localhost|127\.0\.0\.1|nicholas-mercer|github\.io", text.replace(ours[0], "") if ours else text))
     told = re.findall(r"<(?:link|meta)[^>]*" + re.escape(HOME) + r"[^>]*>", text) if HOME else []
     check("our own address is only told to other sites: no link, script or picture of a page depends on it",
-          [] if not HOME or (told and len(told) == text.count(HOME) and all('rel="canonical"' in x or 'property="og:' in x for x in told)) else ["it does"])
+          [] if not HOME or (told and len(told) + text.count(f'"@type": "WebSite", "name": "Zoomies", "url": "{HOME}"') == text.count(HOME)
+                              and all('rel="canonical"' in x or 'property="og:' in x for x in told)) else ["it does"])
+    check("search and shared links: a title, description and address for each page, the sitemap, the card and the icons", found(SITE, HOME) if HOME else [])
+    heavy = [f"{f.relative_to(SITE)}: {f.stat().st_size // 1000} KB" for f in SITE.rglob("*.png") if f.stat().st_size > 16000]
+    heavy += [f"{f.parent.name or 'front'}: {f.stat().st_size // 1000} KB, {n} drawn pieces" for f in SITE.rglob("index.html") if "emu" not in f.parts
+              for n in [f.read_text().count("<path")] if n > 600 or f.stat().st_size > 100000]
+    check("no picture as the simulator leaves it (173 KB each), and no drawing in thousands of pieces", heavy)
     install = (SITE / "install/index.html").read_text()
     top = install[install.index("<h1"):install.index("<h2")]
     check("no installer without a package: nothing leads to one, and the page opens by saying so, with something to do instead",
@@ -193,7 +246,6 @@ def main():
     check("the words this firmware asks for are at the address it asks", [] if link.startswith(HOME) and (SITE / link[len(HOME):]).is_file()
           and all(w["format"] == 1 and w["words"] for w in served) else [link])
     check("a new words file leaves the old ones, and a changed or missing one stops the build", words_kept())
-    conf, fw = (tomllib.loads((ROOT / f).read_text()) for f in ("site/site.toml", "app/fm1.toml"))
     who = [fw["author"].encode(), fw["repo"].split("/")[3].encode()]
     check("no file says who made it, while the source is closed", [] if conf["repo_public"] or conf["source_archive"] else
           [str(f.relative_to(SITE)) for f in SITE.rglob("*") if f.is_file() and any(w.lower() in f.read_bytes().lower() for w in who)])
@@ -201,12 +253,26 @@ def main():
     check("the host's settings: folders end in a slash, words can be read from anywhere, and nothing stands in for a missing file",
           [] if vercel["trailingSlash"] is True and vercel["outputDirectory"] == "app/build/site" and not {"rewrites", "routes"} & set(vercel)
           and [h["source"] for h in vercel["headers"] if any(x["key"] == "Access-Control-Allow-Origin" for x in h["headers"])] == ["/words/(.*)"] else ["not as it should be"])
+    hidden = [h["source"] for h in vercel["headers"] if {"key": "X-Robots-Tag", "value": "noindex"} in h["headers"] and "has" not in h]
+    aside = [h for h in vercel["headers"] if "has" in h]
+    check("the host keeps only the parts and the *.vercel.app copies out of search, and caches nothing for good",
+          [p for p in ("/", "/play/", "/creations/", "/guide/", "/install/", "/about/", "/img/card.png", "/favicon.ico", "/robots.txt", "/sitemap.xml") if any(re.fullmatch(x, p) for x in hidden)]
+          + [p for p in ("/emu/", "/words/0c305c9e45.json", "/licences/zoomies.txt", "/examples/calm.zoomies") if not any(re.fullmatch(x, p) for x in hidden)]
+          + [h["source"] for h in aside if not all(x["type"] == "host" and x["value"].endswith(r"\.vercel\.app") for x in h["has"])]
+          + [h["source"] for h in vercel["headers"] for x in h["headers"] if x["key"] == "Cache-Control"])
     check("licences for what is in it", [x for x in ("licences/SOURCES.txt", "licences/espeak-ng.txt", "licences/zoomies.txt", "licences/fm1-base.txt", "fonts/OFL.txt", "fonts/zoomies-pixel.woff2", "emu/reader/espeak/LICENSE")
                                          if not (SITE / x).is_file()])
 
     with tempfile.TemporaryDirectory() as t:
         t = Path(t).resolve()
         fake_package(t / "z.fwsc")
+        raw = bytearray((t / "z.fwsc").read_bytes())     # what a push makes: the same with a development identity
+        who = fw["id_prefix"] + "00"
+        for i in range(20):
+            raw[i * 0x30 + 0x2F] = ord(who[i]) + i + 1 & 0xFF if i < len(who) else 0x7D
+        (t / "dev.fwsc").write_bytes(raw)
+        r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "d"), "--package", str(t / "dev.fwsc"), "--version", "1.0"], capture_output=True, text=True)
+        check("a development package is turned away before anything is built, with the tool that takes it", [] if r.returncode and "fm1_install.py" in r.stderr and not (t / "d").exists() else [r.stderr])
         r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "s"), "--base-url", "https://example.org/zoo/",
                             "--package", str(t / "z.fwsc"), "--version", "1.0"], capture_output=True, text=True)
         check("with an address and a package, it builds", r.returncode and r.stderr)
@@ -217,8 +283,17 @@ def main():
             pkg = re.search(r'"pkg": "\.\./(firmware/[^"]+)"', page)
             check("the install page leads to the installer, and that to the package",
                   [] if "../installer/" in inst and "nothing to install yet" not in inst and pkg and (t / "s" / pkg[1]).is_file() else ["it does not"])
-            dead, away, said = look_over(t / "s", known + ("https://example.org/zoo/",))
+            dead, away, said = look_over(t / "s", known + ours + ("https://example.org/zoo/",))
             check("and its links are good too", dead + away + said)
+        r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "p"), "--repo-public"], capture_output=True, text=True)
+        if r.returncode:
+            check("with a public repository, it builds", [r.stderr])
+        else:
+            dead, away, said = look_over(t / "p", known + (HOME,))
+            files = [u[len(fw["repo"]):].partition("/blob/main/")[2].partition("#")[0] for u in away if "/blob/main/" in u]
+            check("the day the repository opens: source, feedback and nothing else lead there, and every file they name is in it",
+                  dead + said + [u for u in away if not (u + "/").startswith(fw["repo"] + "/")] + [x for x in files if not (ROOT / x).is_file()]
+                  + [x for x in ("", "/issues/new/choose") if fw["repo"] + x not in away] + ["not public yet"] * ("Source: not public yet" in (t / "p/licences/SOURCES.txt").read_text()))
     print(f"the website: {fails} FAILED" if fails else "the website: every door opens")
     return fails != 0
 

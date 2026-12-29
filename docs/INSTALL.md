@@ -51,13 +51,13 @@ Save your boxes first, because another firmware may overwrite them.
 
 - **To M-VAVE's firmware:** download it from [M-VAVE](https://www.m-vave.com/download), then choose that file under "Back to the stock firmware" on the installer page.
   The page checks it's really theirs before writing. M-VAVE's own updater, M-UPGRADE, works too.
-- **To any other firmware:** use its own installer.
+- **To any other firmware:** use its own installer. If that doesn't find your FM-1, put M-VAVE's on first and go on from there. SHRUB's installer, for one, asks for that.
 
 ## If something goes wrong
 
 - **It stopped partway.** The FM-1 stays in update mode until it's finished. Plug it back in and press Install again.
 - **The page can't find the FM-1.** Try another cable first. Then close any other program or tab that might be using it.
-- **It installed but won't start.** Switch it off and on again. If it still won't start, a Mac or Linux computer can restore M-VAVE's firmware through the chip's own update
-  mode. You'll need to be comfortable with a terminal: [recovering an FM-1 that won't start](https://github.com/hugelton/felucca-bsp/tree/main/tools). It saves
+- **It installed but won't start.** Switch it off and on again. If it still won't start, switch it on with REC held. That's the chip's own update mode, and a Mac or Linux
+  computer can restore M-VAVE's firmware through it. (Don't hold OCT- and OCT+ instead, as you would on some other firmware. In Zoomies that opens the panel's calibration.) You'll need to be comfortable with a terminal: [recovering an FM-1 that won't start](https://github.com/hugelton/felucca-bsp/tree/main/tools). It saves
   a copy of the whole memory before it writes anything.
 - **It crashed while playing.** Leave it switched on, connect it, and press "Read the crash report" at the bottom of the installer page.

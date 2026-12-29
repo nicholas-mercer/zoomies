@@ -1,6 +1,6 @@
-# Zoomies 1.0
+# Zoomies 1.1.0
 
-> **Not out yet.** This is the text for when it is. Check every line against [the hardware test](HARDWARE-TEST-TONIGHT.md) first.
+> **Not out yet,** and nothing before it was. This is the text for when it is. Check every line against [the hardware test](HARDWARE-TEST-TONIGHT.md) first.
 
 Three cats and a dog who play music together, and let you interfere.
 

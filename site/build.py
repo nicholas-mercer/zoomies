@@ -7,6 +7,7 @@
 
     --out DIR            somewhere else
     --base-url URL       site.toml's base_url, for this build
+    --repo-public        as if site.toml said repo_public = true: how the links to the source and the feedback form will look
     --package F.fwsc --version X.Y
                          a release package: adds fm1-base's installer page and opens the install route (docs/PUBLISHING.md)
 
@@ -18,10 +19,12 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import tomllib
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -116,8 +119,8 @@ class Canvas:
             self.at[x + i, y + j] = fur(t, who, coat)
 
     def body(self):
-        """runs of one colour as rectangles"""
-        out = []
+        """runs of one colour as rectangles, and one element for each colour: a page has thousands of runs and a few dozen colours"""
+        runs = {}
         for y in range(self.h):
             x = 0
             while x < self.w:
@@ -125,9 +128,20 @@ class Canvas:
                 while x + n < self.w and self.at.get((x + n, y)) == k:
                     n += 1
                 if k:
-                    out.append(f'<path fill="{k}" d="M{x} {y}h{n}v1h-{n}z"/>')
+                    runs.setdefault(k, []).append(f"M{x} {y}h{n}v1h-{n}z")
                 x += n
-        return "".join(out)
+        return "".join(f'<path fill="{k}" d="{"".join(d)}"/>' for k, d in runs.items())
+
+    def png(self, n, w=None, h=None, ground=None):
+        """n screen pixels to one, for whoever can't take an SVG: icons, and the card other sites show with a link. w, h: cut to that size"""
+        w, h = w or self.w * n, h or self.h * n
+        px = {k: bytes((*bytes.fromhex(k[1:] if len(k) == 7 else "".join(t * 2 for t in k[1:])), 255)) for k in {*self.at.values()} - {None}}
+        none = px.setdefault(ground, bytes((*bytes.fromhex(ground[1:]), 255))) if ground else bytes(4)
+        lines = [b"\0" + b"".join(px.get(self.at.get((x // n, y)), none) for x in range(w)) for y in range(-(-h // n))]
+        def part(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+        return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                + part(b"IDAT", zlib.compress(b"".join(lines[y // n] for y in range(h)), 9)) + part(b"IEND", b""))
 
 
 def svg(frames, cls, label=None, style=""):
@@ -214,8 +228,11 @@ def scene(spr, coat):
         thread_on(c, 46, 112, 9, "#48e2ce")
         c.art(73, 54, (".wwww.", "wwwsww", "wwswws", "wswwsw", "swwsww", ".wsww."), {"w": "#f8f2e8", "s": "#a9b4d6"})        # yarn, Pancake's
         c.rect(0, 60, 112, 2, soft)
-    return svg([a, b], "room", "The household: Zed on the windowsill with her back to us, Mr. Pickles asleep on the floor, G on top of an amplifier, "
-               "and Pancake in a cardboard box")
+    return a, b
+
+
+HOUSEHOLD = ("The household: Zed on the windowsill with her back to us, Mr. Pickles asleep on the floor, G on top of an amplifier, "
+             "and Pancake in a cardboard box")
 
 
 TUNE = (6, 3, 4, 1, 2, 7, 5, 3, 0, 2, 6, 4)                             # how high the balls hang on the thread
@@ -239,7 +256,7 @@ def thread_on(c, x0, x1, y0, colour, step=8):
         c.rect(x - 1, y0 + t - 1, 3, 3, colour)
 
 
-def wordmark():
+def wordmark(colour="currentColor"):
     """ZOOMIES, with somebody in it"""
     letters = {"Z": ("#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"),
                "M": ("#.....#", "##...##", "#..#..#", "#..#..#", "#.....#", "#.....#", "#.....#"),
@@ -249,16 +266,24 @@ def wordmark():
     c, x = Canvas(62, 9), 0
     for ch in "ZOOMIES":
         if ch == "O":
-            c.art(x, 0, cat, {"#": "currentColor", "o": "#f8f2e8"})
+            c.art(x, 0, cat, {"#": colour, "o": "#f8f2e8"})
             x += 9
             continue
         for j, r in enumerate(letters[ch]):
             for i, t in enumerate(r):
                 if t == "#":
-                    c.rect(x + i, j + 2, 2, 1, "currentColor")
+                    c.rect(x + i, j + 2, 2, 1, colour)
         x += len(letters[ch][0]) + 2
     c.w = x - 1
-    return svg([c], "mark")
+    return c
+
+
+def social_card(spr, coat):
+    """1200 by 630, eight to a pixel: the name over the front page's room"""
+    c = Canvas(150, 79)
+    for part, x, y in ((wordmark("#48e2ce"), 19, 4), (scene(spr, coat)[0], 19, 16)):
+        c.at.update({(x + i, y + j): k for (i, j), k in part.at.items() if k})
+    return c.png(8, 1200, 630, "#080c1a")
 
 
 # ------------------------------------------------------------------------------------------------ pages ---
@@ -292,7 +317,7 @@ def changed():
     return [x.split(maxsplit=1)[1] for x in git("status", "--porcelain", "--", "app", "base", "docs", "site", "tests", "tools", "LICENSE").splitlines()]
 
 
-def sources(archived):
+def sources(archived, repo=None):
     """licences/SOURCES.txt: what the browser version is made of, at which commit, and where its source is"""
     pins = {x[0]: x[1:] for x in (line.split() for line in (BASE / "tools" / "toolchain.lock").read_text().splitlines()) if x and x[0] != "#"}
     readme = (APP / "build" / "emu" / "reader" / "espeak" / "README.md")
@@ -300,7 +325,7 @@ def sources(archived):
     bsp = git("rev-parse", "HEAD:bsp", cwd=BASE)
     new = changed()
     here = git("rev-parse", "HEAD") + (f"\n  with changes that are not committed: {', '.join(new[:8])}{' and more' * (len(new) > 8)}" if new else "")
-    zoomies = "source/zoomies-source.tar.gz on this site" if archived else "not public yet"
+    zoomies = f"{repo} at {git('rev-parse', 'HEAD')}" if repo else "source/zoomies-source.tar.gz on this site" if archived else "not public yet"
     return f"""What the Zoomies website and its browser instrument are made of, and where the source is.
 
 Zoomies
@@ -331,30 +356,41 @@ Barlow (fonts)
 
 
 class Site:
-    def __init__(self, out, base_url, package, version):
+    def __init__(self, out, base_url, package, version, public=False):
         self.out, self.package, self.version = out, package, version
+        if package:
+            self.release_only()
         self.conf = tomllib.loads((HERE / "site.toml").read_text())
         self.fw = tomllib.loads((APP / "fm1.toml").read_text())
         self.base_url = self.conf["base_url"] if base_url is None else base_url
         if self.base_url and not re.fullmatch(r"https?://[^\s\"'<>]+/", self.base_url):
             raise SystemExit(f"base_url {self.base_url!r}: an address with a / at the end")
-        self.repo = self.fw["repo"] if self.conf["repo_public"] else None
+        self.repo = self.fw["repo"] if public or self.conf["repo_public"] else None
         self.archive = self.conf["source_archive"]
         self.rooms, self.spr, self.coat = rooms(), sprites(), coats()
+        self.listed = []                          # the pages a search engine is told about
         self.examples = json.loads((HERE / "examples" / "examples.json").read_text())
 
     def page(self, path, title, description, room, body, script=None):
-        """path: "" the front page, "play/" ..: a folder each, so that no address ends in .html"""
-        root = "../" * path.count("/") or "./"
+        """path: "" the front page, "play/" ..: a folder each, so that no address ends in .html. title: whole, as a search result shows it.
+        404.html is the exception: the host shows it at any depth, so its links start from the top, and it isn't for finding"""
+        lost = path == "404.html"
+        root = "/" if lost else "../" * path.count("/") or "./"
         ground, soft, yarn_ = self.rooms[room]
         here = ' aria-current="page"'
         nav = "".join(f'<li><a href="{root}{p}"{here if p == path else ""}>{t}</a></li>' for p, t in NAV)
-        name = "Zoomies" if not path else f"{title} · Zoomies"
         head = ""
-        if self.base_url:
+        if lost:
+            head = '<meta name="robots" content="noindex">'
+        elif self.base_url:
             u = html.escape(self.base_url)
             head = (f'<link rel="canonical" href="{u}{path}"><meta property="og:url" content="{u}{path}">'
-                    f'<meta property="og:image" content="{u}img/room.png">')
+                    f'<meta property="og:image" content="{u}img/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+                    f'<meta property="og:image:alt" content="{html.escape(HOUSEHOLD)}"><meta name="twitter:card" content="summary_large_image">')
+            self.listed.append(self.base_url + path)
+            if not path:                          # (what a search result calls the site: without it, the domain. Google reads it from the front page only)
+                head += '<script type="application/ld+json">' + json.dumps(
+                    {"@context": "https://schema.org", "@type": "WebSite", "name": "Zoomies", "url": self.base_url}).replace("<", "\\u003c") + "</script>"
         if script:
             head += f'<script type="module" src="{root}js/{script}"></script>'
         text = f"""<!doctype html>
@@ -362,11 +398,12 @@ class Site:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(name)}</title>
+<title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(description)}">
-<meta property="og:title" content="{html.escape(name)}"><meta property="og:description" content="{html.escape(description)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Zoomies"><meta property="og:title" content="{html.escape(title)}"><meta property="og:description" content="{html.escape(description)}">
 <meta name="theme-color" content="{ground}">
-<link rel="icon" href="{root}icon.svg" type="image/svg+xml">
+<link rel="icon" href="{root}favicon.ico" sizes="32x32"><link rel="icon" href="{root}icon.svg" type="image/svg+xml"><link rel="icon" href="{root}icon-120.png" sizes="120x120" type="image/png">
+<link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
 <link rel="preload" href="{root}fonts/zoomies-pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}fonts/fonts.css"><link rel="stylesheet" href="{root}style.css">
 {head}
@@ -374,11 +411,11 @@ class Site:
 <body style="--ground:{ground};--soft:{soft};--yarn:{yarn_}">
 <a class="skip" href="#main">Skip to the page</a>
 <header>
-<a class="name" href="{root}"{here if not path else ""}>{pet("PANCAKE_BOX", self.spr, self.coat, False)}{wordmark()}<span class="sr">Zoomies home</span></a>
+<a class="name" href="{root}"{here if not path else ""}>{pet("PANCAKE_BOX", self.spr, self.coat, False)}{svg([wordmark()], "mark")}<span class="sr">Zoomies home</span></a>
 <nav aria-label="Pages"><ul>{nav}</ul></nav>
 </header>
 <div class="thread" aria-hidden="true"></div>
-<main id="main" class="{Path(path).name or "home"}" tabindex="-1">
+<main id="main" class="{Path(path).stem or "home"}" tabindex="-1">
 {whole(self.fill(body, root))}
 </main>
 <footer>
@@ -391,11 +428,12 @@ class Site:
         left = re.findall(r"\{\{[^}]*\}\}", text)
         if left:
             raise SystemExit(f"{path or 'index'}: {left[0]} means nothing")
-        (self.out / path).mkdir(parents=True, exist_ok=True)
-        (self.out / path / "index.html").write_text(text, encoding="utf-8")
+        to = self.out / path / ("" if lost else "index.html")
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_text(text, encoding="utf-8")
 
     def fill(self, s, root):
-        for k, v in (("scene", scene(self.spr, self.coat)), ("examples", self.example_list()), ("example_buttons", self.example_buttons()),
+        for k, v in (("scene", svg(scene(self.spr, self.coat), "room", HOUSEHOLD)), ("examples", self.example_list()), ("example_buttons", self.example_buttons()),
                      ("install_short", self.install_short()), ("feedback", self.feedback()), ("source", self.source())):
             if "{{" + k + "}}" in s:
                 s = s.replace("{{" + k + "}}", v)
@@ -458,7 +496,7 @@ class Site:
         # (without an installer the page's own opening says so, louder)
         md = re.sub(r"<!-- no installer -->.*?<!-- /no installer -->", "{{installer}}" if self.package else "", md, flags=re.S)
         md = re.sub(r"<!--.*?-->\n?", "", md, flags=re.S)
-        body = manual_html.convert(md).replace("The website's Play page", '<a href="../play/#keep">The Play page</a>')
+        body = manual_html.convert(md)
         root = "../" * path.count("/")
 
         def link(m):
@@ -474,6 +512,7 @@ class Site:
                 return f'<a href="{self.repo}/blob/main/{rel}{part}">{text}</a>'
             return text                               # (nowhere anyone could go)
         body = re.sub(r'<a href="([^"]*)">(.*?)</a>', link, body)
+        body = body.replace("The website's Play page", f'<a href="{root}play/#keep">The Play page</a>')       # (after link: it isn't one of the repository's)
 
         def image(m):
             src = ROOT / "docs" / m[1]
@@ -489,6 +528,15 @@ class Site:
         self.page(path, title, description, room, f"""<div class="top"><div><h1>{heading}</h1>{top}</div></div>
 <div class="field"><details class="index" open><summary>On this page</summary><nav aria-label="On this page"><ol>{index}</ol></nav></details>
 <div class="doc">{self.dress(body, art)}</div></div>""", "index.js")
+
+    def release_only(self):
+        """said before anything is built: fm1-base's installer page takes release packages, and a push makes a development one"""
+        prefix = tomllib.loads((APP / "fm1.toml").read_text())["id_prefix"]
+        from make_site import product_of
+        who = product_of(self.package.read_bytes())
+        if who == prefix + "00":
+            raise SystemExit(f"{self.package}: {who} is a development package, and the installer page only takes a release. To try it on your own "
+                             "FM-1, use base/tools/fm1_install.py: docs/HARDWARE-TEST-TONIGHT.md")
 
     def installer(self):
         """fm1-base's own installer page with this package, made by its own tool"""
@@ -545,7 +593,7 @@ class Site:
             shutil.copy(src, out / "licences" / f"{name}.txt")
         # (eSpeak NG's again, with an ending: a host can't tell what a file called LICENSE is, and browsers then download it)
         shutil.copy(out / "emu" / "reader" / "espeak" / "LICENSE", out / "licences" / "espeak-ng.txt")
-        about = sources(self.archive)
+        about = sources(self.archive, self.repo)
         (out / "licences" / "SOURCES.txt").write_text(about)
         if self.archive:                          # (exactly the commit: git archive takes nothing else)
             if changed():
@@ -571,22 +619,40 @@ class Site:
                   {"#": "#000", ".": None})
             (out / "img" / f"{name}.svg").write_text(f'<svg {x} viewBox="0 0 9 9" width="27" height="27">{c.body()}</svg>')
         (out / ".nojekyll").write_text("")
+        c = Canvas(30, 30)
+        box_on(c, 0, 12, "PANCAKE", self.spr, self.coat, "#48e2ce")
+        (out / "icon-120.png").write_bytes(c.png(4))                         # (search engines and older browsers take no SVG)
+        (out / "apple-touch-icon.png").write_bytes(c.png(6, ground="#080c1a"))
+        small = Canvas(32, 32)
+        small.at = {(x + 1, y + 1): k for (x, y), k in c.at.items()}
+        small = small.png(1)
+        (out / "favicon.ico").write_bytes(struct.pack("<HHHBBBBHHII", 0, 1, 1, 32, 32, 0, 0, 1, 32, len(small), 22) + small)
+        (out / "img" / "card.png").write_bytes(social_card(self.spr, self.coat))
         if self.package:
             self.installer()
         for f in sorted((HERE / "pages").glob("*.html")):
             head, _, body = f.read_text(encoding="utf-8").partition("---\n")
             meta = dict(x.split(": ", 1) for x in head.strip().splitlines())
-            self.page("" if f.stem == "index" else f"{f.stem}/", meta["title"], meta["description"], meta["room"], body, meta.get("script"))
-        self.doc("MANUAL.md", "guide/", "How to play", "Make a little mess, catch the good bit, put it in a box. And what every control does.", "3 AM",
-                 "The field guide", '', {"make-your-first-little-mess": "PANCAKE_RUN", "ask-a-cat": "ZED", "keep-something-you-like": "PANCAKE_BOX",
+            self.page({"index": "", "404": "404.html"}.get(f.stem, f"{f.stem}/"), meta["title"], meta["description"], meta["room"], body, meta.get("script"))
+        self.doc("MANUAL.md", "guide/", "How to play Zoomies: a first tune, then every control",
+                 "Make a little mess, catch the good bit, put it in a box. The guide to Zoomies, for the browser and the M-VAVE FM-1, with what every knob, key and button does.", "3 AM",
+                 "The field guide", '<p class="lede">How to play Zoomies, in your browser or on an FM-1: a first tune, then every knob, key and button.</p>', {"make-your-first-little-mess": "PANCAKE_RUN", "ask-a-cat": "ZED", "keep-something-you-like": "PANCAKE_BOX",
                  "bring-back-a-box": "ZED_BOX", "play-with-other-gear": "PICKLES", "get-to-know-the-household": "G_SOFT",
                  "when-something-feels-wrong": "PICKLES_NAP", "every-control": "ZED_BACK"})
         top = "" if self.package else ('<p class="lede"><strong>This build hasn\'t been tested on an FM-1.</strong> There\'s nothing to install yet, but the browser '
                                        'version is ready when you are.</p><p class="buttons"><a class="button" href="../play/">Play in your browser</a></p>'
                                        "<p>If you come across a test build, please leave it alone unless you're helping to test and know how to get back.</p>")
-        self.doc("INSTALL.md", "install/", "Install", "Where Zoomies on the FM-1 stands, what to back up, how installing works, and the way back.", "BLACK FUR",
+        self.doc("INSTALL.md", "install/", "Zoomies firmware for the M-VAVE FM-1: status and how installing works",
+                 ("How to install Zoomies on an M-VAVE FM-1: what to back up first, the steps, and the way back to the firmware you have now." if self.package else
+                  "Zoomies hasn't been tested on a real M-VAVE FM-1 yet, so there's nothing to install. Where it stands, what to back up, and the way back."), "BLACK FUR",
                  "Put Zoomies on your FM-1" if self.package else "Still trying it on the real thing.", top,
                  {"before-you-install-keep-what-you-have": "G_BOX", "go-back": "PICKLES_RUN", "if-something-goes-wrong": "PICKLES_NAP"})
+        if self.base_url:
+            # (no dates: a host's copy of the history is cut short, so it can't tell when a page last changed, and a wrong date is worse than none)
+            (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                             + "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in sorted(self.listed)) + "</urlset>\n", encoding="utf-8")
+            # (nothing is closed: a crawler has to be able to open a page to see that it says noindex, and to draw the others)
+            (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {self.base_url}sitemap.xml\n")
         n = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
         print(f"site: {out}: {len(list(out.rglob('index.html')))} pages, {n / 1e6:.1f} MB, "
               f"{'installer for ' + self.version if self.package else 'no installer'}, "
@@ -599,7 +665,8 @@ if __name__ == "__main__":
     ap.add_argument("--base-url")
     ap.add_argument("--package", type=Path)
     ap.add_argument("--version")
+    ap.add_argument("--repo-public", action="store_true")
     a = ap.parse_args()
     if bool(a.package) != bool(a.version):
         ap.error("--package and --version go together")
-    Site(a.out.resolve(), a.base_url, a.package and a.package.resolve(), a.version).build()
+    Site(a.out.resolve(), a.base_url, a.package and a.package.resolve(), a.version, a.repo_public).build()

@@ -1,5 +1,8 @@
 # Version 1 candidate
 
+> **A record of 29 December 2026, before the site went up.** Some of it has been overtaken: GitHub has built FM-1 packages since, the website is live, and the version aimed at is now 1.1.0.
+> [V1.1-PASS.md](V1.1-PASS.md) has where things stand.
+
 29 December 2026, on `feat/m1-sound-and-yarn`, on top of `04a3626`, not committed. fm1-base is still pinned at `7bc43d4`, unchanged.
 
 **It is a candidate for trying, not a release.** It has run in the simulator and the browser. It has never been on an FM-1, and **there is no FM-1

@@ -1,26 +1,25 @@
 # Letting other people have it
 
-How the website goes up, how a release is made, and what has to be true first. Once Vercel is connected, **a push to `main` publishes the website**. Any other branch only
+How the website goes up, how the source opens, how a release is made, and what has to be true first. **A push or a merge to `main` publishes the website.** Any other branch only
 gets a private preview, and a version tag ends in a draft that only you can see.
 
 ## Go or no-go
 
-**The website, with the browser version.** Can go without an FM-1 ever being touched.
+**The website, with the browser version.** Up since 29 December 2026. The same list again for each change:
 
 - [ ] "Test and build" is green on the commit
 - [ ] You've played with it for ten minutes, with sound, on a computer and on a phone
 - [ ] You're happy with the four examples as the first thing a stranger hears
-- [ ] `ifitfitsitsits.cc` points at the host and opens over HTTPS. Owning the name doesn't do either
 
 **The source.**
 
 - [ ] You've decided about your email address. Every commit so far carries one, and anyone will be able to read it. Changing that later means
       rewriting history, so decide before, not after
-- [ ] Nothing in the history you'd mind strangers reading
+- [ ] Nothing in the history you'd mind strangers reading. [What was found](V1.1-PASS.md#what-opening-the-repository-shows), by kind
 
 **A release for the FM-1.** All of the above, and:
 
-- [ ] Parts 1 to 4 of [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) done on the build of *this* commit, and filled in
+- [ ] Stages 0 to 5 of [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) done on the build of *this* commit, and filled in
 - [ ] The gap when it saves is acceptable, in your own words
 - [ ] An hour with no dropout, no restart
 - [ ] Back to the old firmware, and it worked
@@ -28,7 +27,33 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 - [ ] The site is up, and its installer page is the address in `app/fm1.toml`
 - [ ] [RELEASE-NOTES.md](RELEASE-NOTES.md) says what is true today
 
-One "no" is a no. Fix it, or say it plainly in the notes and call it a beta: `v1.0-beta1`.
+One "no" is a no. Fix it, or say it plainly in the notes and call it a beta: `v1.1.0-beta1`.
+
+**There has never been a release or a tag**, so no 1.0 is out there. "v1.1.0" is what this round of work aims at, and it becomes a version when somebody tags it, after the list above.
+
+## Opening the source
+
+In this order. Each step can be checked before the next.
+
+1. **Decide about the email.** Every commit has the same work address in it, and opening the repository shows it to everyone. For commits from now on, GitHub can give you a private one: Settings,
+   Emails, "Keep my email addresses private", then `git config user.email` with the address it shows. The old commits keep the old one unless their history is rewritten, which is a separate decision
+   and isn't prepared here.
+2. **Look at what else opens with it:** the two pull requests and Vercel's comment on one, every Actions run with its log and packages, and the branches. Delete the branches you're done with.
+3. Run the tests, merge what you want people to see first, and check the live site.
+4. On GitHub: Settings, General, Danger Zone, **Change visibility**. Then Settings, Actions, General: ask for approval before workflows run for outside contributors.
+5. **Check it signed out,** in a private window or like this. Both should say `200`:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' "$(sed -n 's/^repo = "\(.*\)"/\1/p' app/fm1.toml)"
+```
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' "$(sed -n 's/^repo = "\(.*\)"/\1/p' app/fm1.toml)/blob/main/LICENSE"
+```
+
+6. **Only then** set `repo_public = true` in `site/site.toml`, on a branch. Run `./tests/run_site.sh`, look at About, and merge. That publishes the links to the source and the feedback form. If you
+   make the repository private again, set it back first.
+7. On GitHub, give the repository a description, the site's address, and topics such as `synthesizer`, `generative-music`, `fm-1`, `webassembly`.
 
 ## The website
 
@@ -43,7 +68,7 @@ a domain or in a folder of one, without being told which. Any host that serves f
 
 | | |
 | --- | --- |
-| `base_url` | Its address, with a slash at the end: `https://ifitfitsitsits.cc/`. It only goes in the canonical links, and the picture other sites show with a link. Previews on this computer or in a folder work whatever it says |
+| `base_url` | Its address, with a slash at the end: `https://ifitfitsitsits.cc/`. It only goes in the canonical links, the sitemap, `robots.txt`, and the picture other sites show with a link. Previews on this computer or in a folder work whatever it says |
 | `repo_public` | `true` once anyone can open the repository. Until then no page links to it, and the feedback section says there's no public place yet |
 | `source_archive` | `true` puts the source of the build on the site, without opening the repository. Off until you decide: [why](VERCEL-LAUNCH.md#6-afterwards) |
 
@@ -67,13 +92,13 @@ Vercel is the one place it goes up from: [VERCEL-LAUNCH.md](VERCEL-LAUNCH.md) ha
 1. In `app/fm1.toml`, set `install` to the real address of the installer page, which would be `https://ifitfitsitsits.cc/installer/` once that page is really there. A release refuses to build without it, on
    purpose: please don't put in one that isn't there.
 2. Make the repository public. Signing needs it.
-3. Commit, push, wait for green. Then tag that commit: `git tag v1.0` and `git push origin v1.0`.
+3. Commit, push, wait for green. Then tag that commit: `git tag v1.1.0` and `git push origin v1.1.0`.
 4. GitHub builds, tests, signs and checks it, and leaves a **draft**. Open it, and put [RELEASE-NOTES.md](RELEASE-NOTES.md) in.
 5. Download the `.fwsc` from the draft and install *that one* on your FM-1. It is not the same file as the test build. Ten minutes of playing.
 6. Build the site around it, look at the installer page, and put the site up:
 
 ```bash
-python3 site/build.py --package zoomies-1.0.fwsc --version 1.0
+python3 site/build.py --package zoomies-1.1.0.fwsc --version 1.1.0
 ```
 
 7. Publish the draft.
@@ -81,12 +106,15 @@ python3 site/build.py --package zoomies-1.0.fwsc --version 1.0
 "Try the website with a release" on GitHub does step 6 for a release that's published: it checks the signature and gives you the site to look at. Putting *that* one
 up on Vercel isn't set up yet: `tools/build_vercel.sh` never adds an installer. That's for when there's a tested release.
 
-The number is `1.0`, then `1.1`: two digits at most in each part, and `-beta1` after it if it isn't finished.
+The number is two or three parts of two digits at most, `1.1` or `1.1.0`, and `-beta1` after it if it isn't finished. The beta and the finished one share an identity on the FM-1 (`FM-1_6369010100`), so
+don't use "is it installed?" to tell them apart: look at the version on the Play page.
+
+The Firmware Hub, where FM-1 owners look, lists a firmware only once it has been tested on a real FM-1, and wants an `fmhub.json` in the repository: [their rules](https://thefirmwarehub.com/submit/).
 
 ## Taking it back
 
 - **The website:** Instant Rollback on Vercel, or a `git revert`. Keep every words file: [how](VERCEL-LAUNCH.md#6-afterwards).
-- **A release:** `gh release edit v1.0 --draft=true` hides it. Then put the site up without the installer. People who
+- **A release:** `gh release edit v1.1.0 --draft=true` hides it. Then put the site up without the installer. People who
   have it still have it, so say something.
 - **A bad version never gets its number again.** Fix it and go up one.
 
@@ -94,8 +122,8 @@ The number is `1.0`, then `1.1`: two digits at most in each part, and `-beta1` a
 
 | File | For | From |
 | --- | --- | --- |
-| `zoomies-1.0.fwsc` | **An FM-1** | GitHub, on a tag. `zoomies.fwsc` is the unsigned test build of a push |
-| `zoomies-1.0.rfm1` | The RemoteFM1 app. Not an FM-1 | GitHub, on a tag. `./build.sh --rfm1` here |
+| `zoomies-1.1.0.fwsc` | **An FM-1** | GitHub, on a tag. `zoomies.fwsc` is the unsigned test build of a push |
+| `zoomies-1.1.0.rfm1` | The RemoteFM1 app. Not an FM-1 | GitHub, on a tag. `./build.sh --rfm1` here |
 | `app/build/emu/` | A browser: the instrument alone | `./build.sh --web` |
 | `app/build/site/` | A browser: the website, with that in it | `python3 site/build.py` |
 | `app/build/host/zoomies_host` | Tests | `./build.sh --host` |
