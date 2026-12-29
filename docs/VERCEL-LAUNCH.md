@@ -5,7 +5,7 @@ Vercel builds the website from the `main` branch and serves it at <https://ifitf
 **This puts up the website and the browser instrument. It doesn't make Zoomies ready for an FM-1.** There is no approved package, the install page says so, and nothing
 here opens the installer. (An `.rfm1` file is for the RemoteFM1 app. It isn't an FM-1 package either.)
 
-Checked against Vercel's documentation on 29 December 2026. Nobody has run this in a Vercel account yet: see [what was proved](#what-was-proved-and-where).
+Checked against Vercel's documentation on 29 December 2026. It went live the same day. See [what was proved](#what-was-proved-and-where).
 
 ## 1. The settings
 
@@ -35,10 +35,10 @@ Checked against Vercel's documentation on 29 December 2026. Nobody has run this 
 
 ## 2. Get the source to `main`
 
-**`main` on GitHub is still the first milestone. Merge before you import.** Vercel builds `main` the moment you import, and that one has no website in it.
+**This is done.** For a new project: merge before you import, because Vercel builds `main` the moment you do.
 
-The launch commit is made, on `feat/m1-sound-and-yarn`, with the same author as the commits before it. That was decided on 29 December 2026. It adds nothing new while the repository stays private, but
-the name and email are in the history, so decide again before the repository ever opens.
+The launch commit went in that way on 29 December 2026, with the same author as the commits before it. That adds nothing new while the repository stays private, but the name and email are in the
+history, so decide again before the repository ever opens.
 
 Keep using an author GitHub knows. On Vercel's free plan a private repository only deploys commits whose author is the owner of the Vercel account, and Vercel finds that out through GitHub. The current one is linked to
 a GitHub account.
@@ -156,17 +156,14 @@ several files link to the repository by its owner's name.
 | Two versions of the words | The same clone, with a made-up second file (there is no real one) | Both on the site. Not committed, changed or deleted: the build stops |
 | Addresses, file types, missing files | A small local server that follows `vercel.json` as Vercel documents it | As the list above |
 | Play, save, open, cancel, boxes after a reload, the screen reader fetching its words | A throwaway Chrome, muted | Works |
-| Reading the words from another address | The same Chrome | Allowed for `/words/`, refused for the rest |
-| Amazon Linux | GitHub, on your first push | **Not run yet** |
-| Vercel itself: its image, its addresses and headers, the domain, HTTPS | Your account | **Not run yet** |
+| Reading the words from another address | The same Chrome | Allowed for `/words/`. On Vercel itself, for every file: it allows that for static files by default. They're public anyway |
+| Amazon Linux | GitHub, on every push | Works |
+| Vercel itself: its image, its addresses and headers, the domain, `www`, HTTPS | The live site, 29 December 2026 | Works. Every file is the one a clean build makes, except `SOURCES.txt` |
 | Sound by ear, Safari, Firefox, a phone, an FM-1, USB | | **Not checked** |
 
 ## Still in the way
 
-1. The push and the merge (step 2).
-2. The first real Vercel build. If it stops, the `STOPPED` line says at what.
-3. DNS.
-4. For an FM-1, separately: a package built with this work in it, the tests on the device, then a release. The Vercel build doesn't know how to add an installer yet, on purpose. "Try the website with a release"
+For an FM-1: the tests on the device, with the package GitHub builds from `main`, then a release. The Vercel build doesn't know how to add an installer yet, on purpose. "Try the website with a release"
    on GitHub makes that version to look at.
 
 **What still points to you:** the author on every commit, the repository's owner, `app/fm1.toml` and the links to the repository, all behind the private repository for now; and possibly the domain's public registration record,

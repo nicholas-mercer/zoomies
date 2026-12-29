@@ -287,13 +287,19 @@ def git(*args, cwd=ROOT):
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True).stdout.strip()
 
 
+def changed():
+    """what the site is made from that isn't as committed. Only that: a host may leave files of its own beside it (Vercel does)"""
+    return [x.split(maxsplit=1)[1] for x in git("status", "--porcelain", "--", "app", "base", "docs", "site", "tests", "tools", "LICENSE").splitlines()]
+
+
 def sources(archived):
     """licences/SOURCES.txt: what the browser version is made of, at which commit, and where its source is"""
     pins = {x[0]: x[1:] for x in (line.split() for line in (BASE / "tools" / "toolchain.lock").read_text().splitlines()) if x and x[0] != "#"}
     readme = (APP / "build" / "emu" / "reader" / "espeak" / "README.md")
     espeak = re.search(r"commit `([0-9a-f]{40})`", readme.read_text()) if readme.exists() else None
     bsp = git("rev-parse", "HEAD:bsp", cwd=BASE)
-    here = git("rev-parse", "HEAD") + (" with changes that are not committed" if git("status", "--porcelain") else "")
+    new = changed()
+    here = git("rev-parse", "HEAD") + (f"\n  with changes that are not committed: {', '.join(new[:8])}{' and more' * (len(new) > 8)}" if new else "")
     zoomies = "source/zoomies-source.tar.gz on this site" if archived else "not public yet"
     return f"""What the Zoomies website and its browser instrument are made of, and where the source is.
 
@@ -315,7 +321,7 @@ fm1-reader (emu/reader)
   Source: {pins["fm1-reader"][3]} at {pins["fm1-reader"][2]}
 
 eSpeak NG, compiled to WebAssembly (emu/reader/espeak)
-  GNU General Public License, version 3 or later (emu/reader/espeak/LICENSE)
+  GNU General Public License, version 3 or later (espeak-ng.txt)
   Source: https://github.com/espeak-ng/espeak-ng at {espeak[1] if espeak else "(the reader is not in this build)"}
   Its wrapper and build script are in fm1-reader, at the commit above.
 
@@ -537,10 +543,12 @@ class Site:
         (out / "licences").mkdir()
         for name, src in (("zoomies", ROOT / "LICENSE"), ("fm1-base", BASE / "LICENSE")):
             shutil.copy(src, out / "licences" / f"{name}.txt")
+        # (eSpeak NG's again, with an ending: a host can't tell what a file called LICENSE is, and browsers then download it)
+        shutil.copy(out / "emu" / "reader" / "espeak" / "LICENSE", out / "licences" / "espeak-ng.txt")
         about = sources(self.archive)
         (out / "licences" / "SOURCES.txt").write_text(about)
         if self.archive:                          # (exactly the commit: git archive takes nothing else)
-            if git("status", "--porcelain"):
+            if changed():
                 raise SystemExit("source_archive: commit first, so that the source is what the site was built from")
             (out / "source").mkdir()
             subprocess.run(["git", "archive", "--prefix=zoomies/", f"--add-file={out / 'licences' / 'SOURCES.txt'}", "-o",

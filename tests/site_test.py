@@ -171,6 +171,8 @@ def main():
     check("About has its places, its credits, the licence by name and the non-affiliation",
           [x for x in ('id="source"', 'id="feedback"', 'id="credits"', "Charles Vestal", "Leo Kuroshita", "fm1-reader", "eSpeak NG", "Jeremy Tribby", "version 3 only", "affiliated with")
            if x not in about])
+    check("every file a page links to has an ending, so that a host knows what it is",
+          [u for f in SITE.rglob("index.html") if "emu" not in f.parts for u in re.findall(r'href="(?!https?:)([^"#?]+)', f.read_text()) if not u.endswith("/") and "." not in u.rsplit("/", 1)[-1]])
     check("nothing plays by itself", re.findall(r"<(?:audio|video)|autoplay(?!; midi)", text))
     dim = []
     for f in SITE.rglob("index.html"):
@@ -199,7 +201,7 @@ def main():
     check("the host's settings: folders end in a slash, words can be read from anywhere, and nothing stands in for a missing file",
           [] if vercel["trailingSlash"] is True and vercel["outputDirectory"] == "app/build/site" and not {"rewrites", "routes"} & set(vercel)
           and [h["source"] for h in vercel["headers"] if any(x["key"] == "Access-Control-Allow-Origin" for x in h["headers"])] == ["/words/(.*)"] else ["not as it should be"])
-    check("licences for what is in it", [x for x in ("licences/SOURCES.txt", "licences/zoomies.txt", "licences/fm1-base.txt", "fonts/OFL.txt", "fonts/zoomies-pixel.woff2", "emu/reader/espeak/LICENSE")
+    check("licences for what is in it", [x for x in ("licences/SOURCES.txt", "licences/espeak-ng.txt", "licences/zoomies.txt", "licences/fm1-base.txt", "fonts/OFL.txt", "fonts/zoomies-pixel.woff2", "emu/reader/espeak/LICENSE")
                                          if not (SITE / x).is_file()])
 
     with tempfile.TemporaryDirectory() as t:
