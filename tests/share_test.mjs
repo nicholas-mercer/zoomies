@@ -53,6 +53,8 @@ const slugs = JSON.parse(readFileSync(`${site}/examples/examples.json`)).map((e)
 const ours = await Promise.all(slugs.map((s) => look(read(`${site}/examples/${s}.zoomies`))));
 check("the examples open", ours.every((x) => x.ok), ours.map((x) => x.why));
 check("each has a name and a vibe of its own", new Set(ours.map((x) => x.name)).size === 4 && new Set(ours.map((x) => x.vibe)).size === 4);
+const cards = JSON.parse(readFileSync(`${site}/examples/examples.json`));
+check("and the page calls them what they are", ours.every((x, i) => x.name === cards[i].name && cards[i].vibe.startsWith(x.vibe.split(",")[0])), ours.map((x) => `${x.name}, ${x.vibe}`));
 check("a file name anyone can keep", ours.every((x) => /^[a-z]+-[a-z]+\.zoomies$/.test(fileName(x))), ours.map(fileName));
 check("and they have today's ways of playing", ours.every((x) => x.bytes[4] === 2 && x.bytes[28] === 31));
 const kept = Object.fromEntries(await Promise.all(["vibe5-caught", "vibe0-wandering"].map(async (n) => [n, await look(read(`${root}tests/fixtures/v1/${n}.zoomies`))])));
