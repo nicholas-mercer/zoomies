@@ -3,6 +3,7 @@
 
 static const uint8_t MOOD[NMOODS][5] = {{0, 3, 5, 7, 10}, {0, 2, 3, 7, 8}, {0, 1, 5, 7, 8}, {0, 2, 4, 7, 9}, {0, 2, 4, 7, 11}};
 static const int8_t ROOTS[NMOODS][4] = {{0, -4, 3, -2}, {0, -4, -5, 3}, {0, 1, 0, -4}, {0, -3, -7, -5}, {0, -7, -3, -5}};   /* semitones */
+static const int8_t OTHER[NMOODS] = {-7, -7, -2, 2, 4};  /* WAY_CHORDS: what the third may be instead */
 
 /* a bar of sixteenths each, the first on the left */
 #define R(a, b, c, d) ((uint16_t)(0x##a << 12 | 0x##b << 8 | 0x##c << 4 | 0x##d))
@@ -84,7 +85,15 @@ int music_in_mood(const music_t *m, uint32_t note)
     return 0;
 }
 
-uint32_t music_bass(const music_t *m) { return (uint32_t)(m->root - 12 + ROOTS[m->mood][m->chord]); }
+/* WAY_CHORDS: every other time round the four chords, the third is another. It goes by round, like the leaps and trips: so a caught loop has
+ * the one it had, each time */
+static uint32_t root_of(const music_t *m, uint32_t chord, uint32_t round)
+{
+    int32_t r = (m->ways & WAY_CHORDS) && chord == 2u && (round >> 2 & 1u) ? OTHER[m->mood] : ROOTS[m->mood][chord];
+    return (uint32_t)(m->root - 12 + r);
+}
+
+uint32_t music_bass(const music_t *m) { return root_of(m, m->chord, m->round); }
 
 int music_plays(const music_t *m, const stitch_t *s) { return s->rank < m->stir + 6u; }
 
@@ -387,17 +396,52 @@ void music_drop(music_t *m, uint32_t key)
     m->hit_t[step % MUS_STEPS] = m->now;
 }
 
-static void chord(music_t *m)            /* the bass's root, and the two notes of the mood that sit best on it */
+static uint32_t stack(const music_t *m, uint32_t root, uint32_t *to)     /* a root, and the two notes of the mood that sit best on it. -> how many */
 {
     static const uint8_t BEST[8] = {7, 3, 4, 10, 9, 5, 2, 11};
-    int32_t root = (int32_t)music_bass(m) + 12;
     uint32_t i, n = 0;
-    while (root > 57)
-        root -= 12;
-    emit(m, EV_CHORD, (uint32_t)root, 90, n++);
+    root += 12u;
+    while (root > 57u)
+        root -= 12u;
+    to[n++] = root;
     for (i = 0; i < 8u && n < 3u; i++)
-        if (music_in_mood(m, (uint32_t)root + BEST[i]))
-            emit(m, EV_CHORD, (uint32_t)root + BEST[i], 90, n++);
+        if (music_in_mood(m, root + BEST[i]))
+            to[n++] = root + BEST[i];
+    return n;
+}
+
+static uint32_t apart(uint32_t a, uint32_t b) { return a > b ? a - b : b - a; }
+
+static void chord(music_t *m)
+{
+    static const uint8_t WHICH[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
+    uint32_t v[3], n = stack(m, music_bass(m), v), c, k, i;
+    if ((m->ways & WAY_CHORDS) && m->chord && n == 3u) {         /* the same notes, but each voice goes to the nearest. Counted from the first chord, */
+        n = stack(m, root_of(m, 0, 0), v);                       /* past the usual third one, so it is the same every time */
+        for (c = 1; c <= m->chord; c++) {
+            uint32_t to[3], best[3] = {0}, least = 999;
+            if (stack(m, root_of(m, c, c == m->chord ? m->round : 0u), to) < 3u)
+                continue;
+            for (k = 0; k < 6u; k++) {
+                uint32_t go[3], far = 0;
+                for (i = 0; i < 3u; i++) {
+                    for (go[i] = to[WHICH[k][i]]; go[i] > v[i] + 6u || go[i] > 69u; )
+                        go[i] -= 12u;
+                    while (go[i] + 6u < v[i] || go[i] < 38u)
+                        go[i] += 12u;
+                    far += apart(go[i], v[i]);
+                }
+                if (far < least && go[0] != go[1] && go[0] != go[2] && go[1] != go[2]) {
+                    least = far;
+                    best[0] = go[0], best[1] = go[1], best[2] = go[2];
+                }
+            }
+            if (least < 999u)
+                v[0] = best[0], v[1] = best[1], v[2] = best[2];
+        }
+    }
+    for (i = 0; i < n; i++)
+        emit(m, EV_CHORD, v[i], 90, i);
 }
 
 static uint32_t low(uint32_t note)       /* where G plays it */
@@ -411,7 +455,7 @@ static uint32_t low(uint32_t note)       /* where G plays it */
  * he comes from if he can. Not one that rubs against what the tune has there (a semitone, or a tritone). 0: he stays where he is */
 static uint32_t on_the_way(const music_t *m, uint32_t step)
 {
-    uint32_t here = low(music_bass(m)), there = low((uint32_t)(m->root - 12 + ROOTS[m->mood][(m->chord + 1u) % 4u])), k, d, i, tune[4], n = 0;
+    uint32_t here = low(music_bass(m)), there = low(root_of(m, (m->chord + 1u) % 4u, m->round + !m->caught)), k, d, i, tune[4], n = 0;
     for (i = 0; i < 2u; i++) {           /* the tune in that eighth, and your yarn */
         uint32_t s = music_at(m, step + i), at = (step + i) % MUS_STEPS;
         stitch_t it = music_stitch(m, s);

@@ -51,6 +51,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
 | 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
 | 7 | 1.2.2-beta1 | `stack/07-breath` | [16](https://github.com/nicholas-mercer/zoomies/pull/16) | 6 |
+| 8 | 1.2.3-beta1 | `stack/08-chords` | PR8 | 7 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -113,6 +114,15 @@ Each pull request has the commits it was tested at. The number is a proposal unt
   5.3 (jagged) and 4.0 to 6.4 (gentle), and every tune has one. In 2,000 tunes there are now 249 rhythms for drive, not 36.
 - **Watch out for:** what makes room goes somewhere else in the bar, so the strict threes of BIG ROOM and LASER POINTER are now a little less strict.
 - **Left for you:** exactly that. Does BIG ROOM still push? Ten taps of ARP in each of BIG ROOM, 3 AM and LASER POINTER.
+
+### 8. Smoother chords, and one that leaves
+
+- **Changes for a player:** in new tunes the pad's three notes move to the nearest ones, and the third chord of four is another every other time round. The first is always home.
+- **How:** which third chord it is follows from the count of times round, which a caught loop holds. So a caught loop has the same four every time, and catching backwards (SEQ held) gets the one you heard.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. All five moods in all twelve keys: three different notes in every chord, the root among them, all in the mood or the root. Each voice moves 1.2 semitones a change, where it was 3.6.
+  RAINY WINDOW gains least (2.7): its way back to the first chord is still a jump.
+- **Assumed:** the five other chords (`OTHER` in `music.c`). They are the usual relatives, chosen from the notes, not by ear.
+- **Left for you:** one vibe of each mood, for two rounds of the chords with the pad up. Any chord you don't like is one number to change, but only before this is merged.
 
 ## If somebody carries on from here
 

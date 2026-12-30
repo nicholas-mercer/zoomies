@@ -473,6 +473,60 @@ static void breath(void)
     }
 }
 
+/* WAY_CHORDS: three notes of the mood on every root (or the root itself), the first chord always the same one, the third another every other
+ * time; the voices move less than they did; and a caught loop goes round the same four */
+static void chords(void)
+{
+    static music_t m;
+    uint32_t mood, key, way, t, i, moved[2] = {0, 0};
+    for (mood = 0; mood < NMOODS; mood++)
+        for (key = 0; key < 12u; key++)
+            for (way = 0; way < 2u; way++) {
+                uint32_t last[3] = {0}, now[3] = {0}, first = 0, thirds[2] = {0, 0}, held[4] = {0}, bar = 0;
+                ways = way ? WAY_CHORDS : 0;
+                set(&m, key + 1u, mood, 0, 40);
+                m.root = (uint8_t)(key > 6u ? 36u + key : 48u + key);
+                music_top(&m);
+                for (t = 0; t < 96u * 16u * MUS_TICKS; t++) {
+                    uint32_t n = 0;
+                    m.nev = 0;
+                    if (t == 60u * 16u * MUS_TICKS)
+                        music_catch(&m, 1);
+                    music_tick(&m);
+                    for (i = 0; i < m.nev; i++)
+                        if (m.ev[i].kind == EV_CHORD)
+                            now[n++ % 3u] = m.ev[i].note;
+                    if (!n)
+                        continue;
+                    bar = t / (16u * MUS_TICKS);
+                    NEED(n == 3u && now[0] != now[1] && now[1] != now[2] && now[0] != now[2], "mood %u key %u: a chord of %u notes", mood, key, n);
+                    for (i = 0; i < 3u; i++) {
+                        NEED(!way || (now[i] >= 38u && now[i] <= 69u), "mood %u key %u: a chord note at %u", mood, key, now[i]);
+                        NEED(now[i] % 12u == music_bass(&m) % 12u || music_in_mood(&m, now[i]), "mood %u key %u: %u is not of the mood", mood, key, now[i]);
+                        if (last[0])
+                            moved[way] += now[i] > last[i] ? now[i] - last[i] : last[i] - now[i];
+                    }
+                    NEED(now[0] % 12u == music_bass(&m) % 12u || now[1] % 12u == music_bass(&m) % 12u || now[2] % 12u == music_bass(&m) % 12u, "a chord without its root");
+                    if (!m.chord) {
+                        NEED(!first || first == music_bass(&m), "mood %u: it does not come back to the first chord", mood);
+                        first = music_bass(&m);
+                    }
+                    if (m.chord == 2u && bar < 60u)
+                        thirds[bar / 8u % 2u] = music_bass(&m);
+                    if (bar >= 64u) {
+                        i = now[0] | now[1] << 8 | now[2] << 16;
+                        NEED(!held[m.chord] || held[m.chord] == i, "mood %u: the chords changed under a caught loop", mood);
+                        held[m.chord] = i;
+                    }
+                    memcpy(last, now, sizeof last);
+                }
+                NEED((thirds[0] != thirds[1]) == (way == 1u), "mood %u: the third chord is %u and %u", mood, thirds[0], thirds[1]);
+            }
+    NEED(moved[1] * 4u < moved[0] * 3u, "the chords move %u, and it was %u", moved[1], moved[0]);
+    printf("  chords: each voice moves %u.%02u semitones a change, it was %u.%02u\n", moved[1] / (60u * 47u * 3u), moved[1] * 100u / (60u * 47u * 3u) % 100u,
+           moved[0] / (60u * 47u * 3u), moved[0] * 100u / (60u * 47u * 3u) % 100u);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -562,6 +616,7 @@ int main(int argc, char **argv)
     theme();
     leads();
     breath();
+    chords();
     ways = 0;
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;

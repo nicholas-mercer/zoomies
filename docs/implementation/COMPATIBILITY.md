@@ -11,6 +11,7 @@ A creation says which **ways** it is played: one byte, a bit for each thing the 
 | 0 | `WAY_THEME` | 1.2.0-beta1 | The tune is developed in two parts of the song, and comes home |
 | 1 | `WAY_LEAD` | 1.2.1-beta1 | G plays a note on the way to the next chord, the eighth before it |
 | 2 | `WAY_BREATH` | 1.2.2-beta1 | A rest at the end of the loop, from when the tune is knitted |
+| 3 | `WAY_CHORDS` | 1.2.3-beta1 | Each voice of the chords goes to the nearest note, and the third chord is another every other time round |
 
 1. **No bits: it plays as v1.1.0-beta1 played it**, event for event.
 2. **A creation keeps its bits for good.** Opening it, saving it, catching it, changing its vibe or sound, undo, a box, a file, a link: none of them changes its ways. Nothing upgrades quietly.
