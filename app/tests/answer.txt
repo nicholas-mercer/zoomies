@@ -1,0 +1,33 @@
+# Pancake answers: a few white keys and a pause, and he throws them back. Not one alone, not into a caught loop, not from bed.
+wait 4000
+tapkey w3
+wait 3000
+expect answer 0
+tapkey w2
+wait 250
+tapkey w4
+wait 250
+tapkey w6
+wait 1500
+expect answer 1
+shot answer.png
+wait 2000
+shot after.png
+tap SEQ
+wait 300
+expect caught 1
+expect answer 0
+tapkey w2
+wait 250
+tapkey w4
+wait 2500
+expect answer 0
+tap SEQ
+wait 200
+tapkey b1
+wait 300
+tapkey w2
+wait 250
+tapkey w4
+wait 2500
+expect answer 0

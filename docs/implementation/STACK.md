@@ -46,6 +46,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | --- | --- | --- | --- | --- |
 | 1 | 1.1.1-beta1 | `stack/01-measure` | [10](https://github.com/nicholas-mercer/zoomies/pull/10) | `main` |
 | 2 | 1.1.2-beta1, website only | `stack/02-link` | [11](https://github.com/nicholas-mercer/zoomies/pull/11) | 1 |
+| 3 | 1.1.3-beta1 | `stack/03-answer` | [12](https://github.com/nicholas-mercer/zoomies/pull/12) | 2 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -62,6 +63,14 @@ Each pull request has the commits it was tested at. The number is a proposal unt
   version are refused. By hand in one desktop browser, at computer and phone width: open a link, play it, copy it, a broken link, and a browser that won't copy.
 - **Left for you:** a real phone (iPhone and Android), opening a link from inside the chat apps your friends use, a screen reader, and copying from an FM-1's box over a real cable.
 - **Merging it publishes it.** Links go on the site's own address, so any made on a preview point at the preview.
+
+### 3. Pancake answers
+
+- **Changes for a player:** throw two or more notes, pause for half a bar, and he throws them back: same rhythm, a step further the way you were going, ending on home. One answer hangs in the loop at a time.
+- **Old creations:** play as they did until you throw yarn into them. Caught ones get no answers. The file format is the same, and an answer is saved as ordinary yarn, so 1.1.0-beta1 opens it.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 500 made-up phrases: every one of up to four notes is answered, in time, over nothing of yours. The 64 baseline tapes are unchanged.
+- **Assumed:** half a bar is the right pause; Pancake alone, not Zed or G.
+- **Left for you:** play it at the slowest and fastest vibes with ALGORITHM at 20, 50 and 90. Is he answering too often? Too late? Nobody has listened to it.
 
 ## If somebody carries on from here
 

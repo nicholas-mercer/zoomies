@@ -137,6 +137,105 @@ static uint32_t stays(uint32_t seed, int abed)
     return t / (MUS_STEPS * MUS_TICKS);
 }
 
+/* Pancake answers: two or more, then a pause, and he throws them back in the same rhythm, home at the end, over nothing of yours. One
+ * alone, one chord, a caught loop or him in bed: nothing. And a tune nobody plays into never knows the difference */
+static void run_to(music_t *m, uint32_t t)
+{
+    while (m->now < t) {
+        m->nev = 0;
+        music_tick(m);
+    }
+}
+static void answers(void)
+{
+    static music_t m;
+    uint32_t n, i, k, given = 0, crowded = 0, gone = 0;
+    for (n = 1; n <= 500u; n++) {
+        uint32_t r = n * 2654435761u, count = 2u + r % 7u, at = (64u + r / 8u % 32u) * MUS_TICKS, step[9], key[9], got = 0, first = 0, late = 0, heard = 0, from;
+        set(&m, n, n % NMOODS, n % NFEELS, (uint32_t)ZOOM[n % 6u]);
+        for (i = 0; i < count; i++) {
+            run_to(&m, at);
+            r = r * 1664525u + 1013904223u;
+            step[i] = (m.now + MUS_TICKS / 2u) / MUS_TICKS;
+            key[i] = r >> 9 & 15u;
+            music_drop(&m, key[i]);
+            at += (1u + (r >> 20) % 4u) * MUS_TICKS;
+        }
+        while (step[count - 1u] - step[first] > 15u)     /* a bar of it is as much as he keeps in mind */
+            first++;
+        run_to(&m, step[count - 1u] * MUS_TICKS);
+        run_to(&m, (step[count - 1u] + MUS_PAUSE) * MUS_TICKS);
+        NEED(!m.reply, "phrase %u: answered before the pause", n);
+        run_to(&m, (step[count - 1u] + MUS_PAUSE + 1u) * MUS_TICKS);
+        if (!m.reply) {
+            crowded++;
+            NEED(count > 4u, "phrase %u: %u notes, and no answer", n, count);
+            continue;
+        }
+        given++;
+        from = m.reply_step;
+        NEED(from > step[count - 1u] + MUS_PAUSE && from <= step[first] + 28u, "phrase %u: the answer is not next", n);
+        for (i = first; i < count; i++) {
+            k = (from + step[i] - step[first]) % MUS_STEPS;
+            NEED(m.keep[k], "phrase %u: not your rhythm", n);
+            got |= 1u << k;
+        }
+        NEED(!(m.reply & ~got), "phrase %u: a note that is not in your rhythm", n);
+        k = (from + step[count - 1u] - step[first]) % MUS_STEPS;
+        NEED(m.reply >> k & 1u && m.drop[k] % 5u == 0u, "phrase %u: it does not come home (%u)", n, m.drop[k]);
+        for (i = 0; i < count; i++)
+            NEED(!(m.reply >> step[i] % MUS_STEPS & 1u) && (m.drop[step[i] % MUS_STEPS] == key[i] || (i + 1u < count && step[i + 1u] == step[i])),
+                  "phrase %u: something you threw was written over", n);
+        for (got = m.reply; m.now < (from + MUS_STEPS) * MUS_TICKS;) {   /* all of it is heard, once, in its place */
+            uint32_t s = m.now / MUS_TICKS, on, note = music_note(&m, m.drop[s % MUS_STEPS]), hit = 0;
+            on = got >> s % MUS_STEPS & 1u && s >= from && m.now % MUS_TICKS == (s & 1u ? m.swing * 9u / 100u : 0u);
+            m.nev = 0;
+            music_tick(&m);
+            for (i = 0; i < m.nev; i++)
+                hit |= m.ev[i].kind == EV_NOTE && m.ev[i].note == note;
+            late += on && !hit;
+            heard += on && hit;
+        }
+        NEED(!late && heard, "phrase %u: %u of the answer not heard", n, late);
+        run_to(&m, m.now + 30u * MUS_STEPS * MUS_TICKS);
+        gone += !m.reply;
+    }
+    NEED(given > 440u, "only %u of 500 phrases answered", given);
+    NEED(gone == given, "%u answers never faded", given - gone);
+    printf("  Pancake answers %u of 500 phrases, all those of up to four notes; in %u long ones yours was where his last would go\n", given, crowded);
+    for (n = 1; n <= 40u; n++)                   /* when he does not */
+        for (k = 0; k < 4u; k++) {
+            set(&m, n, n % NMOODS, n % NFEELS, 40);
+            m.bed = k == 2u ? 1u << WHO_PANCAKE : 0u;
+            run_to(&m, 65u * MUS_TICKS);
+            if (k == 3u)
+                music_catch(&m, 1);
+            music_drop(&m, 3);
+            if (k == 1u)
+                music_drop(&m, 6);               /* two at once are one throw */
+            for (i = 1; k > 1u && i < 4u; i++) {
+                run_to(&m, (65u + 2u * i) * MUS_TICKS);
+                music_drop(&m, 3u + i);
+            }
+            run_to(&m, 90u * MUS_TICKS);
+            NEED(!m.reply, "seed %u: answered %s", n, k == 0u ? "one note" : k == 1u ? "one chord" : k == 2u ? "from bed" : "into a caught loop");
+        }
+    for (n = 1; n <= 40u; n++) {                 /* mashing: at most one answer hangs there, and never in the middle of it */
+        uint32_t r = n;
+        set(&m, n, n % NMOODS, n % NFEELS, 60);
+        for (i = 0; i < 200u; i++) {
+            run_to(&m, (64u + i) * MUS_TICKS);
+            r = r * 1664525u + 1013904223u;
+            music_drop(&m, r >> 12 & 15u);
+            NEED(!m.reply, "seed %u: answered while you were still playing", n);
+        }
+        run_to(&m, (64u + 220u) * MUS_TICKS);
+        for (i = 0, k = 0; i < MUS_STEPS; i++)
+            k += m.reply >> i & 1u;
+        NEED(k <= MUS_HEARD, "seed %u: %u in the answer", n, k);
+    }
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -216,6 +315,7 @@ int main(int argc, char **argv)
             printf("  yarn stays %u times round with Pancake up, %u with him in bed\n", (unsigned)up, (unsigned)abed);
         NEED(up > abed && up < 20u, "seed %u: yarn stays %u rounds with Pancake up, %u without", seed, (unsigned)up, (unsigned)abed);
     }
+    answers();
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;
         for (seed = 1; seed <= 60; seed++) {

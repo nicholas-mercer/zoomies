@@ -13,6 +13,8 @@
 #define MUS_EVENTS 16
 #define MUS_BOUNCES 4
 #define MUS_KEEP 4                       /* dropped yarn stays this many times round */
+#define MUS_HEARD 8                      /* the most of what you threw that Pancake answers */
+#define MUS_PAUSE 8                      /* steps of nothing from you, and it is his turn */
 
 enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, MOOD_COZY, NMOODS };
 enum { FEEL_DRIVE, FEEL_SLOW, FEEL_JAGGED, FEEL_GENTLE, NFEELS };       /* the hook's rhythms */
@@ -39,6 +41,9 @@ typedef struct {
     uint32_t hit_t[MUS_STEPS];           /* when each stitch last sounded */
     bounce_t bounce[MUS_BOUNCES];
     uint32_t treat_t;                    /* Pancake was last given yarn, or got up */
+    struct { uint32_t step; uint8_t key; } heard[MUS_HEARD];     /* what you threw since you last paused, for him to answer */
+    uint8_t nheard;
+    uint32_t reply, reply_step;          /* the steps of the loop where his last answer hangs, a bit each; when it starts */
     uint8_t fix;                         /* the stitch Zed last put back */
     uint32_t fix_t, bat_t, chord_t, lit_t;       /* when; the boys' last swat; G's last move; the last note */
     uint8_t bat, lit;                    /* the stitch she hit; the last note's key */
@@ -69,7 +74,8 @@ void music_put(music_t *m, const phrase_t *from);        /* time goes on; the ho
 void music_catch(music_t *m, uint32_t on);       /* hold the loop, and the part of the song it is in; or let both go on */
 void music_song(music_t *m, uint32_t on);        /* asked for with a loop caught: the song arranges that loop */
 void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
-void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop */
+void music_drop(music_t *m, uint32_t key);       /* a white key: sounds now, bounces on the beat, joins the loop. Two or more, then a
+                                                  * pause, and Pancake throws them back: yarn like any other, so it is kept as yarn */
 void music_tick(music_t *m);
 void music_top(music_t *m);                      /* from the first bar */
 void music_chord(music_t *m);                    /* the chord as it is, now: Mr. Pickles back in the middle of a bar */
