@@ -49,7 +49,7 @@ So anything an older Zoomies can play is still written the way it can read.
 - **Undo** and **holding SEQ** bring the ways back with the rest.
 - **The browser** runs the same C code, so there's one reader. A link holds the same bytes as a file.
 - **The website is ahead of the FM-1** after a merge and before a release. A tune made on it then may not open on an FM-1 with an older Zoomies. The FM-1 says so and changes nothing.
-  The site's own examples are made with no ways (`site/make_examples.py`), so that the released Zoomies opens them.
+  The site's own examples are made with the ways of the release people install, 1.2.4-beta1 (`WAYS` in `site/make_examples.py`), and never with later ones, so that it opens them. 1.1.0-beta1 doesn't: it says they're from a later Zoomies.
 
 ## Adding a way
 
