@@ -33,6 +33,7 @@ typedef struct {
     uint8_t oom;                         /* the second half of a bar is on the fifth */
     uint8_t g[5][4];                     /* G_*, by how lively it is. The first in the middle row is what you hear first */
     uint8_t front;                       /* the tune is his. Pancake answers him, and has it only while G rests (band.c g_leads) */
+    uint8_t whole;                       /* and in every key it is the same tune: none of it is folded up an octave to keep it from going low */
     uint8_t slur;                        /* % of its place a note of three steps or more fills: over 100 it is tied to the next. 0: touch_g, as the short ones */
     /* Zed */
     uint8_t z[5][4];                     /* ZED_*, the same */
@@ -147,10 +148,14 @@ static const manner_t MANNER[MANNERS] = {
         .up = 0, .dog = D_SEVEN | D_OPEN, .comp = {R(9, 0, 2, 0), R(8, 0, 0, 1)}, .comp_len = 3, .mid = 5, .touch = 70, .touch_g = 74, .touch_z = 16, .accent = 135, .ghost = 30, .slur = 92},
 
     /* under the sofa: the tune is G's, down where it is dark. Short ones and long ones, then nothing; a small voice answers from far off, or doesn't */
-    [MANNER_SOFA] = {.gap = {3, 1, 2, 2, 5, 3, 1, 4}, .two = 90, .rest = {6, 5, 4, 3}, .shape = {SHAPE_FALL, SHAPE_PIVOT, SHAPE_DIP, SHAPE_STAIR, SHAPE_RISE, SHAPE_PIVOT}, .wide = {3, 2}, .stuck = 18,
-        .reg = {6, 2}, .late = 1, .tell = T_ANSWER | T_ROUND | T_CLIMB | T_MIRROR | T_WAIT | T_DRUM | T_OTHER, .opens = 1, .in = {0, 2, 1}, .calm = 1, .lively = 4, .lift = 40, .stay = {5, 1, 0, 3, 5, 0, 1, 3},
-        .kind = BASS_LOPE, .fig = {R(8, 1, 0, 2), R(9, 0, 4, 0), R(8, 0, 1, 2), R(8, 2, 0, 1)}, .front = 1,
-        .g = {{G_FEW, G_PLAIN, G_FEW, G_PEDAL}, {G_PLAIN, G_TALK, G_PEDAL, G_FEW}, {G_TALK, G_PEDAL, G_LOCK, G_PLAIN}, {G_TALK, G_LOCK, G_PEDAL, G_PLAIN}, {G_LOCK, G_TALK, G_PEDAL, G_LOCK}},
-        .z = {{ZED_HUSH, ZED_BELL, ZED_HUSH, ZED_DRIP}, {ZED_HUSH, ZED_BELL, ZED_DRIP, ZED_HUSH}, {ZED_BELL, ZED_DRIP, ZED_REPLY, ZED_HUSH}, {ZED_REPLY, ZED_TICK, ZED_BELL, ZED_DRIP}, {ZED_TICK, ZED_REPLY, ZED_BELL, ZED_ECHO}},
-        .up = 2, .dog = D_OPEN | D_BREATHE | D_SEVEN, .mid = 3, .touch = 96, .touch_g = 48, .touch_z = 28, .accent = 140, .ghost = 60, .slur = 106},
+#define UNDER_THE_SOFA .gap = {3, 1, 2, 2, 5, 3, 1, 4}, .two = 90, .rest = {6, 5, 4, 3}, .shape = {SHAPE_FALL, SHAPE_PIVOT, SHAPE_DIP, SHAPE_STAIR, SHAPE_RISE, SHAPE_PIVOT}, .wide = {3, 2}, .stuck = 18, \
+        .reg = {6, 2}, .late = 1, .tell = T_ANSWER | T_ROUND | T_CLIMB | T_MIRROR | T_WAIT | T_DRUM | T_OTHER, .opens = 1, .in = {0, 2, 1}, .calm = 1, .lively = 4, .lift = 40, .stay = {5, 1, 0, 3, 5, 0, 1, 3}, \
+        .kind = BASS_LOPE, .fig = {R(8, 1, 0, 2), R(9, 0, 4, 0), R(8, 0, 1, 2), R(8, 2, 0, 1)}, .front = 1, \
+        .g = {{G_FEW, G_PLAIN, G_FEW, G_PEDAL}, {G_PLAIN, G_TALK, G_PEDAL, G_FEW}, {G_TALK, G_PEDAL, G_LOCK, G_PLAIN}, {G_TALK, G_LOCK, G_PEDAL, G_PLAIN}, {G_LOCK, G_TALK, G_PEDAL, G_LOCK}}, \
+        .z = {{ZED_HUSH, ZED_BELL, ZED_HUSH, ZED_DRIP}, {ZED_HUSH, ZED_BELL, ZED_DRIP, ZED_HUSH}, {ZED_BELL, ZED_DRIP, ZED_REPLY, ZED_HUSH}, {ZED_REPLY, ZED_TICK, ZED_BELL, ZED_DRIP}, {ZED_TICK, ZED_REPLY, ZED_BELL, ZED_ECHO}}, \
+        .up = 2, .dog = D_OPEN | D_BREATHE | D_SEVEN, .mid = 3, .touch = 96, .touch_g = 48, .touch_z = 28, .accent = 140, .ghost = 60, .slur = 106
+    [MANNER_SOFA] = {UNDER_THE_SOFA},
+    /* ---- the fourth look: the same, and his tune is whole. (To write one it is still MANNER_SOFA that is asked, vibes.h: a seed has the tune it had) */
+    [MANNER_SOFA_2] = {UNDER_THE_SOFA, .whole = 1},
+#undef UNDER_THE_SOFA
 };

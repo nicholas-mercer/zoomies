@@ -194,7 +194,7 @@ static void manners(void)
                 voices += who < 2;
                 NEED(!(bed >> who & 1u) || (who == WHO_PANCAKE && m.charge != CHARGE_NO), "tune %u: %d is in bed, and plays", n, (int)who);
                 NEED(who == WHO_PICKLES || who == WHO_G ? band_in_scale(m.mood, (int32_t)e->note - m.root) : music_in_mood(&m, e->note), "tune %u: %d plays %u, not in the mood", n, (int)who, e->note);
-                NEED(e->note >= 24u && e->note <= 108u && e->vel >= 1u && e->vel <= 127u, "tune %u: %d plays note %u at %u", n, (int)who, e->note, e->vel);
+                NEED(e->note >= (who == WHO_G && m.page.led ? 19u : 24u) && e->note <= 108u && e->vel >= 1u && e->vel <= 127u, "tune %u: %d plays note %u at %u", n, (int)who, e->note, e->vel);
             }
             most = voices > most ? voices : most;
             if (bed != 15u && quiet > longest)
@@ -357,6 +357,52 @@ static void listens(void)
     printf("  four notes thrown once: their rhythm is in the next phrase in %u of 120 (by chance %u), and again more than eight phrases on in %u (%u)\n", next[1], next[0], later[1], later[0]);
 }
 
+/* "Hear them listen", in docs/MANUAL.md, as it says: four white keys, as they are numbered there, in a world as it comes, and by the end of
+ * the next phrase one player has played that rhythm on his own notes. From every bar of a phrase */
+static void exercise(void)
+{
+    static const uint8_t AT[4] = {0, 3, 5, 9}, KEY[4] = {2, 4, 3, 6}, WHERE[5] = {VIBE_BIG_ROOM, VIBE_SUNBEAM, VIBE_3AM, VIBE_RAINY_WINDOW, VIBE_SOFA};
+    static music_t m;
+    creation_t c;
+    uint32_t w, s, b, i, k, t, all = 0, heard[2] = {0}, answered = 0, longest = 0, by_g = 0, sofa = 0;
+    for (w = 0; w < 5u; w++)
+        for (s = 1; s <= 10u; s++)
+            for (b = 0; b < 16u; b++) {
+                uint32_t who = b / 8u, t0 = 2u * PHRASE + b % 8u * BAR, first = (t0 + 17u * MUS_TICKS) / PHRASE * PHRASE + PHRASE, ok = 0, his = 0, was = 0;
+                uint8_t on[2][BAND_PHRASE] = {{0}};
+                tune_creation(&c, s * 7919u, WHERE[w], ENGINE_BAND, LOOK_NOW);
+                tune_begin(&m, &c);
+                for (t = 0; t < first + PHRASE; t++) {
+                    for (i = 0; i < 4u; i++)
+                        if (who && t == t0 + AT[i] * MUS_TICKS)
+                            music_drop(&m, KEY[i]);
+                    m.nev = 0;
+                    music_tick(&m);
+                    if (who && !was && m.reply)
+                        was = t - t0;
+                    for (i = 0; t >= first && i < m.nev; i++) {
+                        k = (t - first) / MUS_TICKS;
+                        on[0][k] |= m.ev[i].kind == EV_NOTE && m.hit_t[music_at(&m, m.from + k)] + 1u >= m.now;       /* (the tune's, not yarn) */
+                        on[1][k] |= m.ev[i].kind == EV_BASS && m.page.led;
+                    }
+                }
+                for (i = 0; i < 2u; i++)
+                    for (k = 0; k < BAND_BARS; k++)
+                        if (on[i][k * 16u] && on[i][k * 16u + 3u] && on[i][k * 16u + 5u] && on[i][k * 16u + 9u])
+                            ok = 1, his |= i;
+                heard[who] += ok;
+                all += who;
+                answered += was != 0;
+                longest = who && first + PHRASE - t0 > longest ? first + PHRASE - t0 : longest;
+                sofa += who && w == 4u;
+                by_g += who && w == 4u && his;
+            }
+    NEED(heard[1] * 20u >= all * 19u && heard[0] * 10u < all && answered * 20u >= all * 19u && by_g * 10u >= sofa * 9u && longest <= 17u * BAR,
+         "the manual's exercise: heard %u of %u (%u without), answered %u, by G %u of %u, %u bars", heard[1], all, heard[0], answered, by_g, sofa, longest / BAR);
+    printf("  the manual's exercise, five worlds: answered %u of %u, and played in the next phrase in %u (without it %u), over by %u bars. By G in %u of %u under the sofa\n",
+           answered, all, heard[1], heard[0], (longest + BAR - 1u) / BAR, by_g, sofa);
+}
+
 static void newcomers(void)              /* an older Zoomies says "later", never "empty"; old tunes are written as they were */
 {
     static creation_t box[NBOXES], got[NBOXES];
@@ -415,7 +461,7 @@ static void newcomers(void)              /* an older Zoomies says "later", never
     printf("  versions 3 and 4: a loop and the band side by side, later ones told apart, old ones written as they were\n");
 }
 
-/* What was made with an earlier look plays as it did. The numbers are from the builds that had it as their newest (5435f35 and d8de7c0), made with their own
+/* What was made with an earlier look plays as it did. The numbers are from the builds that had it as their newest (5435f35, d8de7c0 and 44c47f9), made with their own
  * code: if one is wrong, a tune somebody kept has changed. Put it back and make another look */
 static void earlier_looks(void)
 {
@@ -462,7 +508,35 @@ static void earlier_looks(void)
                 IN(p->p[i]);
             NEED(h == SOUND[look][v], "%s, look %u, is set another way: 0x%08X", VIBES[v].name, look, h);
         }
-    printf("  the first two looks: all eight play what they did, set as they were\n");
+    for (i = 0; i <= NVIBES; i++) {              /* the third, the last time in G: folds and all */
+        static const uint32_t THIRD[NVIBES + 1u][2] = {{0x320D9C70u, 0x089FBCECu}, {0x7EBCB865u, 0x0C06EC4Du}, {0x2A4E7FEFu, 0xBCA9C5ADu}, {0x9DCC8CE2u, 0x753821E0u}, {0x9B38C39Eu, 0x9B80A3F1u},
+                                                       {0x94E23653u, 0xA44A3206u}, {0x6F42FB1Eu, 0xDA2BA3A3u}, {0xC3D393CDu, 0x9225F0DEu}, {0x010B6457u, 0x4F09BB68u}, {0xD7B8CF79u, 0x4F09BB68u}};
+        const profile_t *p = profile(LOOK_WORLDS, v = i < NVIBES ? i : VIBE_SOFA);
+        creation_t c;
+        uint32_t k, x;
+        tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, LOOK_WORLDS);
+        if (i == NVIBES)
+            c.key = 7;
+        tune_begin(&m, &c);
+        for (h = 2166136261u, t = 0; t < 64u * BAR; t++) {
+            m.nev = 0;
+            music_tick(&m);
+            for (k = 0; k < m.nev; k++)
+                if (m.ev[k].kind != EV_BEAT)
+                    IN(t), IN(m.ev[k].kind), IN(m.ev[k].note), IN(m.ev[k].vel);
+        }
+        NEED(h == THIRD[i][0], "%s, as in 44c47f9, plays something else: 0x%08X", VIBES[v].name, h);
+        h = 2166136261u;
+        IN(p->bpm10), IN(p->mood), IN(p->key), IN(p->zoom), IN(p->swing), IN(p->feel), IN(p->bass);
+        for (k = 0; k < sizeof p->snd / 4u; k++) {
+            memcpy(&x, (const char *)&p->snd + 4u * k, 4);
+            IN(x);
+        }
+        for (k = 0; k < NPARAM; k++)
+            IN(p->p[k]);
+        NEED(h == THIRD[i][1], "%s, as in 44c47f9, is set another way: 0x%08X", VIBES[v].name, h);
+    }
+    printf("  the first three looks: every vibe plays what it did, set as it was\n");
 }
 
 /* A name that went to another is a way to lose a tune: TOY BOX is TOY BOX still, wherever one was kept, and the one that took its place has a number of its own */
@@ -536,10 +610,119 @@ static void g_has_it(void)
             took += n >= 6u;
         }
     }
-    NEED(bars > 12u * 60u && g > bars * 2u && his * 2u < g && low_ >= 33u && high <= 60u, "G leads in %u bars with %u notes, %u .. %u; Pancake has %u", bars, g, low_, high, his);
+    NEED(bars > 12u * 60u && g > bars * 2u && his * 2u < g && low_ >= 19u && high <= 61u, "G leads in %u bars with %u notes, %u .. %u; Pancake has %u", bars, g, low_, high, his);
     NEED(empty * 100u > bars * 3u && empty * 100u < bars * 40u, "G leaves %u of %u bars empty", empty, bars);
     NEED(bed > 6u && took == bed, "with G put to bed, the tune goes on in %u of %u", took, bed);
     printf("  where G leads: %u bars of 1536, %u notes a bar from %u to %u, %u bars left to the others; in bed, Pancake has the tune\n", bars, g / bars, low_, high, empty);
+}
+
+/* His tune is the same tune in every key. Where he leads, everything he plays (the tune, the weight he puts on the one, his last word, and what he does while
+ * Mr. Pickles runs) has to be what he plays in A, moved, and nothing else: a note an octave out has the right name, so names and "not below 33" don't show
+ * it. Against what was planned too, or all the keys could be wrong together. The look before this one folds it, and has to be found out: 44c47f9 did */
+typedef struct { uint32_t t; int32_t semi; uint8_t note, vel, arg, tune; uint16_t len; } line_t;
+#define LINE 4000u
+static uint32_t line(uint32_t look, uint32_t seed, uint32_t mood, uint32_t key, uint32_t phrases, line_t *to)
+{
+    static music_t m;
+    creation_t c;
+    uint32_t t, i, n = 0;
+    tune_creation(&c, seed * 7919u, VIBE_SOFA, ENGINE_BAND, look);
+    c.key = (uint8_t)key;
+    c.mood = (uint8_t)mood;
+    if (seed % 3u == 0u)
+        c.p[P_TANGLE] = 100, c.zoom = 90;                /* far from home, and lively */
+    tune_begin(&m, &c);
+    for (t = 0; t < phrases * PHRASE; t++) {
+        if (t == 3u * PHRASE + BAR)
+            music_charge(&m);
+        m.nev = 0;
+        music_tick(&m);
+        for (i = 0; i < m.nev && n < LINE; i++)
+            if (m.ev[i].kind == EV_BASS && m.page.led) {
+                const low_t *b = &m.page.bass[((m.now - 1u) / MUS_TICKS - m.from) % MUS_STEPS];     /* (now is the tick after this one) */
+                to[n].t = t, to[n].tune = b->len != 0, to[n].semi = b->len ? b->semi : band_root(m.mood, m.chord) + 12;
+                to[n].note = m.ev[i].note, to[n].vel = m.ev[i].vel, to[n].arg = m.ev[i].arg, to[n++].len = m.ev_len[i];
+            }
+    }
+    return n;
+}
+static int32_t way(int32_t d) { return (d > 0) - (d < 0); }
+
+static void one_line(void)
+{
+    static line_t in_a[LINE], other[LINE];
+    uint32_t look, s, mood, key, i, all[2][12] = {{0}}, off[2][12] = {{0}}, turned[2][12] = {{0}}, runs = 0, low_ = 127, high = 0;
+    for (look = LOOK_WORLDS; look <= LOOK_WHOLE; look++)
+        for (s = 1; s <= 12u; s++)
+            for (mood = 0; mood < NMOODS; mood++) {
+                uint32_t n = line(look, s, mood, 9, 12, in_a), new = look == LOOK_WHOLE;
+                for (key = 0; key < 12u; key++) {
+                    uint32_t k = line(look, s, mood, key, 12, other), home = (key > 6u ? 24u : 36u) + key;
+                    NEED(k == n && n < LINE, "UNDER THE SOFA in %s has %u notes of G's, and %u in A", KEY_NAME[key], k, n);
+                    for (i = 0; i < k && i < n; i++) {
+                        const line_t *a_ = &in_a[i], *o = &other[i];
+                        NEED(a_->t == o->t && a_->vel == o->vel && a_->arg == o->arg && a_->len == o->len && a_->semi == o->semi && (o->len || !o->tune) && o->len <= 32u * MUS_TICKS * 3u / 2u, "G plays another part in %s, not only another key", KEY_NAME[key]);
+                        all[new][key]++;
+                        off[new][key] += o->note != (int32_t)home + o->semi;
+                        turned[new][key] += i && way((int32_t)o->note - other[i - 1u].note) != way(o->semi - other[i - 1u].semi);
+                        NEED(!new || (int32_t)o->note - a_->note == (int32_t)home - 33, "seed %u, mood %u, %s: note %u is %u, in A it is %u", s, mood, KEY_NAME[key], i, o->note, a_->note);
+                        if (new)
+                            runs += !o->tune, low_ = o->note < low_ ? o->note : low_, high = o->note > high ? o->note : high;
+                    }
+                }
+            }
+    for (key = 0; key < 12u; key++)
+        NEED(!off[1][key] && !turned[1][key], "%s: %u of %u notes are not where the tune has them, %u steps go the other way", KEY_NAME[key], off[1][key], all[1][key], turned[1][key]);
+    NEED(off[0][7] * 5u > all[0][7] && off[0][8] * 5u > all[0][8] && off[0][9] && turned[0][7] * 10u > all[0][7], "the look of 44c47f9 folds G's tune, and this doesn't notice (%u, %u, %u)", off[0][7], off[0][8], off[0][9]);
+    NEED(runs && low_ >= 19u && high <= 61u, "he goes from %u to %u, and plays %u notes while the dog runs", low_, high, runs);
+    printf("  G's tune, 12 keys, 5 moods, 12 seeds: the same %u notes in each, from %u to %u. (As in 44c47f9: an octave out in G %u%%, G# %u%%, A %u%%)\n", all[1][9], low_, high,
+           off[0][7] * 100u / all[0][7], off[0][8] * 100u / all[0][8], off[0][9] * 100u / all[0][9]);
+}
+
+/* KEY turned while he plays, and after a tune is caught, kept and opened: the same tune, from there on in the new one, and nothing else moves */
+static void line_kept(void)
+{
+    static music_t m, k;
+    creation_t c, got;
+    uint8_t f[FILE_BYTES];
+    uint32_t s, t, i, notes = 0;
+    for (s = 1; s <= 12u; s++) {
+        static const uint8_t TO[4] = {7, 8, 9, 6};
+        uint32_t na, nb;
+        tune_creation(&c, s * 7919u, VIBE_SOFA, ENGINE_BAND, LOOK_NOW);
+        tune_begin(&m, &c);
+        tape(&m, (s % 5u + 1u) * PHRASE + s * 37u, a);
+        music_catch(&m, 1);
+        to_phrase(&m);
+        tape(&m, PHRASE, a);
+        na = tape(&m, PHRASE, a);
+        music_take(&m, &c.ph);
+        file_write(&c, f);
+        NEED(f[4] == 4u && f[8u + 22u] == LOOK_NOW && file_read(f, FILE_BYTES, &got) == SAVE_OK && got.look == LOOK_NOW, "a tune of G's does not come back");
+        got.key = TO[s % 4u];                    /* opened, and KEY turned */
+        music_init(&k, 1);
+        tune_controls(&k, &got);
+        music_put(&k, &got.ph);
+        music_top(&k);
+        nb = tape(&k, PHRASE, b);
+        NEED(na == nb, "seed %u, caught, opened and moved: %u events, %u", s, na, nb);
+        for (i = 0; i < na && i < nb; i++)
+            if (a[i].e.kind == EV_BASS) {
+                notes++;
+                NEED(b[i].e.kind == EV_BASS && a[i].t == b[i].t && a[i].len == b[i].len && (int32_t)b[i].e.note - a[i].e.note == (got.key > 6u ? 24 : 36) + got.key - 33, "seed %u, caught, opened and moved to %s: it is another tune", s, KEY_NAME[got.key]);
+            }
+        for (t = 0; t < PHRASE; t++) {           /* in the middle of a phrase */
+            if (t % 100u == 50u)
+                k.root = (uint8_t)(43u + (t / 100u * 5u) % 12u);
+            k.nev = 0;
+            music_tick(&k);
+            for (i = 0; i < k.nev; i++)
+                if (k.ev[i].kind == EV_BASS)
+                    NEED(k.ev[i].note == k.root - 12 + k.page.bass[((k.now - 1u) / MUS_TICKS - k.from) % MUS_STEPS].semi, "KEY turned in the middle, and a note is out");
+        }
+    }
+    NEED(notes > 100u, "G hardly played: %u", notes);
+    printf("  caught, kept, opened and moved to another key: %u notes of his, the same line; KEY turned in the middle of a phrase too\n", notes);
 }
 
 /* What moves in a room is what sounded: a note of G's or Zed's is seen in the tick it is played, swing and all, and nothing is seen that wasn't */
@@ -583,7 +766,7 @@ static void profiles(void)
                 continue;
             tune_creation(&c, 5, v, ENGINE_BAND, l);
             NEED(creation_good(&c), "%s, look %u: not a creation", VIBES[v].name, l);
-            NEED(l == LOOK_FIRST ? p->feel < NFEELS && p->bass < 4u : p->feel >= NFEELS && p->feel < MANNERS && p->bass == p->feel, "%s, look %u: its manner", VIBES[v].name, l);
+            NEED(l == LOOK_FIRST ? p->feel < NFEELS && p->bass < 4u : p->feel >= NFEELS && p->feel < MANNERS && (p->bass == p->feel || (l == LOOK_WHOLE && v == VIBE_SOFA && p->feel == MANNER_SOFA && p->bass == MANNER_SOFA_2)), "%s, look %u: its manner", VIBES[v].name, l);
             NEED(p->snd.cutoff >= 100 && p->snd.cutoff <= 6000 && p->snd.trim >= 0.3f && p->snd.trim <= 2 && p->snd.lead.hold >= 0 && p->snd.lead.hold <= 1 && p->snd.lead.cut >= 0 && p->snd.lead.cut <= 1
                  && p->snd.chord.cut >= 100 && p->snd.chord.reso > 0 && p->snd.dark > 0 && p->snd.dark <= 1, "%s, look %u: its sound", VIBES[v].name, l);
             NEED(p->p[0] == 50 && p->p[1] == 50 && p->p[2] == 50 && p->p[3] == 50, "%s, look %u: BRIGHT, FUZZY, BOUNCY, DREAMY begin in the middle, with room both ways", VIBES[v].name, l);
@@ -638,6 +821,8 @@ int main(void)
     earlier_looks();
     the_shelf();
     g_has_it();
+    one_line();
+    line_kept();
     seen_as_heard();
     profiles();
     stays_itself();
@@ -647,6 +832,7 @@ int main(void)
     looked_at();
     rough_hands();
     listens();
+    exercise();
     newcomers();
     if (fails)
         printf("band: %d FAILED\n", fails);

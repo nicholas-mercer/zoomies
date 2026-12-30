@@ -607,6 +607,14 @@ static uint32_t low(uint32_t note)       /* where G plays it */
     return note;
 }
 
+/* A bass note, semi from the key's low root. low() looks at one note at a time, so a tune around that root had some of its notes an octave up and the
+ * others not, and in G and G# most of all. Where the tune is his he goes where it goes: 19 (its lowest, in G) .. 61. The root is 43 .. 54, play.h */
+static uint32_t g_note(const music_t *m, int32_t semi)
+{
+    int32_t note = (int32_t)m->root - 12 + semi;
+    return m->page.led && band_whole(m->bass) && note >= 0 ? (uint32_t)note : low((uint32_t)note);
+}
+
 /* WAY_LEAD: the last eighth before the chord moves is a note on the way to it: one of the mood's, next to where he is going, from the side
  * he comes from if he can. Not one that rubs against what the tune has there (a semitone, or a tritone). 0: he stays where he is */
 static uint32_t on_the_way(const music_t *m, uint32_t step)
@@ -1185,10 +1193,10 @@ static void band_step(music_t *m, uint32_t step)
         uint32_t s16 = k % 16u;
         if (b->len) {
             was = m->nev;
-            emit(m, EV_BASS, low((uint32_t)(m->root - 12 + b->semi)), b->vel, b->len);
+            emit(m, EV_BASS, g_note(m, b->semi), b->vel, b->len);
             lasting(m, was, band_ticks(m->bass, WHO_G, b->len));
         } else if (m->charge == CHARGE_RUN && (band_held(m->bass) ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u))
-            emit(m, EV_BASS, low(music_bass(m)) + 12u, 98, band_held(m->bass) ? 7 : 1);
+            emit(m, EV_BASS, g_note(m, band_root(m->mood, m->chord)) + 12u, 98, band_held(m->bass) ? 7 : 1);
     } else if (m->page.led && m->page.bass[k].len && (m->bed >> WHO_G & 1u) && music_awake(m, WHO_PANCAKE) && !building) {
         const low_t *b = &m->page.bass[k];       /* you put G to bed in the middle of his tune: Pancake knows how it goes, until the next phrase is made without him */
         was = m->nev;

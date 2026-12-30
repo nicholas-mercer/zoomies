@@ -899,6 +899,8 @@ static int sounding(const page_t *g, uint32_t s) { return g->tune[s].rank < 46u;
 
 static uint32_t kind(uint32_t style) { return style < NBASSES ? style : manner(style)->kind; }
 uint32_t band_held(uint32_t style) { return kind(style) == BASS_HOLD; }
+uint32_t band_front(uint32_t style) { return manner(style)->front; }
+uint32_t band_whole(uint32_t style) { return manner(style)->whole; }
 uint32_t band_comp(uint32_t style, uint32_t dog, uint32_t *len)
 {
     const manner_t *how = manner(style);
@@ -1049,8 +1051,8 @@ static uint32_t quiet(const page_t *g, uint32_t least, uint32_t *len)
     return at;
 }
 
-/* The tune is G's. What tell() wrote down for Pancake goes an octave and more below, from the key's low root up, so it never folds; the mode is how he
- * feels about it. Then Pancake, small and high, says its beginning back to him where he leaves room */
+/* The tune is G's. What tell() wrote down for Pancake goes an octave and more below, around the key's low root (a retelling dips under it now and then);
+ * music.c plays it as it is, if the manner says .whole. The mode is how he feels about it. Then Pancake, small and high, says its beginning back to him where he leaves room */
 static void g_leads(on_t *o)
 {
     page_t *g = o->g;
@@ -1370,7 +1372,7 @@ int32_t band_manner_wrong(void)
         const manner_t *h = &MANNER[k];
         int ok = h->two <= 100u && h->wide[0] >= 1u && h->wide[1] >= 1u && h->rest[1] && h->rest[3] && h->stuck <= 60u && h->reg[0] + h->reg[1] <= 9u && h->reg[1] && h->late <= 4u
               && (h->tell & 7u) && !(h->tell >> NFORMS) && h->opens < MUS_SECTIONS && h->in[0] <= 3u && h->in[1] <= 3u && h->in[2] <= 3u && h->calm < h->lively && h->lively <= 4u && h->lift <= 150u
-              && h->dog && !(h->dog >> NDOG) && h->touch && h->slur <= 120u && h->accent <= 200u && h->comp_len <= 16u && !h->comp[0] == !h->comp_len;
+              && h->dog && !(h->dog >> NDOG) && h->touch && h->slur <= 120u && h->accent <= 200u && h->comp_len <= 16u && !h->comp[0] == !h->comp_len && (h->front || !h->whole);
         for (i = 0; i < 8u; i++)
             ok = ok && h->gap[i] && h->gap[i] <= 16u && h->stay[i] < 6u;
         for (i = 0; i < 6u; i++)

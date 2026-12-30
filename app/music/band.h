@@ -29,7 +29,7 @@ enum { CH_HOME, CH_AWAY, CH_TURNED, CH_WIDE, CH_CHAPTER, NCHORDS };
 #define NFORMS 12u
 /* how they play, by number: manners.h. The first four are FEEL_*. Never moved; a new one goes at the end */
 enum { MANNER_BIG_ROOM = NFEELS, MANNER_BLACK_FUR, MANNER_RUST_CLAWS, MANNER_SUNBEAM, MANNER_3AM, MANNER_TOY_BOX, MANNER_RAINY_WINDOW, MANNER_LASER,
-       MANNER_BIG_ROOM_2, MANNER_3AM_2, MANNER_SOFA, MANNERS };
+       MANNER_BIG_ROOM_2, MANNER_3AM_2, MANNER_SOFA, MANNER_SOFA_2, MANNERS };
 
 typedef struct {
     tune_t subj[NSUBJ];
@@ -80,6 +80,8 @@ uint32_t band_out(const mind_t *m, uint32_t bed);        /* who rests in this pa
 int32_t band_lift(const mind_t *m);
 /* how it is played, by style: a vibe's BASS_* with the first living band, a manner since. style is what band_page is given as bass */
 uint32_t band_held(uint32_t style);      /* G's notes are long ones */
+uint32_t band_front(uint32_t style);     /* the tune is G's */
+uint32_t band_whole(uint32_t style);     /* where the tune is G's, it is played as it was written: no note of it goes up an octave by itself */
 uint32_t band_comp(uint32_t style, uint32_t dog, uint32_t *len);         /* where in the bar Mr. Pickles plays his chord, for how many steps. 0: he holds it */
 uint32_t band_ticks(uint32_t style, uint32_t who, uint32_t len);         /* how long a note of theirs is, that has so many steps to itself. 0: as it says */
 int32_t band_root(uint32_t mood, uint32_t chord);        /* semitones above the key */

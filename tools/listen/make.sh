@@ -17,7 +17,7 @@ $cc -o "$out/study" tools/listen/study.c $music
     for s in 121 122; do                                                                                 # as he heard them, and now
         for v in 0 4; do for l in 1 2; do echo "pair-$v-$s-$l vibe=$v seed=$s look=$l secs=75"; done; done
         echo "pair-8-$s-1 vibe=5 seed=$s look=1 secs=75"
-        echo "pair-8-$s-2 vibe=8 seed=$s look=2 secs=75"
+        echo "pair-8-$s-2 vibe=8 seed=$s look=3 secs=75"
         echo "pair-6-$s-2 vibe=6 seed=$s look=2 secs=75"
     done
     for v in 0 4 8; do for s in 141 142 143 144; do echo "more-$v-$s vibe=$v seed=$s secs=45"; done; done

@@ -63,10 +63,12 @@ static void begin(uint32_t seed, uint32_t room)
     ons = twice = stray = lost = clocks = starts = stops = orphans = told = 0;
     link = links;
     play_init(seed, seed % SAVE_FIRST_VIBES);
-    if (engine) {                        /* 1: the band in the first look; 2: in the one it has now */
+    if (engine) {                        /* 1: the band in the first look; 2: in the one it has now; 3: that, in G, where the tune under the sofa is at its lowest */
         mus.engine = ENGINE_BAND;
         if (engine > 1u)
             play_vibe(profile(LOOK_NOW, seed));
+        if (engine > 2u)
+            mus.root = 43;
         music_seed(&mus, seed);
     }
     mus.zoom = 95;

@@ -3,9 +3,12 @@
  *   render out=NAME.wav [engine=1] [seed=1] [vibe=0] [secs=30] [from=0]
  *     from=0,600,1200 out=x-%u.wav: several in one go, seconds in, named by the minute. What comes before is played and not written
  *     look=0: the vibes as they were to 1.2.4-beta1, and in the first living band. sound=VIBE: that one's sound and knobs under this one's music. key= bpm= mood= swing= zoom=: instead of the vibe's own, to compare two at the same
- *     p12=40: a knob. trim=60: the vibe's trim, in % of what it is. dive=1: under water forge=0 first | 1 best | 2 bank: where its two tunes come from (forge.h) */
+ *     p12=40: a knob. trim=60: the vibe's trim, in % of what it is. dive=1: under water. up=1: everything G plays an octave higher, which is not in the instrument (line.sh). forge=0 first | 1 best | 2 bank: where its two tunes come from (forge.h) */
 #include "forge.h"
+#define snd_bass(note, vel, secs) snd_bass((note) + 12u * g_up, vel, secs)
+static unsigned g_up;
 #include "../../app/play.h"
+#undef snd_bass
 #include <math.h>
 
 uint32_t plat_lock(void) { return 0; }
@@ -63,6 +66,7 @@ int main(int argc, char **argv)
         forged(&mind.subj[SUBJ_OTHER], c.ph.seed + 5000u, profile(look, vibe)->feel, how);
         band_pack(&mind, c.ph.mind);
     }
+    g_up = num("up", 0) != 0;
     blocks = (uint32_t)num("secs", 30) * 44100u / 256u;
     play_init(c.ph.seed, c.vibe);
     play_become(&c);

@@ -9,6 +9,16 @@ What each of the eight is for, how it is put together, and how to add one or mak
 
 The third look (`LOOK_WORLDS`). Each is one plan for sound, playing, cats and room together.
 
+**The fourth look (`LOOK_WHOLE`) changes one thing: where the tune is G's, it is the same tune in every key.** The rule: *when G carries the tune, turning KEY moves all of it by the same amount. No note goes up or down an octave by itself.*
+
+- **What was wrong.** `low()` in `music.c` lifts a bass note under 33 by an octave, one note at a time. That's right for a bass under somebody else's tune. G's tune turns around the key's low root, which is 31 in G and 32 in G♯, so about four notes in ten jumped,
+  and one step in four went the other way. In A, the vibe's own key, it was 7 in 100: the ones that dip under home.
+- **What's meant to be there and stays:** the height the tune is written at (`DIM_REG`), the notes it is fitted to the chords with, the weight on the one, and his last word, now below home when it says "the bottom drops out".
+- **How:** the manner has `.whole`, and then `g_note()` plays what the page says. The bass voice and MIDI both get that. Every other bass, in every vibe, still goes through `low()`.
+- **How low:** 22 at the lowest in 12 keys, 5 moods and 12 seeds, some far from home; 19 can happen. G and G♯ are now the lowest keys, just under A, and not two of the highest.
+- **The way not taken:** all of it an octave up in G and G♯. Easier to hear on a small speaker, but then the two lowest keys are the two highest and he isn't under the sofa any more. `sh tools/listen/line.sh` makes both, and what was there before.
+- **Not changed, and known:** a walking bass that isn't the tune can still jump at 33, in any vibe.
+
 | | **BIG ROOM, SMALL CAT** | **3 AM** | **UNDER THE SOFA** (working name) | **RAINY WINDOW** |
 | --- | --- | --- | --- | --- |
 | Feeling | Dance alone, and feel it | A small creative moment, late: warm, curious, a little lonely | Heavy and strange, and you want to go nearer | Staying in. **Protected: he likes it as it is** |
@@ -122,7 +132,7 @@ No knob moves by itself. FUZZY does little below 25: it takes away what grit the
    `app/build/listen/levels.md` has every clip. The limiter should be at work 0% of the time as it comes.
 5. **Is it another one?** `python3 tools/listen/apart.py A=a1.wav,a2.wav,... B=b1.wav,...`, six seeds each, then again at one key, tempo and mood (`render key= bpm= mood= swing=`). Under 1.5 in both numbers, somebody will call them the same.
 6. **Is it still itself after ten minutes?** Give it a line in `stays_itself()` in `tests/band_test.c`.
-7. `./tests/run_tests.sh`. It checks that the tables are whole and in bounds, both ends of every knob, that held notes hold and everything stops, and that the first two looks play what they always did.
+7. `./tests/run_tests.sh`. It checks that the tables are whole and in bounds, both ends of every knob, that held notes hold and everything stops, and that the first three looks play what they always did.
 8. **Then let somebody hear it**, without the names, on seeds nobody chose. Write what they said below. Numbers don't get a vibe into a release.
 
 ## What has been heard
@@ -132,6 +142,7 @@ No knob moves by itself. FUZZY does little below 25: it takes away what grit the
 | 2026-12-30 | `5435f35`, before this | Nicholas | "Worlds better", most results feel unique. 3 AM, TOY BOX and RAINY WINDOW too alike. Not proud of the sounds yet |
 | 2026-12-30 | `d8de7c0`, the second look | Nicholas | "The new demos sound much better and more distinct. This is a major improvement worth preserving." RAINY WINDOW: likes it already. 3 AM and TOY BOX: other directions wanted |
 | 2026-12-30 | `44c47f9`, the third look, on a computer | Nicholas | "They sound better, and there will be further tweaks." Which ones isn't said yet. An FM-1 is next: [the afternoon](DEVICE-AUDITION.md) |
+| | The fourth look: G's tune whole in every key | Nobody yet | |
 
 ## Still open
 

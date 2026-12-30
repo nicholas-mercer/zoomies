@@ -53,16 +53,19 @@ On the same branch only. A creation also says which **look** its vibe had: byte 
 | --- | --- | --- |
 | 0 | As every release to 1.2.4-beta1 had them, and the first build of the living band | Version 1, 2 or 3, as before |
 | 1 | Each vibe with a sound and a manner of its own (`d8de7c0`) | Version 4 |
-| 2 | Three of them anew, and vibe 8 | Version 4 |
+| 2 | Three of them anew, and vibe 8 (`44c47f9`) | Version 4 |
+| 3 | The same, but in UNDER THE SOFA G's tune is whole in every key | Version 4 |
 
 1. **A loop always has look 0.** Everything made with a public release reads the same settings it always did.
-2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with look 1. `earlier_looks()` in `tests/band_test.c` holds the code to both, with numbers made by those builds' own code (`5435f35`, `d8de7c0`).
+2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with looks 1 and 2. `earlier_looks()` in `tests/band_test.c` holds the code to all three, with numbers made by those builds' own code (`5435f35`, `d8de7c0`, `44c47f9`).
 3. **The earlier builds of this branch can't open what this one makes.** They say "from a later Zoomies" and touch nothing. The boxes are one file: with one new tune in them, an earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
 4. A tune gets the new look when it's a new tune (ARP, a clean slate), or when you turn PRESETS on a tune of the band's that isn't caught, because that makes it afresh. HOME brings the old one back. A caught tune, and a loop, keep the look they have.
    With a sound you've changed yourself, ARP keeps the sound and its look.
 5. A look or a vibe this build doesn't have is "from a later Zoomies", never damage.
 6. The vibes are kept by number (`VIBE_*`). The order on the PRESETS knob is another table, one a look, and can change.
-7. **TOY BOX is number 5 for good.** In look 2 it isn't on the shelf, and what took its place is number 8, which looks 0 and 1 don't have: a creation that says so is refused. An old TOY BOX keeps its name, sound and colours.
+7. **TOY BOX is number 5 for good.** Since look 2 it isn't on the shelf, and what took its place is number 8, which looks 0 and 1 don't have: a creation that says so is refused. An old TOY BOX keeps its name, sound and colours.
+8. **Look 3 is there because look 2 was heard.** A tune of `44c47f9` in UNDER THE SOFA keeps the notes it had, the ones that jump an octave too: somebody may have boxed one *because* of how it went. To hear it whole, make it anew:
+   turn PRESETS away and back if it isn't caught, or tap ARP for another tune. Nothing turns one into the other quietly. In the other seven vibes looks 2 and 3 are the same notes and the same sound; the number is still 3, so `44c47f9` can't open them.
 
 ## Who opens what
 

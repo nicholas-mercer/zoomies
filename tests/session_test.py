@@ -79,7 +79,7 @@ fm1.check("it only ever asks", all(a in READS or a == S.LOG + b"\xF7" for a in a
 fm1.check("every number is in a reading", len(next(e for e in got if e["kind"] == "sample")["v"]) == 24)
 fm1.check("both notes are there", [e["text"] for e in got if e["kind"] == "note"] == ["the kick swallows G", "that chord"])
 copy = next(e for e in got if e["kind"] == "copy")
-fm1.check("the copy is a creation, and says what plays", copy["creation"] and copy["creation"]["engine"] == "the living band" and copy["creation"]["look"] == 2, copy)
+fm1.check("the copy is a creation, and says what plays", copy["creation"] and copy["creation"]["engine"] == "the living band" and copy["creation"]["look"] == 3, copy)
 text = (s.at / "summary.md").read_text()
 fm1.check("the summary has the notes, the copy and the vibes", all(x in text for x in ("that chord", copy["file"], "UNDER THE SOFA", "four worlds", "ordinary one", SHA)), text)
 

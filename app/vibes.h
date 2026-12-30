@@ -26,7 +26,7 @@ typedef struct {
 typedef struct {
     uint16_t bpm10;
     uint8_t mood, key, zoom, swing;      /* key: 0 C .. 11 B */
-    uint8_t feel, bass;                  /* the first look: FEEL_* and BASS_*. Since: its manner, twice (MANNERED) */
+    uint8_t feel, bass;                  /* the first look: FEEL_* and BASS_*. Since: its manner, for writing and for playing, mostly the same (MANNERED) */
     snd_vibe_t snd;
     uint8_t p[NPARAM];                   /* 0..100, a page a row */
 } profile_t;
@@ -47,8 +47,9 @@ static const vibe_t VIBES[NVIBES] = {
 /* LOOK_FIRST: as every release to 1.2.4-beta1 had them. What was made with them reads them still */
 /* LOOK_OWN: each its own (d8de7c0). It was heard and liked, so it stays */
 /* LOOK_WORLDS: BIG ROOM and 3 AM meant otherwise, G's own in TOY BOX's place, and RAINY WINDOW you can dive in */
-enum { LOOK_FIRST, LOOK_OWN, LOOK_WORLDS, NLOOKS };
-#define LOOK_NOW LOOK_WORLDS              /* what a new tune gets */
+/* LOOK_WHOLE: UNDER THE SOFA, with G's tune the same in every key. LOOK_WORLDS was heard (44c47f9), so what was made with it keeps its folds */
+enum { LOOK_FIRST, LOOK_OWN, LOOK_WORLDS, LOOK_WHOLE, NLOOKS };
+#define LOOK_NOW LOOK_WHOLE               /* what a new tune gets */
 #define MANNERED(m) .feel = MANNER_##m, .bass = MANNER_##m
 static const profile_t PROFILE[NLOOKS][NVIBES] = {
     [LOOK_FIRST] = {
@@ -119,11 +120,16 @@ static const profile_t PROFILE[NLOOKS][NVIBES] = {
             .snd = {900.0f, 0.73f, 0.0f, .lead = {0.55f, 0.1f, 2.0f}, .spark = {2.0f, 0.5f, -0.2f, 1.8f, 0.5f},
                 .chord = {420.0f, 1.5f, 0.6f, 0.9975f, 1.0025f, 0.00004f, 0.00008f, 0.5f}, .bass = {0.0f, 0.2f, 0.8f, 0.2f, 0.001f}, .dark = 0.25f, .deep = 2.4f},
             .p = {50, 50, 50, 50,   24, 20, 0, 12,   0, 0, 8, 0,   38, 66, 72, 4,   8, 16, 0, 42,   46, 84, 84, 0,   80, 66, 60, 54,   30, 6, 0, 100}},
-        [VIBE_SOFA] = {.bpm10 = 920, .mood = MOOD_SPOOKY, .key = 9, .zoom = 40, .swing = 30, MANNERED(SOFA),
-            .snd = {1800.0f, 0.74f, 1.0f, .lead = {0.35f, 0.2f, 3.0f}, .spark = {7.0f, 0.3f, -0.2f, 1.4f, 0.8f},
-                .chord = {480.0f, 0.7f, 0.15f, 0.9955f, 1.0045f, 0.00008f, 0.0002f, 0.9f}, .bass = {1.4f, 1.0f, 0.75f, 0.35f, 0.0007f}, .dark = 0.3f,
-                .voice = {.body = 0.85f, .twin = 0.008f, .drive = 2.5f, .talk = 1.6f, .scoop = 2.5f, .room = 0.4f}},
-            .p = {50, 50, 50, 50,   10, 26, 24, 0,   4, 36, 12, 34,   16, 54, 58, 22,   12, 26, 34, 34,   30, 70, 54, 0,   84, 68, 82, 58,   40, 22, 6, 100}},
+#define UNDER_THE_SOFA .bpm10 = 920, .mood = MOOD_SPOOKY, .key = 9, .zoom = 40, .swing = 30, .feel = MANNER_SOFA, \
+            .snd = {1800.0f, 0.74f, 1.0f, .lead = {0.35f, 0.2f, 3.0f}, .spark = {7.0f, 0.3f, -0.2f, 1.4f, 0.8f}, \
+                .chord = {480.0f, 0.7f, 0.15f, 0.9955f, 1.0045f, 0.00008f, 0.0002f, 0.9f}, .bass = {1.4f, 1.0f, 0.75f, 0.35f, 0.0007f}, .dark = 0.3f, \
+                .voice = {.body = 0.85f, .twin = 0.008f, .drive = 2.5f, .talk = 1.6f, .scoop = 2.5f, .room = 0.4f}}, \
+            .p = {50, 50, 50, 50,   10, 26, 24, 0,   4, 36, 12, 34,   16, 54, 58, 22,   12, 26, 34, 34,   30, 70, 54, 0,   84, 68, 82, 58,   40, 22, 6, 100}
+        [VIBE_SOFA] = {UNDER_THE_SOFA, .bass = MANNER_SOFA},
+    },
+    [LOOK_WHOLE] = {
+        [VIBE_SOFA] = {UNDER_THE_SOFA, .bass = MANNER_SOFA_2},
+#undef UNDER_THE_SOFA
     },
 };
 /* the look a vibe has when it is asked for in this one: it can't be older than the vibe is */
@@ -141,6 +147,7 @@ static inline const profile_t *profile(uint32_t look, uint32_t vibe)
 static const uint8_t SHELF[NLOOKS][NSHELF] = {
     {VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM, VIBE_3AM, VIBE_TOY_BOX, VIBE_RAINY_WINDOW, VIBE_LASER},
     {VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM, VIBE_3AM, VIBE_TOY_BOX, VIBE_RAINY_WINDOW, VIBE_LASER},
+    {VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM, VIBE_3AM, VIBE_SOFA, VIBE_RAINY_WINDOW, VIBE_LASER},
     {VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM, VIBE_3AM, VIBE_SOFA, VIBE_RAINY_WINDOW, VIBE_LASER},
 };
 static inline uint32_t shelf_next(uint32_t look, uint32_t vibe, int32_t d)       /* the one beside it. TOY BOX, when it is not there any more, is where it stood */
