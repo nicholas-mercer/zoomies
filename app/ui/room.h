@@ -77,6 +77,8 @@ typedef struct {
     uint32_t box_at, love;               /* the one last opened or packed; ms since something was kept */
     int zooming;                         /* ALGORITHM is being turned */
     uint8_t pat;                         /* whose pattern is looked at: PAT_TUNE, but while a pet's key is held at MISCHIEF */
+    const char *notes;                   /* whose notes from outside count, and how to change it */
+    uint8_t only;                        /* the knobs that do something for whoever is held, a bit each */
     const struct help_s *help;           /* help.h: what is being asked about */
     uint32_t huff;                       /* ms since something was changed that Zed liked as it was */
     uint32_t lap, here;                  /* ms since Mr. Pickles set off, and since you came to this page */
@@ -797,6 +799,7 @@ static void middle_space(const view_t *w)
             py = cy;
         }
     }
+    centred(120, AT(60, UI_TEXT), &UI_TEXT, w->notes, ink_of(v));        /* (FX, held: said here for as long as you look) */
 }
 
 static void middle_crew(const view_t *w)
@@ -808,7 +811,7 @@ static void middle_crew(const view_t *w)
         int32_t x = COLUMN(i), top = FLOOR_Y - 8 - (int32_t)w->value[i] * 80 / 100;
         for (y = FLOOR_Y - 4; y > top; y -= 7)
             yarn(x + ((FLOOR_Y - y) / 7 % 2 ? 4 : -4), y, 6, w->lit == i ? C_WHITE : w->v->yarn, w->v->ground, (uint32_t)y / 7u);
-        sit(WHO[i], x - 20, (w->value[i] ? y + 8 : FLOOR_Y), !w->value[i] || !w->m->playing, w->v->soft);
+        sit(WHO[i], x - 20, (w->value[i] ? y + 8 : FLOOR_Y), !w->value[i] || !w->m->playing || (i != WHO_PICKLES && !music_awake(w->m, i)), w->v->soft);
     }
 }
 
@@ -901,10 +904,13 @@ static void knobs(const view_t *w)
     for (i = 0; i < 4u; i++) {
         int32_t x = COLUMN(i), at = x - 22 + (int32_t)w->value[i] * 44 / 100;
         int lit = w->lit == i;
-        centred(x, AT(LABEL_Y, UI_LABEL), &UI_LABEL, w->knob[i], lit ? C_WHITE : ink_of(w->v));
+        int on = lit || (w->only >> i & 1);              /* (a pet's key is held, and this one isn't theirs: fainter) */
+        centred(x, AT(LABEL_Y, UI_LABEL), &UI_LABEL, w->knob[i], lit ? C_WHITE : on ? ink_of(w->v) : mix(w->v->ground, w->v->soft, 11));
         cv_rect(x - 22, TRACK_Y, 45, 1, thread);
-        cv_rect(x - 22, TRACK_Y - 1, at - x + 22, 3, lit ? C_WHITE : w->v->yarn);
-        dot(at, TRACK_Y, 4, lit ? C_WHITE : w->v->yarn);
+        if (w->page == PAGE_ROOM || w->page == PAGE_BOXES)
+            cv_rect(x, TRACK_Y - 3, 1, 7, thread);       /* the middle, where these four add nothing */
+        cv_rect(x - 22, TRACK_Y - 1, at - x + 22, 3, lit ? C_WHITE : on ? w->v->yarn : thread);
+        dot(at, TRACK_Y, 4, lit ? C_WHITE : on ? w->v->yarn : thread);
     }
 }
 

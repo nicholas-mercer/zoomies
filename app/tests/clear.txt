@@ -1,0 +1,211 @@
+# Whose knobs they are, what just happened, and what undo took away: the foot says what is so, and stops when it isn't any more.
+wait 1200
+# (everybody plays, so nobody is resting)
+tapkey b4
+wait 60
+tap HOME
+wait 60
+expect foot:hold_a_pet's_key 1
+# held: whose, for as long as it is held. Said once to a screen reader, and so is a turn
+listen
+key b0 down
+wait 100
+expect pet 1
+wait 600
+expect foot:JUST_G 1
+said JUST G. TANGLE
+wait 4000
+said_none
+expect foot:JUST_G 1
+turn K1 20
+wait 60
+said JUST G
+expect foot:how_much_G's_pattern 1
+shot theirs.png
+# let go: nothing of his is left, and he isn't in bed
+key b0 up
+wait 60
+expect pet 0
+expect foot:G's 0
+expect foot:MISCHIEF 1
+expect bed 0
+turn K1 1
+wait 60
+unsaid JUST
+expect foot:everyone's 1
+expect foot:G's 0
+# a short hold, too: gone with the key
+key b0 down
+wait 650
+expect foot:JUST_G 1
+key b0 up
+wait 60
+expect foot:JUST 0
+expect bed 0
+turn K1 1
+wait 60
+# a knob turned for everybody, and then a key: its words were not about him
+key b2 down
+wait 60
+expect foot:everyone's 0
+wait 700
+expect foot:JUST_ZED 1
+# LEAP isn't hers, and says so
+turn K2 1
+wait 60
+expect foot:always_Pancake's 1
+# two held, one let go: the other's
+key b0 down
+wait 700
+expect foot:JUST_G 1
+key b0 up
+wait 60
+expect foot:JUST_ZED 1
+key b2 up
+wait 60
+expect pet 0
+expect bed 0
+# off to another place with a key still down: nothing of it follows, and nobody goes to bed
+key b0 down
+wait 60
+turn PRESET 1 400
+turn PRESET 1
+wait 100
+expect page 0
+expect pet 0
+wait 800
+expect foot:JUST 0
+key b0 up
+wait 60
+expect bed 0
+# a tap there is still a tap
+tap HOME
+wait 60
+tapkey b0
+wait 60
+expect bed >0
+tapkey b0
+wait 60
+expect bed 0
+# help, with a key down: nothing of it is left either
+key b1 down
+wait 700
+press GLO
+wait 60
+turn K1 5
+wait 60
+release GLO
+wait 60
+tap GLO
+wait 60
+expect page 7
+expect pet 0
+key b1 up
+wait 60
+expect bed 0
+expect foot:JUST 0
+# undo says what it takes away; again, and it is back
+tap HOME
+wait 60
+tap ARP
+wait 2500
+tap SEQ
+wait 2500
+press HOME
+wait 700
+release HOME
+wait 50
+expect foot:UNDONE_the_new_tune 1
+expect caught 0
+wait 2500
+press HOME
+wait 700
+release HOME
+wait 50
+expect foot:BACK_AGAIN_the_new_tune 1
+expect caught 1
+# a note thrown into what is caught stays in it: said, once for a handful
+wait 2500
+tapkey w3
+wait 60
+expect foot:INTO_THE_TUNE 1
+wait 2500
+tapkey w4
+wait 60
+expect foot:INTO_THE_TUNE 0
+# a box says whether what is in it is caught
+tap SAVE
+wait 60
+tapkey w0
+wait 60
+expect foot:caught 1
+tapkey w0
+wait 60
+expect foot:still_caught 1
+# TANGLE does nothing to what is caught; and at nothing, letting go changes nothing
+tap HOME
+wait 60
+tap HOME
+wait 60
+turn K1 -50
+wait 60
+expect foot:until_SEQ 1
+tap SEQ
+wait 60
+expect foot:TANGLE_at_0 1
+turn K1 1
+wait 60
+turn K1 -1
+wait 60
+expect foot:far_left 1
+# lengths that don't go into each other: held, but not the same bar over and over
+turn K4 -5
+wait 60
+tap SEQ
+wait 60
+expect foot:lengths_still_sliding 1
+tap HOME
+wait 2500
+expect song 0
+expect foot:lengths_sliding 1
+# what you did is said, though Mr. Pickles is on his way
+tap REC
+wait 2600
+expect charge 2
+tap SEQ
+wait 60
+expect foot:LET_GO 1
+wait 6000
+# a knob that can't be heard says why
+tap LFO
+turn K2 -50
+turn K1 3
+wait 60
+expect foot:AMOUNT_is_at_nothing 1
+tap SEL
+tapkey b2
+wait 60
+turn K2 -3
+wait 60
+expect foot:in_bed 1
+tapkey b2
+# whose notes from outside: on the page, as long as you look
+press FX
+wait 1300
+release FX
+expect notes 1
+expect foot:NOTES_IN:_ALL 1
+shot notes.png
+# a clock leads: tapping doesn't claim another tempo
+tap GLO
+midi USB FA 00 00
+clock 100 25
+expect led 1
+tapkey w3
+clock 24 25
+tapkey w3
+clock 3 25
+expect foot:FOLLOWING 1
+expect foot:beats_a_minute 0
+wait 1500
+expect footwide 0
