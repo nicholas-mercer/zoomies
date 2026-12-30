@@ -9,7 +9,8 @@
     --base-url URL       site.toml's base_url, for this build
     --repo-public        as if site.toml said repo_public = true: how the links to the source and the feedback form will look
     --package F.fwsc --version X.Y
-                         a release package: adds fm1-base's installer page and opens the install route (docs/PUBLISHING.md)
+                         a release package: adds fm1-base's installer page and opens the install route (docs/PUBLISHING.md).
+                         Without it, the release site.toml names, if it names one: tools/get_release.py fetches it first
 
 Every link inside it is relative, so it works wherever it is put."""
 import argparse
@@ -32,6 +33,8 @@ ROOT = HERE.parent
 APP, BASE = ROOT / "app", ROOT / "base"
 sys.path.insert(0, str(BASE / "tools"))
 import manual_html  # noqa: E402  (fm1-base's Markdown, for the docs)
+sys.path.insert(0, str(ROOT / "tools"))
+import get_release  # noqa: E402  (the release site.toml names)
 
 NAV = [("play/", "Play"), ("creations/", "Creations"), ("guide/", "Guide"), ("install/", "Install"), ("about/", "About")]
 DOCS = {"MANUAL.md": "guide/", "INSTALL.md": "install/"}
@@ -317,7 +320,7 @@ def changed():
     return [x.split(maxsplit=1)[1] for x in git("status", "--porcelain", "--", "app", "base", "docs", "site", "tests", "tools", "LICENSE").splitlines()]
 
 
-def sources(archived, repo=None):
+def sources(archived, repo=None, release=None):
     """licences/SOURCES.txt: what the browser version is made of, at which commit, and where its source is"""
     pins = {x[0]: x[1:] for x in (line.split() for line in (BASE / "tools" / "toolchain.lock").read_text().splitlines()) if x and x[0] != "#"}
     readme = (APP / "build" / "emu" / "reader" / "espeak" / "README.md")
@@ -332,7 +335,11 @@ Zoomies
   GNU General Public License, version 3 only (zoomies.txt)
   Built from commit {here}
   Source: {zoomies}
-
+{f"""
+Zoomies {release} for the FM-1 (firmware)
+  The same licences
+  Source: {repo}/tree/v{release}
+""" if release and repo else ""}
 fm1-base
   Mozilla Public License 2.0 (fm1-base.txt), used unchanged
   Source: https://github.com/tidelands/fm1-base at {git("rev-parse", "HEAD", cwd=BASE)}
@@ -357,10 +364,13 @@ Barlow (fonts)
 
 class Site:
     def __init__(self, out, base_url, package, version, public=False):
+        self.conf = tomllib.loads((HERE / "site.toml").read_text())
+        named = None if package else get_release.named(self.conf)
+        if named:
+            version, package = named[0], get_release.kept(*named)
         self.out, self.package, self.version = out, package, version
         if package:
             self.release_only()
-        self.conf = tomllib.loads((HERE / "site.toml").read_text())
         self.fw = tomllib.loads((APP / "fm1.toml").read_text())
         self.base_url = self.conf["base_url"] if base_url is None else base_url
         if self.base_url and not re.fullmatch(r"https?://[^\s\"'<>]+/", self.base_url):
@@ -458,9 +468,10 @@ class Site:
 
     def install_short(self):
         if self.package:
-            return ('<h2>Got an FM-1?</h2><p>Zoomies runs on it. Back up what you have on there first, then use the installer.</p>'
+            return ('<h2>Got an FM-1?</h2><p>Zoomies runs on it. ' + ("It's a beta, so expect a rough edge or two. " if "-" in self.version else "") +
+                    'Back up what you have on there first, then use the installer.</p>'
                     '<p><a class="button" href="{{root}}install/">Install Zoomies</a></p>')
-        return ('<h2>Got an FM-1?</h2><p>Hold on to it for now. This build <strong>hasn\'t been tested on an FM-1</strong>, '
+        return ('<h2>Got an FM-1?</h2><p>Zoomies runs on a real one now, and <strong>we\'re still testing it</strong>, '
                 'so there\'s nothing to install yet. The browser version runs the same music code and draws the same screen.</p>'
                 '<p><a href="{{root}}install/">What installing will involve</a></p>')
 
@@ -521,13 +532,21 @@ class Site:
             return f'src="{root}img/{src.name}"'
         body = re.sub(r'src="(img/[^"]+)"', image, body)
         body = body.replace("<p>{{installer}}</p>", '<p class="go"><a class="button" href="../installer/">Open the installer</a> '
-                            f'It installs Zoomies {html.escape(self.version or "")}.</p>')
+                            f'It installs Zoomies {html.escape(self.version or "")}.</p>' + self.beta())
         body = re.sub(r"<ul>(?:<li><a href=\"#[^\"]*\">[^<]*</a></li>)+</ul>", "", body, count=1)         # (the repository's list: here it is made)
         found = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
         index = "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in found)
         self.page(path, title, description, room, f"""<div class="top"><div><h1>{heading}</h1>{top}</div></div>
 <div class="field"><details class="index" open><summary>On this page</summary><nav aria-label="On this page"><ol>{index}</ol></nav></details>
 <div class="doc">{self.dress(body, art)}</div></div>""", "index.js")
+
+    def beta(self):
+        """a beta says so where people install it, and where to read what has been tried"""
+        if "-" not in (self.version or ""):
+            return ""
+        notes = f' <a href="{self.repo}/releases/tag/v{html.escape(self.version)}">What\'s been tried, and what hasn\'t</a>.' if self.repo else ""
+        return ("<p><strong>This is a beta.</strong> It has only been on a few FM-1s. Please install it only if you've changed firmware before and have your way back "
+                f"downloaded.{notes}</p>")
 
     def release_only(self):
         """said before anything is built: fm1-base's installer page takes release packages, and a push makes a development one"""
@@ -593,7 +612,7 @@ class Site:
             shutil.copy(src, out / "licences" / f"{name}.txt")
         # (eSpeak NG's again, with an ending: a host can't tell what a file called LICENSE is, and browsers then download it)
         shutil.copy(out / "emu" / "reader" / "espeak" / "LICENSE", out / "licences" / "espeak-ng.txt")
-        about = sources(self.archive, self.repo)
+        about = sources(self.archive, self.repo, self.version if self.package else None)
         (out / "licences" / "SOURCES.txt").write_text(about)
         if self.archive:                          # (exactly the commit: git archive takes nothing else)
             if changed():
@@ -639,12 +658,12 @@ class Site:
                  "The field guide", '<p class="lede">How to play Zoomies, in your browser or on an FM-1: a first tune, then every knob, key and button.</p>', {"make-your-first-little-mess": "PANCAKE_RUN", "ask-a-cat": "ZED", "keep-something-you-like": "PANCAKE_BOX",
                  "bring-back-a-box": "ZED_BOX", "play-with-other-gear": "PICKLES", "get-to-know-the-household": "G_SOFT",
                  "when-something-feels-wrong": "PICKLES_NAP", "every-control": "ZED_BACK"})
-        top = "" if self.package else ('<p class="lede"><strong>This build hasn\'t been tested on an FM-1.</strong> There\'s nothing to install yet, but the browser '
+        top = "" if self.package else ('<p class="lede"><strong>Zoomies runs on a real FM-1, and we\'re still testing it.</strong> There\'s nothing to install yet, but the browser '
                                        'version is ready when you are.</p><p class="buttons"><a class="button" href="../play/">Play in your browser</a></p>'
                                        "<p>If you come across a test build, please leave it alone unless you're helping to test and know how to get back.</p>")
         self.doc("INSTALL.md", "install/", "Zoomies firmware for the M-VAVE FM-1: status and how installing works",
                  ("How to install Zoomies on an M-VAVE FM-1: what to back up first, the steps, and the way back to the firmware you have now." if self.package else
-                  "Zoomies hasn't been tested on a real M-VAVE FM-1 yet, so there's nothing to install. Where it stands, what to back up, and the way back."), "BLACK FUR",
+                  "Zoomies runs on a real M-VAVE FM-1 and is still being tested, so there's nothing to install yet. Where it stands, what to back up, and the way back."), "BLACK FUR",
                  "Put Zoomies on your FM-1" if self.package else "Still trying it on the real thing.", top,
                  {"before-you-install-keep-what-you-have": "G_BOX", "go-back": "PICKLES_RUN", "if-something-goes-wrong": "PICKLES_NAP"})
         if self.base_url:

@@ -11,7 +11,9 @@ Stop after any stage. The order is by what matters most.
 >
 > **That next build** (GitHub run `52643664734`, commit `ca665a0`): both cores on, 51 to 75 % load across the eight vibes, no notes dropped, over half an hour of Rust Claws without a restart. Left alone,
 > the only blocks that came late were five minutes apart, as the pets' saves are, and the gaps could be heard. The build after it saves less often while it plays, and fades around each save.
-> **Not yet known:** how that sounds, whether a box survives power-off, and the way home from Zoomies.
+>
+> **The one after that** (GitHub run `52650493865`, commit `3dcc0c7`): the gap when it saves is "way softer now". 75 % load at most, no notes dropped, four late blocks in all. Black Fur and Big Room not played yet on this build.
+> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, whether a box survives power-off, the way home from Zoomies, and which memory chip this FM-1 has.
 
 > **Two power-on keys that will catch you out**
 >

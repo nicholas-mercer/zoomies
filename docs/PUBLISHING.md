@@ -13,8 +13,7 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 
 **The source.**
 
-- [ ] You've decided about your email address. Every commit so far carries one, and anyone will be able to read it. Changing that later means
-      rewriting history, so decide before, not after
+- [x] The name and email address on every commit: fine for anyone to read. Decided 29 December 2026
 - [ ] Nothing in the history you'd mind strangers reading. [What was found](V1.1-PASS.md#what-opening-the-repository-shows), by kind
 
 **A release for the FM-1.** All of the above, and:
@@ -24,7 +23,7 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 - [ ] An hour with no dropout, no restart
 - [ ] Back to the old firmware, and it worked
 - [ ] The other memory chip tested by somebody, or the release notes say it hasn't been
-- [ ] The site is up, and its installer page is the address in `app/fm1.toml`
+- [ ] The site is up, and `install` in `app/fm1.toml` is where its installer page will be
 - [ ] [RELEASE-NOTES.md](RELEASE-NOTES.md) says what is true today
 
 One "no" is a no. Fix it, or say it plainly in the notes and call it a beta: `v1.1.0-beta1`.
@@ -35,9 +34,7 @@ One "no" is a no. Fix it, or say it plainly in the notes and call it a beta: `v1
 
 In this order. Each step can be checked before the next.
 
-1. **Decide about the email.** Every commit has the same work address in it, and opening the repository shows it to everyone. For commits from now on, GitHub can give you a private one: Settings,
-   Emails, "Keep my email addresses private", then `git config user.email` with the address it shows. The old commits keep the old one unless their history is rewritten, which is a separate decision
-   and isn't prepared here.
+1. **The name and email on the commits** stay as they are. That's decided.
 2. **Look at what else opens with it:** the two pull requests and Vercel's comment on one, every Actions run with its log and packages, and the branches. Delete the branches you're done with.
 3. Run the tests, merge what you want people to see first, and check the live site.
 4. On GitHub: Settings, General, Danger Zone, **Change visibility**. Then Settings, Actions, General: ask for approval before workflows run for outside contributors.
@@ -70,6 +67,7 @@ a domain or in a folder of one, without being told which. Any host that serves f
 | --- | --- |
 | `base_url` | Its address, with a slash at the end: `https://ifitfitsitsits.cc/`. It only goes in the canonical links, the sitemap, `robots.txt`, and the picture other sites show with a link. Previews on this computer or in a folder work whatever it says |
 | `repo_public` | `true` once anyone can open the repository. Until then no page links to it, and the feedback section says there's no public place yet |
+| `release`, `release_sha256` | The FM-1 release the installer page offers, and its checksum. Empty: no installer. [How](#a-release) |
 | `source_archive` | `true` puts the source of the build on the site, without opening the repository. Off until you decide: [why](VERCEL-LAUNCH.md#6-afterwards) |
 
 ### On Vercel
@@ -89,22 +87,21 @@ Vercel is the one place it goes up from: [VERCEL-LAUNCH.md](VERCEL-LAUNCH.md) ha
 
 ## A release
 
-1. In `app/fm1.toml`, set `install` to the real address of the installer page, which would be `https://ifitfitsitsits.cc/installer/` once that page is really there. A release refuses to build without it, on
-   purpose: please don't put in one that isn't there.
-2. Make the repository public. Signing needs it.
-3. Commit, push, wait for green. Then tag that commit: `git tag v1.1.0` and `git push origin v1.1.0`.
-4. GitHub builds, tests, signs and checks it, and leaves a **draft**. Open it, and put [RELEASE-NOTES.md](RELEASE-NOTES.md) in.
-5. Download the `.fwsc` from the draft and install *that one* on your FM-1. It is not the same file as the test build. Ten minutes of playing.
-6. Build the site around it, look at the installer page, and put the site up:
+The repository has to be public first: signing needs it, and so does the installer. "1.1.0-beta1" below stands for whatever the number is.
 
-```bash
-python3 site/build.py --package zoomies-1.1.0.fwsc --version 1.1.0
-```
+1. On a branch, set `install = "https://ifitfitsitsits.cc/installer/"` in `app/fm1.toml`. A release refuses to build without it. The page itself comes in step 7, a few minutes after the release does.
+2. Fill in the [brackets] in [RELEASE-NOTES.md](RELEASE-NOTES.md). Merge, and wait for green.
+3. Tag that commit: `git tag v1.1.0-beta1` and `git push origin v1.1.0-beta1`.
+4. GitHub builds, tests, signs and checks it, and leaves a **draft**. Open it, and put the release notes in.
+5. **Install the draft's `.fwsc` on your FM-1** with `base/tools/fm1_install.py`, and play for ten minutes. It is not the same file as the test build of a push.
+6. Publish the draft.
+7. On a branch, name it in `site/site.toml`: `release = "1.1.0-beta1"`, and `release_sha256` as the release's `SHA256SUMS` has it for the `.fwsc`. Look at the preview's install page, and merge. **That puts the installer up.**
+8. Install it once more, from the live page this time, as a stranger would.
 
-7. Publish the draft.
+From then on every build of the site fetches that same file from the public release, and stops if it's missing or a single byte is different. A stopped build changes nothing: the site that's up stays up.
+So the site can change as often as you like without touching what people install. A new release is a new version and a new checksum there.
 
-"Try the website with a release" on GitHub does step 6 for a release that's published: it checks the signature and gives you the site to look at. Putting *that* one
-up on Vercel isn't set up yet: `tools/build_vercel.sh` never adds an installer. That's for when there's a tested release.
+"Try the website with a release" on GitHub makes the site around any published release, signature checked, for you to look at. It publishes nothing.
 
 The number is two or three parts of two digits at most, `1.1` or `1.1.0`, and `-beta1` after it if it isn't finished. The beta and the finished one share an identity on the FM-1 (`FM-1_6369010100`), so
 don't use "is it installed?" to tell them apart: look at the version on the Play page.
@@ -114,8 +111,8 @@ The Firmware Hub, where FM-1 owners look, lists a firmware only once it has been
 ## Taking it back
 
 - **The website:** Instant Rollback on Vercel, or a `git revert`. Keep every words file: [how](VERCEL-LAUNCH.md#6-afterwards).
-- **A release:** `gh release edit v1.1.0 --draft=true` hides it. Then put the site up without the installer. People who
-  have it still have it, so say something.
+- **A release:** first empty `release` and `release_sha256` in `site/site.toml` (or put the last good ones back), and merge. When the installer is gone from the live site, `gh release edit v1.1.0 --draft=true`
+  hides the release. In that order: the site can't be built while it names a release nobody can fetch. People who have it still have it, so say something.
 - **A bad version never gets its number again.** Fix it and go up one.
 
 ## What each file is

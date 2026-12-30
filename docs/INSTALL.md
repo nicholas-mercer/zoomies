@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** This build hasn't been tested on an FM-1, so there's nothing to install yet. You can play it in your browser in the meantime.
+**Status.** Zoomies runs on a real FM-1, and we're still testing it, so there's nothing to install yet. You can play it in your browser in the meantime.
 If you come across a test build, please leave it alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 

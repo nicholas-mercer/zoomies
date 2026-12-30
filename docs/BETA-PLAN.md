@@ -51,7 +51,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It's free, there's no account, and it's silent until you switch it on: https://ifitfitsitsits.cc/play/
 >
-> It's meant to be firmware for the M-VAVE FM-1 as well, but it **hasn't been tested on a real one**, so there's nothing to install.
+> It's firmware for the M-VAVE FM-1 as well. That's running on a real one and still being tested, so there's nothing to install yet.
 >
 > If you give it ten minutes, I'd love to know one thing: where did you get lost? Which browser helps too. Zed has opinions, but she won't share them.
 
@@ -67,7 +67,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It's a beta. So far it has run on [how many] FM-1, with the [856014 / B36014] chip, for [how long]. Going back to [which firmware] worked [how many times]. **The [other] chip is [untested / tested by whom].**
 >
-> Known: it goes quiet for a moment when it saves. [What it really sounds like.] [Anything else.]
+> Known: the sound dips for a moment when it saves, about once a minute at most while you're changing things. [Anything else.]
 >
 > It replaces what's on your FM-1 and may write over your sounds. Please only join if you've changed firmware before, have a backup you've opened, and have your way back downloaded.
 >
@@ -113,11 +113,11 @@ What we have evidence for, worst first. Nothing gets on it for being a nice idea
 
 | | Seen | Who it touches | How bad | How to see it | Next |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Never run on an FM-1 | Every owner | Stops a release | | [The hardware test](HARDWARE-TEST-TONIGHT.md) |
-| 2 | Saving stops the sound for a moment, by the way the chip works. Nobody has heard it | Every owner, while playing | Unknown: a gap or a thump? | Turn a knob, wait half a minute | Stage 4. If it's bad: save only when it's quiet, or ask |
+| 1 | Tried on one FM-1 only, and not all of the test is done | Every owner | Stops a release | | The rest of [the hardware test](HARDWARE-TEST-TONIGHT.md), then a second FM-1 |
+| 2 | Saving stops the sound for a moment, by the way the chip works. It was a clear gap; since `3dcc0c7` it's rarer and fades: "way softer now" | Every owner, while playing | Small, to one pair of ears | Turn a knob, wait ten seconds | See what testers say |
 | 3 | FM-1 firmware elsewhere lost its saves at power-off on the newer chip. Our base knows both, on paper | Owners of newer ones | Lost work, if so | Pack a box, off, on | Stage 3, then somebody with the other chip |
 | 4 | OCT− and OCT+ at power-on is recovery on SHRUB, and panel calibration on Zoomies. It comes from fm1-base | Anyone coming from SHRUB, on a bad day | Confusing at the worst moment | Read both guides | Now in the install guide. Ask fm1-base what they think, once it has been seen on a real one |
 | 5 | On a phone the panel is wider than the screen, and slides | Anyone who opens the link on a phone, which will be most | Unknown | Open Play on a phone | Watch two people do it before changing anything |
 | 6 | The Play page fetches 259 KB of instrument (79 KB on the wire) before anyone switches on | Slow connections | Small: it also makes switching on quick | `node tools/measure_site.mjs --page /play/` | Leave it, unless someone waits |
-| 7 | The live build can't put up an installer, and a release needs that page's address first | Us, on release day | Stops a release | [PUBLISHING.md](PUBLISHING.md) | After 1 to 3 |
+| 7 | No release has been through the whole of it yet: tag, draft, installer | Us, on release day | Stops a release | [PUBLISHING.md](PUBLISHING.md) | After 1 and 3 |
 | 8 | The Firmware Hub wants an `fmhub.json` | Us, later | Small | [Their rules](https://thefirmwarehub.com/submit/) | After 1 to 3 |

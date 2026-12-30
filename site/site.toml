@@ -14,4 +14,9 @@ repo_public = false
 # author's name in app/fm1.toml and the links with the repository's owner in them: decide about those first (docs/VERCEL-LAUNCH.md)
 source_archive = false
 
-# The installer is not here to be switched on: it appears when the site is built with a release package (docs/PUBLISHING.md)
+# The FM-1 release people can install from the site: its version without the v, and the SHA-256 beside its .fwsc in the release's SHA256SUMS.
+# Every build fetches that one from its public GitHub release and stops if it is anything else, so a change to the site can't lose the installer
+# or swap what it installs. Both empty: no installer, and the install page says there is nothing to install yet.
+# Only one that has been installed and played on an FM-1 (docs/PUBLISHING.md, "A release").
+release = ""
+release_sha256 = ""
