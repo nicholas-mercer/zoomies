@@ -141,7 +141,7 @@ static void gestures(void)
 #ifndef BASELINE
         if (!strcmp(what, "tangle")) play_ask(CMD_TANGLE, (uint32_t)a << 8 | (uint32_t)b);
         if (!strcmp(what, "leash")) play_ask(CMD_LEASH, (uint32_t)a << 8 | (uint32_t)b);
-        if (!strcmp(what, "note")) play_visit(9u | 0x90u << 8 | (uint32_t)a << 16 | 100u << 24, 0);
+        if (!strcmp(what, "note")) play_visit(9u | 0x90u << 8 | (uint32_t)a << 16 | 100u << 24, PORT_TRS);           /* (the jack: what a new FM-1 listens to) */
 #endif
         next_do = strchr(next_do, ',');
         next_do = next_do ? next_do + 1 : 0;

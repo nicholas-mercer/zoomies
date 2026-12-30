@@ -14,6 +14,16 @@ jobs:
           submodules: recursive
       - run: pip install --user --break-system-packages pillow
       - run: sh tests/run_tests.sh
+      # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
+      - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
+      - run: python3 tools/lab/lab.py quick --no-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zoomies-lab
+          path: |
+            app/build/lab/quick/report.json
+            app/build/lab/quick/index.html
 
   # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/VERCEL-LAUNCH.md).
   site:

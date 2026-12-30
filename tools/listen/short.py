@@ -26,6 +26,64 @@ def ffmpeg(*a):
     return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-y", *map(str, a)], capture_output=True, text=True, check=True).stderr
 
 
+def make(name, tool, *args):
+    (out / f"{name}.args").write_text(" ".join((tool, *args)))
+    subprocess.run([f"app/build/listen/{tool}", f"out={out / name}.wav", *args], check=True, capture_output=True)
+    return hashlib.sha256((out / f"{name}.wav").read_bytes()).hexdigest()
+
+
+def differ(first, many, *ways, most=60):
+    """The first seeds, counting up from `first`, where no two of these ways to make them come out the same. A change that does nothing to a seed has nothing to be heard in it.
+    Nothing else is looked at, so none is here because it is a good one"""
+    got, n = [], 0
+    probe = concurrent.futures.ThreadPoolExecutor(6)
+    for s in range(first, first + most):
+        names = [f"probe-{s}-{i}" for i in range(len(ways))]
+        sums = list(probe.map(lambda x: make(x[0], x[1][0], *x[1][1:], f"seed={s}"), zip(names, ways)))
+        for x in names:
+            (out / f"{x}.wav").unlink()
+            (out / f"{x}.args").unlink()
+        n += 1
+        if len(set(sums)) == len(sums):
+            got.append(s)
+            if len(got) == many:
+                break
+    TRIED[" | ".join(" ".join(w) for w in ways)] = f"{len(got)} of the first {n} seeds from {first}"
+    return got
+
+
+TRIED, JOBS, DIFFERENT = {}, [], []
+
+
+def jobs(*group):
+    JOBS.extend(group)
+    DIFFERENT.append([g[0] for g in group])
+
+
+OPEN, ROOM = {}, {}
+for v in (0, 3, 6):
+    OPEN[v] = differ(13001, 2, *((t, f"vibe={v}", "secs=24") for t in WHICH))
+    for s in OPEN[v]:
+        jobs(*((f"open-{v}-{s}-{n}", t, f"vibe={v}", f"seed={s}", "secs=24") for t, n in (("render_before", "released"), ("render_last", "last"), ("render", "now"))))
+for v in (1, 3, 6):
+    for what, keep, words in (("zed", 50, "about half of Zed"), ("chords", 30, "Mr. Pickles strikes less")):
+        for s in differ(13601, 1, *(("render", f"vibe={v}", "song=0", "secs=24", "do=0:tangle:4:0", f"{what}={k}") for k in (100, keep))):
+            ROOM[v, what] = (s, words)
+            jobs(*((f"{what}-{v}-{k}", "render", f"vibe={v}", f"seed={s}", "song=0", "secs=24", "do=0:tangle:4:0", f"{what}={k}") for k in (100, keep)))
+jobs(*((f"far-{k}", "render", "vibe=8", "seed=13201", "song=0", "secs=50", f"do=0:tangle:4:{k}") for k in (0, 20, 100)))
+LENGTHS = ("vibe=4", "seed=13301", "song=0", "secs=45")
+jobs(("even", "render", *LENGTHS, "do=0:tangle:4:0,0:leash:0:16,0:leash:2:16"), ("apart", "render", *LENGTHS, "do=0:tangle:4:0,0:leash:0:12,0:leash:2:10,9:leash:0:16,9:leash:2:16"))
+FOUR = [",".join(f"{at + i / 4}:note:{n}" for i, n in enumerate((65, 72, 68, 75))) for at in (8, 10)]
+jobs(*((n, "render", "vibe=3", "seed=13501", "song=0", "secs=60", "do=0:tangle:4:15," + p) for n, p in (("once", FOUR[0]), ("twice", ",".join(FOUR)))))
+jobs(*((f"fixed-{n}", t, "vibe=6", f"seed={OPEN[6][0]}", "secs=30", "plain=1") for t, n in (("render_before", "before"), ("render_last", "last"), ("render", "now"))))
+jobs(*((f"long-{v}", "render", f"vibe={v}", "seed=13901", "secs=360") for v in (0, 6)))
+with concurrent.futures.ThreadPoolExecutor(6) as pool:
+    SUM = dict(zip([j[0] for j in JOBS], pool.map(lambda j: make(*j), JOBS)))
+for g in DIFFERENT:
+    if len({SUM[n] for n in g}) != len(g):
+        sys.exit(f"these are to be compared, and two of them are the same: {g}")
+
+
 def clip(wav):
     said = ffmpeg("-i", wav, "-af", "ebur128=peak=true", "-f", "null", "-")
     loud, peak = float(re.findall(r"I:\s+(\S+) LUFS", said)[-1]), float(re.findall(r"Peak:\s+(\S+) dBFS", said)[-1])
@@ -41,7 +99,7 @@ def clip(wav):
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
     M = dict(sorted(pool.map(clip, out.glob("*.wav"))))
 (out / "manifest.json").write_text(json.dumps({"now is": commit, "with changes not committed": dirty, "compiler": subprocess.run(["cc", "--version"], capture_output=True, text=True).stdout.splitlines()[0],
-                                              "ffmpeg": subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split()[2], "clips": M}, indent=1))
+                                              "ffmpeg": subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split()[2], "how seeds were chosen": TRIED, "clips": M}, indent=1))
 
 
 def play(n, label):
@@ -58,9 +116,9 @@ def three(v, s):
     return [(f"open-{v}-{s}-released", "released"), (f"open-{v}-{s}-last", "the draft before"), (f"open-{v}-{s}-now", "now")]
 
 
-openings = "".join(row(f"{n}, idea {i}", *three(v, s)) for v, n in ((0, "BIG ROOM"), (3, "SUNBEAM"), (6, "RAINY WINDOW")) for i, s in ((1, 13001), (2, 13002)))
-fuller = "".join(row(n, (f"zed-{v}-100", "as it is"), (f"zed-{v}-50", "about half of Zed"), *([(f"chords-{v}-30", "Mr. Pickles strikes less")] if v != 3 else []))
-                 for v, n in ((1, "BLACK FUR"), (3, "SUNBEAM"), (6, "RAINY WINDOW")))
+openings = "".join(row(f"{n}, idea {i}", *three(v, s)) for v, n in ((0, "BIG ROOM"), (3, "SUNBEAM"), (6, "RAINY WINDOW")) for i, s in enumerate(OPEN[v], 1))
+PLACE = {1: "BLACK FUR", 3: "SUNBEAM", 6: "RAINY WINDOW"}
+fuller = "".join(row(f"{PLACE[v]}, seed {s}", (f"{what}-{v}-100", "as it is"), (f"{what}-{v}-{50 if what == 'zed' else 30}", words)) for (v, what), (s, words) in ROOM.items())
 body = f"""<h1>Zoomies, to listen to</h1>
 <p>Made by the FM-1's own code on a computer, commit <code>{commit[:12]}</code>{" with changes not committed" if dirty else ""}. Nobody has listened to these yet, and no FM-1 played them. What you hear decides; the numbers don't.</p>
 <h2>1. The first half minute</h2><p>Three places the tests said were too alike. Do two new ideas in one place sound like two ideas? Does it still sound like that place?</p>{openings}
