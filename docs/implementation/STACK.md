@@ -1,5 +1,8 @@
 # The stack
 
+**All nine were merged on 30 December 2026,** in two goes: 10 to 13, then 14 to 18. GitHub sees them as one stack and rebased the second half after the first, so the commits named in 14 to 18 have new numbers and the same files.
+What is left is "Your checks" and "Releasing", below. The rest is how it was done.
+
 What is built, in the order to merge it. The why is in [PLAN.md](PLAN.md). **Read the copy on the last branch of the stack**: each candidate adds its own part.
 
 Base: `main` at `72fdbaf`. Latest release: `v1.1.0-beta1`, and nothing here changes it, its installer page or its checksum. The research is [pull request 9](https://github.com/nicholas-mercer/zoomies/pull/9): separate,

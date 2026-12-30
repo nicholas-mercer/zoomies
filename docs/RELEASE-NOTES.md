@@ -1,10 +1,28 @@
-# Zoomies 1.1.0-beta1
+# Zoomies 1.2.4-beta1
 
-> The text of the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1), below this box. Published 29 December 2026.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), below this box. Written 30 December 2026, before anybody had this version on an FM-1: bring "Not tried yet" up to date before publishing.
+> What 1.1.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1).
 
-**This is a beta, and the first one.** So far it has run on one FM-1, for an evening. It installs, plays, restarts and saves there. Please install it only if you've changed firmware before and have your way back downloaded.
+**This is a beta, the second one.** The first ran on one FM-1. Please install it only if you've changed firmware before and have your way back downloaded.
 
-**Not tried yet:** going back to M-VAVE's firmware from Zoomies (going from SHRUB to M-VAVE's to Zoomies worked, with the same tool), an hour of the busiest vibes, the newer memory chip, and the installer page with this release on a real FM-1.
+**Not tried yet:** this version on a real FM-1, going back to M-VAVE's firmware from Zoomies, an hour of the busiest vibes, and the newer memory chip.
+
+**Save every box to your computer first.** New tunes only open in this version or later. An older Zoomies says so and leaves your boxes alone, but it can't play them.
+
+## New since 1.1.0-beta1
+
+- **Pancake answers.** Throw a few notes, then stop. He throws them back in your rhythm, and brings them home
+- **Too late with SEQ? Hold it.** You get the last time round, the way you heard it. Keep holding to go further back, up to four times round
+
+And in new tunes, so **press ARP** to hear them. Everything you've already made keeps its own notes:
+
+- **The tune goes somewhere, and comes home.** It asks, and the next time round it answers
+- **G leads the way** into the next chord
+- **Room to breathe** at the end of each phrase, and many more rhythms to find
+- **Mr. Pickles dreams smoother chords,** and every other time round one of them is different
+- **The night has an ending.** The tune lands, he dreams alone for a bar, and they all wake up again
+
+On the website, the Play page can also **copy a link** with a whole creation inside it. Nothing is uploaded.
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -47,9 +65,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.1.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.1.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.1.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.2.4-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.2.4-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.2.4-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
