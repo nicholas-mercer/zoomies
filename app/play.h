@@ -199,6 +199,7 @@ static void play_init(uint32_t seed, uint32_t vibe)
     stop_due = led = led_new = coming_new = play_missed = play_said = 0;
     led_n = 0;
     cmd_r = cmd_w;
+    play_frac = play_block = 0;
     memset(&visit, 0, sizeof visit);
     sent_w = 0;
     snd_init();

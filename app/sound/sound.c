@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "sound.h"
+#include "params.h"
 #include "plat.h"
 #include "fastmath.h"
 #include "../measure.h"
 
 #define FS 44100.0f
-#define VOICES 6u
+#define VOICES SND_VOICES
 #define ECHO_N 22050u                    /* a second a side, at half the rate */
 #define SWIRL_N 1024u
 #define ROOM_LINES 8u
@@ -55,6 +56,7 @@ static volatile float dive_want;
 static filt_t rise_l, rise_r;
 static coef_t rise_c;
 static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
+static float swirl_1 = 420.0f, swirl_2 = 420.0f;         /* how far back each side of the double is */
 static float dc_l, dc_r, low_l, low_r;                   /* what the low cuts take away */
 static drive_t grit_l, grit_r;
 static float tone_l, tone_r;
@@ -128,13 +130,28 @@ void snd_silence(void)
     bass_ph2 = bass_mouth = bass_ph = bass_inc = bass_vel = boom_ph = boom_bend = duck = duck_now = lfo_ph = lfo_val = swirl_ph = 0.0f;
     for (i = 0; i < 3u; i++)
         pad[i].ph[0] = pad[i].ph[1] = pad[i].inc = 0.0f;
-    for (i = 0; i < NPARAM; i++)
+    for (i = 0; i < NPARAM; i++) {
         now_[i] = want[i];
+        eff[i] = 0.0f;                   /* (worked out before anything is rendered) */
+    }
     cut_base = trim = dive = cutoff_oct = 0.0f;          /* (they glide to where they belong) */
     bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
     echo_len = 0.25f * FS;
     limit = 1.0f;
     gain_now = 0.0f;
+    /* and all that could be told apart by nobody's ear but a test's: from here the same calls always give the same sound */
+    for (i = 0; i < VOICES; i++) {
+        vo[i].left = vo[i].note = vo[i].vel = 0.0f;
+        vo[i].spark = vo[i].fresh = 0;
+    }
+    for (i = 0; i < 3u; i++)
+        pad[i].want = 0.0f;
+    pad_ph = rise_t = bass_want = boom_inc = 0.0f;
+    swirl_1 = swirl_2 = 420.0f;
+    noise = 0x1234567u;
+    air_noise[0] = 0x89ABCDEu;
+    air_noise[1] = 0x3456789u;
+    half = swirl_w = echo_w = 0;
 }
 
 static inline float rnd(uint32_t *from)
@@ -200,6 +217,9 @@ void snd_chord_off(void) { pad_on = 0.0f; }
 
 void snd_rest(void)
 {
+    uint32_t i;
+    for (i = 0; i < VOICES; i++)                         /* (a long one held on for seconds after everybody had stopped) */
+        vo[i].left = 0.0f;
     bass_left = 0.0f;
     pad_on = 0.0f;
 }
@@ -411,10 +431,10 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
         growl = sat01(growl + lfo_val * amt * 0.5f);
     else
         shape = sat01(shape + lfo_val * amt * 0.5f);
-    up = 1.0f - fm_expf(-1.0f / (FS * 0.0025f * fm_exp2f(eff[P_SOFT] * 7.6f)));      /* 2.5 ms .. 0.5 s */
-    up_s = 1.0f - fm_expf(-1.0f / (FS * 0.0025f * fm_exp2f(eff[P_SOFT] * 4.0f)));
-    fast = fm_expf(-1.0f / (FS * 0.045f * fm_exp2f(eff[P_LENGTH] * 4.8f)));          /* 45 ms .. 1.2 s */
-    slow = fm_expf(-1.0f / (FS * 0.15f * fm_exp2f(eff[P_TAIL] * 4.3f)));             /* 0.15 .. 3 s */
+    up = 1.0f - fm_expf(-1.0f / (FS * SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * SND_PARAM[P_SOFT].oct)));      /* 2.5 ms .. 0.5 s */
+    up_s = 1.0f - fm_expf(-1.0f / (FS * SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * 4.0f)));
+    fast = fm_expf(-1.0f / (FS * SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct)));          /* 45 ms .. 1.2 s */
+    slow = fm_expf(-1.0f / (FS * SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct)));             /* 0.15 .. 3 s */
     tail_z = 0.06f + 0.5f * eff[P_TAIL];
     tail_p = fm_minf(tail_z + 0.38f * vibe.lead.hold, 0.92f);        /* what stays, has to be there to stay */
     slow_on = 1.0f - (1.0f - slow) * (1.0f - 0.97f * vibe.lead.hold);                /* while the note lasts */
@@ -428,8 +448,8 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
     fast_z = fast;
     slow_z = slow;
     if (vibe.spark.length != 0.0f) {
-        fast_z = fm_expf(-1.0f / (FS * 0.045f * fm_exp2f(eff[P_LENGTH] * 4.8f + vibe.spark.length)));
-        slow_z = fm_expf(-1.0f / (FS * 0.15f * fm_exp2f(eff[P_TAIL] * 4.3f + vibe.spark.length)));
+        fast_z = fm_expf(-1.0f / (FS * SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct + vibe.spark.length)));
+        slow_z = fm_expf(-1.0f / (FS * SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct + vibe.spark.length)));
     }
     reso = 1.5f - 1.3f * eff[P_SQUELCH];
     ringing = 1.0f - 0.3f * eff[P_SQUELCH];
@@ -756,16 +776,20 @@ static inline int finite_(float x)       /* asked of the bits, so no compiler re
 uint32_t snd_ticks[NMEAS];
 #endif
 
+#ifdef PLAT_HOST
+static uint32_t rescued;
+#endif
+
 void snd_render(int32_t *lr, uint32_t n, float gain)
 {
     static const float GAPS[6] = {0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f};      /* beats */
-    static float l[SND_SUB], r[SND_SUB], low[SND_SUB], pad_x[SND_SUB], pad_y[SND_SUB], s1 = 420.0f, s2 = 420.0f;
+    static float l[SND_SUB], r[SND_SUB], low[SND_SUB], pad_x[SND_SUB], pad_y[SND_SUB];
     float grit, gpre, gpost, gmix, tone, swirl, len, fb, to_room, decay, pump, fall, m1, m2;
     uint32_t j;
     int shared = 0;
     MEASURE_FROM(clock);
     controls();
-    lfo_ph += 0.05f * fm_exp2f(eff[P_SPEED] * 7.3f) * (float)n / FS;                 /* 0.05 .. 8 Hz */
+    lfo_ph += SND_PARAM[P_SPEED].lo * fm_exp2f(eff[P_SPEED] * SND_PARAM[P_SPEED].oct) * (float)n / FS;                 /* 0.05 .. 8 Hz */
     if (lfo_ph >= 1.0f)
         lfo_ph -= 1.0f;
     lfo_val = fm_sin_turns(lfo_ph);
@@ -845,14 +869,14 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         uint32_t k;
         swirl_l[swirl_w] = x;
         swirl_r[swirl_w] = y;
-        s1 += (m1 - s1) * 0.002f;
-        s2 += (m2 - s2) * 0.002f;
+        swirl_1 += (m1 - swirl_1) * 0.002f;
+        swirl_2 += (m2 - swirl_2) * 0.002f;
         if (swirl > 0.003f) {
-            t = (float)(swirl_w + SWIRL_N) - s1;
+            t = (float)(swirl_w + SWIRL_N) - swirl_1;
             k = (uint32_t)t;
             t -= (float)k;
             a = lerp(swirl_l[k % SWIRL_N], swirl_l[(k + 1u) % SWIRL_N], t);
-            t = (float)(swirl_w + SWIRL_N) - s2;
+            t = (float)(swirl_w + SWIRL_N) - swirl_2;
             k = (uint32_t)t;
             t -= (float)k;
             b = lerp(swirl_r[k % SWIRL_N], swirl_r[(k + 1u) % SWIRL_N], t);
@@ -901,6 +925,9 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         lr[2 * j + 1] = (int32_t)(y * gain_now * FULL);
     }
     if (!finite_(dc_l + dc_r + limit + gain_now + room_lp[0] + echo_dl + echo_dr + bass_amp + bass_f.lp + bass_ph + duck_now + cut_base + trim)) {
+#ifdef PLAT_HOST
+        rescued++;
+#endif
         snd_silence();                   /* it should never happen, and if it does it must not last: from silence, a moment later */
         for (j = 0; j < 2u * n; j++)
             lr[j] = 0;
@@ -930,6 +957,16 @@ float snd_curl(float x, float growl, float grit)
 
 #ifdef PLAT_HOST
 float snd_limiting(void) { return limit; }
+void snd_probe(snd_probe_t *to)
+{
+    uint32_t i;
+    to->limit = limit;
+    to->rescued = rescued;
+    for (i = 0; i < SND_VOICES; i++)
+        to->voice[i] = (snd_gate_t){vo[i].note, vo[i].amp, vo[i].left / FS, vo[i].up};
+    to->bass = (snd_gate_t){69.0f + 12.0f * fm_log2f(fm_maxf(bass_inc, 1e-6f) * FS / 440.0f), bass_amp, bass_left / FS, bass_env};
+    to->chord = (snd_gate_t){0.0f, pad_amp, pad_on, 0.0f};
+}
 #endif
 
 void snd_scope(int8_t *out)
