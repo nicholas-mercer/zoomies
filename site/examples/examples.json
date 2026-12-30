@@ -1,7 +1,7 @@
 [
   {
     "slug": "calm",
-    "name": "GRUMPY TOEBEANS",
+    "name": "GRUMPY BISCUIT",
     "vibe": "RAINY WINDOW",
     "who": "G_PEEK",
     "mood": "Calm",
@@ -9,7 +9,7 @@
   },
   {
     "slug": "warm",
-    "name": "MOONLIT WHISKERS",
+    "name": "TINY WHISKERS",
     "vibe": "SUNBEAM",
     "who": "PANCAKE_PEEK",
     "mood": "Warm",
@@ -17,7 +17,7 @@
   },
   {
     "slug": "playful",
-    "name": "COZY LOAF",
+    "name": "TINY MITTENS",
     "vibe": "TOY BOX",
     "who": "ZED_PEEK",
     "mood": "Playful",
@@ -25,7 +25,7 @@
   },
   {
     "slug": "wild",
-    "name": "SLEEPY SARDINE",
+    "name": "FUZZY SARDINE",
     "vibe": "LASER POINTER",
     "who": "PICKLES_PEEK",
     "mood": "Wild",

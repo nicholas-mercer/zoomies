@@ -22,18 +22,19 @@ OUT = ROOT / "site" / "examples"
 WAYS = "31"     # as the release that is out plays them (1.2.4-beta1), so it can open them: it refuses a creation with ways it does not know. When a
                 # release with new ones is the one people install, put its WAYS_NOW (app/music/music.h) here and make the examples again
 KNOB = {"ALGORITHM": 1, "PRESETS": 2, "KNOB 1": 3, "KNOB 2": 4, "KNOB 3": 5, "KNOB 4": 6}
+# name: what Zoomies itself calls the creation (tests/share_test.mjs says if one is not that any more)
 RECIPES = {
-    "calm": {"mood": "Calm", "name": "GRUMPY TOEBEANS", "room": "RAINY WINDOW", "who": "G_PEEK",
+    "calm": {"mood": "Calm", "name": "GRUMPY BISCUIT", "room": "RAINY WINDOW", "who": "G_PEEK",
              "line": "Rain on the glass and nobody going anywhere. Turn KNOB 4 up and let it drip.", "vibe": 6,
              "did": [("turn", "ALGORITHM", -6), ("tap", "ARP"), ("tap", "ARP"), ("turn", "KNOB 4", 10)]},
-    "warm": {"mood": "Warm", "name": "MOONLIT WHISKERS", "room": "SUNBEAM", "who": "PANCAKE_PEEK",
+    "warm": {"mood": "Warm", "name": "TINY WHISKERS", "room": "SUNBEAM", "who": "PANCAKE_PEEK",
              "line": "A patch of sun on the floor. Throw one ball of yarn, then lie down.", "vibe": 3,
              "did": [("tap", "ARP"), ("turn", "KNOB 1", -6), ("turn", "KNOB 4", 6)]},
-    "playful": {"mood": "Playful", "name": "COZY LOAF", "room": "TOY BOX", "who": "ZED_PEEK",
+    "playful": {"mood": "Playful", "name": "TINY MITTENS", "room": "TOY BOX", "who": "ZED_PEEK",
                 "line": "This loop is caught, so it stays just as it is. Press SEQ to let it go, then watch the boys.", "vibe": 5,
                 "did": [("tap", "ARP"), ("tap", "ARP"), ("tap", "ARP"), ("turn", "ALGORITHM", 10), ("yarn", 4), ("yarn", 9),
                         ("yarn", 13), ("tap", "SEQ")]},
-    "wild": {"mood": "Wild", "name": "SLEEPY SARDINE", "room": "LASER POINTER", "who": "PICKLES_PEEK",
+    "wild": {"mood": "Wild", "name": "FUZZY SARDINE", "room": "LASER POINTER", "who": "PICKLES_PEEK",
              "line": "Nobody's in charge. Press REC and hold on to something.", "vibe": 7,
              "did": [("tap", "ARP"), ("turn", "ALGORITHM", 24), ("turn", "KNOB 2", 10)]},
 }

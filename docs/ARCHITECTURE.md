@@ -64,4 +64,5 @@ site/js/play.js    the buttons
 ```
 
 To an FM-1 it goes over Web MIDI. To the one in the browser, over the instrument's own USB MIDI, straight through its frame. The page has no reading of the
-format of its own: names, checks and limits all come from the C that runs on the FM-1.
+format of its own: names, checks and limits all come from the C that runs on the FM-1. Whether an FM-1 can have a creation is asked of its own list of numbers (`app/load.h`), which
+names its vibes and its engines, and never worked out from a version number. Where that list proves nothing, the page sends it and the FM-1 decides.

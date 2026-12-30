@@ -113,24 +113,30 @@ an FM-1 that's plugged in over USB.
 - **Save to this computer** downloads what's playing. The music doesn't stop, and nothing on the instrument changes.
 - **Open a creation** shows you what's in a file first. Then you decide whether to play it now or put it in a box.
 - **Play it now** replaces what's playing. You can save that first if you'd miss it. Holding HOME also brings it back, but only until your next big change.
-- **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved.
+- **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved. If all sixteen are full, you choose which one goes.
+
+**Which one am I working with?** The page says so under "Working with": the Zoomies in this browser, or your FM-1 and the version it says it has. The buttons only ever read or change that one.
+
+**If the cable comes out or an answer gets lost,** the page tells you what it knows. "Nothing was changed" means just that. "It may have arrived all the same" means it can't tell, so look at the FM-1 before you send it again. It never sends anything twice by itself.
+When you connect again, it asks who's there and forgets what it knew about the boxes.
 
 If a file or a link is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes. The browser version is often newer than the Zoomies on an FM-1: if yours won't take a
-tune made here, update it.
+tune made here, update it. Where the page can tell beforehand, it says so and doesn't send it. Otherwise your FM-1 decides, and its screen says why.
 
 **What you've made stays as it is.** When an update teaches the band something new, only new tunes get it. Press ARP for one, or hold HOME for a clean slate if
 you'd changed the sound.
 
 The card says **Caught** if the tune was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
+It also says which band plays it. Two tunes can both say BIG ROOM and not sound alike, because each keeps the band and the sound it was made with.
 
 A link isn't stored anywhere, not even by us: the creation is in the part of the address that browsers don't send. It's public to anyone who has the link, and you can't take
 it back. Some chat apps cut long links short. If that happens, send the file.
 
 **To back up everything,** use "Save every box" on the same page. You get one zip with all your boxes and whatever's playing. How well the pets
-know you isn't included.
+know you isn't included. If the page can't read one of your boxes, it still goes in the zip, whole.
 
 **To use an FM-1 with the page,** you'll need Chrome or Edge on a computer and a USB cable that carries data. The browser asks for permission to
-use MIDI, because that's how the page and the FM-1 talk. Your creations aren't sent anywhere else.
+use MIDI, because that's how the page and the FM-1 talk. Close your DAW and the session recorder first: an FM-1 answers one program at a time, and the page can't tell who else is asking. Your creations aren't sent anywhere else.
 
 ## Play with other gear
 

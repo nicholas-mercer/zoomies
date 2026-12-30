@@ -42,6 +42,7 @@ play, but save what you like to your computer before you close the page.</p>
     <label><input type="radio" name="where" value="here" checked> <span>Zoomies on this page</span></label>
     <label><input type="radio" name="where" value="fm1"> <span>An FM-1 over USB</span></label>
   </fieldset>
+  <p id="at"></p>
   <p id="asleep">Switch Zoomies on first, up at the top. Then you can save what's playing or open something new.</p>
   <div id="plug" class="panel" hidden>
     <p id="plug-why">Plug in an FM-1 that's running Zoomies and press Connect. Your browser will ask to use MIDI, which is how this page talks to it.
@@ -51,19 +52,20 @@ play, but save what you like to your computer before you close the page.</p>
 
   <p id="said" role="status"></p>
   <p id="wrong" role="alert"></p>
-  <p id="by-hand" hidden><label for="link">The link, to copy yourself</label> <input id="link" type="text" readonly spellcheck="false"></p>
+  <p id="by-hand" hidden><label for="link">The link, selected for you to copy</label> <input id="link" type="text" readonly spellcheck="false"></p>
 
-  <div id="card" role="group" tabindex="-1" hidden aria-labelledby="card-name">
+  <div id="card" role="group" tabindex="-1" hidden aria-labelledby="card-name" aria-describedby="card-what card-how card-band card-warn">
     <h3 id="card-name"></h3>
     <p id="card-what"></p>
     <p id="card-how"></p>
+    <p id="card-band"></p>
     <fieldset id="to"><legend id="to-legend"></legend>
       <label><input type="radio" name="to" value="play" checked> Play it now</label>
       <label><input type="radio" name="to" value="box"> Put it in a box</label>
       <label id="box-pick" hidden><span class="sr">Which box</span> <select id="box"></select></label>
     </fieldset>
     <p id="card-warn"></p>
-    <p class="buttons"><button type="button" id="do" class="button"></button>
+    <p class="buttons"><button type="button" id="do" class="button" aria-describedby="card-warn"></button>
     <button type="button" id="first">Save what's playing first</button>
     <button type="button" id="never">Cancel</button></p>
   </div>
@@ -71,7 +73,7 @@ play, but save what you like to your computer before you close the page.</p>
   <div class="two">
     <div>{{sit:PANCAKE_BOX}}<div>
       <h3>Save or send</h3>
-      <p>Download what's playing as a small file, or copy a link with all of it inside. The music doesn't stop.</p>
+      <p>Download what's playing <span class="whose">in this browser</span> as a small file, or copy a link with all of it inside. The music doesn't stop.</p>
       <p class="buttons"><button type="button" id="save">Save to this computer</button>
       <button type="button" id="copy">Copy a link</button></p>
     </div></div>
@@ -83,7 +85,7 @@ play, but save what you like to your computer before you close the page.</p>
     </div></div>
   </div>
 
-  <details id="boxes"><summary>The sixteen boxes</summary>
+  <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>
     <p>See what's in each one, save them one at a time, or take the lot.</p>
     <p class="buttons"><button type="button" id="look">Look in the boxes</button>
     <button type="button" id="all">Save every box</button></p>

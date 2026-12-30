@@ -11,5 +11,11 @@ wait $host || { cat app/build/host.log; exit 1; }
 python3 tools/get_release.py
 python3 site/build.py
 python3 site/make_examples.py --check
-node tests/share_test.mjs
-python3 tests/site_test.py
+node tests/share_test.mjs > app/build/sharing.log 2>&1 & sharing=$!
+node tests/play_test.mjs > app/build/playing.log 2>&1 & playing=$!
+bad=0
+python3 tests/site_test.py || bad=1
+wait $sharing || bad=1
+wait $playing || bad=1
+cat app/build/sharing.log app/build/playing.log
+exit $bad
