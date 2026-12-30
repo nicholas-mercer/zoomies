@@ -24,4 +24,6 @@ Branch `feat/sonic-character`, worktree `zoomies-sonic-character`, from `main` a
 
 | 5, `3f3f4cf` | Nothing new, one mend: a short string is read through six points. `710e6ed` stays as it was, frozen. BRIGHT, BOUNCY and old SUNBEAM tunes looked into and left alone; two ways to save time tried and thrown away; the claims about GROWL, the pool and 3 AM's cost put right | [HANDOFF.md](HANDOFF.md). Host-checked; owner listening and hardware qualification pending |
 
-Next: the ten questions, then [DEVICE.md](DEVICE.md). Nothing more is to be built before that.
+Out as 1.5.0-beta1 on 30 December 2026, on the owner's word, after a first session on an FM-1.
+
+Next: what the owner says of it, the ten questions, and 3 AM in [DEVICE.md](DEVICE.md).

@@ -1,6 +1,8 @@
 # Handoff: sonic character
 
-**Host-checked. Owner listening and hardware qualification pending.** Draft PR [nicholas-mercer/zoomies#26](https://github.com/nicholas-mercer/zoomies/pull/26), from `main` at `e21c13f`. Not merged, tagged or released; the site's installer still offers 1.4.0-beta1. Whoever built this can't hear it.
+**Released as 1.5.0-beta1** on 30 December 2026, on the owner's word ("pretty solid so far"), after playing `3f3f4cf` on an FM-1: [what it read](DEVICE.md#what-an-fm-1-has-said). What follows was written before that. 3 AM on an FM-1, the two late blocks and the ten questions are still open.
+
+PR [nicholas-mercer/zoomies#26](https://github.com/nicholas-mercer/zoomies/pull/26), from `main` at `e21c13f`. Whoever built this can't hear it.
 
 What was built and what is known about it: [SOUND.md](SOUND.md). On an FM-1: [DEVICE.md](DEVICE.md). How it went: [LEDGER.md](LEDGER.md).
 

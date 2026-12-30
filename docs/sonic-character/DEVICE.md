@@ -1,6 +1,22 @@
 # This candidate on an FM-1
 
-**Not run yet.** By Nicholas, when he wants to: about an hour and a half with the measuring builds, or half an hour without. A number belongs to one build, one place and one start.
+**The runs below haven't been done.** By Nicholas, when he wants to: about an hour and a half with the measuring builds, or half an hour without. A number belongs to one build, one place and one start.
+
+## What an FM-1 has said
+
+30 December 2026, `3f3f4cf`, a free session: `params` once at the end. Which of the packages was on it, how long it played and what was saved meanwhile weren't written down.
+
+| | Highest load | Blocks too late |
+| --- | --- | --- |
+| BIG ROOM | 60% | 2 |
+| BLACK FUR | 68% | 2 |
+| RUST CLAWS | 79% | 1 |
+| The other six, **3 AM among them** | not read | not read |
+
+Load at that moment 42%, both cores, six notes at once, no note had to go. "Pretty solid so far."
+
+- BIG ROOM's two late blocks are there again, as with 1.4's engine (56% and 2). One in each place, or two, whatever the load: that looks more like something that happens now and then, a save or a change of place, than like too much to work out. **It isn't shown.** A, B and C below would show it.
+- RUST CLAWS reads highest here, and was among the cheap ones on the computer. So the computer's order of places doesn't hold on an FM-1, and 3 AM can't be guessed from it.
 
 ## The files
 
