@@ -43,7 +43,7 @@ Installing and going back: [as last time](../implementation/DEVICE-AUDITION.md).
 | --- | --- | --- | --- | --- | --- | --- |
 | 1. Signal | `a5f4e34` | GROWL without the stray notes; envelopes that don't fight | Sound suite, quick lab | In the total | GROWL | Does it still snarl? |
 | 2 and 3. Two families, and knobs | `8ff2910` | String and throat; FUZZY both ways; SHAPE mended | All tests, full lab, CI | Image 225,344, RAM 49,256, pool 264,460 bytes | Dry, knobs | Do they please? |
-| 4. The worlds | `710e6ed` | G at the right level, a brighter TOY BOX | All tests, full lab, held-out seeds, CI | The same to a few bytes | Places, unnamed, long | Load on an FM-1 |
+| 4. The worlds | `710e6ed` | G at the right level, a brighter TOY BOX | All tests, full lab, held-out seeds, CI | Image 225,428, RAM 49,260, pool the same | Places, unnamed, long | Load on an FM-1 |
 
 1.4.0-beta1 was: image 216,632 bytes, RAM 46,856 of 98,304, pool 211,212 of 344,064. The strings' lines are nearly all of the pool.
 
