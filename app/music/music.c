@@ -203,21 +203,29 @@ static void onsets(uint8_t *to, uint32_t n, uint32_t kind, uint32_t busy, uint32
         if (q % 3u)
             to[(12u + (q >> 4) % 3u) % n] = (uint8_t)(2u + (q >> 8) % 2u);
         break;
-    case ON_OFF:                                         /* between the beats */
-        for (i = 2; i < n; i += 4u)
-            to[i] = (uint8_t)((luck(seed, what + L_STEP, i) & 3u) ? (i % 8u == 2u ? 4u : 3u) : 0u);
-        to[2u % n] = 4;
-        if (q & 1u)
-            to[(q >> 1 & 1u) ? n - 1u : 7u % n] = 2;
-        if (!(q >> 2 & 3u))
-            to[0] = 3;
+    case ON_OFF:                                         /* between the beats: most of the four, and one or two of those lean on into the next step, or have a friend there */
+        for (i = 2; i < n; i += 4u) {
+            uint32_t at = luck(seed, what + L_STEP, i), on = (at & 3u) != 0u, late = (at >> 4) % 4u == 0u && i + 1u < n;
+            if (on)
+                to[late ? i + 1u : i] = (uint8_t)(i % 8u == 2u ? 4u : 3u);
+            if (on && !late && (at >> 8) % 4u == 0u)
+                to[(i + 1u + (at >> 12 & 1u)) % n] = 2;
+        }
+        if (!to[2u % n] && !to[3u % n])
+            to[2u % n] = 4;
+        k = 4u * ((q >> 4) % 4u) % n;                    /* and once in a while one beat, any of them, to push off from */
+        if (!(q >> 2 & 3u) && !to[k])
+            to[k] = 3;
         break;
-    case ON_PICKUP: {                                    /* it leads into the beat, and lands */
-        uint32_t lead = 2u + h % 3u;
-        to[0] = 4;
-        for (i = 1; i <= lead && i < n; i++)
-            to[n - i] = (uint8_t)(i & 1u ? 2u : 3u);
-        to[(5u + (h >> 4) % 4u) % n] = 3;
+    case ON_PICKUP: {                                    /* it leads into a beat, and lands: mostly on the one. Then something small says so */
+        static const uint8_t LEAD[6][3] = {{1, 2, 0}, {1, 2, 3}, {2, 4, 0}, {1, 3, 0}, {1, 4, 0}, {2, 3, 6}};
+        uint32_t land = (h >> 8) % 5u < 3u ? 0u : 4u * (1u + (h >> 12) % 3u) % n, says = (land + 3u + (h >> 4) % 6u) % n;
+        for (i = 0; i < 3u && LEAD[h % 6u][i]; i++)
+            to[(land + 2u * n - LEAD[h % 6u][i]) % n] = (uint8_t)(i & 1u ? 3u : 2u);
+        to[says] = 3;
+        if (q & 1u)
+            to[(says + 2u + (q >> 1 & 1u)) % n] = 2;
+        to[land] = 4;
         break;
     }
     case ON_CALL:                                        /* half of it says something, and the other half listens */
@@ -231,17 +239,25 @@ static void onsets(uint8_t *to, uint32_t n, uint32_t kind, uint32_t busy, uint32
         uint32_t every = 2u + (h >> 5) % 2u, weigh = h % 3u ? 3u : 4u;
         for (i = 0, k = 0; i < n; i += every, k++)
             to[i] = (uint8_t)(!i ? 4u : k % weigh ? 2u : 3u);
+        if (k > 3u && (q & 3u))                          /* and it breathes in, mostly, once: always in the same place */
+            to[every * (1u + (q >> 2) % (k - 1u))] = 0;
         break;
     }
-    default:                                             /* GALLOP: long short, long short */
+    default: {                                           /* GALLOP: long short, long short. Two of the beats may do something else, the same two halves of the bar or not */
+        uint32_t mate = (h >> 1) % 5u < 2u ? 3u : (h >> 1) % 5u < 4u ? 1u : 2u, odd = (h >> 5) % 4u, twice = h >> 7 & 1u;
         for (i = 0; i < n; i += 4u) {
-            uint32_t at = luck(seed, what + L_STEP, 40u + i);
-            if (i && !(at & 3u))
-                continue;
-            to[i] = (uint8_t)(i ? 3u : 4u);
-            to[(i + (h & 1u ? 3u : 1u)) % n] = 2;
+            uint32_t b = i / 4u, does = b % (twice ? 2u : 4u) == odd % (twice ? 2u : 4u) ? 1u + (h >> 8) % 4u : 0u;
+            if (does == 1u && b)
+                continue;                                /* a hole */
+            if (does != 2u || !b)
+                to[i] = (uint8_t)(b ? 3u : 4u);          /* (2: only the short one) */
+            if (does != 3u)
+                to[(i + mate) % n] = 2;                  /* (3: only the long one) */
+            if (does == 4u)
+                to[(i + (mate == 2u ? 3u : 2u)) % n] = 2;        /* a stumble */
         }
         break;
+    }
     }
     if ((kind == ON_EVEN || kind == ON_THREES || kind == ON_PULSE) && (q >> 16) % 5u < 3u) {     /* and what goes round evenly may begin anywhere: often not on the one */
         uint8_t was[16];

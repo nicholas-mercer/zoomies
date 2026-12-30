@@ -5,8 +5,8 @@
 What happens, not whether it is good. Nothing is chosen by these, and no number here is one to make as big as it goes: so beside the two builds stand two controls
 that are known. `stable`: one tune of a place, over and over, for every seed. `shuffled`: this build's own notes at any time. The first can't be told from
 its neighbour, the second is as different as can be and makes no sense: a build has to be different between tunes AND make sense within one.
-dev: the seeds it was made with. held: others, for looking once it was done. (7001 to 7024 were the first of those. They had been looked at when every place was brought
-back down to its own height and fullness, so the numbers that count are from 8001 on.)"""
+dev: the seeds it was made with. held: others, for looking once it was done. (7001 and 8001 were the first of those, and were looked at before the rhythms were
+widened. So the numbers that count are now from 12001 on.) before: 26194ca. last: 3667f14, the first of this engine. baseline.sh makes both."""
 import concurrent.futures
 import random
 import subprocess
@@ -15,7 +15,7 @@ from statistics import mean, pstdev
 
 NAME = ["BIG ROOM", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", "UNDER THE SOFA"]
 SHELF = [0, 1, 2, 3, 4, 8, 6, 7]
-SEEDS = {"dev": 201, "held": 8001}[sys.argv[1] if len(sys.argv) > 1 else "dev"]
+SEEDS = {"dev": 201, "held": 12001}[sys.argv[1] if len(sys.argv) > 1 else "dev"]
 MANY, BARS = 24, 128
 STEP, BAR = 24, 384
 
@@ -91,12 +91,14 @@ def look(grids):
     r["different bars, of 128"] = mean(bars_)
     r["accents, spread in velocity"] = mean(vels)
     r["on a beat, rubs against the chord"] = rub / max(beats, 1)
+    for k, what in enumerate(("tune", "sparkles", "bass", "chords")):
+        r["full: " + what] = mean(len(g[k]) for g in grids) / BARS
     r["bass with the tune, spread"] = pstdev(lock) if lock else 0
     return r
 
 
 def one(vibe):
-    out = {"before": [lead(t, vibe) for t in read("app/build/listen/events_before", vibe)], "now": [lead(t, vibe) for t in read("app/build/listen/events", vibe)]}
+    out = {"before": [lead(t, vibe) for t in read("app/build/listen/events_before", vibe)], "last": [lead(t, vibe) for t in read("app/build/listen/events_last", vibe)], "now": [lead(t, vibe) for t in read("app/build/listen/events", vibe)]}
     out["stable"] = [out["now"][0]] * MANY
     dice = random.Random(vibe)
     mixed = []
@@ -114,11 +116,14 @@ def one(vibe):
 if __name__ == "__main__":
     with concurrent.futures.ProcessPoolExecutor(6) as pool:
         got = dict(zip(SHELF, pool.map(one, SHELF)))
-    kinds = ["before", "now", "stable", "shuffled"]
+    kinds = ["before", "last", "now", "stable", "shuffled"]
     print(f"seeds {SEEDS} to {SEEDS + MANY - 1}, {len(SHELF)} places, {BARS} bars each\n")
-    print("| | " + " | ".join(kinds) + " |\n|" + " --- |" * 5)
-    for m in got[0]["now"]:
+    print("| | " + " | ".join(kinds) + " |\n|" + " --- |" * 6)
+    for m in (m for m in got[0]["now"] if not m.startswith("full")):
         print(f"| {m} | " + " | ".join(f"{mean(got[v][k][m] for v in SHELF):.2f}" for k in kinds) + " |")
-    print("\nand by place, `two tunes: same rhythm` and `nearest neighbour, rhythm`, before then now:\n")
+    print("\nand by place, `two tunes: same rhythm` and `nearest neighbour, rhythm`, before, last and now:\n")
     for v in SHELF:
-        print(f"- {NAME[v]}: " + ", ".join(f"{got[v]['before'][m]:.2f} then {got[v]['now'][m]:.2f}" for m in ("two tunes: same rhythm", "nearest neighbour, rhythm")))
+        print(f"- {NAME[v]}: " + ", ".join(" ".join(f"{got[v][k][m]:.2f}" for k in kinds[:3]) for m in ("two tunes: same rhythm", "nearest neighbour, rhythm")))
+    print("\nHow full each place is, a bar: before, last, now:\n\n| | tune | sparkles | bass | chord strikes |\n| --- | --- | --- | --- | --- |")
+    for v in SHELF:
+        print(f"| {NAME[v]} | " + " | ".join(", ".join(f"{got[v][k][m]:.1f}" for k in kinds[:3]) for m in ("full: tune", "full: sparkles", "full: bass", "full: chords")) + " |")

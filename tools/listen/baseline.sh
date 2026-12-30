@@ -1,11 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# The build before this engine, to compare with: a clean copy of 26194ca (main, 1.3.0-beta1 as released) in app/build/baseline. Nothing there is ever changed or shipped.
+# An earlier build, to compare with: baseline.sh COMMIT NAME puts a clean copy of its app/ in app/build/NAME. Nothing there is ever changed or shipped.
+# Without either: 26194ca (main, 1.3.0-beta1 as released, the band before this engine) in app/build/baseline.
 set -e
 cd "$(dirname "$0")/../.."
-to=app/build/baseline
-if [ ! -f "$to/.whole" ]; then
-    rm -rf "$to" && mkdir -p "$to"
-    git archive 26194ca app | tar -x -C "$to"
-    touch "$to/.whole"
+of=${1:-26194ca}
+to=app/build/${2:-baseline}
+if [ "$(cat "$to/.whole" 2>/dev/null)" != "$of" ]; then
+    mkdir -p "$to"
+    rm -rf "${to:?}/app" "${to:?}/.whole"
+    git archive "$of" app | tar -x -C "$to"
+    echo "$of" > "$to/.whole"
 fi
