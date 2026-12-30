@@ -18,5 +18,5 @@ source_archive = false
 # Every build fetches that one from its public GitHub release and stops if it is anything else, so a change to the site can't lose the installer
 # or swap what it installs. Both empty: no installer, and the install page says there is nothing to install yet.
 # Only one that has been installed and played on an FM-1 (docs/PUBLISHING.md, "A release").
-release = ""
-release_sha256 = ""
+release = "1.1.0-beta1"
+release_sha256 = "015b35f7521b84071de186dcf1c41cc56be2fe018ced9cbad79b1efe2a17ce5a"

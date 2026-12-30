@@ -545,7 +545,7 @@ class Site:
         if "-" not in (self.version or ""):
             return ""
         notes = f' <a href="{self.repo}/releases/tag/v{html.escape(self.version)}">What\'s been tried, and what hasn\'t</a>.' if self.repo else ""
-        return ("<p><strong>This is a beta.</strong> It has only been on a few FM-1s. Please install it only if you've changed firmware before and have your way back "
+        return ("<p><strong>This is a beta.</strong> It has been on very few FM-1s so far. Please install it only if you've changed firmware before and have your way back "
                 f"downloaded.{notes}</p>")
 
     def release_only(self):

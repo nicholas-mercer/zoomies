@@ -1,8 +1,8 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** Zoomies runs on a real FM-1, and we're still testing it, so there's nothing to install yet. You can play it in your browser in the meantime.
-If you come across a test build, please leave it alone unless you're helping to test and know how to get back.
+**Status.** The first beta is out: [v1.1.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
+Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 
 Here's how it works, what to back up, and how to get back to the firmware you have now.
