@@ -12,8 +12,9 @@
 #include "../music/music.h"
 #include "../sound/sound.h"
 
-#define SAVE_VERSION 2u                  /* the latest there is. 1: as v1.1.0-beta1. 2: the same bytes, with the ways it is played (music.h WAY_*) in the first
-                                          * spare one. Each is written as the oldest it can be. A new way is a new bit, not a new version */
+#define SAVE_VERSION 3u                  /* the latest there is. 1: as v1.1.0-beta1. 2: the same bytes, with the ways it is played (music.h WAY_*) in the first
+                                          * spare one. 3: the same bytes, with the engine that plays it (music.h ENGINE_*) in the second spare one,
+                                          * and for the band a mind where the loop was. Each is written as the oldest it can be. A new way is a new bit, not a new version */
 #define SAVE_VIBES 8u                    /* what vibe may be: play.h checks it against vibes.h */
 #define NBOXES 16u
 #define CREATION_BYTES 184u

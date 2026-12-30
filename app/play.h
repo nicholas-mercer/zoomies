@@ -290,7 +290,7 @@ static void play_events(void)
         const mevent_t *e = &mus.ev[i];
         float vel = (float)e->vel / 127.0f;
         switch (e->kind) {
-        case EV_NOTE: midi_note(0, e->note, e->vel, MUS_TICKS * 5u / 4u); break;
+        case EV_NOTE: midi_note(0, e->note, e->vel, mus.ev_len[i] ? mus.ev_len[i] * MUS_TICKS * 7u / 8u : MUS_TICKS * 5u / 4u); break;
         case EV_SPARK: midi_note(1, e->note, e->vel, MUS_TICKS * 3u / 4u); break;
         case EV_BASS: midi_note(2, e->note, e->vel, e->arg * MUS_TICKS * 7u / 8u); break;
         case EV_CHORD:
@@ -298,6 +298,7 @@ static void play_events(void)
                 midi_all_off(3);
             midi_note(3, e->note, e->vel, HOLD);
             break;
+        case EV_LIFT: midi_all_off(3); break;
         case EV_HUSH: midi_all_off(16); break;
         default: break;
         }
@@ -306,6 +307,7 @@ static void play_events(void)
         case EV_SPARK: snd_note(e->note, vel, (float)e->arg / 127.0f, 1); break;
         case EV_BASS: snd_bass(e->note, vel, (float)e->arg * 0.85f * 150.0f / (float)play_bpm10); break;
         case EV_CHORD: snd_chord(e->arg, e->note); break;
+        case EV_LIFT: snd_chord_off(); break;
         case EV_RISE: snd_rise((float)e->arg * 150.0f / (float)play_bpm10); break;
         case EV_HUSH: snd_hush(); break;
         case EV_SLAM: snd_slam(e->note); break;

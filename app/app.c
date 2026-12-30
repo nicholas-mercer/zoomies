@@ -186,14 +186,16 @@ static int is_edited(void)               /* the sound is not the vibe's own any 
     return memcmp(set.p, VIBES[set.vibe].p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
 }
 
-static uint8_t new_ways(void)            /* what a new tune is made with */
+static void new_ways(phrase_t *h)        /* what a new tune is made with. (The band's has no ways) */
 {
+    h->engine = ENGINE_NOW;
+    h->ways = ENGINE_NOW == ENGINE_LOOP ? WAYS_NOW : 0u;
 #ifdef PLAT_HOST                         /* (the website's examples are for the release that is out: site/make_examples.py) */
-    const char *as = getenv("ZOOMIES_WAYS");
-    if (as)
-        return (uint8_t)(atoi(as) & WAYS_KNOWN);
+    if (getenv("ZOOMIES_WAYS")) {
+        h->engine = ENGINE_LOOP;
+        h->ways = (uint8_t)(atoi(getenv("ZOOMIES_WAYS")) & WAYS_KNOWN);
+    }
 #endif
-    return WAYS_NOW;
 }
 
 static void take_vibe(uint32_t v)        /* its sound and its feel; the tune's seed stays, and so does what is yours */
@@ -253,7 +255,7 @@ void app_init(void)
         memset(&pref, 0, sizeof pref);
         set.ph.seed = 7;
         set.ph.song = 1;
-        set.ph.ways = new_ways();
+        new_ways(&set.ph);
         take_vibe(0);
     }
     keep[KEEP_PLACE].newer = got == SAVE_NEWER;
@@ -611,7 +613,7 @@ static void clean_slate(void)
     set.own = set.ph.caught = set.ph.held = set.ph.bed = 0;
     set.ph.song = 1;
     set.ph.cheer = 0;
-    set.ph.ways = new_ways();
+    new_ways(&set.ph);
     set.octave = 0;
     take_vibe(set.vibe);
     apply();
@@ -634,7 +636,7 @@ static const char *title(const creation_t *s)    /* a name from what is in it: t
     uint32_t h = s->ph.seed ^ s->vibe * 0x9E3779B1u ^ s->bpm10 * 0x85EBCA6Bu, i;
     for (i = 0; i < NPARAM; i++)
         h = (h ^ s->p[i]) * 0x01000193u;
-    for (i = 0; i < MUS_STEPS; i++)
+    for (i = 0; i < MUS_STEPS && s->ph.engine == ENGINE_LOOP; i++)       /* (the band never plays it the same way twice, and it is one song all along) */
         h = (h ^ (uint32_t)s->ph.hook[i].deg ^ (uint32_t)s->ph.hook[i].rank << 8 ^ (uint32_t)s->ph.keep[i] << 16) * 0x01000193u;
     h ^= h >> 15;
     put(t, sizeof t, A[h & 15u]);
@@ -692,7 +694,7 @@ static void catch_it(void)               /* the loop as it goes right now, held;
     touched();
     ui.huff_t = 0;
     app_say(on ? "CAUGHT IT" : "LET GO", !on ? "the boys can get at it again"
-            : set.ph.song ? "this part, just so. Zed approves" : "just so. Zed approves");
+            : set.ph.engine == ENGINE_BAND ? "these eight bars, just so" : set.ph.song ? "this part, just so. Zed approves" : "just so. Zed approves");
 }
 
 /* SEQ, held on: not this time round but the last, then the one before. As it was heard, with who was playing. The knobs stay where they
@@ -721,7 +723,7 @@ static void catch_earlier(uint32_t now)
     h.bed = set.ph.bed;
     set.ph = h;
     play_become(&set);
-    ago = seen.now / (MUS_STEPS * MUS_TICKS) - p->turn;
+    ago = (h.engine == ENGINE_BAND ? seen.turns : seen.now / (MUS_STEPS * MUS_TICKS)) - p->turn;
     play_look(&seen);
     touched();
     app_say(ago - 1u < sizeof AGO / sizeof AGO[0] ? AGO[ago - 1u] : "A WHILE AGO", "caught. Hold on: further back");
@@ -792,7 +794,7 @@ static void surprise_notes(void)
 {
     keep_for_undo();
     set.ph.seed = chance();
-    set.ph.ways = new_ways();
+    new_ways(&set.ph);
     creation_fresh(&set, vibe_feel(set.vibe));   /* (and a loop you had caught goes) */
     play_become(&set);
     play_look(&seen);
@@ -1618,6 +1620,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "astray"))    /* stitches that are not where Zed wants them */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.hook[i].deg != mus.home[i].deg || mus.hook[i].rank != mus.home[i].rank;
+    else if (!strcmp(what, "engine"))
+        *got = mus.engine;
+    else if (!strcmp(what, "round"))
+        *got = (int)mus.round;
     else if (!strcmp(what, "stare"))
         *got = stare(plat_ms()) != 0;
     else if (!strcmp(what, "snug"))

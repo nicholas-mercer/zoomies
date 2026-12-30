@@ -22,8 +22,9 @@ enum { BASS_HOLD, BASS_OFFBEAT, BASS_PULSE, BASS_LOPE, NBASSES };
 
 typedef struct { int8_t deg; uint8_t rank, vel; } stitch_t;     /* rank 255: nothing here */
 typedef struct { uint8_t live, deg, vel, hop; uint32_t from, to; } bounce_t;    /* steps */
+#include "band.h"
 
-enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT, EV_RISE, EV_HUSH, EV_SLAM };
+enum { EV_NOTE, EV_SPARK, EV_BASS, EV_CHORD, EV_BEAT, EV_RISE, EV_HUSH, EV_SLAM, EV_LIFT };
 enum { WHO_PANCAKE, WHO_ZED, WHO_G, WHO_PICKLES };       /* who plays: a bit each in out and bed */
 /* the mischief, 0..100 each: notes wander, notes jump an octave, notes stutter or go missing, and how long the hook is
  * before it starts over (100: all 32 steps; shorter, and it slides against the bass) */
@@ -44,9 +45,14 @@ typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..1
 #define WAYS_KNOWN (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS | WAY_NIGHT)  /* all this build can play: a creation with another is from a later one */
 #define WAYS_NOW (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS | WAY_NIGHT)    /* what a new tune gets */
 
+/* Which engine plays a creation, for good, like its ways. The loop: one two-bar hook, WAY_* and all, as every release to 1.2.4-beta1 played. The band: band.h,
+ * which has no ways. What an engine makes of a mind never changes once a build with it is out: that would be another engine */
+enum { ENGINE_LOOP, ENGINE_BAND, NENGINES };
+#define ENGINE_NOW ENGINE_BAND           /* what a new tune gets */
+
 /* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {
-    stitch_t hook[MUS_STEPS];
+    union { stitch_t hook[MUS_STEPS]; uint8_t mind[MIND_BYTES]; };       /* the band's: the whole phrase, as what it is worked out from */
     uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
     uint32_t round, turn;                /* turn: which time round it was, counted from the start */
     uint8_t out, section, cheer, whole;  /* whole: from its first step to its last, with no drop in it and nothing opened over it */
@@ -79,6 +85,17 @@ typedef struct {
     uint8_t cheer, cheer_next;           /* how they feel, 0..3 each, two bits a WHO_*; the next waits for a new round of chords */
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
     uint8_t nev;
+    uint8_t ev_len[MUS_EVENTS];          /* how many steps a note is meant to last, 0: as long as it does */
+    /* the band's (ENGINE_BAND). hook, spark, home are then the two bars it is in; round counts phrases */
+    uint8_t engine;
+    uint32_t from;                       /* the step this phrase began */
+    uint32_t turns;                      /* phrases since the start, whatever was opened or caught */
+    mind_t mind;
+    plan_t plan;
+    page_t page;
+    struct { mind_t mind; plan_t plan; page_t page; uint8_t ready; } nx;         /* thought out ahead, a piece at a time. ready: how many of those three */
+    tune_t yours;                        /* what you threw, until the next phrase is planned */
+    uint8_t shown, pad;                  /* which two bars are in page; the pad is sounding */
 } music_t;
 
 /* what it takes to play a phrase again as it goes: kept in saves, boxes and undo. Not in it: what passes by itself (yarn still
@@ -86,12 +103,14 @@ typedef struct {
  * follow from seed and round, so a change to pick() or to knit()'s sparkles needs a way of its own (WAY_*) */
 typedef struct {
     uint32_t seed, round;
-    stitch_t hook[MUS_STEPS];
+    union { stitch_t hook[MUS_STEPS]; uint8_t mind[MIND_BYTES]; };       /* by engine */
     uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
-    uint8_t caught, held, song, bed, out, section, cheer, ways;
+    uint8_t caught, held, song, bed, out, section, cheer, ways, engine;
 } phrase_t;
 
-void music_init(music_t *m, uint32_t seed);      /* (with no ways: who wants them says so, and seeds it again) */
+_Static_assert(sizeof(stitch_t[MUS_STEPS]) == MIND_BYTES, "a mind takes the place of a loop");
+
+void music_init(music_t *m, uint32_t seed);      /* (the loop, with no ways: who wants the band or ways says so, and seeds it again) */
 void music_take(const music_t *m, phrase_t *to);
 void music_put(music_t *m, const phrase_t *from);        /* time goes on; the hook as it comes is how it should be, from here on */
 void music_pass(const music_t *m, const pass_t *p, phrase_t *to);        /* that time round, as a caught phrase for music_put */
@@ -114,5 +133,6 @@ stitch_t music_stitch(const music_t *m, uint32_t s);     /* that stitch as it go
 int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */
 int32_t music_degree(const music_t *m, uint32_t step);   /* the hook's note there, eased off a clash with the bass */
 uint32_t music_note(const music_t *m, int32_t degree);   /* a MIDI note, always in the mood */
+extern const uint8_t MUS_MOOD[NMOODS][5];        /* semitones */
 int music_in_mood(const music_t *m, uint32_t note);
 uint32_t music_bass(const music_t *m);           /* the chord's root, a MIDI note */

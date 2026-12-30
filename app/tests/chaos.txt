@@ -2,7 +2,7 @@
 master 4096
 wait 1500
 expect song 1
-expect part 0
+expect part 1
 tapkey b0
 wait 60
 expect bed 0

@@ -1,5 +1,5 @@
 # Too late with SEQ? Hold it on: the last time round, as it was heard, then the one before. One undo goes back to before all that.
-wait 20000
+wait 86000
 expect past 4
 press SEQ
 wait 100
@@ -24,7 +24,7 @@ wait 200
 expect caught 0
 expect past 0
 # what was before another tune is not this one's
-wait 10000
+wait 52000
 expect past 2
 tap ARP
 wait 100
@@ -41,7 +41,7 @@ tap SEQ
 wait 100
 expect caught 0
 # to the end of what there is
-wait 20000
+wait 40000
 press SEQ
 wait 5500
 expect caught 1

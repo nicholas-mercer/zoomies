@@ -3,10 +3,13 @@
  * from one side, from two, with jitter, and stop. No note may stay on. The real play.h, on a pretend USB. */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../app/play.h"
 
 static int fails;
+static uint32_t every = 1, quarter;      /* which of the slow computers: they take the longest */
+static uint32_t engine;                  /* who plays: ENGINE_* */
 #define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
 uint32_t plat_lock(void) { return 0; }
@@ -60,6 +63,10 @@ static void begin(uint32_t seed, uint32_t room)
     ons = twice = stray = lost = clocks = starts = stops = orphans = told = 0;
     link = links;
     play_init(seed, seed % NVIBES);
+    if (engine) {
+        mus.engine = (uint8_t)engine;
+        music_seed(&mus, seed);
+    }
     mus.zoom = 95;
     mus.song = 1;
 }
@@ -75,7 +82,7 @@ static void slow_computers(void)
     static const uint32_t ROOM[4] = {8, 12, 24, 64};
     uint32_t n, b, r = 9;
     long all = 0;
-    for (n = 0; n < 48u; n++) {
+    for (n = quarter * 12u; n < (every ? 48u : quarter * 12u + 12u); n++) {
         begin(n, ROOM[n % 4u]);
         for (b = 0; b < 3000u; b++) {
             r = r * 1664525u + 1013904223u;
@@ -101,8 +108,8 @@ static void slow_computers(void)
         NEED(stops == 1 && !told, "slow computer %u: it was never told to stop", n);
         all += ons;
     }
-    NEED(all > 2000, "hardly a note got through (%ld)", all);
-    printf("  48 slow computers, 8 to 64 messages of room: %ld notes, none left on\n", all);
+    NEED(all > (every ? 2000 : 500), "hardly a note got through (%ld)", all);
+    printf("  %u slow computers, 8 to 64 messages of room: %ld notes, none left on\n", every ? 48u : 12u, all);
 }
 
 static void unplugged(void)
@@ -257,12 +264,23 @@ static void asking(void)
     NEED(mus.seed == 4242u && mus.zoom == 33u && play_bpm10 == 900u && mus.feel == VIBES[2].feel && !coming_new, "a creation did not arrive whole");
 }
 
-int main(void)
+/* midi_test           all of it
+ * midi_test N ENGINE  one part of it, 0 .. 3, with that engine: tests/run_sound.sh has them side by side. 4 .. 7: a quarter of part 0 */
+int main(int argc, char **argv)
 {
-    slow_computers();
-    unplugged();
-    clocks_in();
-    asking();
-    printf(fails ? "midi: %d FAILED\n" : "midi: no note left on, one clock at a time\n", fails);
+    static void (*const PARTS[4])(void) = {slow_computers, unplugged, clocks_in, asking};
+    uint32_t i;
+    engine = argc > 2 ? (uint32_t)atoi(argv[2]) : ENGINE_LOOP;
+    if (argc > 1 && atoi(argv[1]) > 3) {
+        every = 0;
+        quarter = (uint32_t)atoi(argv[1]) & 3u;
+    }
+    for (i = 0; i < 4u; i++)
+        if (argc < 2 || (uint32_t)atoi(argv[1]) == i || (!every && !i))
+            PARTS[i]();
+    if (fails)
+        printf("midi: %d FAILED\n", fails);
+    else
+        printf("midi: no note left on, one clock at a time (part %s, engine %u)\n", argc > 1 ? argv[1] : "all", (unsigned)engine);
     return fails != 0;
 }
