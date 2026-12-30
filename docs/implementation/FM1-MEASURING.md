@@ -5,7 +5,7 @@
 What it settles: whether there's room for a sound effect (item 10 of [the stack](STACK.md)), what one core costs, and where the time goes. None of the
 other candidates waits for it, but each has a short check of its own in STACK.md.
 
-**For the living band** (its own branch): this evening, with [six things on top](LIVING-BAND.md#on-an-fm-1).
+**For the living band** (its own branch): this evening, with [six things on top](LIVING-BAND.md#on-an-fm-1). Which files, backing up and going back: [the living band on an FM-1](DEVICE-AUDITION.md). Its recorder can take the readings for you.
 
 ## Which builds
 

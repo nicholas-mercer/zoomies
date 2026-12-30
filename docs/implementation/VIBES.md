@@ -131,7 +131,7 @@ No knob moves by itself. FUZZY does little below 25: it takes away what grit the
 | --- | --- | --- | --- |
 | 2026-12-30 | `5435f35`, before this | Nicholas | "Worlds better", most results feel unique. 3 AM, TOY BOX and RAINY WINDOW too alike. Not proud of the sounds yet |
 | 2026-12-30 | `d8de7c0`, the second look | Nicholas | "The new demos sound much better and more distinct. This is a major improvement worth preserving." RAINY WINDOW: likes it already. 3 AM and TOY BOX: other directions wanted |
-| | The third look | Nobody yet | |
+| 2026-12-30 | `44c47f9`, the third look, on a computer | Nicholas | "They sound better, and there will be further tweaks." Which ones isn't said yet. An FM-1 is next: [the afternoon](DEVICE-AUDITION.md) |
 
 ## Still open
 

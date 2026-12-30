@@ -1,6 +1,6 @@
 # The living band
 
-An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** Two builds have been heard, on a computer: the second (`d8de7c0`) was found much better and more distinct. Nobody has judged what came after it: four worlds with a clearer direction each. The numbers below say what it does, not that it's
+An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** [How to](DEVICE-AUDITION.md). Three builds have been heard, on a computer: the second (`d8de7c0`) was found much better and more distinct, the third (`44c47f9`, four worlds with a clearer direction each) better again, with more to change. The numbers below say what it does, not that it's
 good. The old engine is still there, note for note, for everything already made.
 
 ## Why the loop settles
@@ -221,7 +221,7 @@ The checks: `./tests/run_tests.sh` and `./tests/run_site.sh`. The band's own are
 
 ### On an FM-1
 
-Not done. It takes a "Test and build" run of the pull request's last commit, and [the measuring evening](FM1-MEASURING.md), with these on top:
+Not done. To install it, listen and get back: [an afternoon with it](DEVICE-AUDITION.md). To measure it takes a "Test and build" run of the pull request's last commit, and [the measuring evening](FM1-MEASURING.md), with these on top:
 
 1. Save every box from the Play page. **An older Zoomies can't open boxes with a new tune in them.** It says so and leaves them alone, so going back means putting the saved ones back.
 2. `python3 base/tools/fm1_companion.py params`: "What plays" must say `the living band`. If the line isn't there, it's another build. If it says `the loop`, tap ARP.
