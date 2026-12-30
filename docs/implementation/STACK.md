@@ -48,6 +48,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 2 | 1.1.2-beta1, website only | `stack/02-link` | [11](https://github.com/nicholas-mercer/zoomies/pull/11) | 1 |
 | 3 | 1.1.3-beta1 | `stack/03-answer` | [12](https://github.com/nicholas-mercer/zoomies/pull/12) | 2 |
 | 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
+| 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -82,6 +83,17 @@ Each pull request has the commits it was tested at. The number is a proposal unt
   changed halfway, and a stitch can't be two things). A simulator script holds SEQ, goes back, undoes, and runs out.
 - **Not the same as you heard it:** toys you were holding, yarn still bouncing in the air, and the knobs, which stay where they are now. Undo restarts the part of the song you were in.
 - **Left for you:** on the FM-1, is just over half a second right before it goes back, and 0.9 seconds between steps? Can you tell which one you want in that time?
+
+### 5. The contract, and a tune that goes somewhere
+
+- **Changes for a player:** in new tunes (ARP), two parts of the song develop the tune. Zoomies: it ends on the fifth, then answers at home. Just the cats: its opening a step along, two steps along, then all of it.
+- **The contract:** [COMPATIBILITY.md](COMPATIBILITY.md). Read that first. It is why 5 to 9 can be merged one at a time.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. The 64 baseline tapes are unchanged. 200 tunes with and without it: the same everywhere but in those two parts, never more than 8 of the loop's 32 steps differ, and
+  the boys, Zed and the engine's luck do the same in both. Damaged, foreign and later files are refused with nothing touched.
+- **Tests changed, and why:** `save_test.c` said "a later version" with a 2, which is now a real one: it says 3, and a way nobody knows is tried too. No expected sound was changed.
+- **Assumed:** every other time round in zoomies isn't too often, and a step or two along is the right distance.
+- **Left for you:** press ARP a few times in each vibe and let the song run for three minutes. Do you notice? Does it sound meant?
+- **After merging it,** tunes from the browser version won't open on an FM-1 with 1.1.x. It says so. Release soon after merging, or hold the merge until you're ready to.
 
 ## If somebody carries on from here
 

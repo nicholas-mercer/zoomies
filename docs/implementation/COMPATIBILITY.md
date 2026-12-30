@@ -1,0 +1,54 @@
+# What is already made stays as it is
+
+The contract for every candidate from 1.2.0-beta1 on. `tests/save_test.c`, `tests/shape_test.c` and `tests/share_test.mjs` hold the code to it.
+
+## Ways
+
+A creation says which **ways** it is played: one byte, a bit for each thing the band has learned since v1.1.0-beta1 that changes how a creation sounds (`WAY_*` in `app/music/music.h`).
+
+| Bit | Way | Since | What it does |
+| --- | --- | --- | --- |
+| 0 | `WAY_THEME` | 1.2.0-beta1 | The tune is developed in two parts of the song, and comes home |
+
+1. **No bits: it plays as v1.1.0-beta1 played it**, event for event.
+2. **A creation keeps its bits for good.** Opening it, saving it, catching it, changing its vibe or sound, undo, a box, a file, a link: none of them changes its ways. Nothing upgrades quietly.
+3. **Only a new tune gets new ways:** ARP, a clean slate, or the very first start.
+4. **What a bit does never changes** once a build with it has been public, and a merge to `main` is public. To do the same thing otherwise is another bit. There are eight. If they run out, that is a version 3, with more room.
+5. What isn't part of a creation needs no bit: Pancake's answers become yarn, and holding SEQ gives an ordinary caught loop.
+
+## What is written
+
+The bytes are the same as before: 184 for a creation, 196 for a file. The ways are in the first of the four spare bytes (byte 20 of a creation), which had to be 0.
+
+| | Version 1 | Version 2 |
+| --- | --- | --- |
+| Written when | No ways | Any way. For the boxes: any box that has something in it with a way |
+| The byte | 0, or it is refused | In a file and in your place, never 0, or they are refused. In the boxes, old and new lie side by side |
+
+So anything an older Zoomies can play is still written the way it can read.
+
+## Who opens what
+
+| | v1.1.0-beta1 to 1.1.4-beta1 | This one, and later |
+| --- | --- | --- |
+| A creation with no ways | Opens | Opens, plays the same |
+| One with ways it knows | "From a later Zoomies: update first". Nothing changes | Opens, plays the same |
+| One with a way it doesn't know, or a later version | The same | The same: refused, before anything playing or saved is touched |
+| Boxes in flash with one like that among them | "A LATER ZOOMIES". None are touched, and they are there again after an update | The same |
+| Saves from before version 1 | Open | Open, with no ways |
+
+**The boxes are versioned as a whole for a reason.** v1.1.0-beta1 reads each box by itself and takes one it can't make sense of for an empty box. It would then write that emptiness back. With version 2 on the lid it leaves all of them alone.
+
+## Catch, undo, and the browser
+
+- **Catch** keeps the loop as you hear it. What the song was doing to the tune at that moment is written into the loop, and a caught loop is played with nothing done to it.
+- **Undo** and **holding SEQ** bring the ways back with the rest.
+- **The browser** runs the same C code, so there's one reader. A link holds the same bytes as a file.
+- **The website is ahead of the FM-1** after a merge and before a release. A tune made on it then may not open on an FM-1 with an older Zoomies. The FM-1 says so and changes nothing.
+  The site's own examples are made with no ways (`site/make_examples.py`), so that the released Zoomies opens them.
+
+## Adding a way
+
+1. The bit in `music.h`, in `WAYS_KNOWN` and `WAYS_NOW`, and a row above.
+2. Everything it does behind `m->ways & WAY_...`. No other use of the engine's own luck (`rng`) when it is off.
+3. `./tests/run_tests.sh`. `tests/fixtures/v1/events.txt` passes unedited. Once a way is public, a fixture of a creation with it goes in, and is never edited either.

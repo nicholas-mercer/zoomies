@@ -93,7 +93,10 @@ an FM-1 that's plugged in over USB.
 - **Play it now** replaces what's playing. You can save that first if you'd miss it. Holding HOME also brings it back, but only until your next big change.
 - **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved.
 
-If a file or a link is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes.
+If a file or a link is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes. The browser version is often newer than the Zoomies on an FM-1: if yours won't take a
+tune made here, update it.
+
+**What you've made stays as it is.** When an update teaches the band something new, only new tunes get it. Press ARP for one.
 
 The card says **Caught** if the loop was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
 

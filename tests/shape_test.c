@@ -3,7 +3,7 @@
  * against tests/fixtures/v1/events.txt. And, asked to, the shape of the music in numbers: how much it repeats, whether it moves on
  * and comes back. That says what happens, not whether it is good.
  *   shape_test            checks. In tests/run_sound.sh
- *   shape_test report     the numbers (docs/implementation/SHAPE.md). The same every time
+ *   shape_test report     the numbers (docs/implementation/SHAPE.md). The same every time. report new: of tunes as they are made now
  *   shape_test write      events.txt's lines. Only when a line is added: one that is there may never change */
 #include <stdio.h>
 #include <string.h>
@@ -20,6 +20,7 @@ static const char *const FILES[] = {"vibe0-wandering", "vibe1-caught", "vibe2-wa
 #define PLAINLY (NSEEDS + NFILES)
 #define NTAPES (PLAINLY + NFILES)
 static int fails;
+static uint8_t ways;                     /* what fresh() makes tunes with: none, as v1.1.0-beta1, unless asked */
 
 static void controls(music_t *m, const creation_t *c)    /* as play_take does, without the sound */
 {
@@ -48,6 +49,7 @@ static void fresh(creation_t *c, uint32_t seed, uint32_t vibe)   /* a tune as th
     memcpy(c->p, v->p, NPARAM);
     c->ph.seed = seed;
     c->ph.song = 1;
+    c->ph.ways = ways;
     creation_fresh(c, v->feel);
 }
 
@@ -200,6 +202,7 @@ static void report(void)
             uint32_t on = 0, run = 0, most = 0;
             music_init(&m, i + 1u);
             m.feel = (uint8_t)v;
+            m.ways = ways;
             music_seed(&m, i + 1u);
             for (s = 0; s < MUS_STEPS; s++)
                 on |= (uint32_t)(m.hook[s].rank < 46u) << s;
@@ -311,6 +314,7 @@ int main(int argc, char **argv)
     uint32_t i;
     char line[100];
     if (argc > 1 && !strcmp(argv[1], "report")) {
+        ways = argc > 2 ? WAYS_NOW : 0;
         report();
         return 0;
     }

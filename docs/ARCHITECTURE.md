@@ -48,6 +48,7 @@ once a minute, and what the pets remember along with either, or every half hour.
 the first is left alone until the new one is whole.
 
 A creation is written byte by byte, with a version and a checksum, never as a C struct. `app/save/creation.h` has the layout.
+It also says which ways of playing it was made with, so what the band learns later never changes it: [the contract](implementation/COMPATIBILITY.md).
 
 ## Files and the website
 

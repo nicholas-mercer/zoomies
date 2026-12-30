@@ -55,10 +55,11 @@ check("each has a name and a vibe of its own", new Set(ours.map((x) => x.name)).
 check("a file name anyone can keep", ours.every((x) => /^[a-z]+-[a-z]+\.zoomies$/.test(fileName(x))), ours.map(fileName));
 const mine = ours[2], b = mine.bytes, body = b.slice(0, 192);
 const flip = b.slice(); flip[70] ^= 4;
-const later = body.slice(); later[4] = 2;
+const later = body.slice(); later[4] = 3;
+const ways = body.slice(); ways[4] = 2; ways[28] = 0x80;       // (a way of playing nobody has written yet)
 for (const [what, data, why] of [["damaged", flip, WHY[4]], ["cut short", b.slice(0, 160), null], ["empty", new Uint8Array(), null],
   ["a short letter", new TextEncoder().encode("hello there"), WHY[2]],
-  ["some other file", new TextEncoder().encode("MThd".padEnd(196, "x")), WHY[2]], ["from a later version", sealed(later), WHY[3]],
+  ["some other file", new TextEncoder().encode("MThd".padEnd(196, "x")), WHY[2]], ["from a later version", sealed(later), WHY[3]], ["played in a later way", sealed(ways), WHY[3]],
   ["nonsense, well sealed", sealed(Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)])), WHY[5]], ["far too big", new Uint8Array(4096), TOO_BIG]]) {
   const x = await look(data);
   check(`${what}: not opened, and says why`, !x.ok && x.why && (!why || x.why === why), x.why);
@@ -81,7 +82,7 @@ const z = (bytes) => hash(toLink(bytes, PAGE)), h = hash(link);
 for (const [what, l, why] of [["cut short", h.slice(0, 200), WHY_LINK[1]], ["cut by one", h.slice(0, -1), null], ["cut to a stump", h.slice(0, 8), null], ["nothing in it", "#z=", WHY_LINK[2]],
   ["one letter changed", h.slice(0, 90) + (h[90] === "A" ? "B" : "A") + h.slice(91), WHY_LINK[4]], ["words in it", "#z=hello there", WHY_LINK[2]],
   ["other letters", "#z=%F0%9F%90%88", WHY_LINK[2]], ["another file", z(new TextEncoder().encode("MThd".padEnd(196, "x"))), WHY_LINK[2]],
-  ["from a later version", z(sealed(later)), WHY_LINK[3]], ["nonsense, well sealed", z(sealed(Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)]))), WHY_LINK[5]],
+  ["from a later version", z(sealed(later)), WHY_LINK[3]], ["played in a later way", z(sealed(ways)), WHY_LINK[3]], ["nonsense, well sealed", z(sealed(Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)]))), WHY_LINK[5]],
   ["something behind it", h + "AAAA", null], ["far too long", "#z=" + "A".repeat(5e6), null]]) {
   const x = await lookInLink(l);
   check(`a link, ${what}: not opened, and says why`, !x.ok && x.why && !/undefined/.test(x.why) && (!why || x.why === why), x.why);

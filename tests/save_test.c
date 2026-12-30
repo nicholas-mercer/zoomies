@@ -119,6 +119,8 @@ static void round_trips(void)
         uint32_t play;
         rs = n * 2654435761u | 1u;
         some(&c, n);
+        c.ph.ways = n % 3u ? WAYS_NOW : 0;       /* old ones and new ones */
+        creation_fresh(&c, VIBES[c.vibe].feel);
         music_init(&m, 99);
         load(&m, &c);
         m.cheer_next = (uint8_t)rnd(256);
@@ -302,6 +304,77 @@ static void bad_files(void)
     printf("  %u damaged files turned away, and %u with nonsense under a good checksum\n", FILE_BYTES * 9u, bounds);
 }
 
+static uint32_t seal(uint8_t *f)         /* good again, whatever is in it */
+{
+    uint32_t i, crc = save_crc(f, 8u + CREATION_BYTES);
+    for (i = 0; i < 4u; i++)
+        f[8u + CREATION_BYTES + i] = (uint8_t)(crc >> (8u * i));
+    return FILE_BYTES;
+}
+
+/* docs/implementation/COMPATIBILITY.md: how it is played is in the creation. One made as v1.1.0-beta1 made them is written as it wrote them;
+ * with a way this build does not know, nothing is opened, nothing is changed, and nothing takes it for an empty box */
+static void its_ways(const uint8_t *feels)
+{
+    static creation_t box[NBOXES], got[NBOXES];
+    static uint8_t b[BOXES_BYTES];
+    uint8_t f[FILE_BYTES], full[NBOXES] = {0}, back[NBOXES];
+    const uint32_t at = 8u + 20u;
+    creation_t c, d, was;
+    prefs_t p = {0, 0, 0}, q;
+    uint32_t i, n, bit;
+    rs = 21;
+    some(&c, 4);
+    c.ph.ways = 0;
+    file_write(&c, f);
+    NEED(f[4] == 1u && !f[at], "an old tune is not written as version 1");
+    f[at] = 1;
+    NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "version 1 with ways was taken");
+    f[at] = 0;
+    f[4] = 2;
+    NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "version 2 without any was taken");
+    c.ph.ways = WAYS_NOW;
+    file_write(&c, f);
+    NEED(f[4] == 2u && f[at] == WAYS_NOW && file_read(f, FILE_BYTES, &d) == SAVE_OK && d.ph.ways == WAYS_NOW, "a new tune does not come back with its ways");
+    memset(&was, 0x5A, sizeof was);
+    for (bit = 0; bit < 8u; bit++) {
+        if (WAYS_KNOWN >> bit & 1u)
+            continue;
+        file_write(&c, f);
+        f[at] |= (uint8_t)(1u << bit);
+        d = was;
+        NEED(file_read(f, seal(f), &d) == SAVE_NEWER && !memcmp(&d, &was, sizeof d), "way %u is not told apart, or something changed", bit);
+        n = place_write(&c, &p, b);
+        b[12u + 20u] |= (uint8_t)(1u << bit);
+        NEED(place_read(b, n, &d, &q, feels) == SAVE_NEWER && !memcmp(&d, &was, sizeof d), "your place, in way %u, is not told apart", bit);
+    }
+    file_write(&c, f);
+    for (i = at + 1u; i < at + 4u; i++) {
+        f[i] = 1;
+        NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "spare byte %u is not looked at", i);
+        f[i] = 0;
+    }
+    for (i = 0; i < NBOXES; i++) {
+        some(&box[i], i);
+        full[i] = i % 5u != 1u;
+    }
+    n = boxes_write(box, full, b);
+    NEED(b[4] == 1u, "only old tunes, and yet the boxes are not version 1");
+    box[1].ph.ways = WAYS_NOW;                   /* (nothing is in that one) */
+    boxes_write(box, full, b);
+    NEED(b[4] == 1u, "an empty box made them version 2");
+    box[7].ph.ways = WAYS_NOW;
+    boxes_write(box, full, b);
+    NEED(b[4] == 2u, "one new tune, and the boxes still say version 1: v1.1.0-beta1 would throw it away");
+    NEED(boxes_read(b, n, got, back, feels) == SAVE_OK && !memcmp(full, back, sizeof full), "old and new do not lie side by side");
+    for (i = 0; i < NBOXES; i++)
+        NEED(!full[i] || got[i].ph.ways == (i == 7u ? WAYS_NOW : 0u), "box %u has other ways now", i);
+    b[8u + 7u * (1u + CREATION_BYTES) + 1u + 20u] |= 0x80u;
+    NEED(boxes_read(b, n, got, back, feels) == SAVE_NEWER, "a box in a later way is not told apart");
+    for (i = 0; i < NBOXES; i++)
+        NEED(!back[i], "box %u is open all the same", i);
+}
+
 static uint32_t slurp(const char *name, uint8_t *to, uint32_t max)
 {
     char path[200];
@@ -410,6 +483,7 @@ int main(void)
     golden();
     bad_files();
     old_saves(feels);
+    its_ways(feels);
     flash(feels);
     printf(fails ? "saves: %d FAILED\n" : "saves: all come back\n", fails);
     return fails != 0;
