@@ -17,7 +17,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-f5c451" alt="Licence: GPL-3.0-only"></a>
 </p>
 
-<img align="right" src="docs/img/readme/playing.gif" width="300" alt="The screen while it plays: yarn drops onto the tune, Pancake runs after it, then Mr. Pickles wakes up and everybody scatters">
+<img align="right" hspace="20" src="docs/img/readme/playing.gif" width="300" alt="The screen while it plays: yarn drops onto the tune, Pancake runs after it, then Mr. Pickles wakes up and everybody scatters">
 
 Zoomies is a small generative synthesizer. It makes up the tune, and you shape it: turn a knob, throw some yarn, send somebody to bed, and keep the good bits in a cardboard box.
 
@@ -29,22 +29,22 @@ It runs in your browser, with nothing to install, no account, and no sound until
 
 ## Where it stands
 
-| | |
-| --- | --- |
-| **In your browser** | Up, free, and always the newest: [ifitfitsitsits.cc](https://ifitfitsitsits.cc/play/) |
-| **On an FM-1** | The first beta is **v1.1.0-beta1**. It runs on a real FM-1 and is still being tested. When it's ready for you, it will be on the [releases page](https://github.com/nicholas-mercer/zoomies/releases). Nothing there? Then there's nothing to install yet |
-| **Tried on real hardware** | One FM-1, with the older memory chip (856014). The newer one (B36014) is untested. [What was tried, and what wasn't](docs/HARDWARE-TEST-TONIGHT.md) |
+<table>
+<tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td>The first beta is <b>v1.1.0-beta1</b>. It runs on a real FM-1 and is still being tested. When it's ready for you, it will be on the <a href="https://github.com/nicholas-mercer/zoomies/releases">releases page</a>. Nothing there? Then there's nothing to install yet</td></tr>
+<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
+</table>
 
 GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test.
 
 ## Meet the band
 
-| | |
-| --- | --- |
-| **G** | Bass. He's built like a small panther and would like you to stop looking at him. No, keep looking |
-| **Pancake** | The tune. He chases every ball of yarn you throw, and he thinks you're doing brilliantly |
-| **Zed** | High sparkles, and tidying up after the boys |
-| **Mr. Pickles** | Asleep, he's the warm chords underneath. Press REC to wake him, and the whole tune goes with him |
+<table>
+<tr><td><b>G</b></td><td>Bass. He's built like a small panther and would like you to stop looking at him. No, keep looking</td></tr>
+<tr><td><b>Pancake</b></td><td>The tune. He chases every ball of yarn you throw, and he thinks you're doing brilliantly</td></tr>
+<tr><td><b>Zed</b></td><td>High sparkles, and tidying up after the boys</td></tr>
+<tr><td><b>Mr.&nbsp;Pickles</b></td><td>Asleep, he's the warm chords underneath. Press REC to wake him, and the whole tune goes with him</td></tr>
+</table>
 
 ## Eight places to play
 
