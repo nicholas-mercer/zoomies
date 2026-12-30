@@ -7,6 +7,7 @@
   "tagline": "three cats, some yarn, beautiful chaos",
   "description": "Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. No music theory needed.",
   "tags": ["synth"],
+  "install": "https://ifitfitsitsits.cc/installer/",
   "source": "https://github.com/nicholas-mercer/zoomies",
   "screenshot": "docs/img/room.png",
   "hardware": {

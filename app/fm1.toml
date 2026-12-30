@@ -18,4 +18,4 @@ author = "Nicholas Mercer"
 description = "Three cats chase yarn around a room, the yarn plays the notes, and you shape the sound. No music theory needed."
 tags = ["synth"]
 screenshot = "docs/img/room.png"          # the simulator's own screen, 240 x 240
-# install = "https://..."      a release build needs it: a page that installs this package. There is none yet, so none is named
+install = "https://ifitfitsitsits.cc/installer/"      # up once site/site.toml names a published release (docs/PUBLISHING.md)
