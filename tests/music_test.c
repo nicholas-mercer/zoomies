@@ -428,6 +428,51 @@ static void leads(void)
     printf("  G leads into %u of %u chords, and stays put for %u\n", led, chances, sames);
 }
 
+/* WAY_BREATH, against the same seed without it: as many notes at every ZOOMIES, and a rest at the end where there was none */
+static void breath(void)
+{
+    static music_t a, b;
+    static const char *const FEEL[NFEELS] = {"drive", "slow", "jagged", "gentle"};
+    uint32_t seed, z, s, f;
+    for (f = 0; f < NFEELS; f++) {
+        uint32_t was = 0, is = 0, full = 0, least = 99, ends = 0;
+        for (seed = 1; seed <= 1000; seed++) {
+            uint32_t ra = 0, rb = 0;
+            ways = 0;
+            set(&a, seed, 0, f, 40);
+            ways = WAY_BREATH;
+            set(&b, seed, 0, f, 40);
+            NEED(a.rng == b.rng && !memcmp(a.spark, b.spark, sizeof a.spark), "seed %u: more than the tune changed", seed);
+            for (z = 0; z <= 100u; z++) {
+                uint32_t na = 0, nb = 0;
+                a.stir = b.stir = (uint8_t)z;
+                for (s = 0; s < MUS_STEPS; s++) {
+                    na += (uint32_t)music_plays(&a, &a.hook[s]);
+                    nb += (uint32_t)music_plays(&b, &b.hook[s]);
+                }
+                NEED(na == nb, "seed %u at ZOOMIES %u: %u notes, and it was %u", seed, z, nb, na);
+            }
+            a.stir = b.stir = 40;
+            for (s = MUS_STEPS; s-- && !music_plays(&a, &a.hook[s]); )
+                ra++;
+            for (s = MUS_STEPS; s-- && !music_plays(&b, &b.hook[s]); )
+                rb++;
+            NEED(b.hook[MUS_STEPS - 1u - rb].deg == 5 || b.hook[MUS_STEPS - 1u - rb].rank >= 46u, "seed %u: the last note is not home", seed);
+            was += ra;
+            is += rb;
+            least = rb < least ? rb : least;
+            ends += rb < 8u;
+            b.stir = 100;
+            for (z = 0, s = 24; s < MUS_STEPS; s++)
+                z += (uint32_t)music_plays(&b, &b.hook[s]);
+            full += z;
+        }
+        printf("  a breath, %s: %u.%u sixteenths at the end of the loop, it was %u.%u; never under %u. The last note is in the last half bar in %u of 100. At ZOOMIES 100, %u.%u notes there\n", FEEL[f], is / 1000u, is / 100u % 10u,
+               was / 1000u, was / 100u % 10u, least, ends / 10u, full / 1000u, full / 100u % 10u);
+        NEED(least >= 2u, "%s: some do not breathe", FEEL[f]);
+    }
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -516,6 +561,7 @@ int main(int argc, char **argv)
     before();
     theme();
     leads();
+    breath();
     ways = 0;
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;
