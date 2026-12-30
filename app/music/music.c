@@ -366,11 +366,44 @@ static void chord(music_t *m)            /* the bass's root, and the two notes o
             emit(m, EV_CHORD, (uint32_t)root + BEST[i], 90, n++);
 }
 
-static void bass(music_t *m, uint32_t s16)
+static uint32_t low(uint32_t note)       /* where G plays it */
 {
-    uint32_t note = music_bass(m);
     while (note < 33u)
         note += 12u;
+    return note;
+}
+
+/* WAY_LEAD: the last eighth before the chord moves is a note on the way to it: one of the mood's, next to where he is going, from the side
+ * he comes from if he can. Not one that rubs against what the tune has there (a semitone, or a tritone). 0: he stays where he is */
+static uint32_t on_the_way(const music_t *m, uint32_t step)
+{
+    uint32_t here = low(music_bass(m)), there = low((uint32_t)(m->root - 12 + ROOTS[m->mood][(m->chord + 1u) % 4u])), k, d, i, tune[4], n = 0;
+    for (i = 0; i < 2u; i++) {           /* the tune in that eighth, and your yarn */
+        uint32_t s = music_at(m, step + i), at = (step + i) % MUS_STEPS;
+        stitch_t it = music_stitch(m, s);
+        if (music_awake(m, WHO_PANCAKE) && music_plays(m, &it))
+            tune[n++] = music_note(m, music_degree(m, s));
+        if (m->keep[at])
+            tune[n++] = music_note(m, m->drop[at]);
+    }
+    for (k = 0; k < 2u; k++)
+        for (d = 1; d <= 4u; d++) {
+            uint32_t note = (here < there) == (k == 0u) ? there - d : there + d, rubs = 0;
+            if (note % 12u == here % 12u || !music_in_mood(m, note))
+                continue;
+            for (i = 0; i < n; i++) {
+                uint32_t gap = (note + 120u - tune[i]) % 12u;
+                rubs |= gap == 1u || gap == 6u || gap == 11u;
+            }
+            if (!rubs)
+                return note;
+        }
+    return 0;
+}
+
+static void bass(music_t *m, uint32_t step)
+{
+    uint32_t note = low(music_bass(m)), s16 = step % 16u;
     if (m->charge == CHARGE_RUN) {       /* the dog has had his moment. G will not be outdone by a dog */
         int slow = m->bass != BASS_OFFBEAT && m->bass != BASS_PULSE && m->bass != BASS_LOPE;
         if (slow ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u) {
@@ -381,6 +414,13 @@ static void bass(music_t *m, uint32_t s16)
     if (music_cheer(m, WHO_G) >= 2u && m->now / (16u * MUS_TICKS) % 8u == 7u && s16 == 14u) {
         emit(m, EV_BASS, note + 12u, 88, 2);             /* in a good mood he sees the four chords out with a step up */
         return;
+    }
+    if ((m->ways & WAY_LEAD) && step % 32u == 30u && (m->bass == BASS_OFFBEAT || m->bass == BASS_PULSE || m->bass == BASS_LOPE)) {
+        uint32_t to = on_the_way(m, step);               /* (his long notes stay long) */
+        if (to) {
+            emit(m, EV_BASS, to, 96, 2);
+            return;
+        }
     }
     switch (m->bass) {
     case BASS_OFFBEAT:
@@ -719,7 +759,7 @@ static void play_step(music_t *m, uint32_t step)
     it = music_stitch(m, s);
     deg = music_degree(m, s);
     if (music_awake(m, WHO_G) && !building)
-        bass(m, step % 16u);
+        bass(m, step);
     if (building) {
         build(m, step - m->charge_step, 0);
         notes++;
