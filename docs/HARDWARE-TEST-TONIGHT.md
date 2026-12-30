@@ -14,7 +14,8 @@ Stop after any stage. The order is by what matters most.
 >
 > **The one after that** (GitHub run `52650493865`, commit `3dcc0c7`): the gap when it saves is "way softer now". 75 % load at most, no notes dropped, four late blocks in all. Black Fur and Big Room not played yet on this build.
 > **The release, 1.1.0-beta1** (the draft's own package, commit `c943a4f`): installed over the test build in 18 seconds. "Running fine, restarting, saving."
-> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, an hour by itself, and the way home from Zoomies.
+> **The second release, 1.2.4-beta1** (30 December 2026, the draft's own package, commit `7a7e69a`): installed with the same tool. "Runs great." Its load hasn't been read yet.
+> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, an hour by itself, installing from the website, and the way home from Zoomies.
 >
 > **This FM-1 has the older memory chip, 856014,** with M-VAVE's own bootloader. M-Flasher 0.13.0 put it in download mode from Zoomies, read the whole memory, and called the firmware OK. The other chip, B36014, is untested.
 

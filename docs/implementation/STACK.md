@@ -5,7 +5,7 @@ They went out together as [v1.2.4-beta1](https://github.com/nicholas-mercer/zoom
 
 What is built, in the order to merge it. The why is in [PLAN.md](PLAN.md). **Read the copy on the last branch of the stack**: each candidate adds its own part.
 
-Base: `main` at `72fdbaf`. Latest release: `v1.1.0-beta1`, and nothing here changes it, its installer page or its checksum. The research is [pull request 9](https://github.com/nicholas-mercer/zoomies/pull/9): separate,
+It was built on `main` at `72fdbaf`, when `v1.1.0-beta1` was the latest release. The research is [pull request 9](https://github.com/nicholas-mercer/zoomies/pull/9): separate,
 and it can go in before, after or never.
 
 ## Before you merge anything
@@ -14,6 +14,8 @@ and it can go in before, after or never.
 Vercel's preview on each pull request is the same thing, privately: play it there first.
 
 ## How to merge
+
+GitHub links pull requests like these into a stack. Merging one from its page merges every open one below it too, if none is a draft, and then rebases the ones above. What follows is for one at a time.
 
 Use **Create a merge commit**, as for pull requests 1 to 8. It keeps the commits, so the next pull request stays clean.
 
@@ -162,8 +164,8 @@ If something is wrong, the build of the pull request in the middle tells you whi
 
 ## Releasing, later, by you
 
-Nothing here has been tagged or released. When a candidate is merged and its checks are done: tag it as [PUBLISHING.md](../PUBLISHING.md) says. A tag starts the release workflow, which ends in a draft only you can see. After you publish it, put its
-version and checksum in `site/site.toml`. Until then the installer offers v1.1.0-beta1. When a release with ways is the one people install, change `WAYS` in `site/make_examples.py` and make the examples again if you want them to have the new ways.
+These nine are out, as v1.2.4-beta1. The next time a candidate is merged and its checks are done, tag it as [PUBLISHING.md](../PUBLISHING.md) says. A tag starts the release workflow, which ends in a draft only you can see. After you publish it, put its
+version and checksum in `site/site.toml`. The site's examples have the ways of 1.2.4-beta1: when a release with newer ones is the one people install, change `WAYS` in `site/make_examples.py` and make them again.
 
 You don't have to release each one. Two good places to stop: after 4 (nothing new in the saved format), and after 9.
 
