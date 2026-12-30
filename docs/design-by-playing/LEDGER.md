@@ -21,6 +21,7 @@ Other worktrees (`zoomies-companion`, `zoomies-living-band`) and the untracked `
 | before `0e97bfa` | study on seeds 7001 to 7024 | less alike; but by place, higher and much fuller than the baseline. Put right, and new held-out seeds (8001 on) from then |
 | `0e97bfa` | `sh tests/run_tests.sh`, whole | all passed |
 | `0e97bfa` | study on seeds 8001 to 8024; the comparison page, 104 clips | HANDOFF.md. Limiter at work at most 2% of any clip |
+| CI on `2d82937` | simulator and web build passed; the FM-1 build failed (`string.h`, which it doesn't have), and two of the website's sharing checks (they masked the wrong three bytes) | put right in `096fe4c` and `4a19568` |
 
 Not run here, as this computer has no zig or docker: the web build, `share_test.mjs`, `play_test.mjs`, the site's tests and the FM-1 packages. CI runs them.
 

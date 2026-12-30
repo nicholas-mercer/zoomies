@@ -104,4 +104,5 @@ It's made here and not in the repository (half a gigabyte). Both builds through 
 
 ## Builds
 
-The code under `app/` last changed in `0e97bfa`; the page says so too. CI's packages, and which commit they belong to: [LEDGER.md](LEDGER.md) and the pull request.
+The page was made at `0e97bfa`. `app/` last changed in `096fe4c`, which only took out three C library calls the FM-1 doesn't have; the four kept creations play event for event as before it.
+The packages come from the pull request's newest "Test and build" run, under Artifacts: `zoomies-fm1-test-build` and `zoomies-fm1-measuring-builds`. A package belongs to the commit that run names. Write it down with whatever you find.
