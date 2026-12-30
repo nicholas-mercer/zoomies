@@ -991,7 +991,7 @@ static void pads(float *l, float *r, uint32_t n)         /* Mr. Pickles, asleep:
  * apart, TAIL lets go slower. l, r: what the effects hear of him */
 static void bass_voice(float *out, float *l, float *r, uint32_t n)
 {
-    float level = eff[P_G] * eff[P_G] * 1.5f * 0.55f, body = vibe.voice.body, clean = 0.8f - 0.45f * body, apart = 1.0f + vibe.voice.twin * (0.4f + 1.2f * eff[P_WIDE]);
+    float level = eff[P_G] * eff[P_G] * 1.5f * 0.55f * (vibe.voice.loud > 0.0f ? vibe.voice.loud : 1.0f), body = vibe.voice.body, clean = 0.8f - 0.45f * body, apart = 1.0f + vibe.voice.twin * (0.4f + 1.2f * eff[P_WIDE]);
     float grit = eff[P_GRIT], push = 1.0f + vibe.voice.drive * (0.3f + 3.0f * grit), stay = vibe.bass.stay * fm_minf(0.45f + eff[P_LENGTH], 1.2f), send = vibe.voice.room, go = 0.0005f * fm_exp2f(1.6f - 3.2f * eff[P_TAIL]);
     float snap = (vibe.bass.pluck + 3.0f * eff[P_SNAP]) * bass_env * bass_vel, string = vibe.voice.string, len = 0.0f;
     static float gut_x[SND_SUB];

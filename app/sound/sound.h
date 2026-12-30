@@ -72,11 +72,12 @@ typedef struct {
         float scoop;                     /* semitones below, where a note that isn't tied to the last begins */
         float room;                      /* how much of the body (never the low sine) goes out into the echoes and the room */
         float string;                    /* 0 the body is two saws .. 1 it is a string that he plucks */
+        float loud;                      /* times as loud; 0: as he comes */
     } voice;
     float deep;                          /* octaves DIVE goes down. 0: the usual 4.2, too far for one that is dark already */
     made_t pancake, zed;                 /* what each of them is made of. 0: a wave */
 } snd_vibe_t;
-#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f, 0.0f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f, {0, 0.0f, 0.0f, 0.0f, 0.0f}, {0, 0.0f, 0.0f, 0.0f, 0.0f}
+#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f, 0.0f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f, {0, 0.0f, 0.0f, 0.0f, 0.0f}, {0, 0.0f, 0.0f, 0.0f, 0.0f}
 
 void snd_init(void);
 void snd_vibe(const snd_vibe_t *v);
