@@ -382,7 +382,7 @@ static void flash(void)
  * or plays them otherwise, has changed what people keep: then it is another SAVE_ENGINE, or it is put right. The numbers are never just written anew */
 static void kept(void)
 {
-    static const struct { const char *name; uint32_t plays; } KEPT[4] = {{"calm", 0xDB4C0ADDu}, {"playful", 0xDD535B1Du}, {"warm", 0xB78C8F0Cu}, {"wild", 0x17C103A3u}};
+    static const struct { const char *name; uint32_t plays; } KEPT[4] = {{"calm", 0x7CD83C8Au}, {"playful", 0x80658084u}, {"warm", 0x0E479591u}, {"wild", 0xC1E76164u}};
     static music_t m;
     uint32_t i, t;
     for (i = 0; i < 4u; i++) {

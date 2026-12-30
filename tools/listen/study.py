@@ -5,7 +5,8 @@
 What happens, not whether it is good. Nothing is chosen by these, and no number here is one to make as big as it goes: so beside the two builds stand two controls
 that are known. `stable`: one tune of a place, over and over, for every seed. `shuffled`: this build's own notes at any time. The first can't be told from
 its neighbour, the second is as different as can be and makes no sense: a build has to be different between tunes AND make sense within one.
-dev: the seeds it was made with. held: others, for looking once it was done."""
+dev: the seeds it was made with. held: others, for looking once it was done. (7001 to 7024 were the first of those. They had been looked at when every place was brought
+back down to its own height and fullness, so the numbers that count are from 8001 on.)"""
 import concurrent.futures
 import random
 import subprocess
@@ -14,7 +15,7 @@ from statistics import mean, pstdev
 
 NAME = ["BIG ROOM", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", "UNDER THE SOFA"]
 SHELF = [0, 1, 2, 3, 4, 8, 6, 7]
-SEEDS = {"dev": 201, "held": 7001}[sys.argv[1] if len(sys.argv) > 1 else "dev"]
+SEEDS = {"dev": 201, "held": 8001}[sys.argv[1] if len(sys.argv) > 1 else "dev"]
 MANY, BARS = 24, 128
 STEP, BAR = 24, 384
 

@@ -74,7 +74,7 @@ int32_t music_worlds_wrong(void)
     for (i = 0; i < NWORLDS; i++) {
         const world_t *w = &WORLD[i];
         if (!w->onsets || w->onsets >> NONSETS || !w->lines || w->lines >> NLINES || !w->lengths || !w->g || !w->zed || w->zed >> NZED || !w->dog || w->dog >> NDOG
-            || !w->pace || w->pace > 7u || !w->ways || w->ways >> MUS_WAYS || w->low > w->high || w->high > 14u || w->groove >= NGROOVES || w->tan > 60u || w->busy > 70u)
+            || !w->pace || w->pace > 7u || !w->ways || w->ways >> MUS_WAYS || w->low > w->high || w->high > 14u || w->groove >= NGROOVES || w->tan > 60u || w->busy > 70u || w->glint < 20u || w->glint > 100u)
             return (int32_t)i;
         for (k = 0; k < NPATS; k++)
             if (w->hold[k] < 20u || w->hold[k] > 130u)
@@ -337,7 +337,7 @@ static void make_tune(phrase_t *h, const world_t *w)
 static void make_sparkles(phrase_t *h, const world_t *w)
 {
     uint32_t what = purpose(PAT_SPARK, h->gen[PAT_SPARK]), i, n = h->len[PAT_SPARK], l = luck(h->seed, what + L_NOTE, 100);
-    int32_t mid = within(w->high + 3 + (int32_t)(l % 3u), 8, 15);
+    int32_t mid = within(w->high + (w->led ? 6 : 3) + (int32_t)(l % 3u), 8, 15);
     cell_t *to = h->home + FIRST[PAT_SPARK];
     static const uint8_t STEPS[4][5] = {{0, 2, 4, 2, 1}, {4, 2, 0, 1, 2}, {0, 4, 1, 4, 2}, {0, 0, 3, 0, 2}};
     h->zed = (uint8_t)one_of(w->zed, luck(h->seed, what + L_ZED, 0));
@@ -356,6 +356,7 @@ static void make_sparkles(phrase_t *h, const world_t *w)
         case ZED_DRIP: on = i * (2u + l % 3u) % n < 2u + l % 3u && i < n; acc = o >> 9 & 1u ? 2u : 1u; break;
         default: on = 0; break;                          /* FOLLOW: she goes by what is in his */
         }
+        on = on && (o >> 16) % 100u < w->glint;
         to[i] = CELL(on != 0u, acc, (uint32_t)within(v, 0, 19));
     }
     if (h->zed != ZED_FOLLOW)
@@ -984,7 +985,7 @@ static void sparkles(music_t *m)
     if (m->zed == ZED_FOLLOW) {
         uint32_t n = m->len[PAT_TUNE];
         c = m->cur[(m->at[PAT_TUNE] + 32u * n - m->len[PAT_SPARK]) % n];
-        if (cell_acc(c) < 1u || !sounds_at(m, c, PAT_TUNE))
+        if (cell_acc(c) < 2u || !sounds_at(m, c, PAT_TUNE))      /* (only what he leans on) */
             return;
         c = CELL(1u, 1u, cell_val(c) + 5u > 24u ? cell_val(c) : cell_val(c) + 5u);
         len = 2;
@@ -995,7 +996,7 @@ static void sparkles(music_t *m)
         len = len > 4u ? 4u : len;
     }
     deg = fit(m->mood, m->chord, (int32_t)cell_val(c), cell_acc(c));
-    later(m, when(m, PAT_SPARK), EV_SPARK, WHO_ZED, deg, 0, loud(m, cell_acc(c)) * (m->flat ? 100u : 82u) / 100u, pan_of(31u - s), within((int32_t)(len * MUS_TICKS * world(m->made)->hold[PAT_SPARK] / 100u), 10, 96));
+    later(m, when(m, PAT_SPARK), EV_SPARK, WHO_ZED, deg, 0, loud(m, cell_acc(c)) * (m->flat ? 100u : 70u) / 100u, pan_of(31u - s), within((int32_t)(len * MUS_TICKS * world(m->made)->hold[PAT_SPARK] / 100u), 10, 96));
 }
 
 static void bass(music_t *m)

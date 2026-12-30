@@ -3,6 +3,7 @@
  *   render out=NAME.wav [seed=1] [vibe=0] [secs=30] [from=0] [zoom= key= mood= bpm= swing= pN=] [song=0] [flat=1] [plain=1] [do=BAR:WHAT:N[:N],...]
  *     from=0,600 out=x-%u.wav: several in one go, seconds in, named by the minute. What comes before is played and not written
  *     plain=1: not our sound, but a plain voice that hears only the MIDI that goes out: what somebody else's synth would be told. It is the same for every build
+ *     shuffle=1 (with plain=1): a control. Each part's own notes, in any order, and late by anything up to half a bar
  *     flat=1: nobody has a place or an accent of their own (music.h). sound=VIBE: that one's sound under this one's music
  *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N */
 #include "tune.h"
@@ -13,6 +14,22 @@
 #define VOICES 24u
 static struct { double at, step, amp, env, let; uint8_t on, ch, note; } voice[VOICES];
 static uint32_t oldest;
+static int shuffled;                     /* the control */
+static struct { uint32_t in; uint8_t ch, note, vel; } later[64];
+static uint8_t pool[16][32];
+static uint32_t pooled[16];
+static uint32_t rs = 1;
+static uint32_t rnd(uint32_t n) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 4) % n; }
+static void strike(uint32_t ch, uint32_t note, uint32_t vel)
+{
+    uint32_t i;
+    for (i = 0; i < VOICES && voice[(oldest + i) % VOICES].env > 1e-4; i++)
+        ;
+    oldest += i % VOICES;
+    i = oldest++ % VOICES;
+    voice[i].at = 0, voice[i].step = 440.0 * pow(2, ((double)note - 69) / 12) / 44100, voice[i].amp = pow(vel / 127.0, 1.6) * (ch == 3u ? 0.07 : ch == 1u ? 0.10 : 0.17);
+    voice[i].env = 1, voice[i].let = 0, voice[i].on = (uint8_t)!shuffled, voice[i].ch = (uint8_t)ch, voice[i].note = (uint8_t)note;
+}
 uint32_t plat_lock(void) { return 0; }
 void plat_unlock(uint32_t f) { (void)f; }
 uint32_t plat_midi_out_link(void) { return 1; }
@@ -24,12 +41,14 @@ void plat_midi_send(uint32_t p, uint32_t to)
     if ((p >> 8 & 0xFFu) >= 0xF0u)
         return;
     if (st == 0x90u && vel) {
-        for (i = 0; i < VOICES && voice[(oldest + i) % VOICES].env > 1e-4; i++)
-            ;
-        oldest += i % VOICES;
-        i = oldest++ % VOICES;
-        voice[i].at = 0, voice[i].step = 440.0 * pow(2, ((double)note - 69) / 12) / 44100, voice[i].amp = pow(vel / 127.0, 1.6) * (ch == 3u ? 0.07 : ch == 1u ? 0.10 : 0.17);
-        voice[i].env = 1, voice[i].let = 0, voice[i].on = 1, voice[i].ch = (uint8_t)ch, voice[i].note = (uint8_t)note;
+        if (shuffled) {
+            pool[ch][pooled[ch]++ & 31u] = (uint8_t)note;
+            for (i = 0; i < 63u && later[i].in; i++)
+                ;
+            later[i].in = 1u + rnd(8) * 22u, later[i].ch = (uint8_t)ch, later[i].vel = (uint8_t)vel;       /* (22 blocks: about a sixteenth) */
+            later[i].note = pool[ch][rnd(pooled[ch] < 32u ? pooled[ch] : 32u)];
+        } else
+            strike(ch, note, vel);
     } else if (st == 0x80u || st == 0x90u)
         for (i = 0; i < VOICES; i++)
             if (voice[i].on && voice[i].ch == ch && voice[i].note == note)
@@ -46,7 +65,7 @@ static double plainly(void)
             voice[i].let += 1 / 130.0;
             voice[i].at += voice[i].step;
             voice[i].at -= voice[i].at >= 1;
-            voice[i].env *= voice[i].on ? 0.99998 : 0.9994;
+            voice[i].env *= voice[i].on ? 0.99998 : shuffled ? 0.9999 : 0.9994;
         }
     return s;
 }
@@ -94,6 +113,9 @@ static void block(int32_t *lr)
 {
     uint32_t i;
     gestures();
+    for (i = 0; i < 64u; i++)
+        if (later[i].in && !--later[i].in)
+            strike(later[i].ch, later[i].note, later[i].vel);
     play_render(lr, 256, 1.0f);
     for (i = 0; plain && i < 256u; i++)
         lr[2u * i] = lr[2u * i + 1u] = (int32_t)(plainly() * 8388607.0);
@@ -122,6 +144,7 @@ int main(int argc, char **argv)
         c.p[i] = (uint8_t)num(knob, c.p[i]);
     }
     plain = num("plain", 0);
+    shuffled = num("shuffle", 0);
     next_do = arg("do", 0);
     blocks = (uint32_t)num("secs", 30) * 44100u / 256u;
     play_init(c.ph.seed, c.vibe);
@@ -163,6 +186,10 @@ int main(int argc, char **argv)
             }
         }
         fclose(f);
+#ifndef BASELINE
+        if (mus.mine)
+            printf("%s: the tune is one that was thrown in\n", name);
+#endif
         printf("%s: rms %.1f dB, peak %.1f dB, limiter at work %.0f%% of the time\n", name, 10 * log10(sum / n / 32768 / 32768 + 1e-12), 20 * log10(peak / 32768 + 1e-9), plain ? 0 : 100 * held / blocks);
     }
     return 0;
