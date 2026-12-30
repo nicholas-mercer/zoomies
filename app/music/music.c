@@ -27,6 +27,11 @@ static const struct { uint8_t bars, out; int8_t lift; uint8_t drop; } PART[MUS_S
     {4, REST(WHO_G) | REST(WHO_ZED), -10, 0},            /* settling down */
 };
 
+/* WAY_NIGHT: settling down takes eight bars, not four, so a night is 48 and each starts on the first chord. Its last bar is an ending: the tune
+ * lands on home and rests, and there is only Mr. Pickles, dreaming. Then they wake up as they did at first, not half way in */
+#define LAST_PART (MUS_SECTIONS - 1u)
+static uint32_t part_bars(const music_t *m) { return m->section == LAST_PART && (m->ways & WAY_NIGHT) ? 8u : PART[m->section].bars; }
+
 static uint32_t rnd(music_t *m)
 {
     m->rng ^= m->rng << 13;
@@ -144,7 +149,11 @@ stitch_t music_stitch(const music_t *m, uint32_t s)
     stitch_t t = m->hook[s];
     uint32_t turn, last;
     int32_t way = pick(m, 0, 71) & 1u ? 1 : -1;
-    if (!(m->ways & WAY_THEME) || !m->song || m->caught)
+    if (!m->song || m->caught)
+        return t;
+    if ((m->ways & WAY_NIGHT) && s == 16u && m->section == LAST_PART && bar_now(m) - m->part_bar >= part_bars(m) - 2u)
+        t.deg = 5;                       /* the last note of the night */
+    if (!(m->ways & WAY_THEME))
         return t;
     turn = bar_now(m) / 2u - m->part_bar / 2u;
     if (m->section == 4u && turn % 2u == 0u && s >= 24u) {
@@ -588,6 +597,8 @@ void music_catch(music_t *m, uint32_t on)
     m->nheard = 0;
     m->reply = 0;                        /* (his answer is caught with the rest) */
     if (on) {
+        if ((m->ways & WAY_NIGHT) && m->section == LAST_PART)
+            m->out &= (uint8_t)~REST(WHO_PANCAKE);       /* in the very last bar: it is his tune you want, not his rest */
         m->held_out = m->out;
         settle(m);                       /* what you caught is what Zed keeps them to, once it is let go */
     } else {
@@ -770,8 +781,12 @@ static void new_bar(music_t *m, uint32_t step)
         if (m->held)
             m->out = m->held_out;                        /* he has been. The loop you caught goes on as it was */
     }
-    if (m->song && !m->held && bar - m->part_bar >= PART[m->section].bars) {
-        m->section = (uint8_t)(m->section + 1u < MUS_SECTIONS ? m->section + 1u : 1u);
+    if (m->song && !m->held && bar - m->part_bar >= part_bars(m)) {
+        uint32_t over = m->section == LAST_PART;
+        m->section = (uint8_t)(!over ? m->section + 1u : m->ways & WAY_NIGHT ? 0u : 1u);
+        if (over && (m->ways & WAY_NIGHT) && !m->caught && !(m->bed >> WHO_ZED & 1u))
+            for (i = 0; i < MUS_STEPS; i++)      /* Zed was up first */
+                m->hook[i] = m->home[i];
         m->part_bar = bar;
         m->out = PART[m->section].out;
         if (m->charge == CHARGE_RUN)
@@ -812,6 +827,9 @@ static void play_step(music_t *m, uint32_t step)
     stitch_t it;
     if (step % 16u == 0u)
         new_bar(m, step);
+    else if (step % 16u == 1u && (m->ways & WAY_NIGHT) && m->song && !m->held && m->section == LAST_PART && m->charge == CHARGE_NO
+             && bar - m->part_bar == part_bars(m) - 1u)
+        m->out |= REST(WHO_PANCAKE);
     if (m->surge && step % 2u == 0u)
         m->surge--;
     stirred(m);

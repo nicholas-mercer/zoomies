@@ -40,8 +40,9 @@ typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..1
 #define WAY_LEAD 2u                      /* G leads into the next chord */
 #define WAY_BREATH 4u                    /* the tune takes a breath at the end of its phrase */
 #define WAY_CHORDS 8u                    /* smoother chords, and another third one every other time */
-#define WAYS_KNOWN (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS)      /* all this build can play: a creation with another is from a later one */
-#define WAYS_NOW (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS)        /* what a new tune gets */
+#define WAY_NIGHT 16u                    /* the night ends, and they wake up again with the tune as it was */
+#define WAYS_KNOWN (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS | WAY_NIGHT)  /* all this build can play: a creation with another is from a later one */
+#define WAYS_NOW (WAY_THEME | WAY_LEAD | WAY_BREATH | WAY_CHORDS | WAY_NIGHT)    /* what a new tune gets */
 
 /* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {

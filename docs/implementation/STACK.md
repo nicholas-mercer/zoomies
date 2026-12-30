@@ -52,6 +52,8 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
 | 7 | 1.2.2-beta1 | `stack/07-breath` | [16](https://github.com/nicholas-mercer/zoomies/pull/16) | 6 |
 | 8 | 1.2.3-beta1 | `stack/08-chords` | [17](https://github.com/nicholas-mercer/zoomies/pull/17) | 7 |
+| 9 | 1.2.4-beta1 | `stack/09-night` | PR9 | 8 |
+| — | none | none | none | Waits for [the measuring](FM1-MEASURING.md) |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -123,6 +125,20 @@ Each pull request has the commits it was tested at. The number is a proposal unt
   RAINY WINDOW gains least (2.7): its way back to the first chord is still a jump.
 - **Assumed:** the five other chords (`OTHER` in `music.c`). They are the usual relatives, chosen from the notes, not by ear.
 - **Left for you:** one vibe of each mood, for two rounds of the chords with the pad up. Any chord you don't like is one number to change, but only before this is merged.
+
+### 9. A night with an ending
+
+- **Changes for a player:** in new tunes the song is 48 bars, not 44 and then 40 over and over. Settling down is twice as long. The last note is home, one bar is only the pad, and they wake up again with the tune as it first was.
+- **Clocks and Catch:** it counts the same bars as before, so a clock that leads isn't touched. A catch holds the part you're in, and letting go carries on from there. Caught in the last bar, you get the tune and not the rest.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 100 songs, four nights each: 48 bars every time, each starting on the first chord, one note in the last bar. With Zed up the tune is back as it was on all 200 mornings; with her in
+  bed it isn't.
+- **Watch out for:** with Mr. Pickles in bed too, the last bar is silent but for echoes.
+- **Left for you:** one whole night, about a minute and a half at 126 BPM. Does it end, or does it sound as if something broke?
+
+### 10. Put It Back, the effect: not built
+
+Nobody knows yet how much of a block an FM-1 has left. [An evening of measuring](FM1-MEASURING.md) says so, with the builds from candidate 1's pull request. No branch, no version, and nothing in any build, until then. If the longest
+block in the worst case leaves a clear margin, the next step is an effect behind a compile-time switch like `ZOOMIES_MEASURE`, measured the same way before anybody gets it.
 
 ## If somebody carries on from here
 
