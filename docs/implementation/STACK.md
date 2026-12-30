@@ -48,7 +48,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 2 | 1.1.2-beta1, website only | `stack/02-link` | [11](https://github.com/nicholas-mercer/zoomies/pull/11) | 1 |
 | 3 | 1.1.3-beta1 | `stack/03-answer` | [12](https://github.com/nicholas-mercer/zoomies/pull/12) | 2 |
 | 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
-| 5 | 1.2.0-beta1 | `stack/05-theme` | PR5 | 4 |
+| 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
