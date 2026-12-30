@@ -1,6 +1,6 @@
 # Zoomies 1.4.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1), below this box.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1), below this box. Published 30 December 2026.
 > What 1.3.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1).
 
 **This is a beta, hours old.** The same code, as a test build, has been installed on one FM-1 and plays there, with both cores working and room to spare in the one place it was read in. Every other place, a long session and the newer memory chip haven't been tried. Please install this only if you've changed firmware before and have your way back downloaded.
