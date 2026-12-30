@@ -56,6 +56,11 @@ it is right now, from the real state, looked up once so it does not change while
 "Older saves are safe" holds because each save goes to a second copy, and the first is left alone until the new one is whole.
 `tests/save_test.c` cuts the power at every page of a save to check that.
 
+### Whose words
+
+`ASK` in `app/ui/help.h` is the loop's, and doesn't change. Where the living band means something else, `ASK_ELSE` has another card for it, and a few more for where the tune is G's: white keys, SEQ, TANGLE, LEASH; then how loud
+Pancake and G are, and black keys 1 and 2. Which one you get goes by **the tune that's playing**, not by the build: an old creation keeps the explanation it had. The words file for screen readers holds none of the cards, so it didn't change.
+
 ### What has a card
 
 | | Cards |

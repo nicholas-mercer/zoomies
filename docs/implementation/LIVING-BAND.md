@@ -82,6 +82,7 @@ An arrangement can give somebody a phrase off. It never leaves one alone, and ne
 ### The controls
 
 ALGORITHM is how many notes. TANGLE is how far from home. LEAP and TRIP are luck, LEASH is steps before the page starts over: as before. **How fast it develops has no knob:** it follows the vibe and very low ZOOMIES.
+The last three only touch Pancake's part: a tune of G's goes on over them.
 To keep a moment, SEQ: the whole eight bars, everybody's part. Held: the phrase before, up to four.
 
 ### Work and memory
@@ -93,7 +94,7 @@ Nothing in it searches or waits. The most: eight tries at a tune and eight more 
 | Heaviest tick, against a block of sound | 1.2% to 1.7%, was 0.3% to 0.4% | Timed on a Mac (`tools/listen/cost.c`). **Not an FM-1**, whose flash and cache are another matter |
 | Opening a creation, in the interrupt | 1.5% of a block | The same |
 | `music_t` | 1,936 bytes, was 781. There are four, so about 4.6 KB more | Counted |
-| The FM-1's load with 1.2.4 or before | 51% to 75%, both cores | Seen on Nicholas's, before this engine |
+| The FM-1's load, before 1.1.0-beta1 | 51% to 75%, both cores | Seen on Nicholas's with test build `ca665a0`; 75% at most with `3dcc0c7` ([the record](../HARDWARE-TEST-TONIGHT.md)). Not read with 1.2.4-beta1, and never with this engine |
 | Load, stacks and one core with this engine | **Not known** | [Below](#on-an-fm-1) |
 
 The second core and the chip's sine and root instructions are already in use. They aren't room to spare.

@@ -871,6 +871,11 @@ static void octave_step(int32_t d)
  *   on this page                everything is explained and nothing is done, however often it is pressed. GLO held: GLO itself
  * What was already held down when GLO went down goes on as it was: a held key's effect ends when it is let go, here too, and a hold that was still being counted (HOME, a box ..) is called off. What was pressed as a question
  * stays one until it is let go, so nothing goes off on the way out. The music, a clock and the saving never notice. */
+static uint32_t whose(void)              /* whose words: the loop's (0), the band's, or theirs where G has the tune */
+{
+    return seen.engine != ENGINE_BAND ? 0u : band_front(seen.bass) ? OF_G : OF_BAND;
+}
+
 static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
 {
     static const uint8_t WHO[4] = {WHO_PANCAKE, WHO_ZED, WHO_G, WHO_PICKLES}, KEY[4] = {WHO_G, WHO_PANCAKE, WHO_ZED, WHO_PICKLES};
@@ -888,11 +893,11 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_KNOB + P_SPEED: return set.p[P_AMOUNT] < 3u ? NOTE_STILL : NOTE_NONE;
     case ASK_KNOB + P_WHERE: return NOTE_W0 + set.p[P_WHERE] * 399u / 10000u;
     case ASK_KNOB + P_GAP: return set.p[P_ECHO] < 3u && set.p[P_DREAMY] <= 50u ? NOTE_NO_ECHO : NOTE_G0 + set.p[P_GAP] * 599u / 10000u;
-    case ASK_KNOB + P_TANGLE: return set.ph.caught ? NOTE_CAUGHT_STILL : seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
-    case ASK_KNOB + P_LEAP: case ASK_KNOB + P_TRIP: return seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
+    case ASK_KNOB + P_TANGLE: return set.ph.caught ? NOTE_CAUGHT_STILL : !whose() && seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
+    case ASK_KNOB + P_LEAP: case ASK_KNOB + P_TRIP: return seen.stir < 10u ? NOTE_TOO_CALM : whose() == OF_G ? NOTE_HIS : NOTE_NONE;
     case ASK_KNOB + NPARAM: return led ? NOTE_CLOCK : NOTE_NONE;
     case ASK_PRESETS: return set.ph.caught ? NOTE_CAUGHT_ALONG : NOTE_NONE;
-    case ASK_YARN: return set.ph.caught ? NOTE_CAUGHT_STAYS : NOTE_NONE;
+    case ASK_YARN: return !whose() ? (set.ph.caught ? NOTE_CAUGHT_STAYS : NOTE_NONE) : set.ph.caught ? NOTE_DEAF : !music_awake(&seen, WHO_PANCAKE) ? NOTE_NOBODY : NOTE_NONE;
     case ASK_TAP: return led ? NOTE_CLOCK_TAP : NOTE_NONE;
     case ASK_EMPTY: case ASK_FULL: case ASK_BTN + B_SAVE:
         return keep[KEEP_BOXES].newer ? NOTE_NEWER : keep[KEEP_BOXES].failed ? NOTE_UNSAVED : NOTE_NONE;
@@ -901,6 +906,7 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_BTN + B_ARP: return set.ph.caught ? NOTE_CAUGHT_GOES : NOTE_NONE;
     case ASK_BTN + B_SEQ: return set.ph.caught ? NOTE_CAUGHT : NOTE_WANDERS;
     case ASK_BTN + B_PLAY: return !ui.playing ? NOTE_NAPPING : pref.asleep ? NOTE_STARTS_ASLEEP : NOTE_NONE;
+    case ASK_BLACK + 5: case ASK_BLACK + 6: case ASK_BLACK + 7: case ASK_BLACK + 8: return whose() == OF_G ? NOTE_HIS : NOTE_NONE;
     case ASK_BLACK + 4: return set.ph.song ? NOTE_SONG : NOTE_LOOP;
     default: return NOTE_NONE;
     }
@@ -926,7 +932,7 @@ static uint32_t join(char *t, uint32_t n, uint32_t size, const char *s)
 /* one card, looked up when it is asked for and left alone after that. white: which of them, for the boxes */
 static void explain(uint32_t about, uint32_t white)
 {
-    const ask_t *a = &ASK[about];
+    const ask_t *a = ask_card(about, whose());
     uint32_t i, n, note = note_of(about);
     ui.asked = about;
     ui.asked_t = plat_ms();
@@ -1660,6 +1666,8 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.asked;
     else if (!strcmp(what, "note"))      /* has the card a "Now:" line? */
         *got = ui.card.note != 0;
+    else if (!strcmp(what, "yours"))     /* a tune the band has from you: how many notes */
+        *got = mus.mind.subj[SUBJ_YOURS].n;
     else if (!strcmp(what, "asleep"))
         *got = pref.asleep;
     else if (!strcmp(what, "own"))
@@ -1671,19 +1679,21 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "toowide")) { /* words that do not fit where room.h puts them, or touch what is beside them */
 #define FITS(F, s, most) do { if (text_w(F, s) > (int32_t)(most)) printf("too wide by %d: %s\n", (int)(text_w(F, s) - (int32_t)(most)), s), ++*got; } while (0)
-        for (*got = 0, i = 0; i < NASK; i++) {           /* a card for everything, and each fits */
+        for (*got = 0, i = 0; i < NASK + NELSE; i++) {   /* a card for everything, and each fits */
+            const ask_t *a = i < NASK ? &ASK[i] : &ASK_ELSE[i - NASK].card;
+            uint32_t about = i < NASK ? i : ASK_ELSE[i - NASK].about;
             static char t[24];
             uint32_t k, said = 2u + sizeof ui.note + 42u;    /* (as explain() says it) */
             for (k = 0; k < 4u; k++)
-                said += ASK[i].line[k] ? (uint32_t)strlen(ASK[i].line[k]) + 1u : 0u;
+                said += a->line[k] ? (uint32_t)strlen(a->line[k]) + 1u : 0u;
             *got += said >= SAID_MAX || said + sizeof ui.topic > ANN_MAX;
             for (k = 0; k < 4u; k++)
-                if (ASK[i].line[k])
-                    FITS(&UI_BODY, ASK[i].line[k], HELP_WIDE);
-            *got += !ASK[i].line[0];
-            if (!ASK[i].name)
-                join(t, join(t, 0, sizeof t, "KNOB 1: "), sizeof t, PARAM[(i - ASK_KNOB) % (NPAGES * 4u)].name);
-            FITS(&UI_TITLE, ASK[i].name ? ASK[i].name : t, 240 - 2 * INSET);
+                if (a->line[k])
+                    FITS(&UI_BODY, a->line[k], HELP_WIDE);
+            *got += !a->line[0] || (i >= NASK && !a->name != !ASK[about].name);
+            if (!a->name)
+                join(t, join(t, 0, sizeof t, "KNOB 1: "), sizeof t, PARAM[(about - ASK_KNOB) % (NPAGES * 4u)].name);
+            FITS(&UI_TITLE, a->name ? a->name : t, 240 - 2 * INSET);
         }
         for (i = 1; i < NNOTES; i++) {
             *got += !NOTE[i] || strlen(NOTE[i]) >= sizeof ui.note;

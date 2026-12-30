@@ -22,6 +22,25 @@ All of them say `FM-1_636900`. **To start any FM-1 in recovery, REC.** Never OCT
 
 Install with `python3 base/tools/fm1_install.py PACKAGE`, as [last time](../HARDWARE-TEST-TONIGHT.md). Saves stay. Save every box from the Play page first anyway.
 
+## One tune at a time, or the numbers mix
+
+The counters are kept for each **vibe**, not for each engine or look. "Highest load", "Blocks too late" and "Longest block" only ever go up, and go back to nothing **when the FM-1 is switched off**. So after an old tune and a new one in the
+same vibe, nobody can say whose the number is. Don't subtract one from the other either: the highest of two things says nothing about the lower one.
+
+For each thing you want a number for:
+
+1. Open or make the tune. PLAY to nap, wait ten seconds so it's saved, switch off and on.
+2. "What plays" in `params` says which engine. **It doesn't say which look:** a `+` copy in the recorder does (`look` 3 is new in this build, 2 is `44c47f9`'s).
+3. Stay in that vibe and that tune for the time you've chosen. Then `params`, once, and write it down before touching anything.
+4. The next one: from 1.
+
+"This vibe, longest block" and "on average" start over by themselves when the vibe changes. The recorder's own readings each five seconds are "Load now", so those can be told apart by time.
+
+**What to write down, always together:** first core's own work (this core's voices, chords and bass, effects, music and MIDI), the wait for the second core, the longest block, late blocks, notes at once and how often a note had to go, cores in use and why not two, "What plays", the look, the vibe.
+
+**About dropping notes when it gets tight:** `load.h` allows fewer notes, down to 3, from 88% on. The first two voices are the first core's, so what goes is the second core's work. In timings on a Mac the first core's own work stayed the same.
+That does **not** mean it does nothing on an FM-1: the first core waits for the second at the end of each block, so if the second is the later one, it gets shorter. If the first one is, it helps little. Which it is, is what this evening finds out. Until then nothing about it changes.
+
 ## The evening
 
 Same FM-1, cable and power throughout. Headphones on, at a level you know.
@@ -62,7 +81,7 @@ Commit: ______  Package SHA-256: ______  Memory chip: ______  Date: ______
 And once: main stack left ____, interrupt stack left ____, second core's ____ (−1: not measured), requests missed ____. The same table again for one core.
 
 A block has 5,805 µs. Stages are the longest **block's** share, each from its own worst block, so a row adds up to more than its longest block.
-"Second core's" is the time this core waited for it, or, on one core, did its voices.
+"Second core's" is the time this core waited for it, or, on one core, did its voices. Near nothing means the second was done first, not that it had nothing to do: the time it worked isn't counted anywhere.
 
 ## What would pass
 
