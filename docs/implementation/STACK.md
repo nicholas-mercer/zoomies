@@ -50,7 +50,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
 | 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
 | 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
-| 7 | 1.2.2-beta1 | `stack/07-breath` | PR7 | 6 |
+| 7 | 1.2.2-beta1 | `stack/07-breath` | [16](https://github.com/nicholas-mercer/zoomies/pull/16) | 6 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
