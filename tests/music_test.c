@@ -375,6 +375,59 @@ static void theme(void)
     printf("  the theme: %u of 200 tunes go somewhere, in %u of 100 times round, by %u%% of the stitches at most, and all come home\n", tunes, other * 100u / passes, most);
 }
 
+/* WAY_LEAD, against the same tune without it: one bass note at most in two bars differs, the last eighth before the chord moves; it is in the
+ * mood, within four semitones of where he goes, and does not rub against the tune there */
+static void leads(void)
+{
+    static music_t a, b;
+    uint32_t seed, t, i, k, led = 0, chances = 0, sames = 0;
+    for (seed = 1; seed <= 300; seed++) {
+        ways = 0;
+        set(&a, seed, seed % NMOODS, seed % NFEELS, 40);
+        ways = WAY_LEAD;
+        set(&b, seed, seed % NMOODS, seed % NFEELS, 40);
+        a.song = b.song = seed & 1u;
+        for (t = 0; t < 64u * 16u * MUS_TICKS; t++) {
+            uint32_t step = t / MUS_TICKS, na = 0, nb = 0, bass = 0, late = step & 1u ? b.swing * 9u / 100u : 0u, moves = b.bass == BASS_OFFBEAT || b.bass == BASS_PULSE || b.bass == BASS_LOPE;
+            uint32_t s = music_at(&b, step);
+            a.nev = b.nev = 0;
+            music_tick(&a);
+            music_tick(&b);
+            for (i = 0; i < a.nev; i++)          /* all but the bass */
+                if (a.ev[i].kind != EV_BASS)
+                    a.ev[na++] = a.ev[i];
+            for (i = 0; i < b.nev; i++)
+                if (b.ev[i].kind != EV_BASS)
+                    b.ev[nb++] = b.ev[i];
+                else
+                    bass = b.ev[i].note;
+            NEED(na == nb && !memcmp(a.ev, b.ev, na * sizeof a.ev[0]) && a.rng == b.rng, "tune %u: more than the bass changed", seed);
+            if (!music_awake(&b, WHO_G) || step % 32u != 30u || t % MUS_TICKS != late || b.charge)
+                continue;
+            chances += moves;
+            if (!bass || (bass + 120u - music_bass(&b)) % 12u == 0u) {
+                sames += moves;
+                continue;
+            }
+            led++;
+            NEED(moves, "tune %u: a long note was cut short", seed);
+            NEED(music_in_mood(&b, bass), "tune %u: he leads with %u, not in the mood", seed, bass);
+            k = b.chord;
+            b.chord = (uint8_t)((k + 1u) % 4u);
+            i = (bass + 120u - music_bass(&b)) % 12u;
+            b.chord = (uint8_t)k;
+            NEED(i <= 4u || i >= 8u, "tune %u: he is %u semitones from where he goes", seed, i);
+            for (k = 0; k < nb; k++)
+                if (b.ev[k].kind == EV_NOTE && !b.bounce[0].live) {
+                    i = (bass + 120u - b.ev[k].note) % 12u;
+                    NEED(i != 1u && i != 6u && i != 11u, "tune %u: %u rubs against %u at step %u", seed, bass, b.ev[k].note, s);
+                }
+        }
+    }
+    NEED(led * 2u > chances, "he leads only %u times of %u", led, chances);
+    printf("  G leads into %u of %u chords, and stays put for %u\n", led, chances, sames);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -462,6 +515,7 @@ int main(int argc, char **argv)
     ways = WAYS_NOW;
     before();
     theme();
+    leads();
     ways = 0;
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;

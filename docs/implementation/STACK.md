@@ -49,6 +49,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 3 | 1.1.3-beta1 | `stack/03-answer` | [12](https://github.com/nicholas-mercer/zoomies/pull/12) | 2 |
 | 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
 | 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
+| 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -94,6 +95,14 @@ Each pull request has the commits it was tested at. The number is a proposal unt
 - **Assumed:** every other time round in zoomies isn't too often, and a step or two along is the right distance.
 - **Left for you:** press ARP a few times in each vibe and let the song run for three minutes. Do you notice? Does it sound meant?
 - **After merging it,** tunes from the browser version won't open on an FM-1 with 1.1.x. It says so. Release soon after merging, or hold the merge until you're ready to.
+
+### 6. G leads
+
+- **Changes for a player:** in new tunes, the last eighth before the chord moves is a note on the way there. Only where he plays short notes: five vibes of eight.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 300 tunes with and without it: nothing but that one bass note differs. It is always in the mood, within four semitones of where he goes, and never a semitone or a tritone
+  from the tune there. He leads into 98 of 100 chords; for the others nothing fitted, so he plays what he always did.
+- **Not looked at:** Zed's sparkles, two octaves or more above. They can be a semitone away.
+- **Left for you:** BIG ROOM and SUNBEAM, three minutes each, on something with a real bass. Every chord may be too often; every other would be a small change, but only before this is merged.
 
 ## If somebody carries on from here
 

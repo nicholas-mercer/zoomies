@@ -37,8 +37,9 @@ typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..1
  * keeps the bits it was made with, for good; none is as v1.1.0-beta1 played. What a bit does never changes once it is out: to do it
  * otherwise is another bit. docs/implementation/COMPATIBILITY.md */
 #define WAY_THEME 1u                     /* the tune is developed in two parts of the song, and comes home */
-#define WAYS_KNOWN (WAY_THEME)           /* all this build can play: a creation with another is from a later one */
-#define WAYS_NOW (WAY_THEME)             /* what a new tune gets */
+#define WAY_LEAD 2u                      /* G leads into the next chord */
+#define WAYS_KNOWN (WAY_THEME | WAY_LEAD)        /* all this build can play: a creation with another is from a later one */
+#define WAYS_NOW (WAY_THEME | WAY_LEAD)  /* what a new tune gets */
 
 /* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {
