@@ -3,6 +3,7 @@
 """The website, as built: every link goes somewhere in it, and works at the top of a domain or in a folder; nothing is asked of
 another site; words for pictures and controls; colours that can be read; and the address and the installer, when they are given.
     ./build.sh --web && python3 site/build.py && python3 tests/site_test.py"""
+import hashlib
 import html
 import json
 import re
@@ -18,6 +19,8 @@ from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import get_release  # noqa: E402
 HOME = tomllib.loads((Path(__file__).resolve().parents[1] / "site/site.toml").read_text())["base_url"]
 SITE = ROOT / "app" / "build" / "site"
 VOID = {"area", "br", "hr", "img", "input", "link", "meta", "source"}
@@ -145,6 +148,42 @@ def words_kept():
     return bad + [f"{x} was changed or deleted once" for x in gone.stdout.split()]
 
 
+def approved():
+    """the release the site offers: the very file somebody approved, or the build stops (tools/get_release.py), from a folder that stands in for GitHub"""
+    bad, version, data = [], "1.1.0-beta1", b"a package" * 99
+    sha = hashlib.sha256(data).hexdigest()
+    conf = {"release": version, "release_sha256": sha, "repo_public": True}
+    bad += ["it names one that nobody named"] * (get_release.named({"release": "", "release_sha256": "", "repo_public": False}) is not None)
+    bad += ["a whole answer is not taken"] * (get_release.named(conf) != (version, sha))
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        there = t / "repo/releases/download" / f"v{version}" / f"zoomies-{version}.fwsc"
+        there.parent.mkdir(parents=True)
+        there.write_bytes(data)
+        repo = (t / "repo").as_uri()
+
+        def refused(what, fn, *a):
+            try:
+                fn(*a)
+                bad.append(f"{what}: taken")
+            except SystemExit:
+                pass
+        refused("a version without its checksum", get_release.named, {**conf, "release_sha256": ""})
+        refused("a checksum without its version", get_release.named, {**conf, "release": ""})
+        refused("a version with something else in it", get_release.named, {**conf, "release": "1.1/../x"})
+        refused("a release of a closed repository", get_release.named, {**conf, "repo_public": False})
+        refused("one that was not fetched", get_release.kept, version, sha, t / "kept")
+        bad += ["the approved one is not taken"] * (get_release.get(version, sha, repo, t / "kept").read_bytes() != data)
+        get_release.kept(version, sha, t / "kept")
+        (t / "kept" / there.name).write_bytes(data + b"!")
+        refused("one that was changed after it was fetched", get_release.kept, version, sha, t / "kept")
+        bad += ["a changed one is not fetched again"] * (get_release.get(version, sha, repo, t / "kept").read_bytes() != data)
+        there.write_bytes(data[:-1])
+        refused("another file under its name", get_release.get, version, sha, repo, t / "new")
+        bad += ["another file is kept"] * (t / "new").exists()
+    return bad
+
+
 def png_size(b):
     return struct.unpack(">II", b[16:24]) if b[:8] == b"\x89PNG\r\n\x1a\n" else None
 
@@ -195,7 +234,7 @@ def main():
     check("no page sends anyone somewhere we did not mean to", away)
     check("words, headings and places in order", said)
     text = "\n".join(f.read_text(encoding="utf-8") for f in SITE.rglob("*") if f.suffix in (".html", ".css", ".js") and "emu" not in f.parts)
-    check("no page of ours names this computer or an address nobody chose", re.findall(r"localhost|127\.0\.0\.1|nicholas-mercer|github\.io", text.replace(ours[0], "") if ours else text))
+    check("no page of ours names this computer or an address nobody chose", re.findall(r"localhost|127\.0\.0\.1|nicholas-mercer|github\.io", text.replace(ours[0].removeprefix("https://"), "") if ours else text))
     told = re.findall(r"<(?:link|meta)[^>]*" + re.escape(HOME) + r"[^>]*>", text) if HOME else []
     check("our own address is only told to other sites: no link, script or picture of a page depends on it",
           [] if not HOME or (told and len(told) + text.count(f'"@type": "WebSite", "name": "Zoomies", "url": "{HOME}"') == text.count(HOME)
@@ -207,11 +246,20 @@ def main():
     check("no picture as the simulator leaves it (173 KB each), and no drawing in thousands of pieces", heavy)
     install = (SITE / "install/index.html").read_text()
     top = install[install.index("<h1"):install.index("<h2")]
-    check("no installer without a package: nothing leads to one, and the page opens by saying so, with something to do instead",
-          [x for x in ("installer", "firmware") if (SITE / x).exists()] + [x for x in ("installer/", "firmware/") if f'href="../{x}' in text]
-          + [f"it does not say: {x}" for x in ("hasn't been tested on an FM-1", "nothing to install yet", 'href="../play/"') if x not in re.sub(r"</?span[^>]*>", "", top).replace("&#x27;", "'")])
+    named = get_release.named(conf)
+    if named:
+        page = (SITE / "installer/index.html").read_text() if (SITE / "installer/index.html").is_file() else ""
+        pkg = re.search(r'"pkg": "\.\./(firmware/[^"]+)"', page)
+        check(f"the installer is up, with the release that was approved ({named[0]}) and no other",
+              [] if pkg and hashlib.sha256((SITE / pkg[1]).read_bytes()).hexdigest() == named[1] and 'href="../installer/"' in install and named[0] in install
+              and "nothing to install yet" not in install else ["it is not"])
+    else:
+        check("no installer without a package: nothing leads to one, and the page opens by saying so, with something to do instead",
+              [x for x in ("installer", "firmware") if (SITE / x).exists()] + [x for x in ("installer/", "firmware/") if f'href="../{x}' in text]
+              + [f"it does not say: {x}" for x in ("still testing it", "nothing to install yet", 'href="../play/"') if x not in re.sub(r"</?span[^>]*>", "", top).replace("&#x27;", "'")])
+    check("only the release that was approved can be offered: not half named, not changed, not another file, not from a closed repository", approved())
     odd = []
-    for f in (f for f in SITE.rglob("index.html") if "emu" not in f.parts):
+    for f in (f for f in SITE.rglob("index.html") if not {"emu", "installer"} & set(f.parts)):       # (those two are fm1-base's own pages)
         s = f.read_text()
         body, foot = s[s.index("<body"):s.index("<footer>")], s[s.index("<footer>"):s.index("</footer>")]
         odd += [f"{f.parent.name}: {why}" for why, bad in (
@@ -274,7 +322,7 @@ def main():
         r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "d"), "--package", str(t / "dev.fwsc"), "--version", "1.0"], capture_output=True, text=True)
         check("a development package is turned away before anything is built, with the tool that takes it", [] if r.returncode and "fm1_install.py" in r.stderr and not (t / "d").exists() else [r.stderr])
         r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "s"), "--base-url", "https://example.org/zoo/",
-                            "--package", str(t / "z.fwsc"), "--version", "1.0"], capture_output=True, text=True)
+                            "--package", str(t / "z.fwsc"), "--version", "1.0-beta1", "--repo-public"], capture_output=True, text=True)
         check("with an address and a package, it builds", r.returncode and r.stderr)
         if not r.returncode:
             home, inst = (t / "s/play/index.html").read_text(), (t / "s/install/index.html").read_text()
@@ -282,8 +330,9 @@ def main():
             page = (t / "s/installer/index.html").read_text()
             pkg = re.search(r'"pkg": "\.\./(firmware/[^"]+)"', page)
             check("the install page leads to the installer, and that to the package",
-                  [] if "../installer/" in inst and "nothing to install yet" not in inst and pkg and (t / "s" / pkg[1]).is_file() else ["it does not"])
-            dead, away, said = look_over(t / "s", known + ours + ("https://example.org/zoo/",))
+                  [] if "../installer/" in inst and "nothing to install yet" not in inst and pkg and (t / "s" / pkg[1]).is_file()
+                  and "This is a beta" in inst and f'{fw["repo"]}/releases/tag/v1.0-beta1"' in inst and f'{fw["repo"]}/tree/v1.0-beta1' in (t / "s/licences/SOURCES.txt").read_text() else ["it does not"])
+            dead, away, said = look_over(t / "s", known + (fw["repo"], "https://example.org/zoo/"))
             check("and its links are good too", dead + away + said)
         r = subprocess.run([sys.executable, str(ROOT / "site/build.py"), "--out", str(t / "p"), "--repo-public"], capture_output=True, text=True)
         if r.returncode:

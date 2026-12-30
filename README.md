@@ -11,8 +11,9 @@ M-VAVE FM-1.
 G plays the bass. Pancake plays the tune and chases your yarn. Zed adds the sparkles and tidies up after the boys. Mr. Pickles is asleep,
 which is where the warm chords come from. Press REC to wake him.
 
-**Where it stands.** The browser version is up and works. **Nobody has played it on a real FM-1 yet**, so there's no release and nothing to install. GitHub builds an FM-1 package from every push,
-for our own testing. Please leave those alone until it has been tried on a real one. [The latest pass](docs/V1.1-PASS.md) says what was checked, and what wasn't.
+**Where it stands.** The browser version is up and works. On the FM-1, **it's running on a real one and still being tested**. The [releases](https://github.com/nicholas-mercer/zoomies/releases) are what's ready for other people; if
+there are none, there's nothing to install yet. GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test. [The hardware test](docs/HARDWARE-TEST-TONIGHT.md)
+says what has been tried on a real one, and what hasn't.
 
 ## Your first minute
 
@@ -47,7 +48,7 @@ and shows you what a file is before it changes anything. There are four to start
 
 ## Put it on an FM-1
 
-Not yet. [Installing Zoomies](docs/INSTALL.md) says what that will involve, what to keep first, and the way back.
+[Installing Zoomies](docs/INSTALL.md) says how, what to keep first, and the way back. It replaces what's on your FM-1, so read that before anything else.
 
 ## Join in
 

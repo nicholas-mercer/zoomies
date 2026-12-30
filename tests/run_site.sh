@@ -8,6 +8,7 @@ mkdir -p app/build
 ./build.sh --host > app/build/host.log 2>&1 & host=$!
 ./build.sh --web > app/build/web.log 2>&1 || { cat app/build/web.log; exit 1; }
 wait $host || { cat app/build/host.log; exit 1; }
+python3 tools/get_release.py
 python3 site/build.py
 python3 site/make_examples.py --check
 node tests/share_test.mjs

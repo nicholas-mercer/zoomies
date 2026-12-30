@@ -13,8 +13,9 @@ wait 50
 expect octave 2
 expect vibe 2
 tap SEQ
-wait 2600
+wait 11000
 expect store_writes >0
+expect quiet 0
 expect caught 1
 power
 wait 1000

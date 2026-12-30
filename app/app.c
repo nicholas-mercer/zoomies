@@ -73,6 +73,19 @@ static struct {
 static view_t view;
 static music_t seen;                     /* the music, as last looked at */
 static float fade;
+/* Writing to flash stops everything on the chip, the sound too, for up to 17 ms. Cut off in the middle of a wave that is a
+ * click, so the main loop asks for quiet first (dip), waits until it can be heard, writes, and lets the sound back in */
+#define DIP_FRAMES 384u                  /* the way down, and the way up: 9 ms each */
+#define DIP_MS 28u                       /* asked for, to quiet at the speaker: up to a block's wait, the way down, two blocks on their way out */
+#ifdef PLAT_WEB
+#define WRITE_HEARD 0                    /* a browser writes without a sound: no dip, and no waiting for a good moment */
+#else
+#define WRITE_HEARD 1
+#endif
+static volatile uint8_t dip;             /* main loop: quiet, please */
+static float dip_now = 1.0f;             /* audio interrupt */
+static uint32_t dip_t;
+#include "load.h"
 
 /* ---------------------------------------------------------------- sound --- */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -83,7 +96,17 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if ((pkt & 15u) == 15u || (pkt & 15u) == 5u)
             play_led(pkt >> 8 & 0xFFu, port);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
+    load_look(set.vibe);
     play_render(lr, n, (float)master_q12 / 4096.0f * fade);
+    if (dip || dip_now < 1.0f) {
+        const float by = (dip ? -1.0f : 1.0f) / (float)DIP_FRAMES;
+        uint32_t i;
+        for (i = 0; i < n; i++) {
+            dip_now = fm_clampf(dip_now + by, 0.0f, 1.0f);
+            lr[2u * i] = (int32_t)((float)lr[2u * i] * dip_now);
+            lr[2u * i + 1u] = (int32_t)((float)lr[2u * i + 1u] * dip_now);
+        }
+    }
 }
 
 void app_panic(void)
@@ -111,12 +134,36 @@ static void keep_by(uint32_t k, uint32_t wait, uint32_t apart)           /* in w
     keep[k].at = at | 1u;
 }
 
-static void touched(void) { keep_by(KEEP_PLACE, 2000u, ui.playing ? 30000u : 3000u); }
+/* While it plays every write is heard, so your place is written once you have left things alone for ten seconds, and once
+ * a minute at most; if you never do, after two minutes. Napping, it is written at once */
+static uint32_t note_at, note_last;      /* when to look how far the tune has got (snap), 0 not to: in memory, so not heard */
+static void touched(void)
+{
+    static uint32_t since;               /* the first change not written yet */
+    uint32_t now = plat_ms();
+    /* two seconds after a change, and thirty apart: a new tune counts its rounds on from here, and the website's examples
+     * were made with it so. It does not wait for the write, which comes later */
+    note_at = now + 2000u;
+    if (note_last && (int32_t)(note_last + (ui.playing ? 30000u : 3000u) - note_at) > 0)
+        note_at = note_last + (ui.playing ? 30000u : 3000u);
+    note_at |= 1u;
+    if (!ui.playing || !WRITE_HEARD) {
+        keep_by(KEEP_PLACE, 2000u, ui.playing ? 30000u : 3000u);
+        return;
+    }
+    if (!keep[KEEP_PLACE].at)
+        since = now;
+    keep_by(KEEP_PLACE, now - since < 110000u ? 10000u : 0u, keep[KEEP_PLACE].failed ? 10000u : 60000u);
+}
 
+static void snap(creation_t *c);
 static int keep_write(uint32_t k)        /* 0: it is in flash */
 {
-    if (k == KEEP_PLACE)
-        return plat_store_save(OBJ_SETTINGS, keep_buf, place_write(&set, &pref, keep_buf));
+    static creation_t t;
+    if (k == KEEP_PLACE) {
+        snap(&t);                        /* as it goes right now */
+        return plat_store_save(OBJ_SETTINGS, keep_buf, place_write(&t, &pref, keep_buf));
+    }
     if (k == KEEP_BOXES)
         return plat_store_save(OBJ_BOXES, keep_buf, boxes_write(box, box_full, keep_buf));
     pets_write(&pets, keep_buf);
@@ -175,6 +222,9 @@ void app_init(void)
     memset(&ui, 0, sizeof ui);
     memset(&back, 0, sizeof back);
     memset(keep, 0, sizeof keep);
+#if FM1B_CPU2
+    (void)plat_cpu2_set(1);              /* it can only start now. If it doesn't, one core does it all */
+#endif
     for (i = 0; i < NVIBES; i++)
         feels[i] = VIBES[i].feel;
     n = plat_store_load(OBJ_SETTINGS, keep_buf, sizeof keep_buf);
@@ -367,7 +417,7 @@ static void play(uint32_t on)
     play_ask(CMD_PLAY, on);
     if (!on) {                           /* quiet: a good moment to write things down */
         if (keep[KEEP_PLACE].at && !keep[KEEP_PLACE].failed)
-            keep[KEEP_PLACE].at = (plat_ms() + 800u) | 1u;
+            keep[KEEP_PLACE].at = note_at = (plat_ms() + 800u) | 1u;
         if (pets_now.news)
             keep_by(KEEP_PETS, 1500u, 60000u);
     }
@@ -568,7 +618,7 @@ static void pack(uint32_t k)
     ui.box_at = k;
     ui.love_t = plat_ms() | 1u;
     pets_did(&pets, &pets_now, PET_KEEP);
-    keep_by(KEEP_PETS, 3000u, 60000u);
+    keep_by(KEEP_PETS, 3000u, ui.playing && WRITE_HEARD ? 300000u : 60000u);
     app_say(title(&box[k]), "is in the box");
 }
 
@@ -1251,29 +1301,47 @@ void app_ui_init(void)
     draw(plat_ms());
 }
 
-/* one write at most a pass. A flash that says no is asked again after 3, 10 and 30 seconds, then left alone until you change
- * something more: what is playing, and the boxes, are still whole in memory, and the screen says they are not saved */
+/* one write at most a pass (two, when the pets' can go along). A flash that says no is asked again after 3, 10 and 30 seconds,
+ * then left alone until you change something more: what is playing, and the boxes, are still whole in memory, and the screen says they are not saved */
 static void keep_up(uint32_t now)
 {
     static const uint16_t AGAIN[KEEP_TRIES - 1u] = {3000, 10000, 30000};
     uint32_t k;
     if (pets_now.news && !keep[KEEP_PETS].at) {
         pets_now.news = 0;
-        keep_by(KEEP_PETS, 300000u, 300000u);            /* (five minutes; sooner with a box, or a nap) */
+        keep_by(KEEP_PETS, WRITE_HEARD ? 1800000u : 300000u, WRITE_HEARD ? 1800000u : 300000u);     /* (half an hour: nobody
+                                                          * asked for this one. Sooner with another write, or a nap) */
+    }
+    if (note_at && (int32_t)(now - note_at) >= 0) {
+        snap(&set);
+        note_at = 0;
+        note_last = now | 1u;
     }
     for (k = 0; k < NKEEPS; k++) {
         if (!keep[k].at || (int32_t)(now - keep[k].at) < 0)
             continue;
-        if (k == KEEP_PLACE)
-            snap(&set);
+        if (WRITE_HEARD && !dip) {       /* quiet first; napping too, as notes may still be ringing */
+            dip = 1;
+            dip_t = now;
+        }
+        if (dip && now - dip_t < DIP_MS)
+            return;
         keep[k].at = 0;
         keep[k].last = now | 1u;
         if (keep_write(k) == 0) {
             if (keep[k].failed && k != KEEP_PETS)
                 app_say("SAVED", "it worked this time");
             keep[k].tries = keep[k].failed = 0;
+            if (dip && k != KEEP_PETS && keep[KEEP_PETS].at && !keep[KEEP_PETS].failed
+                && (!keep[KEEP_PETS].last || now - keep[KEEP_PETS].last >= 300000u)) {
+                keep[KEEP_PETS].at = (now - 1u) | 1u;    /* due: one gap for both */
+                k = KEEP_PETS - 1u;
+                continue;
+            }
+            dip = 0;
             return;
         }
+        dip = 0;
         keep[k].failed = 1;
         if (++keep[k].tries < KEEP_TRIES) {
             keep[k].at = (now + AGAIN[keep[k].tries - 1u]) | 1u;
@@ -1285,6 +1353,7 @@ static void keep_up(uint32_t now)
                     : k == KEEP_BOXES ? "leave it on, and pack it again" : "leave it on, and turn a knob");
         return;
     }
+    dip = 0;                             /* (what it was for has been put off, or called off: never left quiet) */
 }
 
 static void resync(void)                 /* a request found no room: all of it again, whole */
@@ -1562,6 +1631,8 @@ int app_expect(const char *what, int *got)
         *got = led;
     else if (!strcmp(what, "playbpm"))
         *got = ((int)play_bpm10 + 5) / 10;
+    else if (!strcmp(what, "quiet"))     /* the sound let down for a write */
+        *got = dip || dip_now < 1.0f;
     else if (!strcmp(what, "caught"))
         *got = mus.caught;
     else if (!strcmp(what, "hook")) {    /* a number for how the hook goes */

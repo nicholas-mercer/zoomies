@@ -15,7 +15,7 @@ package with these changes in it yet**: the chip's compiler doesn't run on this 
 - **What you keep comes back.** Boxes, undo and power-off now keep each note's loudness, the yarn, and where the chances are. Before,
   those were made up again from the seed, which gave another tune.
 - **Undo covers more:** a box packed over, a creation from a computer, yarn thrown into a caught loop.
-- **A save that fails says so,** tries three more times, and loses nothing meanwhile. Saves are at least 30 seconds apart while playing.
+- **A save that fails says so,** tries three more times, and loses nothing meanwhile. Saves of your place are at least a minute apart while playing.
 - **MIDI:** no hanging notes with a slow or unplugged computer. One clock leads at a time. Start lands on the downbeat at slow tempos
   (it could be beats out). When a clock goes away its tempo stays, and the screen says that same tempo.
 - **The household:** the pets get to know you, and their moods nudge the music a little.

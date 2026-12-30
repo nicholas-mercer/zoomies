@@ -2,7 +2,7 @@
 wait 1500
 flash_fail 1
 turn K1 5
-wait 2600
+wait 11000
 expect unsaved 1
 expect p0 60
 shot notsaved.png
@@ -16,6 +16,7 @@ flash_fail 0
 turn K1 5
 wait 12000
 expect unsaved 0
+expect quiet 0
 expect store_writes >0
 power
 wait 1000

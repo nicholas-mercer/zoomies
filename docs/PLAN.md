@@ -263,7 +263,7 @@ knobs are whose. Nothing in the firmware pretends to do it.
 
 ## 8. Saving and sharing
 
-- **Autosave:** your place is stored two seconds after a change, and at most every 30 seconds while it plays, because each
+- **Autosave:** your place is stored once you've left it alone for ten seconds, at most once a minute while it plays (within two minutes if you never stop), because each
   write is a moment of silence on the FM-1. If flash refuses, the screen says NOT SAVED and it tries three more times.
 - **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
   exactly as it went. The layout has a version and is described in `app/save/creation.h`; saves from before it still open.
@@ -319,7 +319,7 @@ without audio or pictures.
 
 | Resource | Known | Target |
 | --- | --- | --- |
-| Audio time | 5.8 ms per block, about 2.09 million cycles per core | Under 60% of one core on average, 80% at peak. The second core stays in reserve |
+| Audio time | 5.8 ms per block, about 2.09 million cycles per core | Under 60% of one core on average, 80% at peak. The second core does four of the six voices: on a real FM-1, one core was not enough (29 December 2026) |
 | App storage | 581 KB, with the template using 77 KB without Bluetooth | Under 400 KB |
 | Large buffers | 336 KB pool, with the template using 68 KB | Echo 88 KB and reverb 64 KB, about 220 KB in all |
 | Screen | About 21 ms to send a full frame | 30 frames a second, redrawing only what changed |

@@ -6,7 +6,8 @@
  *                                      interrupt alone moves cmd_r, and a request is written before cmd_w says it is there
  *   both, under plat_lock              coming (a whole creation, taken in one go) and play_look's copy of mus
  *
- * There is one core, and the interrupt runs whole between two instructions of the main loop. A full queue drops a request and
+ * All of it is on the first core (the second only works out voices, inside snd_render, and is done before that returns), and
+ * the interrupt runs whole between two instructions of the main loop. A full queue drops a request and
  * says so (play_missed): the main loop then sends everything again, whole. */
 #pragma once
 #include "plat.h"

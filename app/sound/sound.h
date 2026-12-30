@@ -41,6 +41,7 @@ void snd_hush(void);                     /* .. everything cut but its echoes, ..
 void snd_slam(uint32_t note);            /* .. and a boom on the bass's note */
 void snd_dive(int on);                   /* main loop: under water while it is held */
 void snd_silence(void);
+void snd_voices(uint32_t n);             /* at most this many notes at once, 2..6 */
 void snd_render(int32_t *lr, uint32_t n, float gain);    /* n: SND_SUB at most */
 
 float snd_wave(float turn, float shape);                 /* the plain wave, for the screen */

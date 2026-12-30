@@ -127,7 +127,7 @@ add("a clock from outside", "wait 600", "midi USB FA 00 00", "clock 100 25", "ex
 add("notes tell the truth", "wait 1200", "listen", "press GLO", W, "tap SEQ", W, "said free to wander", "release GLO", W, "tap GLO", W, "tap SEQ", W,
     "press GLO", W, "tap SEQ", W, "said caught. SEQ lets go", "tapkey b1", W, "said Now: up, and playing", "tap SEL", W, "said moods in the music",
     "release GLO", W, "tap GLO", W, "tapkey b1", W, "press GLO", W, "tapkey b1", W, "said in bed, so silent", "release GLO", "expect bed 1")
-add("a save that fails", "wait 1200", "flash_fail 1", "turn K1 5", "wait 2600", "expect unsaved 1", "press GLO", "wait 800", "release GLO", W, "expect page 10",
+add("a save that fails", "wait 1200", "flash_fail 1", "turn K1 5", "wait 11000", "expect unsaved 1", "press GLO", "wait 800", "release GLO", W, "expect page 10",
     "expect unsaved 1", "flash_fail 0", "tap GLO", W, "turn K1 1", "wait 12000", "expect unsaved 0")
 
 # a screen reader hears it once: what, why, how it is, and the way out

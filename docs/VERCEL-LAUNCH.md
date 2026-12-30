@@ -2,8 +2,8 @@
 
 Vercel builds the website from the `main` branch and serves it at <https://ifitfitsitsits.cc/>. It's plain files: no server, functions or database.
 
-**This puts up the website and the browser instrument. It doesn't make Zoomies ready for an FM-1.** There is no approved package, the install page says so, and nothing
-here opens the installer. (An `.rfm1` file is for the RemoteFM1 app. It isn't an FM-1 package either.)
+**This puts up the website and the browser instrument. It doesn't make Zoomies ready for an FM-1.** The installer appears only when
+`site/site.toml` names a published release: [how](PUBLISHING.md#a-release). It names none so far, and the install page says so. (An `.rfm1` file is for the RemoteFM1 app. It isn't an FM-1 package either.)
 
 Checked against Vercel's documentation on 29 December 2026. It went live the same day. See [what was proved](#what-was-proved-and-where).
 
@@ -31,6 +31,7 @@ Checked against Vercel's documentation on 29 December 2026. It went live the sam
 | uv 0.13.1, Zig 0.17.0 | Their own sites, SHA-256 checked against `base/tools/toolchain.lock` |
 | Python 3.13, Pillow 13.0.0 | uv; Pillow by its hash in `base/uv.lock` |
 | fm1-reader, with its eSpeak NG voice | Public GitHub, by exact commit |
+| The FM-1 release, if `site/site.toml` names one | This repository's public releases, by its SHA-256 |
 | `xz`, FriBiDi | Vercel's image, or its package manager if they aren't there |
 
 ## 2. Get the source to `main`
@@ -95,7 +96,7 @@ In a private window, so that you see what a stranger sees:
 - [ ] Open an example and cancel. Nothing changed
 - [ ] Save to this computer, change something, open the file again. It's back
 - [ ] Put something in a box, reload, switch on. Still there
-- [ ] The install page still says there's nothing to install
+- [ ] The install page offers the release `site/site.toml` names, or says there's nothing to install if it names none
 - [ ] <https://ifitfitsitsits.cc/licences/SOURCES.txt> names the commit you merged
 
 The words file by its bytes, and what it's served as:
@@ -119,7 +120,7 @@ instruments, not for finding.
 | --- | --- | --- |
 | `ifitfitsitsits.cc` | Everyone | The website and the browser instrument are up |
 | Previews (`…vercel.app`, one for each push to another branch) | You, signed in | How a change looks before it's merged |
-| An FM-1 | | **Nothing yet.** That's [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md), and it's yours |
+| An FM-1 | Whoever installs a release | Being tested: [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md). No release yet |
 
 ### Boxes belong to an address
 
@@ -168,8 +169,7 @@ several files link to the repository by its owner's name.
 
 ## Still in the way
 
-For an FM-1: the tests on the device, with the package GitHub builds from `main`, then a release. The Vercel build doesn't know how to add an installer yet, on purpose. "Try the website with a release"
-   on GitHub makes that version to look at.
+For an FM-1: the rest of the tests on the device, then a release. [PUBLISHING.md](PUBLISHING.md#a-release) has the steps, the installer included.
 
 **What still points to you:** the author on every commit, the repository's owner, `app/fm1.toml` and the links to the repository, all behind the private repository for now; and possibly the domain's public registration record,
 which is worth checking with your registrar. The website itself is searched for your name and username on every build, and the build stops if they're in it.

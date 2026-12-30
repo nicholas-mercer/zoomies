@@ -3,7 +3,8 @@
 # The website from a bare checkout, as Vercel builds it (vercel.json, docs/VERCEL-LAUNCH.md): -> app/build/site
 #   bash tools/build_vercel.sh
 # Everything it fetches is pinned: the submodules by this commit; uv, Zig, Pillow and the screen reader by base/tools/toolchain.lock and
-# base/uv.lock, whose hashes are checked before anything is unpacked. It builds the browser version only: nothing for an FM-1, no installer.
+# base/uv.lock, whose hashes are checked before anything is unpacked. It builds the browser version only. The FM-1's installer offers the
+# release that site/site.toml names, as GitHub built it, by its SHA-256; it names none, and there is no installer.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -54,6 +55,7 @@ rm -rf app/build/emu app/build/gen app/build/site
 # A words file that is only made here would be gone with the next words: it has to be in the repository
 new=$(git status --porcelain --untracked-files=all -- app/web/words)
 [ -z "$new" ] || die "commit the words files first (app/web/words, docs/PUBLISHING.md): $new"
+python3 tools/get_release.py
 python3 site/build.py
 python3 tests/site_test.py
 say "done: app/build/site, from $(git rev-parse HEAD)"

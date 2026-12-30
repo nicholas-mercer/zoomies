@@ -58,7 +58,8 @@ and the old one comes back.
 You don't have to catch something before you box it. A caught loop comes back note for note. One you haven't caught starts out the same and then
 wanders off by itself.
 
-**Your current sound** saves automatically, but it can take up to 30 seconds while you're playing. If you're about to switch off and the last thing you did
+**Your current sound** saves automatically. While you're playing that waits until you've left the controls alone for about ten seconds, and it can take up to two minutes
+if you don't, because each save is a short dip in the sound. If you're about to switch off and the last thing you did
 matters, press PLAY so they nap, then give it a few seconds.
 
 **If you see "not saved" in red,** the last save didn't work. Boxes you saved earlier aren't affected, and what you're hearing stays as long

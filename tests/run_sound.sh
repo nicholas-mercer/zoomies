@@ -13,15 +13,16 @@ $cc -o "$out/music_test" tests/music_test.c $music & a=$!
 $cc -o "$out/save_test" tests/save_test.c app/save/creation.c app/pets/pets.c $music & b=$!
 $cc -o "$out/pets_test" tests/pets_test.c app/pets/pets.c $music & c=$!
 $cc -o "$out/midi_test" tests/midi_test.c $all -lm & d=$!
-$cc -o "$out/sound_test" tests/sound_test.c $all -lm & e=$!
+$cc -DFM1B_CPU2=1 -o "$out/sound_test" tests/sound_test.c $all -lm & e=$!
 for p in $a $b $c $d $e; do wait $p; done
 pids=
 for t in music save pets midi; do "$out/${t}_test" > "$out/$t.txt" 2>&1 & pids="$pids $!"; done
+"$out/sound_test" load > "$out/load.txt" 2>&1 & pids="$pids $!"
 v=0
 n=$("$out/sound_test" count)
 while [ $v -lt "$n" ]; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="$pids $!"; v=$((v + 1)); done
 bad=0
 for p in $pids; do wait "$p" || bad=1; done
-for t in music save pets midi; do cat "$out/$t.txt"; done
+for t in music save pets midi load; do cat "$out/$t.txt"; done
 cat "$out"/vibe*.txt
 exit $bad

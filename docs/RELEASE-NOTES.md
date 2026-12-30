@@ -1,6 +1,9 @@
-# Zoomies 1.1.0
+# Zoomies 1.1.0-beta1
 
-> **Not out yet,** and nothing before it was. This is the text for when it is. Check every line against [the hardware test](HARDWARE-TEST-TONIGHT.md) first.
+> **Not out yet,** and nothing before it was. This is the text for when it is. Check every line against [the hardware test](HARDWARE-TEST-TONIGHT.md) first,
+> fill in the [brackets], and take this box out.
+
+**This is a beta.** So far it has run on [how many] FM-1s, for [how long]. Please install it only if you've changed firmware before and have your way back downloaded.
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -26,13 +29,13 @@ It replaces what is on your FM-1, and may write over what that firmware saved. K
 
 ## Which FM-1s
 
-The M-VAVE FM-1, with either memory chip: 856014 or B36014. *(Say here which of the two has been tested. As of writing: neither.)*
+The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: [which]. **Not tested: [which].**
 
 Installing needs Chrome or Edge on a computer. Playing in a browser works in any recent one. Sharing files with an FM-1 needs Chrome or Edge.
 
 ## Good to know
 
-- **There is a short silence when it saves,** about every 30 seconds at the most while you're changing things. The FM-1 can't do both at once.
+- **There is a short dip in the sound when it saves,** once a minute at the most while you're changing things, and when you pack a box. The FM-1 can't do both at once.
 - **Undo is one step.** It covers surprises, vibes, boxes and files. It doesn't cover turning a knob: turn it back.
 - **A creation starts from the top,** not from the beat where you saved it. Caught, it goes round exactly. Not caught, it starts the same and then wanders.
 - **How well they know you stays on your FM-1.** It isn't in the files.
