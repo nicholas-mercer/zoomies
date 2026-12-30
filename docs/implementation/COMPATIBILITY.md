@@ -44,6 +44,24 @@ A creation, a file, a box and a link are as long as they were. Version 3 is writ
 A known version with an engine or ways this build doesn't know is told apart the same way. Every combination of ways that was public has its tapes (`tests/fixtures/v124/events.txt`, made with 1.2.4-beta1's own sources).
 Once a build with an engine is public, what it makes of a mind never changes: that would be engine 2.
 
+## Version 4: another look
+
+On the same branch only. A creation also says which **look** its vibe had: byte 22, the third of the four that were spare. The look is what the vibe was when the tune was made: its sound, its knobs, and how the band behaves in it
+([the vibes](VIBES.md)).
+
+| Byte 22 | Look | Written as |
+| --- | --- | --- |
+| 0 | As every release to 1.2.4-beta1 had them, and the first build of the living band | Version 1, 2 or 3, as before |
+| 1 | Each vibe with a sound and a manner of its own | Version 4 |
+
+1. **A loop always has look 0.** Everything made with a public release reads the same settings it always did.
+2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. `first_look()` in `tests/band_test.c` holds the code to it, with numbers made by that build's own code (`5435f35`).
+3. **That earlier build can't open what this one makes.** It says "from a later Zoomies" and touches nothing. The boxes are one file: with one new tune in them, the earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
+4. A tune gets the new look when it's a new tune (ARP, a clean slate), or when you turn PRESETS on a tune of the band's that isn't caught, because that makes it afresh. HOME brings the old one back. A caught tune, and a loop, keep the look they have.
+   With a sound you've changed yourself, ARP keeps the sound and its look.
+5. A look or a vibe this build doesn't have is "from a later Zoomies", never damage.
+6. The vibes are kept by number (`VIBE_*`). The order on the PRESETS knob is another table, and can change.
+
 ## Who opens what
 
 | | v1.1.0-beta1 to 1.1.4-beta1 | This one, and later |

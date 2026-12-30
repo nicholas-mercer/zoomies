@@ -30,7 +30,7 @@ Same FM-1, cable and power throughout. Headphones on, at a level you know.
 2. **Each vibe for one minute, as it comes.** At the end of each, before you turn PRESETS: `python3 base/tools/fm1_companion.py params`, and keep what it prints.
    "This vibe" starts over when the vibe changes; "Longest block" is kept for each.
 3. **The worst case: 5 minutes in RUST CLAWS, then 5 in LASER POINTER.** ALGORITHM full. TAIL, WIDE, GROWL, GRIT, SWIRL, ECHO and ROOMY high. Hold black keys 8 and 9, throw
-   yarn all the time, REC every 8 bars or so. If you can: a clock coming in, and a computer taking the MIDI. `params` after each.
+   yarn all the time, REC every 8 bars or so. Then 3 in RAINY WINDOW with LENGTH, TAIL and WIDE full: held notes keep all six voices busy for longest. If you can: a clock coming in, and a computer taking the MIDI. `params` after each.
 4. During a drop: change the vibe, and pack a box. `params` once more. Write down what you heard.
 5. **Install the ordinary build** and do step 3 for RUST CLAWS only. Compare "Highest load" and "Blocks too late" with step 3: the difference is what measuring costs.
 6. **Install the one-core measuring build.** Steps 2 and 3. Notes may go ("Times a note had to go"): that's what it's for.

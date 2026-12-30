@@ -1,6 +1,6 @@
 # The living band
 
-An experiment, on a branch: a second engine for new tunes. **Nobody has heard it on an FM-1, and nobody has judged it by ear yet.** The numbers below say what it does, not that it's
+An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** The first build was heard once, and found much better, with three vibes too alike; nobody has judged it since that was changed. The numbers below say what it does, not that it's
 good. The old engine is still there, note for note, for everything already made.
 
 ## Why the loop settles
@@ -73,8 +73,8 @@ seed ─ mind (96 bytes: all it remembers) ─ plan (8 bars: who has which tune,
 | | Up | In bed |
 | --- | --- | --- |
 | **Pancake** | Tells the tune, plays with it, answers you. What you throw (three notes or more) is a tune of theirs from the next phrase, for good | No tune, and you hear what was under it. Zed never hushes, and leaves you at least a note every two bars |
-| **Zed** | Listens for gaps: bell, echo, lace, a slow line against, along with him, or silence. Phrases end at home, the home tune comes back sooner | The band strays further (20 more of 100), half the endings stay open, the home tune stays away longer |
-| **G** | Six ways: plain, talking in the gaps, with the tune, holding one note, walking there, hardly at all. A step towards the next chord only sometimes, and never against the tune | Mr. Pickles' lowest note says where the chord stands |
+| **Zed** | Listens for gaps: bell, echo, lace, a slow line against, along with him, or silence. In some vibes a clock, a run into the next bar, or drips. Phrases end at home, the home tune comes back sooner | The band strays further (20 more of 100), half the endings stay open, the home tune stays away longer |
+| **G** | Six ways: plain, talking in the gaps, with the tune, holding one note, walking there, hardly at all. Which of them, and how long the notes are, is up to the vibe. A step towards the next chord only sometimes, and never against the tune | Mr. Pickles' lowest note says where the chord stands |
 | **Mr. Pickles** | Chords to the nearest notes: plain, a seventh, open, or letting go now and then. Comes through at the end of some breathers | No chords. The tune's strong notes and G's say what they are |
 
 An arrangement can give somebody a phrase off. It never leaves one alone, and never wakes anybody you put to bed. Mr. Pickles' run wakes the ones who only had a rest.
@@ -90,7 +90,7 @@ Nothing in it searches or waits. The most: eight tries at a tune and eight more 
 
 | | Now | How known |
 | --- | --- | --- |
-| Heaviest tick, against a block of sound | 1.3% to 1.7%, was 0.3% to 0.4% | Timed on a Mac (`tools/listen/cost.c`). **Not an FM-1**, whose flash and cache are another matter |
+| Heaviest tick, against a block of sound | 1.2% to 1.7%, was 0.3% to 0.4% | Timed on a Mac (`tools/listen/cost.c`). **Not an FM-1**, whose flash and cache are another matter |
 | Opening a creation, in the interrupt | 1.5% of a block | The same |
 | `music_t` | 1,936 bytes, was 781. There are four, so about 4.6 KB more | Counted |
 | The FM-1's load with 1.2.4 or before | 51% to 75%, both cores | Seen on Nicholas's, before this engine |
@@ -121,19 +121,19 @@ and the same score (`tools/listen/forge.c`; 4,000 seeds a feel):
 The bank: 8704 bytes packed (17 a tune), CRC 549037aa
 
 - **Best of 8, as it plays, is what the band does.** It gets rid of the poor ones and costs next to no variety.
-- **The bank scores higher because the score picked it.** That isn't a better tune. What is certain is what it costs: 128 tunes a feel, where there were some 3,500, and 8.7 KB. It can be heard next to the others in the listening page.
+- **The bank scores higher because the score picked it.** That isn't a better tune. What is certain is what it costs: 128 tunes a feel, where there were some 3,500, and 8.7 KB. To hear it: `render forge=2`, against `forge=0` and `forge=1`.
 - **A hybrid** would add variety only by changing bank tunes as it plays, which the band already does to its own.
 - **Python or C?** C. The generator and its score already are C, and run on a computer as they are. Python would be the same music written twice, and the two would drift apart. Python only makes the listening page.
 - **What a bank would cost for good:** a recipe, a version and a CRC (`forge.h` has all three), and it could never be made again differently without an engine number of its own, or old creations would change.
 
 **So: no offline pipeline.** The computer's job is to count, compare and render. It's worth another look only if listening finds a kind of tune that eight tries never find.
 
-**How much is independent?** Per feel, some 3,500 different tunes in 4,000 seeds, from 1,000 to 1,800 rhythms. On top: 12 tellings, 5 kinds of chord plan (a new one each chapter), 6 basses over 4 figures a vibe, 6 Zeds.
+**How much is independent?** Per feel, some 3,500 different tunes in 4,000 seeds, from 1,000 to 1,800 rhythms. On top: 12 tellings, 5 kinds of chord plan (a new one each chapter), 6 basses over 4 figures a vibe, 9 Zeds. Each vibe uses only some of these: that's what its manner is.
 **Where you'll notice repetition first:** the 12 tellings, by name, after perhaps half an hour; then Zed's lace and G's figures, which are few for each vibe; then how a chapter ends, which has two forms.
 
 ## What is written down
 
-Version 3 of a creation: [COMPATIBILITY.md](COMPATIBILITY.md). In short: the same 184 and 196 bytes, an engine number in a byte that had to be 0, and the mind where the loop was. Old creations are written as they were.
+Versions 3 and 4 of a creation: [COMPATIBILITY.md](COMPATIBILITY.md). In short: the same 184 and 196 bytes, an engine number in a byte that had to be 0, and the mind where the loop was. Old creations are written as they were.
 
 - **Opened again,** it starts at the first bar of the phrase it was in, with all it remembers, and with nobody touching it goes on exactly as it would have. Tested for twelve phrases, 120 tunes.
 - **Lost:** a few bars' place in the phrase, yarn still in the air, a dog on his way, and what you threw in this phrase if the power goes before the next one.
@@ -146,56 +146,57 @@ Version 3 of a creation: [COMPATIBILITY.md](COMPATIBILITY.md). In short: the sam
 
 | 256 bars, 12 seeds a vibe, all 8 vibes | the loop (1.2.4) | **the living band** | control: the same two bars | control: ostinato | control: shuffled |
 | --- | --- | --- | --- | --- | --- |
-| tune: the same note as 2 bars before | 51% | 20% | 100% | 63% | 2% |
-| ... as 8 bars before | 31% | 34% | 100% | 100% | 2% |
-| ... as 32 bars before | 23% | 8% | 100% | 100% | 2% |
-| rhythm of the tune as 2 bars before | 73% | 54% | 100% | 80% | 15% |
-| turns of phrase heard before in it | 72% | 63% | 100% | 100% | 33% |
-| different 2-bar tunes, of the 128 | 107.3 | 108.5 | 1.0 | 2.0 | 123.0 |
-| comes back after 16 bars or more as something else | 1.9 | 4.6 | 0.0 | 0.0 | 0.0 |
-| different chord sequences of 8 bars, of the 32 | 3.0 | 15.4 | 1.0 | 1.0 | 32.0 |
-| notes on a beat that rub against the chord | 14% | 5% | 7% | 9% | 16% |
-| 2 bars without the tune | 8% | 3% | 2% | 2% | 2% |
-| busiest eighth against calmest, notes a bar | 3.2 x | 2.9 x | 1.0 x | 1.0 x | 1.6 x |
-| Zed plays where the tune doesn't | 70% | 78% | 82% | 81% | 73% |
-| G plays with the tune | 70% | 46% | 41% | 41% | 27% |
-| different bars of bass, of the 256 | 10.8 | 56.3 | 1.4 | 1.4 | 46.5 |
-| two seeds: the same note in the first 8 bars | 9% | 3% | 3% | 3% | 2% |
-| two seeds: the same rhythm | 47% | 24% | 23% | 24% | 22% |
+| tune: the same note as 2 bars before | 51% | 22% | 100% | 65% | 2% |
+| ... as 8 bars before | 31% | 39% | 100% | 100% | 2% |
+| ... as 32 bars before | 23% | 12% | 100% | 100% | 2% |
+| rhythm of the tune as 2 bars before | 73% | 57% | 100% | 86% | 17% |
+| turns of phrase heard before in it | 72% | 71% | 100% | 100% | 32% |
+| different 2-bar tunes, of the 128 | 107.3 | 92.7 | 0.9 | 1.9 | 117.0 |
+| comes back after 16 bars or more as something else | 1.9 | 6.3 | 0.0 | 0.0 | 0.0 |
+| different chord sequences of 8 bars, of the 32 | 3.0 | 15.0 | 1.0 | 1.0 | 32.0 |
+| notes on a beat that rub against the chord | 14% | 5% | 6% | 8% | 15% |
+| 2 bars without the tune | 8% | 4% | 6% | 5% | 4% |
+| busiest eighth against calmest, notes a bar | 3.2 x | 2.2 x | 1.0 x | 1.0 x | 1.6 x |
+| Zed plays where the tune doesn't | 70% | 81% | 85% | 84% | 73% |
+| G plays with the tune | 70% | 41% | 38% | 39% | 27% |
+| different bars of bass, of the 256 | 10.8 | 34.8 | 1.2 | 1.2 | 30.1 |
+| two seeds: the same note in the first 8 bars | 9% | 5% | 4% | 4% | 3% |
+| two seeds: the same rhythm | 47% | 27% | 24% | 25% | 22% |
 
 | By vibe: loop, band | 2 bars before | 8 before | heard before | different 2 bars | comes back | rubs | no tune | seeds alike |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BIG ROOM, SMALL CAT | 63%, 25% | 39%, 35% | 77%, 61% | 111, 113 | 1, 3 | 6%, 3% | 8%, 1% | 9%, 3% |
-| BLACK FUR | 57%, 22% | 35%, 36% | 61%, 61% | 92, 96 | 3, 8 | 24%, 5% | 8%, 3% | 13%, 5% |
-| RUST CLAWS | 4%, 5% | 4%, 29% | 80%, 65% | 118, 120 | 4, 2 | 25%, 12% | 8%, 3% | 6%, 3% |
-| SUNBEAM | 62%, 24% | 38%, 37% | 72%, 65% | 105, 101 | 1, 7 | 1%, 3% | 8%, 4% | 11%, 4% |
-| 3 AM | 56%, 21% | 37%, 35% | 76%, 61% | 115, 110 | 1, 5 | 28%, 6% | 8%, 3% | 9%, 3% |
-| TOY BOX | 51%, 22% | 28%, 32% | 69%, 59% | 117, 119 | 2, 2 | 1%, 3% | 8%, 3% | 8%, 4% |
-| RAINY WINDOW | 65%, 22% | 40%, 37% | 65%, 66% | 82, 85 | 2, 8 | 23%, 4% | 8%, 6% | 12%, 3% |
-| LASER POINTER | 51%, 20% | 28%, 30% | 76%, 64% | 118, 123 | 1, 2 | 6%, 2% | 8%, 2% | 7%, 3% |
+| BIG ROOM, SMALL CAT | 63%, 27% | 39%, 41% | 77%, 70% | 111, 86 | 1, 7 | 6%, 3% | 8%, 3% | 9%, 2% |
+| BLACK FUR | 57%, 13% | 35%, 37% | 61%, 61% | 92, 64 | 3, 8 | 24%, 5% | 8%, 11% | 13%, 3% |
+| RUST CLAWS | 4%, 5% | 4%, 35% | 80%, 67% | 118, 122 | 4, 6 | 25%, 8% | 8%, 1% | 6%, 4% |
+| SUNBEAM | 62%, 26% | 38%, 45% | 72%, 79% | 105, 87 | 1, 8 | 1%, 4% | 8%, 2% | 11%, 3% |
+| 3 AM | 56%, 29% | 37%, 43% | 76%, 68% | 115, 75 | 1, 7 | 28%, 5% | 8%, 5% | 9%, 6% |
+| TOY BOX | 51%, 29% | 28%, 37% | 69%, 74% | 117, 125 | 2, 3 | 1%, 3% | 8%, 0% | 8%, 5% |
+| RAINY WINDOW | 65%, 17% | 40%, 39% | 65%, 64% | 82, 54 | 2, 10 | 23%, 5% | 8%, 11% | 12%, 6% |
+| LASER POINTER | 51%, 32% | 28%, 35% | 76%, 87% | 118, 128 | 1, 2 | 6%, 3% | 8%, 0% | 7%, 10% |
 
 | fresh seeds | ZOOMIES 0: loop | band | ZOOMIES 100: loop | band |
 | --- | --- | --- | --- | --- |
-| tune: the same note as 2 bars before | 62% | 21% | 45% | 19% |
-| ... as 8 bars before | 39% | 36% | 28% | 32% |
-| ... as 32 bars before | 25% | 8% | 21% | 9% |
-| rhythm of the tune as 2 bars before | 74% | 47% | 74% | 70% |
-| turns of phrase heard before in it | 61% | 40% | 89% | 85% |
-| comes back after 16 bars or more as something else | 7.6 | 4.6 | 1.1 | 1.6 |
-| notes on a beat that rub against the chord | 14% | 5% | 14% | 5% |
-| 2 bars without the tune | 8% | 3% | 8% | 0% |
+| tune: the same note as 2 bars before | 62% | 26% | 45% | 21% |
+| ... as 8 bars before | 39% | 41% | 28% | 35% |
+| ... as 32 bars before | 25% | 12% | 21% | 11% |
+| rhythm of the tune as 2 bars before | 74% | 50% | 74% | 63% |
+| turns of phrase heard before in it | 61% | 38% | 89% | 75% |
+| comes back after 16 bars or more as something else | 7.6 | 4.2 | 1.1 | 3.9 |
+| notes on a beat that rub against the chord | 14% | 4% | 14% | 5% |
+| 2 bars without the tune | 8% | 4% | 8% | 4% |
 
 How to read it:
 
-- **Less of the same, and more that returns.** Half as much is as it was two bars ago, and about as much as eight bars ago: it repeats in phrases now. What comes back after an absence more than doubled.
-- **It isn't noise.** Two thirds of its turns of phrase have been heard before in the tune; shuffled, a third.
+- **Less of the same, and more that returns.** Half as much is as it was two bars ago, and somewhat more is as it was eight bars ago: it repeats in phrases now. What comes back after an absence more than tripled.
+- **It isn't noise.** Seven in ten of its turns of phrase have been heard before in the tune; shuffled, three.
 - **"Different 2-bar tunes" can't tell them apart.** The loop has as many: one ghost note makes a new one. It's left in as a warning.
-- **At ZOOMIES 0 the loop comes back more often** (7.6 against 4.6): with four notes in two bars, much is alike by accident. At 100 the ghosts bury the returns in both.
-- **LASER POINTER and RUST CLAWS** gain least in what returns. RUST CLAWS rubs most (12%).
+- **At ZOOMIES 0 the loop comes back more often** (7.6 against 4.2): with four notes in two bars, much is alike by accident. At 100 the ghosts bury most of the returns.
+- **LASER POINTER** gains least in what returns, and its seeds are the most alike (10%): one bar round and round is what it's for. RUST CLAWS rubs most (8%). BLACK FUR and RAINY WINDOW leave two bars without the tune most often (11%), on purpose.
 - None of these is a target. The two controls that never change score best on several.
 
 How it got there, so nobody has to wonder: the band was tuned on seeds from 1 (`dev`), then checked on a second set (`held`), which agreed. An hour's log then showed the plain tellings taking 64% of the time, which no
-number had said. That was changed twice, after looking at two sets, so the table is from a third (`last`).
+number had said. That was changed twice, after looking at two sets, so the table is from a third (`last`). The vibes were then given manners of their own ([the vibes](VIBES.md)), tuned on other seeds, and the
+table was made again on the same third set: twice, because a log then showed 3 AM going nearly a minute without its tune, and that was changed too.
 
 ## Try it
 
@@ -205,8 +206,8 @@ number had said. That was changed twice, after looking at two sets, so the table
 tools/listen/make.sh
 ```
 
-It makes `app/build/listen/index.html`: a minute of every vibe, ten minutes of two, six looks into one hour, the three ways to make a tune, and what the band did all that hour. Same seeds, knobs and gain; the seeds were fixed
-beforehand. Then: Does the opening invite attention? Does it develop without losing itself? Are returns satisfying? Does anything annoy after ten minutes? Would you leave it running?
+It makes `app/build/listen/index.html`: the four vibes that were too alike, before and after; all eight without their names; three seeds of each; ten minutes of three; and four of them in one key, tempo and mood. Every clip is as loud
+as the next, with the original beside it. The seeds were fixed beforehand. What to listen for is on the page, and in [the vibes](VIBES.md).
 
 **To play it in a browser:** the preview on the pull request, or this, and then `http://localhost:8471/play/`. A browser that has played Zoomies there before may remember
 an old tune: tap ARP.
@@ -232,7 +233,6 @@ What would stop it: a late block that isn't a save, a note dropped on two cores,
 
 ## What it still can't do
 
-- **Length is only heard over MIDI.** The FM-1's own voices fade as the sound says, however long the note is meant to be.
 - The tune has five notes. The other two are only in the chords and the bass.
 - It hears which keys you throw and when, not how you play over ten minutes.
 - One tempo, one metre. Slow and gentle vibes share more rhythms than the others.
