@@ -5,18 +5,28 @@ tap SEQ
 wait 300
 expect caught 1
 expect held 1
-expect yarn 0
+expect held 1
 shot held.png
 tapkey w3
 wait 300
 tapkey w7
 wait 1500
-expect yarn 2
+expect woven >0
+expect yarn 0
 press HOME
 wait 700
 release HOME
 wait 100
-expect yarn 0
+expect woven >0
+expect caught 1
+press HOME
+wait 700
+release HOME
+wait 100
+press HOME
+wait 700
+release HOME
+wait 100
 expect caught 1
 turn PRESET 1
 wait 300

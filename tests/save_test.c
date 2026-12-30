@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* What is kept comes back: a caught loop plays the same notes, at the same loudness, at the same moments, by the same players,
- * after a file, a box or a restart; old saves still open; what is damaged never does; and a write cut short anywhere leaves
- * the old boxes or the new ones, whole. The flash is base/device/storage.c itself on a pretend chip. */
+/* What is kept comes back: everything in it, and it plays the same notes, as loud, at the same moments, after a file, a box or a restart. What an older
+ * Zoomies kept is called that, and changes nothing; what is damaged never opens; and a write cut short anywhere leaves the old boxes or the new ones,
+ * whole. The flash is base/device/storage.c itself on a pretend chip. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,7 +32,6 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 }
 #include "../base/device/storage.c"
 
-#define GOLDEN 0x658c63f3u
 static int fails;
 #define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
@@ -42,14 +41,6 @@ static uint32_t rnd(uint32_t n) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5;
 typedef struct { uint32_t t; mevent_t e; } heard_t;
 #define MOST 30000u
 static heard_t a[MOST], b[MOST];
-
-static uint32_t cycle(const music_t *m)  /* steps until a caught loop is back where it was: its own length against eight bars */
-{
-    uint32_t len = music_length(m), n = len;
-    while (n % 128u)
-        n += len;
-    return n;
-}
 
 static uint32_t tape(music_t *m, uint32_t steps, heard_t *to)
 {
@@ -70,8 +61,7 @@ static uint32_t tape(music_t *m, uint32_t steps, heard_t *to)
 static void controls(music_t *m, const creation_t *c)    /* as play_take does, without the sound */
 {
     uint32_t i;
-    m->feel = PROFILE[LOOK_FIRST][c->vibe].feel;
-    m->bass = PROFILE[LOOK_FIRST][c->vibe].bass;
+    m->feel = c->vibe;
     m->zoom = c->zoom;
     m->octave = c->octave;
     m->root = (uint8_t)(c->key > 6u ? 36u + c->key : 48u + c->key);
@@ -91,7 +81,7 @@ static void some(creation_t *c, uint32_t n)      /* any creation at all */
 {
     uint32_t i;
     memset(c, 0, sizeof *c);
-    c->vibe = (uint8_t)(n % SAVE_FIRST_VIBES);
+    c->vibe = (uint8_t)(n % NVIBES);
     c->zoom = (uint8_t)rnd(101);
     c->bpm10 = (uint16_t)(400u + rnd(1801));
     c->key = (uint8_t)rnd(12);
@@ -101,106 +91,90 @@ static void some(creation_t *c, uint32_t n)      /* any creation at all */
     c->octave = (int8_t)((int32_t)rnd(5) - 2);
     for (i = 0; i < NPARAM; i++)
         c->p[i] = (uint8_t)rnd(101);
-    if (n % 3u == 0u)
-        c->p[P_LEASH] = 100;
     c->ph.seed = n * 7919u + 1u;
     c->ph.song = n % 4u != 3u;
-    creation_fresh(c, PROFILE[LOOK_FIRST][c->vibe].feel);
+    creation_fresh(c, c->vibe);
 }
 
-/* play for a while with everybody at it, catch it, and compare what is heard with what comes back */
+/* play for a while with everybody at it, keep it at any moment, and what comes back is all of it, and goes on the same: caught or free */
 static void round_trips(void)
 {
     static music_t m, other;
     creation_t c, got, bare;
     uint8_t f[FILE_BYTES];
-    uint32_t n, i, t, na, nb, tunes = 0, seed_differs = 0, old_differs = 0, notes = 0, yarn = 0, longest = 0;
+    uint32_t n, t, na, nb, tunes = 0, seed_differs = 0, notes = 0, odd = 0;
     for (n = 1; n <= 240u; n++) {
         uint32_t play;
         rs = n * 2654435761u | 1u;
         some(&c, n);
-        c.ph.ways = n % 3u ? WAYS_NOW : 0;       /* old ones and new ones */
-        creation_fresh(&c, PROFILE[LOOK_FIRST][c.vibe].feel);
         music_init(&m, 99);
         load(&m, &c);
         m.cheer_next = (uint8_t)rnd(256);
         play = (20u * 16u + rnd(60u * 16u)) * MUS_TICKS;         /* whole steps, not whole bars */
         for (t = 0; t < play; t++) {
             if (t % 211u == 0u) {
-                uint32_t what = rnd(12);
+                uint32_t what = rnd(14);
                 if (what < 3u)
-                    music_drop(&m, rnd(16));
+                    music_drop(&m, rnd(16), 40u + rnd(80));
                 else if (what == 3u)
                     music_call(&m, rnd(4));
                 else if (what == 4u && n % 5u == 0u)
                     music_charge(&m);
                 else if (what == 5u)
                     m.cheer_next = (uint8_t)rnd(256);
+                else if (what == 6u)
+                    music_leash(&m, rnd(4), 1u + rnd(32));
+                else if (what == 7u)
+                    music_tangle(&m, rnd(5), rnd(101));
             }
             m.nev = 0;
             music_tick(&m);
         }
-        music_catch(&m, 1);
-        if (n % 2u) {                            /* and yarn thrown into the caught loop: that stays */
-            music_drop(&m, rnd(16));
-            for (t = 0; t < 3u * MUS_TICKS; t++) {
-                m.nev = 0;
-                music_tick(&m);
-            }
-            music_drop(&m, rnd(16));
+        if (n % 2u) {
+            music_catch(&m, 1);
+            music_drop(&m, rnd(16), 100);        /* and yarn thrown into what is caught: that stays */
         }
-        if (n % 7u == 0u)
-            music_charge(&m);                    /* the dog comes and goes; the loop is as it was after him */
-        tape(&m, 160, a);                        /* what is in the air lands, what is stirred up settles */
-        for (t = 0; t < cycle(&m) && m.now % (cycle(&m) * MUS_TICKS); t++)
-            tape(&m, 1, a);                      /* the boundary: the top of the loop */
-        c.ph.bed = m.bed;
         music_take(&m, &c.ph);
-        c.zoom = m.zoom;
-        t = cycle(&m);
-        na = tape(&m, t, a);
-        nb = tape(&m, t, b);
-        NEED(na == nb && !memcmp(a, b, na * sizeof a[0]), "creation %u: a caught loop did not stand still", n);
         NEED(file_write(&c, f) == FILE_BYTES, "a file is not FILE_BYTES");
         NEED(file_read(f, sizeof f, &got) == SAVE_OK, "creation %u does not come back", n);
-        music_init(&other, n * 31u);             /* somewhere else entirely, with things going on */
+        NEED(!memcmp(&got.ph, &c.ph, sizeof c.ph) && got.bpm10 == c.bpm10 && got.vibe == c.vibe && got.zoom == c.zoom && got.key == c.key && got.mood == c.mood && got.swing == c.swing
+             && got.own == c.own && got.octave == c.octave && !memcmp(got.p, c.p, sizeof c.p), "creation %u comes back, and something in it is otherwise", n);
+        music_init(&other, n);                   /* the same place, and somewhere else entirely, with things going on */
+        other.cheer_next = c.ph.cheer;
+        load(&other, &c);
+        music_top(&other);
+        na = tape(&other, 48u * 16u, a);
+        music_init(&other, n * 31u);
         other.song = n & 1u;
         other.bed = 5;
-        music_drop(&other, 3);
+        music_drop(&other, 3, 100);
         tape(&other, 37, b);
         load(&other, &got);
+        other.cheer_next = c.ph.cheer;
         music_top(&other);
-        nb = tape(&other, t, b);
-        NEED(na == nb && !memcmp(a, b, na * sizeof a[0]), "creation %u: not what was heard (%u events, %u back)", n, na, nb);
+        nb = tape(&other, 48u * 16u, b);
+        NEED(na == nb && !memcmp(a, b, na * sizeof a[0]), "creation %u: not what was kept (%u events, %u back)", n, na, nb);
+        if (n % 2u) {                            /* caught: and it stands still. After as many bars as it takes, the same again */
+            load(&other, &got);
+            tape(&other, 200u * 16u, b);
+            NEED(!memcmp(other.cur, got.ph.cur, sizeof other.cur) && !memcmp(other.way, got.ph.way, sizeof other.way), "creation %u: caught, and it changed", n);
+        }
         tunes++;
         notes += na;
-        longest = t > longest ? t : longest;
-        for (i = 0; i < MUS_STEPS; i++)
-            yarn += c.ph.keep[i] != 0;
+        odd += got.ph.len[0] % 16u || got.ph.len[1] % 16u || got.ph.len[2] % 16u;
         bare = c;                                /* a seed is not a creation: from the seed alone it is another tune */
-        creation_fresh(&bare, PROFILE[LOOK_FIRST][c.vibe].feel);
-        bare.ph.caught = bare.ph.held = 1;
-        bare.ph.out = c.ph.out;
-        bare.ph.section = c.ph.section;
+        creation_fresh(&bare, c.vibe);
         load(&other, &bare);
         music_top(&other);
-        nb = tape(&other, t, b);
+        nb = tape(&other, 48u * 16u, b);
         seed_differs += na != nb || memcmp(a, b, na * sizeof a[0]);
-        for (i = 0; i < MUS_STEPS; i++) {        /* nor were the old saves' pitches and ranks enough */
-            bare.ph.hook[i].deg = c.ph.hook[i].deg;
-            bare.ph.hook[i].rank = c.ph.hook[i].rank;
-        }
-        load(&other, &bare);
-        music_top(&other);
-        nb = tape(&other, t, b);
-        old_differs += na != nb || memcmp(a, b, na * sizeof a[0]);
     }
     NEED(seed_differs * 10u > tunes * 9u, "only %u of %u differ from their seed: this test proves nothing", seed_differs, tunes);
-    printf("  %u caught loops come back event for event (%u events, %u stitches of yarn, loops of up to %u bars)\n", tunes, notes, yarn, longest / 16u);
-    printf("  from the seed alone %u of them would be another tune, from what was kept before %u\n", seed_differs, old_differs);
+    printf("  %u creations come back whole and go on event for event (%u events, %u of them with a length of their own); from the seed alone %u would be another tune\n", tunes, notes, odd,
+           seed_differs);
 }
 
-/* CATCH and the song: the part is held with the loop, goes on when it is let go, and arranges the loop when asked to */
+/* CATCH and the song: the part is held with the patterns, goes on when it is let go, and arranges what is caught when asked to */
 static void held_parts(void)
 {
     static music_t m;
@@ -216,7 +190,7 @@ static void held_parts(void)
         out = m.out;
         music_catch(&m, 1);
         tape(&m, 40u * 16u, a);
-        NEED(m.section == part && m.out == out && !m.charge, "song %u: the part moved under a caught loop", n);
+        NEED(m.section == part && m.out == out && !m.charge, "song %u: the part moved under what is caught", n);
         music_charge(&m);                        /* he may be called: afterwards it is as it was */
         tape(&m, 8u * 16u, a);
         NEED(m.out == out && m.section == part, "song %u: after the dog it was not the same", n);
@@ -233,30 +207,8 @@ static void held_parts(void)
             tape(&m, 16, a);
             moved |= m.section != part;
         }
-        NEED(moved && m.caught, "song %u: asked for, it did not arrange the caught loop", n);
+        NEED(moved && m.caught, "song %u: asked for, it did not arrange what is caught", n);
     }
-}
-
-/* a change to how a seed sounds would change everyone's boxes without a word: this fails first. If you meant to, raise
- * SAVE_VERSION and keep the old way for the old saves */
-static void golden(void)
-{
-    static music_t m;
-    creation_t c;
-    uint32_t i, n, h = 0;
-    rs = 77;
-    for (i = 0; i < 24u; i++) {
-        some(&c, i);
-        c.ph.caught = c.ph.held = 1;
-        c.ph.round = i * 3u;
-        c.ph.cheer = (uint8_t)(i * 37u);
-        music_init(&m, 1);
-        load(&m, &c);
-        music_top(&m);
-        n = tape(&m, 256, a);
-        h ^= save_crc((const uint8_t *)a, n * sizeof a[0]) + i;
-    }
-    NEED(h == GOLDEN, "saved creations would sound different now (%08x): see golden() in this file", h);
 }
 
 static void bad_files(void)
@@ -300,79 +252,14 @@ static void bad_files(void)
     for (i = 0; i < 4u; i++)
         g[8u + CREATION_BYTES + i] = (uint8_t)(n >> (8u * i));
     NEED(file_read(g, FILE_BYTES, &got) == SAVE_NEWER, "a later version is not told apart");
+    g[4] = SAVE_VERSION;
+    g[5] = SAVE_ENGINE + 1u;
+    n = save_crc(g, 8u + CREATION_BYTES);
+    for (i = 0; i < 4u; i++)
+        g[8u + CREATION_BYTES + i] = (uint8_t)(n >> (8u * i));
+    NEED(file_read(g, FILE_BYTES, &got) == SAVE_NEWER, "an engine that isn't there yet is not told apart");
     NEED(file_read((const uint8_t *)"not a song at all", 17, &got) == SAVE_FOREIGN, "anything goes");
     printf("  %u damaged files turned away, and %u with nonsense under a good checksum\n", FILE_BYTES * 9u, bounds);
-}
-
-static uint32_t seal(uint8_t *f)         /* good again, whatever is in it */
-{
-    uint32_t i, crc = save_crc(f, 8u + CREATION_BYTES);
-    for (i = 0; i < 4u; i++)
-        f[8u + CREATION_BYTES + i] = (uint8_t)(crc >> (8u * i));
-    return FILE_BYTES;
-}
-
-/* docs/implementation/COMPATIBILITY.md: how it is played is in the creation. One made as v1.1.0-beta1 made them is written as it wrote them;
- * with a way this build does not know, nothing is opened, nothing is changed, and nothing takes it for an empty box */
-static void its_ways(const uint8_t *feels)
-{
-    static creation_t box[NBOXES], got[NBOXES];
-    static uint8_t b[BOXES_BYTES];
-    uint8_t f[FILE_BYTES], full[NBOXES] = {0}, back[NBOXES];
-    const uint32_t at = 8u + 20u;
-    creation_t c, d, was;
-    prefs_t p = {0, 0, 0}, q;
-    uint32_t i, n, bit;
-    rs = 21;
-    some(&c, 4);
-    c.ph.ways = 0;
-    file_write(&c, f);
-    NEED(f[4] == 1u && !f[at], "an old tune is not written as version 1");
-    f[at] = 1;
-    NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "version 1 with ways was taken");
-    f[at] = 0;
-    f[4] = 2;
-    NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "version 2 without any was taken");
-    c.ph.ways = WAYS_NOW;
-    file_write(&c, f);
-    NEED(f[4] == 2u && f[at] == WAYS_NOW && file_read(f, FILE_BYTES, &d) == SAVE_OK && d.ph.ways == WAYS_NOW, "a new tune does not come back with its ways");
-    memset(&was, 0x5A, sizeof was);
-    for (bit = 0; bit < 8u; bit++) {
-        if (WAYS_KNOWN >> bit & 1u)
-            continue;
-        file_write(&c, f);
-        f[at] |= (uint8_t)(1u << bit);
-        d = was;
-        NEED(file_read(f, seal(f), &d) == SAVE_NEWER && !memcmp(&d, &was, sizeof d), "way %u is not told apart, or something changed", bit);
-        n = place_write(&c, &p, b);
-        b[12u + 20u] |= (uint8_t)(1u << bit);
-        NEED(place_read(b, n, &d, &q, feels) == SAVE_NEWER && !memcmp(&d, &was, sizeof d), "your place, in way %u, is not told apart", bit);
-    }
-    file_write(&c, f);
-    for (i = at + 1u; i < at + 4u; i++) {
-        f[i] = 1;
-        NEED(file_read(f, seal(f), &d) == SAVE_BOUNDS, "spare byte %u is not looked at", i);
-        f[i] = 0;
-    }
-    for (i = 0; i < NBOXES; i++) {
-        some(&box[i], i);
-        full[i] = i % 5u != 1u;
-    }
-    n = boxes_write(box, full, b);
-    NEED(b[4] == 1u, "only old tunes, and yet the boxes are not version 1");
-    box[1].ph.ways = WAYS_NOW;                   /* (nothing is in that one) */
-    boxes_write(box, full, b);
-    NEED(b[4] == 1u, "an empty box made them version 2");
-    box[7].ph.ways = WAYS_NOW;
-    boxes_write(box, full, b);
-    NEED(b[4] == 2u, "one new tune, and the boxes still say version 1: v1.1.0-beta1 would throw it away");
-    NEED(boxes_read(b, n, got, back, feels) == SAVE_OK && !memcmp(full, back, sizeof full), "old and new do not lie side by side");
-    for (i = 0; i < NBOXES; i++)
-        NEED(!full[i] || got[i].ph.ways == (i == 7u ? WAYS_NOW : 0u), "box %u has other ways now", i);
-    b[8u + 7u * (1u + CREATION_BYTES) + 1u + 20u] |= 0x80u;
-    NEED(boxes_read(b, n, got, back, feels) == SAVE_NEWER, "a box in a later way is not told apart");
-    for (i = 0; i < NBOXES; i++)
-        NEED(!back[i], "box %u is open all the same", i);
 }
 
 static uint32_t slurp(const char *name, uint8_t *to, uint32_t max)
@@ -391,32 +278,51 @@ static uint32_t slurp(const char *name, uint8_t *to, uint32_t max)
     return n;
 }
 
-/* saves written by the build before this format (commit 04a3626, in the simulator) */
-static void old_saves(const uint8_t *feels)
+/* What the versions before this one wrote (the builds' own files: 1.1.0-beta1's, and those before version 1): each is called older, and nothing is changed by looking.
+ * They can't be played by this engine, and nobody but the owner had any: docs/implementation/COMPATIBILITY.md */
+static void old_saves(void)
 {
+    static const char *const FILES[8] = {"v1/calm.zoomies", "v1/playful.zoomies", "v1/warm.zoomies", "v1/wild.zoomies", "v1/vibe1-caught.zoomies", "v1/vibe5-caught.zoomies",
+        "v1/vibe6-wandering.zoomies", "v1/vibe7-caught.zoomies"};
     static creation_t box[NBOXES];
     uint8_t f[4000], full[NBOXES];
-    creation_t c;
-    prefs_t p;
-    uint32_t n = slurp("dev0-settings.bin", f, sizeof f), i, k, count = 0;
-    NEED(place_read(f, n, &c, &p, feels) == SAVE_OK, "the old settings do not open");
-    NEED(c.vibe == f[10] && c.zoom == f[11] && c.bpm10 == (f[8] | f[9] << 8) && c.octave == 1 && c.ph.caught == 1 && !c.ph.held && c.ph.bed == f[19]
-         && !memcmp(c.p, f + 85, NPARAM) && p.tried == (f[118] | f[119] << 8), "the old settings came back changed");
-    for (i = 0; i < MUS_STEPS; i++)
-        NEED(c.ph.hook[i].deg == (int8_t)f[21 + i] && c.ph.hook[i].rank == f[53 + i] && c.ph.hook[i].vel, "stitch %u of the old loop", i);
-    f[10] = 77;
-    NEED(place_read(f, n, &c, &p, feels) != SAVE_OK, "an old save with no such vibe was taken");
-    n = slurp("dev0-boxes.bin", f, sizeof f);
-    NEED(boxes_read(f, n, box, full, feels) == SAVE_OK, "the old boxes do not open");
-    for (i = 0; i < NBOXES; i++) {
-        count += full[i];
-        for (k = 0; full[i] && k < MUS_STEPS; k++)
-            NEED(box[i].ph.hook[k].deg == (int8_t)f[i * 120u + 21u + k], "box %u changed", i);
+    creation_t c, was;
+    prefs_t p = {1, 1, 77}, q = p;
+    uint32_t n, i, v;
+    memset(&c, 0x5A, sizeof c);
+    was = c;
+    for (i = 0; i < 8u; i++) {
+        n = slurp(FILES[i], f, sizeof f);
+        NEED(file_read(f, n, &c) == SAVE_OLDER, "%s is not called older", FILES[i]);
+        for (v = 1; v < SAVE_VERSION; v++) {     /* and as versions 2 to 4 would have it, which only differ in what is in them */
+            uint32_t k, crc;
+            f[4] = (uint8_t)v;
+            crc = save_crc(f, n - 4u);
+            for (k = 0; k < 4u; k++)
+                f[n - 4u + k] = (uint8_t)(crc >> (8u * k));
+            NEED(file_read(f, n, &c) == SAVE_OLDER, "version %u is not called older", v);
+        }
+        f[20] ^= 1u;
+        NEED(file_read(f, n, &c) == SAVE_DAMAGED, "%s, damaged, is called something else", FILES[i]);
     }
-    NEED(count == 2u && full[0] && full[9], "%u old boxes, not 2", count);
+    n = slurp("dev0-settings.bin", f, sizeof f);
+    NEED(place_read(f, n, &c, &p) == SAVE_OLDER, "the first builds' settings are not called older");
+    n = slurp("dev0-boxes.bin", f, sizeof f);
+    NEED(boxes_read(f, n, box, full) == SAVE_OLDER, "the first builds' boxes are not called older");
+    for (v = 1; v < SAVE_VERSION; v++) {
+        memset(f, 0, sizeof f);
+        memcpy(f, "ZBOX", 4);
+        f[4] = (uint8_t)v;
+        NEED(boxes_read(f, 3832, box, full) == SAVE_OLDER, "boxes of version %u are not called older", v);
+        memcpy(f, "ZSET", 4);
+        NEED(place_read(f, 250, &c, &p) == SAVE_OLDER, "settings of version %u are not called older", v);
+    }
+    for (i = 0; i < NBOXES; i++)
+        NEED(!full[i], "box %u is open all the same", i);
+    NEED(!memcmp(&c, &was, sizeof c) && !memcmp(&p, &q, sizeof p), "looking at an older save changed something");
 }
 
-static void flash(const uint8_t *feels)
+static void flash(void)
 {
     static creation_t one[NBOXES], two[NBOXES], got[NBOXES];
     static uint8_t f1[4000], f2[4000], in[4000];
@@ -442,7 +348,7 @@ static void flash(const uint8_t *feels)
     n = boxes_write(one, full, f1);
     NEED(n == BOXES_BYTES && boxes_write(two, full, f2) == n, "the boxes are not BOXES_BYTES");
     NEED(st_save(OBJ_BOXES, f1, n) == 0, "the boxes were not saved");
-    for (cut = 0; cut <= 14u; cut++) {           /* the power goes at every page of the next save */
+    for (cut = 0; cut <= 18u; cut++) {           /* the power goes at every page of the next save */
         int len;
         memset(nor + MAP[OBJ_BOXES], 0xFF, 8192);
         st_save(OBJ_BOXES, f1, n);
@@ -453,16 +359,16 @@ static void flash(const uint8_t *feels)
         NEED(len == (int)n && (!memcmp(in, f1, n) || !memcmp(in, f2, n)), "power gone after %u pages: neither the old boxes nor the new", cut);
         olds += !memcmp(in, f1, n);
         news += !memcmp(in, f2, n);
-        NEED(boxes_read(in, (uint32_t)len, got, back, feels) == SAVE_OK && !memcmp(back, full, sizeof full), "and they do not open");
+        NEED(boxes_read(in, (uint32_t)len, got, back) == SAVE_OK && !memcmp(back, full, sizeof full), "and they do not open");
     }
     NEED(olds && news, "the power was never cut in the middle (%u old, %u new)", olds, news);
     f1[8u + 3u * (1u + CREATION_BYTES) + 1u + 10u] = 200;       /* one bad box does not cost the others */
-    NEED(boxes_read(f1, n, got, back, feels) == SAVE_OK && !back[3] && back[2] && back[5], "one bad box spoiled the rest");
+    NEED(boxes_read(f1, n, got, back) == SAVE_OK && !back[3] && back[2] && back[5], "one bad box spoiled the rest");
     f1[4] = SAVE_VERSION + 1u;
-    NEED(boxes_read(f1, n, got, back, feels) == SAVE_NEWER, "a later version's boxes are not told apart");
+    NEED(boxes_read(f1, n, got, back) == SAVE_NEWER, "a later version's boxes are not told apart");
     some(&c, 9);
     n = place_write(&c, &p, in);
-    NEED(n == PLACE_BYTES && place_read(in, n, &d, &q, feels) == SAVE_OK && q.asleep && q.moods_off && q.tried == 0x1234u, "your place does not come back");
+    NEED(n == PLACE_BYTES && place_read(in, n, &d, &q) == SAVE_OK && q.asleep && q.moods_off && q.tried == 0x1234u, "your place does not come back");
     file_write(&c, f1);
     file_write(&d, f2);
     NEED(!memcmp(f1, f2, FILE_BYTES), "your place came back changed");
@@ -474,17 +380,11 @@ static void flash(const uint8_t *feels)
 
 int main(void)
 {
-    uint8_t feels[SAVE_FIRST_VIBES];
-    uint32_t i;
-    for (i = 0; i < SAVE_FIRST_VIBES; i++)
-        feels[i] = PROFILE[LOOK_FIRST][i].feel;
     round_trips();
     held_parts();
-    golden();
     bad_files();
-    old_saves(feels);
-    its_ways(feels);
-    flash(feels);
+    old_saves();
+    flash();
     printf(fails ? "saves: %d FAILED\n" : "saves: all come back\n", fails);
     return fails != 0;
 }

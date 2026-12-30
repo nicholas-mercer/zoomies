@@ -17,9 +17,6 @@ __attribute__((used, visibility("default"))) const char *zoomies_look_key(void) 
 __attribute__((used, visibility("default"))) const char *zoomies_look_mood(void) { return MOOD_NAME[look.mood % NMOODS]; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_caught(void) { return look.ph.caught; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_bpm(void) { return (look.bpm10 + 5u) / 10u; }
-/* which band plays it (music.h ENGINE_*): an FM-1 says how many of them it has (load.h "What plays") */
-__attribute__((used, visibility("default"))) uint32_t zoomies_look_engine(void) { return look.ph.engine; }
-/* its vibe has another sound or manner in a new tune by now. (A loop is the first look, always: that is the engine's to say) */
-__attribute__((used, visibility("default"))) uint32_t zoomies_look_earlier(void) { return profile(look.look, look.vibe) != profile(LOOK_NOW, look.vibe); }
-/* caught, but given to the song: the notes stay, and who plays them comes and goes */
+/* which engine plays it (save/creation.h SAVE_ENGINE): an FM-1 says which one it has (load.h "What plays") */
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_engine(void) { return SAVE_ENGINE; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_song(void) { return look.ph.caught && look.ph.song && !look.ph.held; }

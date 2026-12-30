@@ -185,14 +185,14 @@ void snd_bass(uint32_t note, float vel, float secs)
     bass_left = secs * FS;
 }
 
-void snd_chord(uint32_t which, uint32_t note)
+void snd_chord(uint32_t which, uint32_t note, float vel)
 {
     if (which >= 3u)
         return;
     pad[which].want = hz((float)note) / FS;
     if (pad[which].inc == 0.0f || pad_amp < 0.02f)
         pad[which].inc = pad[which].want;
-    pad_on = 1.0f;
+    pad_on = fm_clampf(vel * 127.0f / 90.0f, 0.4f, 1.3f);        /* (how far it opens: 0 is shut) */
 }
 
 void snd_bass_off(void) { bass_left = 0.0f; }

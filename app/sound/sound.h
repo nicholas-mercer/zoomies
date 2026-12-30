@@ -67,7 +67,7 @@ void snd_set(uint32_t p, float v);
 void snd_tempo(uint32_t bpm10);
 void snd_note(uint32_t note, float vel, float pan, int spark, float secs);       /* pan 0..1; spark: one of Zed's; secs: how long it is meant to last */
 void snd_bass(uint32_t note, float vel, float secs);
-void snd_chord(uint32_t which, uint32_t note);
+void snd_chord(uint32_t which, uint32_t note, float vel);        /* vel: 90 of 127 is as loud as they always were */
 void snd_rest(void);                     /* the bass and the chord let go */
 void snd_bass_off(void);
 void snd_chord_off(void);

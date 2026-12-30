@@ -99,7 +99,7 @@ int app_param(uint32_t i, plat_param_t *p)
 {
     static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because", "What plays"};
     static const char *const WHY[6] = {"it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"};
-    static const char *const ENGINE[NENGINES] = {"the loop", "the living band"};
+    static const char *const ENGINE[SAVE_ENGINE + 1u] = {"the loop", "the living band", "nothing", "four patterns"};    /* (the first three: other builds) */
     if (i >= LOAD_ONES + 2u * NVIBES + MEAS_PARAMS)
         return -1;
     p->type = PLAT_PT_NUMBER;
@@ -119,7 +119,7 @@ int app_param(uint32_t i, plat_param_t *p)
             p->labels = WHY;
         } else if (i == LOAD_ENGINE) {   /* (and that there is such a line at all: it is a build that has the band) */
             p->type = PLAT_PT_ENUM;
-            p->max = NENGINES - 1;
+            p->max = SAVE_ENGINE;
             p->labels = ENGINE;
         }
         return 0;
@@ -170,7 +170,7 @@ int32_t app_param_get(uint32_t i)
     case LOAD_CORES: return 1;
     case LOAD_WHY: return 0;
 #endif
-    case LOAD_ENGINE: return mus.engine;
+    case LOAD_ENGINE: return SAVE_ENGINE;
     default: break;
     }
     i -= LOAD_ONES;

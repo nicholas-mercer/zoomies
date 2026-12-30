@@ -1,0 +1,64 @@
+# Notes from outside, over USB and into the jack: yarn, from one at a time. They don't wake the band, and they leave the tempo and what is caught alone.
+wait 3000
+expect visits 0
+midi USB 90 3C 64
+wait 200
+expect visits 1
+midi USB 80 3C 00
+midi USB 90 3C 00
+midi USB B0 40 7F
+midi USB E0 00 60
+wait 200
+expect visits 1
+# drums, and somebody else while the first is still there
+midi USB 99 24 7F
+midi TRS 90 40 64
+wait 100
+expect visits 1
+wait 2300
+midi TRS 90 40 64
+wait 100
+expect visits 2
+expect bpm 124
+wait 3000
+tap SEQ
+wait 300
+expect caught 1
+midi TRS 90 43 64
+wait 300
+expect visits 3
+tap SEQ
+wait 100
+tap PLAY
+wait 300
+expect playing 0
+midi TRS 90 45 64
+wait 200
+expect playing 0
+# shown twice, a tune is his. And HOME has the one before
+tap PLAY
+wait 9000
+midi USB 90 41 64
+wait 480
+midi USB 90 48 64
+wait 480
+midi USB 90 44 64
+wait 480
+midi USB 90 4B 64
+wait 2400
+expect mine 0
+midi USB 90 41 64
+wait 480
+midi USB 90 48 64
+wait 480
+midi USB 90 44 64
+wait 480
+midi USB 90 4B 64
+wait 1600
+expect mine 1
+shot learnt.png
+press HOME
+wait 700
+release HOME
+wait 200
+expect mine 0

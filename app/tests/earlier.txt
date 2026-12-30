@@ -25,7 +25,7 @@ expect caught 0
 expect past 0
 # what was before another tune is not this one's
 wait 52000
-expect past 2
+expect past >1
 tap ARP
 wait 100
 expect past 0
@@ -52,3 +52,13 @@ wait 100
 tap SEQ
 wait 100
 expect caught 0
+# and beyond them all, what you caught before
+expect past 0
+wait 12000
+expect past 1
+press SEQ
+wait 2200
+expect ago 2
+expect caught 1
+shot before.png
+release SEQ
