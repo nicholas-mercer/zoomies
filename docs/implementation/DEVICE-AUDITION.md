@@ -170,6 +170,22 @@ With the first one installed, name that instead:
 
 It ends in `sessions/session-DATE-TIME/`, which git ignores: `summary.md`, `log.jsonl`, the copies. **To hand it back,** give Claude that folder's path and your filled-in form.
 
+**To show it to somebody else,** or attach it to an issue, make a small zip of it. This asks nothing of the FM-1 and works with it unplugged. First, what would be in it:
+
+```bash
+python3 tools/fm1_session.py bundle sessions/session-DATE-TIME
+```
+
+Then the zip:
+
+```bash
+python3 tools/fm1_session.py bundle sessions/session-DATE-TIME --to ~/Desktop/session.zip
+```
+
+- **In it:** the readings, the summary, your notes word for word, and a manifest that keeps what you said was installed apart from what the FM-1 said it was. **It can't prove which build that was.**
+- **Not in it:** the boxes, sound recordings, and the `+` copies. It lists those. To put one in, add `--with` and its name.
+- **Unzip it and read it before you share it.** Names of home folders become `~`. Nothing else is hidden. It isn't sent anywhere, and an issue on GitHub is public.
+
 For one reading without it: the `params` command above, with `> ~/Development/zoomies-fm1-audition/params-1.txt` behind it.
 
 ## 5. Does it work? Ten minutes

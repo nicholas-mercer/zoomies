@@ -6,7 +6,7 @@ simulator.
 ## Set up
 
 You need git, a C compiler, and Python 3.11 or later with Pillow. For the browser version and the website, also Zig and fm1-reader, which the first
-command below fetches and checks, and Node 20 or later for one test.
+command below fetches and checks, and Node 22 and Chrome for the tests of the Play page. Without Chrome, the one that presses its buttons says it was skipped.
 
 ```
 git clone --recursive https://github.com/nicholas-mercer/zoomies
@@ -29,6 +29,7 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 | `./build.sh --rfm1` | A package for the RemoteFM1 app, `app/build/rfm1`. This is **not** for an FM-1 |
 | `./build.sh` | The real FM-1 package, `app/build/zoomies.fwsc` |
 | `python3 tools/fm1_session.py record` | Writes down an FM-1's counters and your notes while you play it. It only reads. [How](docs/implementation/DEVICE-AUDITION.md) |
+| `python3 tools/fm1_session.py bundle DIR --to FILE.zip` | Makes a small zip of a recorded session to show somebody. It needs no FM-1 and sends nothing. Without `--to` it only says what would be in it |
 | `python3 tools/measuring_build.py` | An FM-1 package that times itself, for [an evening of measuring](docs/implementation/FM1-MEASURING.md) |
 
 The last two need the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after

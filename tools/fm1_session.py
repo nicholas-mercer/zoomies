@@ -7,6 +7,8 @@ on the FM-1, nothing leaves this computer.
     fm1_session.py backup --to DIR                             every box and what is playing, into a new folder
     fm1_session.py check DIR                                   opens each of them in the simulator (./build.sh --host first)
     fm1_session.py summary DIR                                 the summary again, from the log (after a crash of this one)
+    fm1_session.py bundle DIR                                  what a zip of it to show somebody would have in it. Asks no FM-1
+    fm1_session.py bundle DIR --to FILE.zip                    makes that zip. It sends it nowhere: read it before you do
 
 While it records, type and press Enter:
     kick swallows the bass         a note, with the time you pressed Enter
@@ -19,15 +21,19 @@ Needs mido and python-rtmidi, and the FM-1 to itself: close the website, the DAW
 import argparse
 import datetime
 import hashlib
+import io
 import json
+import os
 import queue
 import re
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -240,15 +246,50 @@ def vibe_names(about):
     return [p["name"] for p in about["params"] if p["group"] == HIGHEST]
 
 
+# what each kind of line has (Session.write), besides when. A line without it, or cut short, is counted and left out
+LINES = {"device": {"device": dict, "params": list}, "sample": {"v": dict}, "note": {"text": str}, "copy": {"file": str, "creation": (dict, type(None))},
+         "crash report": {"lines": list}, "restart": {"ids": list}, "gap": {"why": str}, "no copy": {"why": str}, "back": {}, "end": {"how": str}}
+DEVICE = ("name", "app_version", "identity", "version", "services", "params", "files")
+PARAM = ("id", "type", "group", "flags", "min", "max", "def", "name", "unit", "labels", "index")
+COPY = ("version", "vibe", "engine", "look", "bpm", "key", "mood", "caught", "asleep")
+
+
+def understood(e):
+    if not isinstance(e, dict) or not isinstance(e.get("t"), str) or type(e.get("s")) not in (int, float) or not 0 <= e["s"] < 1e9 or e.get("kind") not in LINES \
+            or not all(isinstance(e.get(k), t) for k, t in LINES[e["kind"]].items()):
+        return False
+    if e["kind"] == "device":
+        return all(k in e["device"] for k in DEVICE) and all(isinstance(p, dict) and {"id", "group", "name", "labels"} <= p.keys() and isinstance(p["labels"], (list, type(None))) for p in e["params"])
+    if e["kind"] == "copy":
+        return e["creation"] is None or all(k in e["creation"] for k in COPY)
+    return e["kind"] != "sample" or all(type(v) is int for v in e["v"].values())
+
+
+def read_log(raw):
+    """a log's bytes -> its lines, in the order they were written, and how many couldn't be understood"""
+    log, bad = [], 0
+    for line in raw.decode("utf-8", "replace").split("\n"):
+        if not line.strip():
+            continue
+        try:
+            e = json.loads(line)
+        except (ValueError, RecursionError):
+            e = None
+        if understood(e):
+            log.append(e)
+        else:
+            bad += 1
+    return log, bad
+
+
 def summary(at):
     """summary.md, from what the log has. The log's last line may be cut short"""
-    at, log = Path(at), []
-    for line in open(at / "log.jsonl", encoding="utf-8"):
-        try:
-            log.append(json.loads(line))
-        except ValueError:
-            continue
-    given = json.loads((at / "session.json").read_text())
+    at = Path(at)
+    text = summary_of(json.loads((at / "session.json").read_text(encoding="utf-8")), read_log((at / "log.jsonl").read_bytes())[0])
+    (at / "summary.md").write_text(text, encoding="utf-8")
+
+
+def summary_of(given, log):
     about = next((e for e in reversed(log) if e["kind"] == "device"), None)
     samples = [e for e in log if e["kind"] == "sample"]
     out = ["# A session with an FM-1", "", f"- Began {given['began']}. Lasted {log[-1]['s'] / 60:.1f} minutes, {len(samples)} readings, one every {given['every']} s" if log else "- Nothing was written",
@@ -256,9 +297,7 @@ def summary(at):
            f"- Commit, as you gave it: `{given['commit']}`", f"- Package, as you gave it: `{given['package_sha256']}`" + (f" ({given['package']})" if given["package"] else ""),
            "- Every test build calls itself the same, so the FM-1 can't confirm either of those"]
     if not about or not samples:
-        out += ["", "No readings. The log says why."]
-        (at / "summary.md").write_text("\n".join(out) + "\n")
-        return
+        return "\n".join(out + ["", "No readings. The log says why."]) + "\n"
     d, ps = about["device"], about["params"]
     names = {p["id"]: p for p in ps}
     out += [f"- It says: {d['name']} {d['app_version']} ({d['identity']}), {d['params']} numbers",
@@ -299,7 +338,171 @@ def summary(at):
             f"- When, closer than {given['every']} s. A counter's line has the time it was read, not the time it happened.",
             "- Which knob moved, or which vibe was on. (A copy says which vibe.)",
             "- Why something crackled. A save is a late block too, and not everything you hear is one."]
-    (at / "summary.md").write_text("\n".join(out) + "\n")
+    return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------------------------------------------- to show somebody ---
+GIVEN = {"began": "", "commit": "not written down", "package": None, "package_sha256": "not written down", "every": "?", "recorder_commit": ""}
+MOST = 64 << 20                                          # (a day of readings is a few MB)
+
+
+def ordinary(folder, name):
+    """the bytes of a file that is really in that folder. Never through a link, never anything else: a log can name what it likes"""
+    if not name or name != os.path.basename(name) or "\\" in name or ":" in name or name.startswith(".") or any(ord(c) < 32 for c in name):
+        raise ValueError("not a plain file name")
+    try:
+        f = os.open(os.path.join(folder, name), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+    except FileNotFoundError:
+        raise ValueError("missing") from None
+    except OSError:
+        raise ValueError("a link, or it can't be read") from None
+    what = os.fstat(f)
+    if os.path.islink(os.path.join(folder, name)) or not stat.S_ISREG(what.st_mode) or what.st_size > MOST:
+        os.close(f)
+        raise ValueError("not an ordinary file")
+    with open(f, "rb") as g:
+        return g.read()
+
+
+def unnamed(x):
+    """without the names of folders at home, which say who you are. Anything else you typed stays as it is"""
+    if isinstance(x, str):
+        x = x.encode("utf-8", "replace").decode()        # (half a character, which no file can hold)
+        for mine in {str(Path.home()), str(ROOT)}:
+            if len(mine) > 3:
+                x = x.replace(mine, "~" if mine != str(ROOT) else "(zoomies)")
+        return re.sub(r"(?i)(?:/(?:Users|home)|[A-Z]:(?:\\+|/)Users)[\\/]+[^\\/\s\"'`<>|:;,)]+", "~", x)
+    if isinstance(x, dict):
+        return {unnamed(k): unnamed(v) for k, v in x.items()}
+    return [unnamed(v) for v in x] if isinstance(x, list) else x
+
+
+def shareable(e):
+    """a line with what we know belongs in it, and nothing somebody added"""
+    out = {k: e[k] for k in ("t", "s", "kind", *LINES[e["kind"]])}
+    if e["kind"] == "device":
+        out["device"] = {k: e["device"][k] for k in DEVICE}
+        out["params"] = [{k: p[k] for k in PARAM if k in p} for p in e["params"]]
+    if e["kind"] == "copy" and e["creation"]:
+        out["creation"] = {k: e["creation"][k] for k in COPY}
+    return unnamed(out)
+
+
+def bundle_of(at, wanted=()):
+    """a session's folder -> [(name, bytes)] of a bundle, its manifest first. Reads only; the folder stays as it is"""
+    at, wrong, sums = Path(at).expanduser(), [], {}
+    if not at.is_dir():
+        raise SystemExit(f"no such session folder: {at}")
+    raw = {}
+    for name in ("session.json", "log.jsonl"):
+        try:
+            raw[name] = ordinary(at, name)
+            sums[name] = hashlib.sha256(raw[name]).hexdigest()
+        except ValueError as e:
+            if str(e) != "missing":
+                raise SystemExit(f"{name}: {e}. It has to be a file in the session's own folder") from None
+            wrong.append(f"{name} is missing")
+    if not raw:
+        raise SystemExit(f"that isn't a session: neither session.json nor log.jsonl is in {at}")
+    try:
+        told = json.loads(raw.get("session.json", b"{}").decode("utf-8", "replace"))
+        told = told if isinstance(told, dict) else {}
+    except ValueError:
+        told = {}
+        wrong.append("session.json can't be read")
+    given = {k: told[k] if isinstance(told.get(k), (str, int, float)) and not isinstance(told.get(k), bool) else v for k, v in GIVEN.items()}
+    if isinstance(given["package"], str):
+        given["package"] = re.split(r"[\\/]", given["package"])[-1]
+    given = unnamed(given)
+    log, bad = read_log(raw.get("log.jsonl", b""))
+    if bad:
+        wrong.append(f"{bad} line{'s' * (bad > 1)} of the log couldn't be understood (cut short, or not the recorder's) and left out")
+    if not log:
+        wrong.append("the log has nothing in it")
+    elif log[-1]["kind"] != "end":
+        wrong.append("the recording was cut off: it has no end")
+
+    copies, inside = [], {}
+    for name in dict.fromkeys(e["file"] for e in log if e["kind"] == "copy"):
+        one = {"file": unnamed(name)}
+        try:
+            data = ordinary(at, name) if name.endswith(".zoomies") else None
+            if not data or len(data) > 512 or data[:4] != b"ZOOM":
+                raise ValueError("not a creation")
+            one |= {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "in_this_bundle": name in wanted}
+            inside[name] = data
+        except ValueError as e:
+            one |= {"in_this_bundle": False, "why_not": str(e)}
+        copies.append(one)
+    for name in wanted:
+        if name not in inside:
+            raise SystemExit(f"--with {name}: this session has no copy by that name that can go in. It has: {', '.join(inside) or 'none'}")
+
+    kinds = {k: sum(e["kind"] == k for e in log) for k in LINES}
+    samples, devices = [e for e in log if e["kind"] == "sample"], []
+    for e in log:
+        if e["kind"] == "device" and e["device"] not in devices:
+            devices.append(e["device"])
+    clean = [shareable(e) for e in log]
+    files = [("summary.md", summary_of(given, clean).encode()), ("log.jsonl", "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in clean).encode()),
+             *((f"copies/{n}", inside[n]) for n in dict.fromkeys(wanted))]
+    same = at.resolve().name
+    manifest = {
+        "what": "A Zoomies session with an FM-1, to show somebody", "format": 1,
+        "read_me_first": "Read all of it before you share it. The notes are the owner's, word for word. Folder names from home are replaced by ~; nothing else is hidden",
+        "session": {"folder": same if re.fullmatch(r"session-\d{8}-\d{6}", same) else "(another name)", "sha256_of_the_original": sums,
+                    "began": given["began"], "first_line": clean[0]["t"] if clean else None, "last_line": clean[-1]["t"] if clean else None,
+                    "seconds": clean[-1]["s"] if clean else 0, "every_seconds": given["every"], "ended": clean[-1]["how"] if clean and clean[-1]["kind"] == "end" else None},
+        "the_owner_says": {"commit": given["commit"], "package": given["package"], "package_sha256": given["package_sha256"]},
+        "the_fm1_says": [unnamed({k: d[k] for k in ("name", "app_version", "identity")}) for d in devices],
+        "which_build_it_was": "Not proved. The commit and package are what the owner gave. The FM-1 says its name and version, which every test build shares, and never the commit or package it runs",
+        "recorder_commit": given["recorder_commit"],
+        "seen": {"readings": kinds["sample"], "notes": kinds["note"], "gaps": kinds["gap"], "came_back": kinds["back"], "restarts": kinds["restart"], "crash_reports": kinds["crash report"],
+                 "highest_seconds_between_readings": max((round(b["s"] - a["s"], 2) for a, b in zip(samples, samples[1:])), default=None)},
+        "wrong_with_the_recording": wrong,
+        "copies_of_the_tune": copies,
+        "files": [{"file": n, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest()} for n, b in files],
+        "not_in_it": ["the sixteen boxes", "sound recordings", "copies of the tune that weren't asked for by name", "anything else in the folder, a summary.md you changed by hand too: this one is made again from the log"],
+        "it_cannot_tell": ["echoes and tails still sounding, toys and keys being held, yarn in the air, or where in the song it was: a copy starts from the top",
+                           "when a counter moved, closer than the time between two readings", "which knob was turned, or why something crackled"],
+    }
+    return [("manifest.json", (json.dumps(manifest, indent=1, ensure_ascii=False) + "\n").encode()), *files], manifest
+
+
+def bundle(a):
+    files, m = bundle_of(a.dir, a.copies)
+    print(f"From {Path(a.dir).expanduser().resolve()}, which stays as it is.")
+    print("In the zip:" if a.to else "It would have in it:")
+    for n, b in files:
+        print(f"  {n:34} {len(b):>8} bytes")
+    s = m["seen"]
+    print(f"{s['readings']} readings, {s['gaps']} gaps, {s['restarts']} restarts, and your {s['notes']} notes, word for word.")
+    for w in m["wrong_with_the_recording"]:
+        print(f"  Note: {w}")
+    left = [c for c in m["copies_of_the_tune"] if not c["in_this_bundle"]]
+    if left:
+        print("Copies of the tune, left out. To put one in, add --with and its name:")
+        for c in left:
+            print(f"  {ascii(c['file'])[1:-1]}" + (f"  (can't go in: {c['why_not']})" if "why_not" in c else ""))
+    if not a.to:
+        print("Nothing was made. To make it, add --to FILE.zip")
+        return 0
+    to, home = Path(a.to).expanduser(), Path(a.dir).expanduser().resolve()
+    if to.parent.resolve().is_relative_to(home):
+        raise SystemExit("--to: somewhere outside the session's folder, which stays as it is")
+    made = io.BytesIO()
+    with zipfile.ZipFile(made, "w", zipfile.ZIP_DEFLATED) as z:
+        for n, b in files:
+            z.writestr(zipfile.ZipInfo(n), b, zipfile.ZIP_DEFLATED)      # (no clock, no owner: the same session, the same zip)
+    try:
+        with open(to, "xb") as f:
+            f.write(made.getvalue())
+    except FileExistsError:
+        raise SystemExit(f"--to: {to} is there already, and nothing is written over") from None
+    except OSError as e:
+        raise SystemExit(f"--to: {to}: {e.strerror}") from None
+    print(f"Made {to}. It hasn't been sent anywhere. Unzip it and read it before you attach it to a public issue or give it to an agent.")
+    return 0
 
 
 def record(a):
@@ -388,7 +591,7 @@ def check(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    r, b, c, s = (sub.add_parser(n) for n in ("record", "backup", "check", "summary"))
+    r, b, c, s, u = (sub.add_parser(n) for n in ("record", "backup", "check", "summary", "bundle"))
     r.add_argument("--package", required=True, help="the .fwsc you installed, or its SHA-256")
     r.add_argument("--commit", required=True, help="the commit it was built from")
     r.add_argument("--every", type=float, default=5.0, help="seconds between readings (5; 1 at least)")
@@ -398,7 +601,9 @@ def main():
     for p in (r, b):
         p.add_argument("--port", help="part of its MIDI port's name")
         p.add_argument("--serve-cmd", help="a simulator instead")
-    for p in (c, s):
+    u.add_argument("--to", help="the zip to make. Without it, it only says what would be in it")
+    u.add_argument("--with", dest="copies", action="append", default=[], metavar="COPY", help="a copy of the tune to put in, by its name. Again for another")
+    for p in (c, s, u):
         p.add_argument("dir")
     a = ap.parse_args()
     if a.what == "record" and a.every < 1:
@@ -408,7 +613,7 @@ def main():
             summary(a.dir)
             print(Path(a.dir) / "summary.md")
             return 0
-        return {"record": record, "backup": backup, "check": check}[a.what](a)
+        return {"record": record, "backup": backup, "check": check, "bundle": bundle}[a.what](a)
     except C.CompanionError as e:
         print(f"error: {e}", file=sys.stderr)
         return C.EXIT.get(e.code, 1)
