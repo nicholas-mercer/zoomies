@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "creation.h"
-#include <string.h>
 
 #define TAG(a, b, c, d) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | (uint32_t)(d) << 24)
 #define TAG_FILE TAG('Z', 'O', 'O', 'M')
@@ -95,7 +94,7 @@ static int get(const uint8_t **p, creation_t *c)         /* 0: out of bounds */
 {
     phrase_t *h = &c->ph;
     uint32_t i, b, odd = 0;
-    memset(c, 0, sizeof *c);             /* (so two that say the same are the same) */
+    *c = (creation_t){0};                /* (so two that say the same are the same) */
     h->seed = r32(p);
     h->bars = r32(p);
     c->bpm10 = r16(p);

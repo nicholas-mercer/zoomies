@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "music.h"
 #include "worlds.h"
-#include <string.h>
 
 const uint8_t MUS_MOOD[NMOODS][5] = {{0, 3, 5, 7, 10}, {0, 2, 3, 7, 8}, {0, 1, 5, 7, 8}, {0, 2, 4, 7, 9}, {0, 2, 4, 7, 11}};
 static const uint8_t SCALE[NMOODS][7] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 8, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 4, 5, 7, 9, 11}};
@@ -558,7 +557,7 @@ void music_seed(music_t *m, uint32_t seed)
 
 void music_init(music_t *m, uint32_t seed)
 {
-    memset(m, 0, sizeof *m);
+    *m = (music_t){0};
     m->root = 48;
     m->zoom = 40;
     m->chaos[CH_LEASH] = 100;
@@ -1228,12 +1227,11 @@ static void write_down(music_t *m)       /* a bar has ended: so has a time round
     if (p->whole) {
         phrase_t was = p->ph;
         p->ph = m->ph;                   /* the notes and the lengths as they are now, the heads and the count as they were */
-        memcpy(p->ph.pos, was.pos, sizeof was.pos);
         p->ph.cbar = was.cbar % (m->pace * m->len[PAT_CHORD]);
         p->ph.bars = was.bars;
         p->ph.left = was.left;
         for (uint32_t k = 0; k < 3u; k++)
-            p->ph.pos[k] %= m->len[k];
+            p->ph.pos[k] = (uint8_t)(was.pos[k] % m->len[k]);
         m->log->done++;                  /* (it stays as it is until the one after this has ended) */
         m->log->at ^= 1u;
     }
