@@ -1,5 +1,7 @@
 # The shape of the music, in numbers
 
+> **History.** These are numbers of the loop and the living band, which this branch doesn't have any more. `shape_test` went with them. The new ones: [the handoff](../design-by-playing/HANDOFF.md).
+
 Printed by `app/build/sound/shape_test report` (built by `./tests/run_tests.sh`). The same every time. Host only: it reads the events, it doesn't
 listen. The numbers say what happens, never whether it's good.
 

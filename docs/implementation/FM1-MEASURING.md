@@ -5,7 +5,7 @@
 What it settles: whether there's room for a sound effect (item 10 of [the stack](STACK.md)), what one core costs, and where the time goes. None of the
 other candidates waits for it, but each has a short check of its own in STACK.md.
 
-**For the living band** (its own branch): this evening, with [six things on top](LIVING-BAND.md#on-an-fm-1). Which files, backing up and going back: [the living band on an FM-1](DEVICE-AUDITION.md). Its recorder can take the readings for you.
+**For the four patterns** (`feat/design-by-playing`): the same evening. "What plays" says `four patterns`, there are no looks any more, and the heaviest case has every TANGLE full and LEASH at 31. Which files, backing up and going back: [on an FM-1](DEVICE-AUDITION.md). The recorder can take the readings for you.
 
 ## Which builds
 
@@ -24,19 +24,19 @@ Install with `python3 base/tools/fm1_install.py PACKAGE`, as [last time](../HARD
 
 ## One tune at a time, or the numbers mix
 
-The counters are kept for each **vibe**, not for each engine or look. "Highest load", "Blocks too late" and "Longest block" only ever go up, and go back to nothing **when the FM-1 is switched off**. So after an old tune and a new one in the
+The counters are kept for each **vibe**, not for each engine. "Highest load", "Blocks too late" and "Longest block" only ever go up, and go back to nothing **when the FM-1 is switched off**. So after an old tune and a new one in the
 same vibe, nobody can say whose the number is. Don't subtract one from the other either: the highest of two things says nothing about the lower one.
 
 For each thing you want a number for:
 
 1. Open or make the tune. PLAY to nap, wait ten seconds so it's saved, switch off and on.
-2. "What plays" in `params` says which engine. **It doesn't say which look:** a `+` copy in the recorder does (`look` 3 is new in this build, 2 is `44c47f9`'s).
+2. "What plays" in `params` says which engine.
 3. Stay in that vibe and that tune for the time you've chosen. Then `params`, once, and write it down before touching anything.
 4. The next one: from 1.
 
 "This vibe, longest block" and "on average" start over by themselves when the vibe changes. The recorder's own readings each five seconds are "Load now", so those can be told apart by time.
 
-**What to write down, always together:** first core's own work (this core's voices, chords and bass, effects, music and MIDI), the wait for the second core, the longest block, late blocks, notes at once and how often a note had to go, cores in use and why not two, "What plays", the look, the vibe.
+**What to write down, always together:** first core's own work (this core's voices, chords and bass, effects, music and MIDI), the wait for the second core, the longest block, late blocks, notes at once and how often a note had to go, cores in use and why not two, "What plays", the vibe.
 
 **About dropping notes when it gets tight:** `load.h` allows fewer notes, down to 3, from 88% on. The first two voices are the first core's, so what goes is the second core's work. In timings on a Mac the first core's own work stayed the same.
 That does **not** mean it does nothing on an FM-1: the first core waits for the second at the end of each block, so if the second is the later one, it gets shorter. If the first one is, it helps little. Which it is, is what this evening finds out. Until then nothing about it changes.

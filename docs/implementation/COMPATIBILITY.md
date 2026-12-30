@@ -1,5 +1,39 @@
 # What is already made stays as it is
 
+The contract from version 5 on. `tests/save_test.c`, `tests/share_test.py` and `tests/share_test.mjs` hold the code to it.
+
+## Version 5
+
+One engine, one format. A creation is 238 bytes: the four patterns as they are and as they were at home, their lengths and TANGLEs, where each one is, the chords, the bar, the seed that luck goes by, and every knob. A file is that with
+"ZOOM", a version, an engine and a checksum: 250 bytes. `app/save/creation.h` has the layout.
+
+1. **The notes are kept, not a recipe for them.** So worlds, premises and new ideas may get better, and what is kept doesn't change.
+2. **What happens to a kept tune afterwards does go by the code:** how it strays, how a step becomes a note over a chord, when it sounds. A change to that is another `SAVE_ENGINE`, once a build with this one is public.
+   `kept()` in `tests/save_test.c` plays four creations from this version's beginning (`tests/fixtures/v5/`) for 64 bars and compares every event.
+3. **What can't be read is called what it is:** cut short, not ours, from an older Zoomies, from a newer one, damaged, or nonsense under a good checksum. Nothing is changed by any of them, and nothing is cut down to fit.
+4. A newer Zoomies' boxes in flash are left alone, and can't be written over by this one.
+
+## What came before is let go of, once
+
+Versions 1 to 4 (everything to 1.3.0-beta1) held a loop or the living band's mind. This engine can play neither. The owner decided on 2026-12-30 that nothing needs to be carried over: there were no other users and nothing worth keeping.
+
+**On the first start** over an older Zoomies: it says A FRESH START, begins a new tune, and writes its own two objects anew: *your place* (what was playing, whether it starts asleep) and *the sixteen boxes*, now empty. That happens once.
+The household (how well the pets know you) has a format of its own, which hasn't changed, and stays. It touches nothing else: not the FM-1's calibration, its settings, the bootloader or any other firmware's data.
+
+**To go back** to 1.3.0-beta1, install that again. It will call this version's boxes "from a later Zoomies" and leave them alone, so for boxes of its own it needs copies saved to a computer beforehand.
+
+## Tests that went with it
+
+| Gone | Why | What holds the same promise now |
+| --- | --- | --- |
+| `tests/band_test.c`, `tests/shape_test.c` | They tested the living band, its looks, and the loop's ways, note for note | `tests/music_test.c`: locks, lengths, limits, anchors, learning, every key and mood, wrap-around |
+| Openings of versions 1 to 4, looks and ways in `save_test.c` and `share_test.mjs` | There is nothing left that could play them | Each of those files is refused by name, and nothing is changed by looking |
+| `app/tests/looks.txt` | One look a vibe now | `app/tests/shelf.txt` |
+
+`tests/fixtures/v1`, `v124` and `dev0-*` are still the files those builds wrote. They are only used to check that they are refused.
+
+<details><summary>The contract from 1.2.0-beta1 to 1.3.0-beta1, for the record</summary>
+
 The contract for every candidate from 1.2.0-beta1 on. `tests/save_test.c`, `tests/shape_test.c` and `tests/share_test.mjs` hold the code to it.
 
 ## Ways
@@ -92,3 +126,5 @@ Since 1.3.0-beta1 too. A creation also says which **look** its vibe had: byte 22
 1. The bit in `music.h`, in `WAYS_KNOWN` and `WAYS_NOW`, and a row above.
 2. Everything it does behind `m->ways & WAY_...`. No other use of the engine's own luck (`rng`) when it is off.
 3. `./tests/run_tests.sh`. `tests/fixtures/v1/events.txt` passes unedited. Once a way is public, a fixture of a creation with it goes in, and is never edited either.
+
+</details>

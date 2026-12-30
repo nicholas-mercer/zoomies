@@ -1,5 +1,7 @@
 # The vibes
 
+> **History.** How each place *plays* is described here as the living band did it. On this branch that comes from `app/music/worlds.h`, and the looks are gone: the sounds are those of the last one.
+
 What each of the eight is for, how it is put together, and how to add one or make one better. On the branch of [the living band](LIVING-BAND.md) only, until that is merged.
 
 > **Everything below about how a vibe sounds is what was meant.** Whoever wrote these profiles could not hear them. They were worked out from what the code does and checked with measurements.
