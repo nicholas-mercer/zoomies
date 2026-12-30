@@ -1,0 +1,92 @@
+# Each write is a dip in the sound, so few of them while it plays; and it is never left quiet.
+wait 1000
+wait 600000
+expect store_writes 0
+turn K1 2
+wait 3000
+expect store_writes 0
+turn K1 2
+wait 8000
+expect store_writes 0
+wait 3000
+expect store_writes >0
+expect store_writes <3
+expect quiet 0
+# turned all the time: once a minute at most, and it does get written
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+turn K2 1
+wait 9000
+turn K2 -1
+wait 9000
+expect store_writes >1
+expect store_writes <5
+expect quiet 0
+# a knob turned just as the sound goes down for a write puts the write off: the sound comes back at once
+# (the dip is some 35 ms, just under ten seconds after the turn: these six waits are there to land one inside it)
+# (the dip is some 35 ms, just under ten seconds after the turn: these six waits are there to land one inside it)
+wait 62000
+turn K1 -1
+wait 9900
+turn K1 1
+wait 60
+expect quiet 0
+turn K1 1
+wait 9910
+turn K1 -1
+wait 60
+expect quiet 0
+turn K1 -1
+wait 9920
+turn K1 1
+wait 60
+expect quiet 0
+turn K1 1
+wait 9930
+turn K1 -1
+wait 60
+expect quiet 0
+turn K1 -1
+wait 9940
+turn K1 1
+wait 60
+expect quiet 0
+turn K1 1
+wait 9950
+turn K1 -1
+wait 60
+expect quiet 0
+wait 13000
+expect quiet 0
+# a box is written straight away, with the pets in the same dip
+tap SAVE
+wait 60
+tapkey w3
+wait 300
+expect boxes 1
+expect quiet 0
+power
+wait 1000
+expect boxes 1

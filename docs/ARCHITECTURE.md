@@ -42,8 +42,9 @@ interrupt never does.
 
 ## Keeping things
 
-Erasing flash stops everything on the chip, the interrupt too, for longer than one block of sound lasts. So the sound is hushed for a moment
-around a save, and saves are kept rare: boxes when you pack them, your place at most every 30 seconds while it plays. Each save goes to a second copy, and
+Erasing flash stops everything on the chip, the interrupt too, for longer than one block of sound lasts. So the sound is faded out
+and in around a save (`dip` in `app.c`), and saves are kept rare while it plays: boxes when you pack them, your place once you've left things alone for ten seconds, at most
+once a minute, and what the pets remember along with either, or every half hour. Napping, it's all written at once. Each save goes to a second copy, and
 the first is left alone until the new one is whole.
 
 A creation is written byte by byte, with a version and a checksum, never as a C struct. `app/save/creation.h` has the layout.

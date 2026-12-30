@@ -32,7 +32,7 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## Good to know
 
-- **There is a short silence when it saves,** about every 30 seconds at the most while you're changing things. The FM-1 can't do both at once.
+- **There is a short dip in the sound when it saves,** once a minute at the most while you're changing things, and when you pack a box. The FM-1 can't do both at once.
 - **Undo is one step.** It covers surprises, vibes, boxes and files. It doesn't cover turning a knob: turn it back.
 - **A creation starts from the top,** not from the beat where you saved it. Caught, it goes round exactly. Not caught, it starts the same and then wanders.
 - **How well they know you stays on your FM-1.** It isn't in the files.
