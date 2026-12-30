@@ -1,0 +1,4 @@
+# what the lab was made and checked with (python 3.12). numpy and scipy are needed; matplotlib only for the pictures
+numpy==2.3.4
+scipy==1.16.3
+matplotlib==3.10.8

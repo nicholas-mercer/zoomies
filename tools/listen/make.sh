@@ -1,23 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Design by playing, to hear: app/build/listen/index.html. The FM-1's own code on this computer, and beside it the build before this one (baseline.sh), through the
+# Design by playing, to hear, all of it: app/build/listen-all/index.html, a hundred clips and half a gigabyte. (short.sh makes the page to listen to.) The FM-1's own code on this computer, and beside it the build before this one (baseline.sh), through the
 # same renderer. Two minutes or so. Needs ffmpeg and python3. The seeds were written down here before anything was rendered, and none is one it was made with.
 # NAME.flac is what came out; NAME.m4a is that with one gain for all of it, so that every one is as loud as the next (page.py; the gains are in levels.md).
 set -e
 cd "$(dirname "$0")/../.."
-out=app/build/listen
-b=app/build/baseline/app
+out=app/build/listen-all
+tools=app/build/listen
 mkdir -p "$out"
 rm -f "${out:?}"/*.wav "${out:?}"/*.m4a "${out:?}"/*.flac "${out:?}"/*.lev "${out:?}"/*.args
-sh tools/listen/baseline.sh
-cc="${CC:-cc} -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-format-nonliteral -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device"
-now="app/save/creation.c app/music/music.c"
-was="$b/save/creation.c $b/music/music.c $b/music/band.c"
-$cc -Iapp -o "$out/render" tools/listen/render.c app/sound/sound.c $now -lm &
-$cc -Iapp -o "$out/events" tools/listen/events.c $now &
-$cc -DBASELINE -I$b -o "$out/render_before" tools/listen/render.c $b/sound/sound.c $was -lm &
-$cc -DBASELINE -I$b -o "$out/events_before" tools/listen/events.c $was &
-wait
+sh tools/listen/build.sh
+for t in render events render_before events_before; do cp "$tools/$t" "$out/"; done
 {
     for v in 0 4 8 6; do echo "render ten-$v vibe=$v seed=9101 secs=600"; done                          # (the longest first)
     for v in 0 1 2 3 4 8 6 7; do for s in 9001 9002 9003 9004; do                                        # fresh, one after the other

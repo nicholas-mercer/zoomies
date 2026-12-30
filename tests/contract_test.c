@@ -147,6 +147,28 @@ static void taking_over(void)            /* six are ringing and a seventh comes:
     printf("  a seventh note: the quietest makes way, and the biggest step then is %.2f of the usual biggest\n", worst);
 }
 
+static void moving_house(void)           /* a bass note is ringing and the place changes under it: G has two kinds of voice, and going over is not a click */
+{
+    uint32_t v, w;
+    double worst = 0;
+    for (v = 0; v < NVIBES; v++)
+        for (w = 0; w < NVIBES; w++) {
+            double usual = 0, then = 0;
+            quiet_room(v);
+            snd_set(P_BRIGHT, 0.25f), snd_set(P_FUZZY, 0.2f), snd_set(P_AIR, 0), snd_set(P_SNAP, 0), snd_set(P_GRIT, 0);
+            go(0.3, 0);
+            snd_bass(33, 0.8f, 4);
+            go(0.7, 0);
+            go(0.3, &usual);
+            snd_vibe(&profile(w)->snd);
+            go(0.02, &then);
+            go(0.3, &usual);
+            NEED(then < usual * 1.5 + 0.002, "%s to %s: the bass jumps by %.4f, where %.4f is usual", VIBES[v].name, VIBES[w].name, then, usual);
+            worst = then / usual > worst ? then / usual : worst;
+        }
+    printf("  from any place to any other under a bass note: the biggest step then is %.2f of the usual biggest\n", worst);
+}
+
 static void again(void)                  /* from silence the same calls give the same sound, to the last bit: noise, tuning and all */
 {
     uint32_t v, k;
@@ -242,6 +264,7 @@ int main(int argc, char **argv)
     else {
         gates();
         taking_over();
+        moving_house();
         again();
         times();
     }

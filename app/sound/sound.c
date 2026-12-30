@@ -44,6 +44,8 @@ static voice_t vo[VOICES];
 static pad_t pad[3];
 static volatile float want[NPARAM];      /* as the knobs say */
 static float now_[NPARAM], eff[NPARAM];  /* gliding there; and with the macros on top */
+static snd_vibe_t g_soon;                /* the voice G is on his way to */
+static float g_up = 1.0f, g_to = 1.0f;
 static snd_vibe_t vibe = {1200.0f, 1.0f, 0.3f, SND_AS_BEFORE};           /* (only set and read in the audio interrupt, or before it runs) */
 static volatile float beat_hz = 2.0f;
 static float cutoff_oct, cut_base, trim;
@@ -84,7 +86,25 @@ void snd_init(void)
 
 void snd_vibe(const snd_vibe_t *v)
 {
+    snd_vibe_t was = vibe;
     vibe = *v;
+    g_soon = *v;
+    if (bass_amp < 1e-4f) {
+        g_to = 1.0f;                     /* nobody hears him: at once */
+        return;
+    }
+    vibe.voice = was.voice, vibe.bass = was.bass, vibe.bass_saw = was.bass_saw;      /* he has two voices, and going from one to the other in mid-note was a click: */
+    g_to = 0.0f;                         /* he ducks for some 10 ms, and comes back as the other (g_turns) */
+}
+
+static void g_turns(void)                /* once in SND_SUB frames, before he plays */
+{
+    if (g_to == 0.0f && (g_up < 0.01f || bass_amp < 1e-4f)) {
+        vibe.voice = g_soon.voice, vibe.bass = g_soon.bass, vibe.bass_saw = g_soon.bass_saw;
+        g_to = 1.0f;
+    }
+    if (g_to == 1.0f && g_up > 0.9999f)
+        g_up = 1.0f;
 }
 
 void snd_set(uint32_t p, float v)
@@ -100,6 +120,9 @@ static void clear(filt_t *f) { f->b1 = f->b2 = f->lp = 0.0f; }
 void snd_silence(void)
 {
     uint32_t i;
+    if (g_to == 0.0f)
+        vibe.voice = g_soon.voice, vibe.bass = g_soon.bass, vibe.bass_saw = g_soon.bass_saw;
+    g_up = g_to = 1.0f;
     for (i = 0; i < VOICES; i++) {
         vo[i].fast = vo[i].slow = vo[i].amp = vo[i].up = vo[i].phm = vo[i].phs = vo[i].fl.x = vo[i].fr.x = 0.0f;
         vo[i].ph[0] = vo[i].ph[1] = vo[i].ph[2] = 0.0f;
@@ -623,8 +646,9 @@ static void bass_voice(float *out, float *l, float *r, uint32_t n)
         x = bass_ph + bass_ph2 - 1.0f - 0.5f * (blep(bass_ph, bass_inc) + blep(bass_ph2, inc2));
         step(&bass_c, &by);
         x = filt(&bass_f, &bass_c, x) * push;
-        x = x / fm_sqrtf(1.0f + x * x) * body * bass_amp * level;
-        out[j] = fm_sin_turns(bass_ph) * clean * bass_amp * level + x * (1.0f - send);
+        g_up += (g_to - g_up) * 0.012f;
+        x = x / fm_sqrtf(1.0f + x * x) * body * bass_amp * level * g_up;
+        out[j] = fm_sin_turns(bass_ph) * clean * bass_amp * level * g_up + x * (1.0f - send);
         l[j] += x * send;
         r[j] += x * send;
     }
@@ -654,7 +678,8 @@ static void bass(float *out, uint32_t n)
         step(&bass_c, &by);
         x = filt(&bass_f, &bass_c, x) * 1.8f;
         x = x / fm_sqrtf(1.0f + x * x);                  /* a little warmth, so small speakers hear it too */
-        out[j] = x * bass_amp * level * 0.55f;
+        g_up += (g_to - g_up) * 0.012f;
+        out[j] = x * bass_amp * level * 0.55f * g_up;
     }
     if (bass_left < -1e6f)
         bass_left = -1.0f;
@@ -801,6 +826,7 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     voices(l, r, n, 0, VOICES - FAR_VOICES, &air_noise[0]);
     MEASURE(clock, MEAS_NEAR);
     pads(pad_x, pad_y, n);
+    g_turns();
     if (vibe.voice.body > 0.0f)
         bass_voice(low, pad_x, pad_y, n);
     else
