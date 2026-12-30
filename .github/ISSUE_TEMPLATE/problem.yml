@@ -31,5 +31,11 @@ body:
   - type: textarea
     id: file
     attributes:
-      label: "A creation"
-      description: "Only if it's about one, and only if you're happy to share it: it will be public. Put the .zoomies file in a zip first, because GitHub doesn't take it as it is."
+      label: "A creation: its link, or its file"
+      description: "Only if it's about one, and only if you're happy to share it. **This form is public: anyone can read it, open the link and keep the tune.** The easy way is Copy a link on the Play page, pasted here. A .zoomies file works too: put it in a zip first, because GitHub doesn't take it as it is."
+      placeholder: "https://ifitfitsitsits.cc/play/#z=…"
+  - type: textarea
+    id: bundle
+    attributes:
+      label: "What the session recorder wrote"
+      description: "Only if you ran tools/fm1_session.py and made a bundle with it. Unzip it and read it first: your own notes are in it word for word, and it will be public here."

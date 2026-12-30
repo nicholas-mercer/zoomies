@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Play page: the instrument in its frame, and carrying creations to and from it or an FM-1. Nothing sounds, asks for MIDI or
 // changes a creation until something is pressed that says so.
-import { look, looker, fileName, inWords, howItGoes, toLink, inLink, lookInLink } from "./look.js";
-import { Zoomies, notOurs, cap } from "./carry.js";
+import { look, looker, fileName, inWords, howItGoes, whoPlays, toLink, inLink, lookInLink } from "./look.js";
+import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 
@@ -11,10 +11,20 @@ const STORE = "zoomies-emu-store";                       // where the instrument
 let here = null, fm1 = null;                             // the two places, when they can be reached
 let card = null;                                         // the creation that was chosen, not yet put anywhere
 let seen = null;                                         // the boxes, as last looked at in the place chosen
+let last = "";                                           // what the last FM-1 said it was running: worth knowing when it stopped answering
+const running = (v) => (v === "DEV" ? "a test build of Zoomies. Those all call themselves DEV, so it can't say which" : `Zoomies ${v}`);
 let busy = false, opener = null;                         // opener: what was pressed to open a creation, to go back to
 
 const place = () => (picked("where") === "fm1" ? fm1 : here);
 const picked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+const spot = () => (picked("where") === "fm1" ? "on your FM-1" : "in this browser");
+/** what was seen in the boxes is of a Zoomies that was there then: nothing is aimed at it any more */
+function unsee() {
+  seen = null;
+  $("list").replaceChildren();
+  $("box").replaceChildren();
+  document.querySelector('input[name="to"][value="play"]').checked = true;
+}
 function tell(text) { $("by-hand").hidden = true; $("said").textContent = text; $("wrong").textContent = ""; }
 function sorry(text) { $("by-hand").hidden = true; $("wrong").textContent = text; $("said").textContent = ""; }
 
@@ -45,14 +55,15 @@ addEventListener("zoomies-on", (e) => {
   if (here) here.close();
   here = new Zoomies(e.detail.input, e.detail.output, "Zoomies in this browser");
   $("off").disabled = false;
-  if (picked("where") === "here") { seen = null; tell(card ? "" : "Zoomies is on."); }
+  if (picked("where") === "here") { unsee(); tell(card ? "" : "Zoomies is on."); }
   $("waiting").hidden = true;
   show();
   if (card) toCard();
 });
 $("off").addEventListener("click", () => {
   if (here) here.close();
-  here = seen = null;
+  here = null;
+  if (picked("where") === "here") unsee();
   $("off").disabled = true;
   putFrame();                                            // (the old frame goes, and its sound with it)
   tell("Zoomies is off. Your boxes are still here, and so is your sound as it was last saved.");
@@ -68,6 +79,13 @@ function show() {
   const usb = picked("where") === "fm1", at = place();
   $("plug").hidden = !usb || !!(fm1 && !fm1.gone);
   $("asleep").hidden = usb || !!here;
+  const a = usb ? fm1 && !fm1.gone && fm1 : here;
+  $("at").textContent = usb
+    ? a ? `You're working with your FM-1. It says it's running ${running(a.version)}.`
+      : `No FM-1 is connected.${last ? ` The last one said it was running ${last}.` : ""}`
+    : a ? `You're working with Zoomies in this browser. An FM-1 isn't touched.` : "";
+  $("at").hidden = !$("at").textContent;
+  for (const e of document.querySelectorAll(".whose")) e.textContent = spot();
   for (const id of ["save", "copy", "look", "all"]) $(id).disabled = busy || !at;
   for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect")) e.disabled = busy;
   $("never").disabled = busy;
@@ -86,7 +104,7 @@ async function job(doing, f) {
     sorry(why(e));
   } finally {
     busy = false;
-    if (fm1 && fm1.gone) { fm1.close(); fm1 = null; if (picked("where") === "fm1") seen = null; }
+    if (fm1 && fm1.gone) { fm1.close(); fm1 = null; if (picked("where") === "fm1") unsee(); }
     show();
     // (a button that was off for a moment, or has gone, takes the keyboard's place on the page with it)
     if (from !== document.body && document.activeElement === document.body) {
@@ -96,12 +114,8 @@ async function job(doing, f) {
   }
 }
 function why(e) {
-  const usb = picked("where") === "fm1";
-  const more = { gone: usb ? "Plug it in and press Connect again." : "Switch it on again.",
-    silent: usb ? "Check its screen before you try again." : "Try again, or switch it off and on.",
-    unsure: "The creation may have arrived anyway, so check the screen before you try again.",
-    unread: "Try again.", failed: "Nothing was changed. Its screen says why.", changed: "Check the list and choose again." }[e.code];
-  return more ? `${e.message} ${more}` : e.code === "busy" ? e.message : `That didn't work: ${e.message || e}`;
+  const more = whatNow(e.code, picked("where") === "fm1");
+  return more === undefined ? `That didn't work: ${e.message || e}` : `${e.message} ${more}`.trim();
 }
 
 // ---------------------------------------------------------------------------------------------------- to a computer ---
@@ -146,7 +160,7 @@ $("copy").addEventListener("click", async () => {
 });
 $("look").addEventListener("click", () => job("Looking in the boxes…", async () => { await lookInBoxes(); tell("Here's what's in them."); }));
 $("all").addEventListener("click", () => job("Reading everything…", async () => {
-  const at = place(), playing = await at.playing(), boxes = await lookInBoxes();
+  const at = place(), playing = await at.anything(), boxes = await lookInBoxes();
   const two = (n) => String(n).padStart(2, "0");
   const files = [{ name: `now-playing-${fileName(playing)}`, data: playing.bytes }];
   boxes.forEach((it, k) => { if (it) files.push({ name: `box-${two(k + 1)}-${fileName(it)}`, data: it.bytes }); });
@@ -157,7 +171,13 @@ $("all").addEventListener("click", () => job("Reading everything…", async () =
 }));
 
 async function lookInBoxes() {
-  seen = await place().boxes();
+  try {
+    seen = await place().boxes();
+  } catch (e) {
+    unsee();
+    throw e;
+  }
+  fillBoxes();
   $("list").replaceChildren(...seen.map((it, k) => {
     const li = document.createElement("li");
     const number = document.createElement("b"), what = document.createElement("span");
@@ -166,7 +186,10 @@ async function lookInBoxes() {
     li.append(number, what);
     if (it) {
       li.className = "full";
-      li.title = inWords(it);
+      const more = document.createElement("small");
+      more.textContent = it.ok ? `${it.vibe}, ${it.caught ? "caught" : "wandering"}` : "This page can't read it. You can still save it.";
+      if (it.ok) li.title = inWords(it);
+      li.append(more);
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "Save";
@@ -180,7 +203,8 @@ async function lookInBoxes() {
         await copyLink(async () => it);
         byHand();
       });
-      li.append(b, c);
+      li.append(b);
+      if (it.ok) li.append(c);
     }
     return li;
   }));
@@ -224,30 +248,35 @@ for (const b of document.querySelectorAll("#ours button")) b.addEventListener("c
 function drawCard() {
   $("card").hidden = !card;
   if (!card) return;
-  const at = place(), usb = picked("where") === "fm1", box = picked("to") === "box", k = +$("box").value || 0;
-  const it = seen && seen[k];
+  const at = place(), usb = picked("where") === "fm1", box = picked("to") === "box", chosen = $("box").value !== "", k = +$("box").value;
+  const it = seen && chosen && seen[k], no = at ? at.cannot(card) : "";
   $("card-name").textContent = card.name;
   $("card-what").textContent = inWords(card);
   $("card-how").textContent = howItGoes(card);
-  $("to-legend").textContent = usb ? "On your FM-1" : "On this page";
+  $("card-band").textContent = whoPlays(card);
+  $("to-legend").textContent = usb ? "On your FM-1" : "In this browser";
   $("box-pick").hidden = !box || !seen;
   $("first").hidden = box || !at;
   $("first").disabled = busy;
-  $("do").textContent = !box ? "Play it now" : !seen ? "Put it in a box" : it ? `Replace what's in box ${k + 1}` : `Put it in box ${k + 1}`;
-  $("do").disabled = busy || !at || (box && !seen);
+  $("do").textContent = !box ? "Play it now" : !seen || !chosen ? "Put it in a box" : it ? `Replace what's in box ${k + 1}` : `Put it in box ${k + 1}`;
+  $("do").disabled = busy || !at || !!no || (box && (!seen || !chosen));
   $("card-warn").textContent = !at ? (usb ? "Connect your FM-1 first." : "Switch Zoomies on first, up at the top. Nothing changes until you choose here.")
+    : no ? `${no} Nothing was sent. Update it first, or play this in the browser: choose "Zoomies on this page" above.`
+    : box && !seen ? "Looking in the boxes comes first."
+    : box && !chosen ? "All sixteen boxes are full. Choose the one to replace, or cancel and save what's in them first."
     : !box ? "This replaces what's playing now. If you'd miss that, save it first. Holding HOME gets it back too, but only until your next big change."
-    : it ? `${it.name} is in box ${k + 1}, and this replaces it. Hold HOME straight afterwards if you want the old one back.`
+    : it ? `${it.ok ? it.name : "Something this page can't read"} is in box ${k + 1}, and this replaces it. Hold HOME straight afterwards if you want the old one back.`
     : "What's playing now won't change.";
 }
 function fillBoxes() {
   const was = $("box").value;
   $("box").replaceChildren(...seen.map((it, k) => new Option(`${k + 1}: ${it ? it.name : "empty"}`, k)));
-  const free = seen.findIndex((it) => !it);
-  $("box").value = was && !seen[+was] ? was : String(Math.max(0, free));
+  const free = freeBox(seen);
+  if (free < 0) $("box").prepend(new Option("Choose a box", ""));
+  $("box").value = was && !seen[+was] ? was : free < 0 ? "" : String(free);
 }
 for (const r of document.querySelectorAll('input[name="to"]')) r.addEventListener("change", async () => {
-  if (picked("to") === "box" && place()) await job("Looking in the boxes…", async () => { await lookInBoxes(); fillBoxes(); tell(""); });
+  if (picked("to") === "box" && place()) await job("Looking in the boxes…", async () => { await lookInBoxes(); tell(""); });
   show();
 });
 $("box").addEventListener("change", show);
@@ -255,21 +284,22 @@ $("never").addEventListener("click", () => { card = null; forget(); $("waiting")
 $("do").addEventListener("click", async () => {
   const it = card, at = place(), k = +$("box").value;
   if (picked("to") === "play") {
-    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; forget(); tell(`${it.name} is playing. Hold HOME if you want the last one back.`); });
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; forget(); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
   } else {
     await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
       const before = at === here ? stored() : null, same = seen[k] && String(seen[k].bytes) === String(it.bytes);
       try {
         await at.pack(k, it, seen[k]);
       } catch (e) {
-        if (e.code === "changed") { await lookInBoxes(); fillBoxes(); }
+        if (e.code === "changed") await lookInBoxes().catch(() => {});
+        if (e.code === "unsure") unsee();
         throw e;
       }
       const kept = at !== here || same || await changed(before);
       card = null;
       forget();
-      await lookInBoxes();
-      if (kept) tell(`${it.name} is in box ${k + 1}.`);
+      await lookInBoxes().catch(() => {});             // (it is in there, whether or not the list can be had again)
+      if (kept) tell(`${it.name} is in box ${k + 1} ${spot()}.`);
       else sorry(`${it.name} is in box ${k + 1}, but this browser couldn't save it. It'll be gone when you close the page, so save it to your computer now.`);
     });
   }
@@ -286,9 +316,7 @@ async function changed(before) {
 
 // ------------------------------------------------------------------------------------------------------- an FM-1 ---
 for (const r of document.querySelectorAll('input[name="where"]')) r.addEventListener("change", () => {
-  seen = null;
-  $("list").replaceChildren();
-  document.querySelector('input[name="to"][value="play"]').checked = true;
+  unsee();
   tell("");
   if (picked("where") === "fm1" && !navigator.requestMIDIAccess) {
     $("plug-why").textContent = "This browser can't talk to an FM-1. Chrome and Edge on a computer can. You can still save and open files for the Zoomies on this page.";
@@ -300,7 +328,11 @@ $("connect").addEventListener("click", () => job("Looking for your FM-1…", asy
   let access;
   try {
     access = await navigator.requestMIDIAccess({ sysex: true });
-  } catch {
+  } catch (e) {
+    if (!["NotAllowedError", "SecurityError", "AbortError"].includes(e.name)) {
+      sorry("The browser couldn't start MIDI, so it can't see your FM-1. Close anything else that uses MIDI and press Connect again. If that doesn't help, restart the browser.");
+      return;
+    }
     sorry("The browser didn't give this page permission to use MIDI, so it can't see your FM-1. You can allow it in the site settings, next to the address, then press Connect again.");
     return;
   }
@@ -308,20 +340,24 @@ $("connect").addEventListener("click", () => job("Looking for your FM-1…", asy
   const ok = found.filter((f) => !notOurs(f.hello));
   if (!ok.length) {
     sorry(found.length ? notOurs(found[0].hello)
-      : "No FM-1 answered. Check that your cable carries data as well as power, close anything else that's using the FM-1, and press Connect again.");
+      : "No FM-1 answered. Check that your cable carries data as well as power, close anything else that's using the FM-1, such as a DAW or the session recorder, and press Connect again.");
     return;
   }
   if (ok.length > 1) { sorry("There's more than one FM-1 here. Leave one plugged in, so nothing goes to the wrong one."); return; }
   if (fm1) fm1.close();
   const mine = fm1 = new Zoomies(ok[0].input, ok[0].output, "your FM-1");
+  unsee();                                               // (it may be another one than before)
   access.addEventListener("statechange", () => {
     if (fm1 !== mine || !mine.gone || busy) return;
     mine.close();
     fm1 = null;
-    if (picked("where") === "fm1") { seen = null; $("list").replaceChildren(); sorry("Your FM-1 was unplugged. Plug it in and press Connect again."); }
+    if (picked("where") === "fm1") { unsee(); sorry("Your FM-1 was unplugged. Plug it in and press Connect again."); }
     show();
   });
-  tell(`Connected. ${cap("your FM-1")} is running Zoomies ${ok[0].hello.appVersion}.`);
+  await mine.meet(ok[0].hello);
+  if (mine.gone) { sorry("Your FM-1 was unplugged. Plug it in and press Connect again."); return; }
+  last = running(mine.version);
+  tell(`Connected. Your FM-1 says it's running ${last}.`);
 }));
 
 // a link with a creation in it: shown, like a file that was chosen, and nothing more. Dealt with, it leaves the address, or loading the page

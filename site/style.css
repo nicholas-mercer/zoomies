@@ -187,6 +187,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 #list li b { font: 400 var(--small)/1.2 var(--pixel); display: block; }
 #list .full { background: var(--card); border-color: var(--fold); color: var(--ink); font-weight: 600; }
 #list .full span { display: block; min-height: 2.6em; margin-bottom: .4rem; }
+#list small { display: block; font-size: .85rem; font-weight: 400; margin-bottom: .6rem; }
 #list button { --px: 2px; }
 #list button + button { margin-top: .5rem; }
 

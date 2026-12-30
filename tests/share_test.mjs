@@ -7,8 +7,8 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 const root = new URL("..", import.meta.url).pathname, site = `${root}app/build/site`;
-const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes } = await import(`${site}/js/look.js`);
-const { Zoomies, notOurs } = await import(`${site}/js/carry.js`);
+const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes, whoPlays } = await import(`${site}/js/look.js`);
+const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
 const { crc32 } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
 const read = (f) => new Uint8Array(readFileSync(f));
@@ -27,8 +27,8 @@ function fm1(name) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const p = spawn(`${root}app/build/host/zoomies_host`, ["--serve", dir], { stdio: ["pipe", "pipe", "inherit"] });
-  const ears = new Set(), waiting = [];
-  const input = { state: "connected", addEventListener: (t, f) => ears.add(f), removeEventListener: (t, f) => ears.delete(f) };
+  const ears = new Set(), waiting = [], watching = new Set(), of = (t) => (t === "midimessage" ? ears : watching);
+  const input = { state: "connected", addEventListener: (t, f) => of(t).add(f), removeEventListener: (t, f) => of(t).delete(f) };
   const output = { state: "connected", hears: () => true, answers: () => true, send(d) {
     if (output.state !== "connected") throw new Error("disconnected");
     if (output.hears(d)) p.stdin.write(`sx ${Buffer.from(d).toString("hex").toUpperCase()}\nrun 20\n`);
@@ -42,7 +42,8 @@ function fm1(name) {
   p.stdin.write("run 600\n");
   const z = new Zoomies(input, output, "your FM-1", { timeout: 300, tries: 2 });
   return { z, input, output, stop: () => p.stdin.write("quit\n"),
-    unplug() { input.state = output.state = "disconnected"; } };
+    unplug() { input.state = output.state = "disconnected"; for (const f of watching) f(); },
+    plug() { input.state = output.state = "connected"; for (const f of watching) f(); } };
 }
 const wrong = async (f) => { try { await f(); return ""; } catch (e) { return e.code || `a ${e.name}: ${e.message}`; } };
 const sealed = (b) => { const c = crc32(b); return Uint8Array.from([...b, c & 255, c >> 8 & 255, c >> 16 & 255, c >>> 24]); };
@@ -54,6 +55,10 @@ check("the examples open", ours.every((x) => x.ok), ours.map((x) => x.why));
 check("each has a name and a vibe of its own", new Set(ours.map((x) => x.name)).size === 4 && new Set(ours.map((x) => x.vibe)).size === 4);
 check("a file name anyone can keep", ours.every((x) => /^[a-z]+-[a-z]+\.zoomies$/.test(fileName(x))), ours.map(fileName));
 check("and they have today's ways of playing", ours.every((x) => x.bytes[4] === 2 && x.bytes[28] === 31));
+const kept = Object.fromEntries(await Promise.all(["vibe5-caught", "vibe0-wandering"].map(async (n) => [n, await look(read(`${root}tests/fixtures/v1/${n}.zoomies`))])));
+check("a TOY BOX from before is still one, of the earlier band", kept["vibe5-caught"].vibe === "TOY BOX" && kept["vibe5-caught"].engine === 0 && /earlier band/.test(whoPlays(kept["vibe5-caught"])));
+check("caught, wandering, and caught but arranged are three things", new Set([{ caught: false }, { caught: true }, { caught: true, song: true }].map(howItGoes)).size === 3
+  && !kept["vibe5-caught"].song && !kept["vibe0-wandering"].caught);
 const mine = ours[2], b = mine.bytes, body = b.slice(0, 192);
 const flip = b.slice(); flip[70] ^= 4;
 const later = body.slice(); later[4] = 5;
@@ -96,6 +101,32 @@ check("one with = at the end, as other tools write it, does", (await lookInLink(
 const a = fm1("a");
 const hello = await a.z.c.hello();
 check("the simulator is ours", notOurs(hello) === "", notOurs(hello));
+await a.z.meet(hello);
+check("it says which version it is and what it has", a.z.version === hello.appVersion && a.z.can.engines === 2 && a.z.can.vibes.length === 9 && a.z.can.vibes.includes("UNDER THE SOFA"), JSON.stringify(a.z.can));
+const fresh = await a.z.playing();                        // (what it starts with: a tune of the new band)
+check("the band's own tune says so, and in today's sound", fresh.engine === 1 && !fresh.earlier && whoPlays(fresh) === "Played by the new band.", whoPlays(fresh));
+// the same tune as earlier looks had it, and in the ninth vibe: only the reader can tell them apart
+const as = (looks, vibe) => { const x = fresh.bytes.slice(0, 192); x[8 + 22] = looks; x[4] = looks ? 4 : 3; if (vibe !== undefined) x[8 + 10] = vibe; return look(sealed(x)); };
+const toy = await as(1, 5), sofa = await as(3, 8), folded = await as(2, 8), first = await as(0, 0);
+check("TOY BOX and what took its place on the knob are never mixed up", toy.vibe === "TOY BOX" && sofa.vibe === "UNDER THE SOFA" && !sofa.earlier && !toy.earlier);
+check("an earlier sound of a vibe says so", folded.earlier && first.earlier && /earlier sound of UNDER THE SOFA/.test(whoPlays(folded)));
+check("TOY BOX in the look that put it off the shelf is refused where the vibe didn't exist yet", !(await as(1, 8)).ok);
+// what an FM-1 can't have, as far as it says itself. Nothing of version numbers
+check("nothing speaks against any of them here", [fresh, toy, sofa, mine].every((x) => a.z.cannot(x) === ""));
+const old124 = Object.assign(Object.create(a.z), { can: { engines: 1, vibes: a.z.can.vibes.filter((v) => v !== "UNDER THE SOFA") } });
+check("one with the earlier band alone: the new band's tune can't go there, an old one can", /new band/.test(old124.cannot(fresh)) && old124.cannot(mine) === "" && old124.cannot(kept["vibe5-caught"]) === "");
+check("one without that vibe: it is named", /UNDER THE SOFA/.test(Object.assign(Object.create(a.z), { can: { engines: 2, vibes: old124.can.vibes } }).cannot(sofa)));
+check("one that doesn't say: no claim", Object.assign(Object.create(a.z), { can: null }).cannot(sofa) === "");
+{ // a list cut short proves nothing
+  const m = fm1("meet"), all = await m.z.c.params(), h2 = await m.z.c.hello();
+  m.z.c.params = async () => all.slice(0, 5);
+  await m.z.meet(h2);
+  check("a list of what it has that was cut short is not believed", m.z.can === null && m.z.version === h2.appVersion);
+  m.z.c.params = async () => all.filter((p) => p.id !== 6);
+  await m.z.meet({ ...h2, params: all.length - 1 });
+  check("a whole one without \"What plays\" is from before the new band", m.z.can.engines === 1);
+  m.stop();
+}
 check("another firmware is not", /running Polly/.test(notOurs({ name: "Polly", services: ["files"] })));
 let boxes = await a.z.boxes();
 check("sixteen boxes, all empty", boxes.length === 16 && boxes.every((x) => x === null));
@@ -128,6 +159,51 @@ a.output.answers = () => !(long && n++ === 1);
 check("an answer lost on the way: it looks again, and is not fooled", await wrong(() => a.z.pack(8, mine, null)) === "" && n > 1);
 a.output.answers = () => true;
 check("it is there", same((await a.z.boxes())[8].bytes, b));
+// a creation that arrived though nobody said so, one that didn't, and one nobody can tell
+const deaf = (from) => { long = 0; a.output.hears = (d) => { long += d.length > 100; return true; }; a.output.answers = () => !(long && n++ >= from); n = 0; };
+const hearing = () => { a.output.hears = a.output.answers = () => true; };
+deaf(1);                                                  // (it hears everything; from the commit on it says nothing)
+check("everything went out and no answer came: not known, and never called unchanged", await wrong(() => a.z.pack(9, mine, null)) === "unsure" && !/Nothing was changed/.test(whatNow("unsure", true)));
+hearing();
+check("it had arrived", same((await a.z.boxes())[9].bytes, b));
+check("sending it again blindly: the box isn't as it was, so nothing is done", await wrong(() => a.z.pack(9, ours[0], null)) === "changed");
+deaf(1);
+check("the same for what plays", await wrong(() => a.z.play(ours[0])) === "unsure");
+hearing();
+{ // the last message never gets there, twice: it can still be asked, and says the box is as it was
+  let after = 0;
+  a.output.hears = (d) => { if (d.length > 100) { after = 1; return true; } return !(after && after++ <= 2); };
+  check("the last message lost: the box is as it was, and it says so", await wrong(() => a.z.pack(10, mine, null)) === "asis" && (hearing(), (await a.z.boxes())[10] === null));
+}
+hearing();
+{ // the tune moves on between its checksum and its bytes
+  const read = a.z.c.read.bind(a.z.c);
+  let k = 0;
+  const { CompanionError } = await import(`${site}/companion/companion.js`);
+  a.z.c.read = async (i) => { if (k++ < 2) throw new CompanionError("failed", "read: the CRC-32 differs from the FM-1's"); return read(i); };
+  check("a tune that moved on while it was read is read again", (await a.z.playing()).ok && k === 3);
+  a.z.c.read = async () => { throw new CompanionError("failed", "read: the CRC-32 differs from the FM-1's"); };
+  check("and not for ever", await wrong(() => a.z.playing()) === "unread");
+  a.z.c.read = async (i) => (i === 5 ? sealed(later) : read(i));       // (box 5, from a Zoomies after this page)
+  const list = await a.z.boxes();
+  check("one box this page can't read costs none of the others, and can be kept whole", !list[4].ok && same(list[4].bytes, sealed(later)) && list[8].ok && fileName(list[4]) === "not-readable-here.zoomies");
+  a.z.c.read = read;
+  const files = a.z.c.files.bind(a.z.c);
+  a.z.c.files = async () => (await files()).map((f) => (f.index ? { ...f, size: 0, flags: 1 | 8 } : f));     // (app_file(), with boxes of a later Zoomies)
+  check("boxes from a later Zoomies are not called empty", await wrong(() => a.z.boxes()) === "later");
+  a.z.c.files = files;
+}
+check("the box to offer: the first empty one, and none when all are full", freeBox([1, null, null]) === 1 && freeBox(new Array(16).fill(mine)) === -1);
+check("every way it can go wrong has something to say", ["gone", "silent", "busy", "unsure", "unread", "failed", "asis", "changed", "later"].every((c) => typeof whatNow(c, true) === "string" && typeof whatNow(c, false) === "string"));
+{ // out while the last message was on its way
+  const u = fm1("unplugged");
+  let far = 0;
+  u.output.hears = (d) => { if (d.length > 100) far = 1; else if (far && far++) { setTimeout(() => u.unplug(), 50); return false; } return true; };
+  check("the cable pulled as it was being kept: not known", await wrong(() => u.z.pack(2, mine, null)) === "unsure");
+  u.plug();
+  check("in again, and maybe another one: it has to be connected anew", u.z.gone && await wrong(() => u.z.pack(3, mine, null)) === "gone");
+  u.stop();
+}
 a.output.hears = () => { a.unplug(); return false; };
 check("the cable pulled: gone, and no waiting for ever", await wrong(() => a.z.playing()) === "gone" && await wrong(() => a.z.boxes()) === "gone");
 a.stop();
