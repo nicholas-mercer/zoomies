@@ -1,19 +1,56 @@
-# Zoomies
+<p align="center">
+  <a href="https://ifitfitsitsits.cc/"><img src="docs/img/readme/card.png" width="720" alt="Zoomies: Zed in the window with her back turned, G on an amplifier, Pancake peeking out of a cardboard box, and Mr. Pickles asleep on the floor"></a>
+</p>
 
-A small generative synthesizer, run by three cats and a dog. They're already playing when you switch on. Turn a knob, throw some yarn, send somebody to bed, and
-keep the good bits in a cardboard box. You can't play a wrong note, and you don't need to know any music.
+<h3 align="center">Three cats and a dog started a band. You get to meddle.</h3>
 
-**[Play it in your browser](https://ifitfitsitsits.cc/play/).** Nothing to install, no account, and no sound until you switch it on. The same code is free, open-source firmware for the
-M-VAVE FM-1.
+<p align="center">
+  <a href="https://ifitfitsitsits.cc/play/"><b>Play it in your browser</b></a> &nbsp;·&nbsp;
+  <a href="docs/MANUAL.md">How to play</a> &nbsp;·&nbsp;
+  <a href="docs/INSTALL.md">Put it on an FM-1</a> &nbsp;·&nbsp;
+  <a href="https://github.com/nicholas-mercer/zoomies/issues/new/choose">Tell us something</a>
+</p>
 
-![The room: four knobs at the top, the tune as a thread of yarn, and the household on the floor](docs/img/room.png)
+<p align="center">
+  <a href="https://github.com/nicholas-mercer/zoomies/releases"><img src="https://img.shields.io/badge/FM--1-v1.1.0--beta1%20in%20testing-48e2ce" alt="FM-1: v1.1.0-beta1, in testing"></a>
+  <a href="https://github.com/nicholas-mercer/zoomies/actions/workflows/test.yml"><img src="https://github.com/nicholas-mercer/zoomies/actions/workflows/test.yml/badge.svg?branch=main" alt="Whether the tests pass"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-f5c451" alt="Licence: GPL-3.0-only"></a>
+</p>
 
-G plays the bass. Pancake plays the tune and chases your yarn. Zed adds the sparkles and tidies up after the boys. Mr. Pickles is asleep,
-which is where the warm chords come from. Press REC to wake him.
+<img align="right" src="docs/img/readme/playing.gif" width="300" alt="The screen while it plays: yarn drops onto the tune, Pancake runs after it, then Mr. Pickles wakes up and everybody scatters">
 
-**Where it stands.** The browser version is up and works. On the FM-1, **it's running on a real one and still being tested**. The [releases](https://github.com/nicholas-mercer/zoomies/releases) are what's ready for other people; if
-there are none, there's nothing to install yet. GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test. [The hardware test](docs/HARDWARE-TEST-TONIGHT.md)
-says what has been tried on a real one, and what hasn't.
+Zoomies is a small generative synthesizer. It makes up the tune, and you shape it: turn a knob, throw some yarn, send somebody to bed, and keep the good bits in a cardboard box.
+
+They're already playing when you switch on. You can't play a wrong note, and you don't need to know any music.
+
+It runs in your browser, with nothing to install, no account, and no sound until you switch it on. The same code is free, open-source firmware for the M-VAVE FM-1, a little hardware synth.
+
+<br clear="right">
+
+## Where it stands
+
+| | |
+| --- | --- |
+| **In your browser** | Up, free, and always the newest: [ifitfitsitsits.cc](https://ifitfitsitsits.cc/play/) |
+| **On an FM-1** | The first beta is **v1.1.0-beta1**. It runs on a real FM-1 and is still being tested. When it's ready for you, it will be on the [releases page](https://github.com/nicholas-mercer/zoomies/releases). Nothing there? Then there's nothing to install yet |
+| **Tried on real hardware** | One FM-1, with the older memory chip (856014). The newer one (B36014) is untested. [What was tried, and what wasn't](docs/HARDWARE-TEST-TONIGHT.md) |
+
+GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test.
+
+## Meet the band
+
+| | |
+| --- | --- |
+| **G** | Bass. He's built like a small panther and would like you to stop looking at him. No, keep looking |
+| **Pancake** | The tune. He chases every ball of yarn you throw, and he thinks you're doing brilliantly |
+| **Zed** | High sparkles, and tidying up after the boys |
+| **Mr. Pickles** | Asleep, he's the warm chords underneath. Press REC to wake him, and the whole tune goes with him |
+
+## Eight places to play
+
+![Eight screens, one for each vibe: Big Room, Small Cat; Black Fur; Rust Claws; Sunbeam; 3 AM; Toy Box; Rainy Window; and Laser Pointer](docs/img/readme/vibes.png)
+
+Each vibe has its own sound, tempo and feel, from a rainy window to a laser pointer. Turn PRESETS to go from one to the next.
 
 ## Your first minute
 
