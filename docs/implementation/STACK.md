@@ -47,6 +47,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 1 | 1.1.1-beta1 | `stack/01-measure` | [10](https://github.com/nicholas-mercer/zoomies/pull/10) | `main` |
 | 2 | 1.1.2-beta1, website only | `stack/02-link` | [11](https://github.com/nicholas-mercer/zoomies/pull/11) | 1 |
 | 3 | 1.1.3-beta1 | `stack/03-answer` | [12](https://github.com/nicholas-mercer/zoomies/pull/12) | 2 |
+| 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -71,6 +72,16 @@ Each pull request has the commits it was tested at. The number is a proposal unt
 - **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 500 made-up phrases: every one of up to four notes is answered, in time, over nothing of yours. The 64 baseline tapes are unchanged.
 - **Assumed:** half a bar is the right pause; Pancake alone, not Zed or G.
 - **Left for you:** play it at the slowest and fastest vibes with ALGORITHM at 20, 50 and 90. Is he answering too often? Too late? Nobody has listened to it.
+
+### 4. Catch what just happened
+
+- **Changes for a player:** hold SEQ to catch the last time round, as it was heard, not as the boys have left it since. Keep holding: up to four back. A press works as before.
+- **How:** the engine writes each stitch down as it plays it. The app keeps the last four whole times round (about 700 bytes) and turns the chosen one into an ordinary caught loop. The file format is the same.
+- **Not in the history:** the time round with the drop in it, a caught loop, and anything from before a new tune, an opened box, a changed vibe or an undo.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 2,280 times round compared, event for event, with what they sound like when caught afterwards: the same, except the tail of one stutter in about 1 of 75 (it
+  changed halfway, and a stitch can't be two things). A simulator script holds SEQ, goes back, undoes, and runs out.
+- **Not the same as you heard it:** toys you were holding, yarn still bouncing in the air, and the knobs, which stay where they are now. Undo restarts the part of the song you were in.
+- **Left for you:** on the FM-1, is just over half a second right before it goes back, and 0.9 seconds between steps? Can you tell which one you want in that time?
 
 ## If somebody carries on from here
 

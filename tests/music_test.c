@@ -236,6 +236,97 @@ static void answers(void)
     }
 }
 
+/* The last times round, caught afterwards: each comes back as it was HEARD, note for note, though the boys have changed it since, some of
+ * it before that time round was even over */
+static uint32_t listen(music_t *m, uint32_t steps, mevent_t *to)
+{
+    uint32_t t, i, n = 0;
+    for (t = 0; t < steps * MUS_TICKS; t++) {
+        m->nev = 0;
+        music_tick(m);
+        for (i = 0; i < m->nev; i++)
+            if (m->ev[i].kind != EV_BEAT && n < 600u) {
+                uint32_t step = t / MUS_TICKS, late = step & 1u ? m->swing * 9u / 100u : 0u;
+                to[n] = m->ev[i];
+                to[n].arg = (uint8_t)(step | (step % 8u == 7u && t % MUS_TICKS > late ? 0x80u : 0u));   /* (when, in place of where) */
+                n++;
+            }
+    }
+    return n;
+}
+/* 0: the same. 1: but for the tail of a stutter on the last step before the boys have a go: it stuttered on as they had just left it, and a
+ * stitch cannot be two things. 2: not the same */
+static uint32_t unlike(const mevent_t *a, uint32_t na, const mevent_t *b, uint32_t nb)
+{
+    uint32_t i = 0, k = 0, tail = na != nb || memcmp(a, b, na * sizeof *a);
+    for (;; i++, k++) {
+        while (i < na && a[i].arg & 0x80u)
+            i++;
+        while (k < nb && b[k].arg & 0x80u)
+            k++;
+        if (i == na || k == nb)
+            return i != na || k != nb ? 2u : tail;
+        if (memcmp(&a[i], &b[k], sizeof *a))
+            return 2;
+    }
+}
+static void before(void)
+{
+    static music_t m, then;
+    static passes_t log;
+    static mevent_t a[2][600], b[600];
+    uint32_t seed, r, i, turns = 0, differs = 0, odd = 0, tails = 0;
+    for (seed = 1; seed <= 120; seed++) {
+        uint32_t na[2] = {0, 0}, air[2] = {1, 1};
+        stitch_t end[2][MUS_STEPS];
+        set(&m, seed, seed % NMOODS, seed % NFEELS, (uint32_t)ZOOM[1u + seed % 5u]);
+        m.song = seed & 1u;
+        m.bed = seed % 5u == 0u ? 1u << WHO_ZED : 0u;
+        memset(&log, 0, sizeof log);
+        m.log = &log;
+        for (r = 0; r < 24u; r++) {
+            uint32_t was = log.done, n, w = r & 1u;
+            air[w] = m.reply | m.nheard;
+            for (i = 0; i < MUS_BOUNCES; i++)
+                air[w] |= m.bounce[i].live;
+            na[w] = listen(&m, MUS_STEPS, a[w]);
+            memcpy(end[w], m.hook, sizeof end[w]);
+            w ^= 1u;                                     /* the one before: written off as this one began */
+            if (r && log.done != was && !air[w]) {
+                phrase_t p;
+                const pass_t *it = &log.pass[log.at ^ 1u];
+                NEED(it->turn == r - 1u, "seed %u: time round %u is written down as %u", seed, r - 1u, it->turn);
+                music_pass(&m, it, &p);
+                memcpy(&then, &m, sizeof m);
+                then.log = 0;
+                music_put(&then, &p);
+                then.now = (r + 3u) * MUS_STEPS * MUS_TICKS;     /* under the same chord as it was */
+                then.surge = 0;
+                then.charge = CHARGE_NO;
+                n = listen(&then, MUS_STEPS, b);
+                turns++;
+                i = unlike(a[w], na[w], b, n);
+                odd += i == 2u;
+                tails += i == 1u;
+                for (i = 0; i < MUS_STEPS; i++)
+                    if (end[w][i].deg != p.hook[i].deg || end[w][i].rank != p.hook[i].rank) {
+                        differs++;
+                        break;
+                    }
+            }
+            if (r % 8u == 2u) {                          /* (some yarn, so that there is some to catch) */
+                music_drop(&m, seed % 16u);
+                music_drop(&m, (seed + 5u) % 16u);
+            }
+        }
+    }
+    NEED(turns > 1000u, "only %u times round to compare", turns);
+    NEED(!odd, "%u of %u times round come back otherwise than they were heard", odd, turns);
+    NEED(tails * 50u < turns, "%u of %u times round differ in the tail of a stutter", tails, turns);
+    NEED(differs * 2u > turns, "only %u of %u had changed by their end: this shows nothing", differs, turns);
+    printf("  %u times round caught afterwards: %u not as heard, %u but for the tail of one stutter; %u had already changed by their end\n", turns, odd, tails, differs);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -316,6 +407,7 @@ int main(int argc, char **argv)
         NEED(up > abed && up < 20u, "seed %u: yarn stays %u rounds with Pancake up, %u without", seed, (unsigned)up, (unsigned)abed);
     }
     answers();
+    before();
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;
         for (seed = 1; seed <= 60; seed++) {

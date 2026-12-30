@@ -48,6 +48,9 @@ MASTER is the only control they can't explain, because it always sets the volume
 
 **Press SEQ to catch it.** The loop keeps going round exactly as it is, and you can still shape the sound. Press SEQ again to let it go.
 
+**Too late?** By the time you think "that was good", the boys have been at it. Hold SEQ down instead: after a moment you get the last time round, the way you heard it. Keep holding and it goes back one more,
+up to four. Let go when you have the one you meant. Your sound stays as it is, and holding HOME takes you back to before you pressed SEQ.
+
 > **Zed:** Finally. Leave it there.
 
 **Then put it in a box.** You have sixteen, one for each white key.
@@ -178,7 +181,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | Black key 11 | The drop, same as REC |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar |
-| SEQ | Catches the loop, or lets it go |
+| SEQ | Catches the loop, or lets it go. Hold it to catch the last time round instead, and keep holding to go further back |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
