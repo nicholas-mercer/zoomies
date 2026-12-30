@@ -191,9 +191,18 @@ static void knit(music_t *m)
         m->home[s] = m->hook[s];
 }
 
+static void unlog(music_t *m, uint32_t other)            /* this time round is not all one thing. other: nor are those before it */
+{
+    if (!m->log)
+        return;
+    m->log->pass[m->log->at].whole = 0;
+    m->log->since += other;
+}
+
 void music_seed(music_t *m, uint32_t seed)
 {
     uint32_t i;
+    unlog(m, 1);
     m->seed = seed;
     m->rng = seed * 2654435761u | 1u;
     for (i = 0; i < 8u; i++)
@@ -463,6 +472,51 @@ void music_take(const music_t *m, phrase_t *to)
     to->cheer = m->cheer;
 }
 
+void music_pass(const music_t *m, const pass_t *p, phrase_t *to)
+{
+    uint32_t s;
+    music_take(m, to);
+    for (s = 0; s < MUS_STEPS; s++) {
+        to->hook[s] = p->hook[s];
+        to->keep[s] = p->keep[s] > MUS_KEEP ? MUS_KEEP : p->keep[s];
+        to->drop[s] = p->keep[s] ? p->drop[s] : 0;
+    }
+    to->round = p->round;
+    to->caught = to->held = 1;
+    to->out = p->out;
+    to->section = p->section;
+    to->cheer = p->cheer;
+}
+
+/* once a step, before it sounds: the stitch it plays goes down as it is now */
+static void write_down(music_t *m, uint32_t step, uint32_t s)
+{
+    uint32_t k = step % MUS_STEPS, i;
+    pass_t *p = &m->log->pass[m->log->at];
+    if (k == 0u) {
+        if (p->whole)
+            m->log->done++;              /* (that one has ended: it stays as it is until the one after this begins) */
+        if (p->whole)
+            m->log->at ^= 1u;
+        p = &m->log->pass[m->log->at];
+        for (i = 0; i < MUS_STEPS; i++) {
+            p->hook[i] = m->hook[i];
+            p->keep[i] = 0;
+        }
+        p->round = m->round;
+        p->turn = step / MUS_STEPS;
+        p->out = m->out;
+        p->section = m->section;
+        p->cheer = m->cheer;
+        p->whole = 1;
+    }
+    p->hook[s] = m->hook[s];
+    p->drop[k] = m->drop[k];
+    p->keep[k] = m->keep[k];
+    if (m->charge != CHARGE_NO || m->surge || m->caught || p->out != m->out || p->section != m->section)
+        p->whole = 0;
+}
+
 void music_put(music_t *m, const phrase_t *from)
 {
     uint32_t s, held = m->held, song = m->song;
@@ -509,6 +563,7 @@ void music_top(music_t *m)
         m->out = m->held_out;
     }
     m->toy_step = 0;
+    unlog(m, 1);
     m->nheard = 0;
     m->reply_step = 0u - 1000u;
     for (i = 0; i < MUS_BOUNCES; i++)
@@ -624,6 +679,8 @@ static void play_step(music_t *m, uint32_t step)
     if (m->nheard && (int32_t)(step - m->heard[m->nheard - 1u].step) >= MUS_PAUSE)
         answer(m, step);
     s = music_at(m, step);
+    if (m->log)
+        write_down(m, step, s);
     deg = music_degree(m, s);
     if (music_awake(m, WHO_G) && !building)
         bass(m, step % 16u);

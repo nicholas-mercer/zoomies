@@ -21,6 +21,7 @@ typedef struct { uint8_t what; uint32_t v; } cmd_t;
 _Static_assert(NVIBES == SAVE_VIBES, "save/creation.h: SAVE_VIBES");
 
 static music_t mus;
+static passes_t passes;                  /* the last times round, as they were heard: play_last */
 static volatile cmd_t cmd_q[CMD_Q];
 static volatile uint32_t cmd_w, cmd_r;
 static uint8_t play_missed;              /* main loop: a request found no room */
@@ -153,8 +154,17 @@ static void play_look(music_t *to)       /* the music as it is now, whole; or as
     uint32_t f = plat_lock();
     memcpy(to, &mus, sizeof mus);
     plat_unlock(f);
+    to->log = 0;                         /* (a copy writes nothing down) */
     if (coming_new)                      /* (only the main loop writes coming, so it is still what was asked for) */
         music_put(to, &coming.ph);
+}
+
+static uint32_t play_last(pass_t *to)    /* the last whole time round. -> how many there have been */
+{
+    uint32_t f = plat_lock(), n = passes.done;
+    *to = passes.pass[passes.at ^ 1u];
+    plat_unlock(f);
+    return n;
 }
 
 static void play_vibe(const vibe_t *v)  /* its feel and its sound; key, mood and tempo are asked for apart: they may be yours */
@@ -183,6 +193,8 @@ static void play_init(uint32_t seed, uint32_t vibe)
     cmd_r = cmd_w;
     snd_init();
     music_init(&mus, seed);
+    memset(&passes, 0, sizeof passes);
+    mus.log = &passes;
     play_vibe(&VIBES[vibe]);
     mus.root = play_root(VIBES[vibe].key);
     mus.mood = VIBES[vibe].mood;

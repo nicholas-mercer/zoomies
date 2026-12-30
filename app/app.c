@@ -59,6 +59,7 @@ static struct {
     uint32_t toys, was_home, home_t, arp_t, play_t;       /* when they went down, 0 once dealt with */
     uint32_t huff_t, yarn_t, sec_t, sel_t, undid, cheer, zoom_until, vibe_until, slate_t, box_t, box_k, box_at, love_t, idle_t, snug_t, lap_t, page_t;
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
+    uint32_t seq_t, seq_back;            /* SEQ, still held since it caught; how many times round it has gone back */
     uint32_t own_t, own_k;               /* at THE BAND, the white key that is held */
     /* asking a cat: asking() */
     uint32_t glo_t, glo_used, from;      /* GLO went down; it has been a question; the page to go back to */
@@ -553,6 +554,24 @@ static void undo_it(void)                /* and what it undid is what undo goes 
     }
 }
 
+/* The last few times round, as they were heard. By the time you think "that was good" the boys have been at it again */
+#define PAST 4u                          /* eight bars: the chords once round */
+static struct { pass_t at[PAST]; creation_t before; uint32_t done, since, w, n; } past;
+static void remember(void)               /* once a frame. While SEQ is held it all stays as it was */
+{
+    if (ui.seq_t)
+        return;
+    if (passes.since != past.since) {    /* another tune: what came before it has nothing to do with it */
+        past.since = passes.since;
+        past.done = passes.done;
+        past.n = 0;
+    }
+    if (passes.done != past.done) {
+        past.done = play_last(&past.at[past.w++ % PAST]);
+        past.n = past.n < PAST ? past.n + 1u : PAST;
+    }
+}
+
 static const char *title(const creation_t *s);
 static void undo(void)
 {
@@ -643,6 +662,12 @@ static void unpack(uint32_t k)
 static void catch_it(void)               /* the loop as it goes right now, held; again lets it wander */
 {
     uint32_t on = !set.ph.caught;
+    ui.seq_t = on ? plat_ms() | 1u : 0;
+    ui.seq_back = 0;
+    if (on)
+        snap(&past.before);
+    else
+        past.n = 0;
     set.ph.caught = set.ph.held = (uint8_t)on;
     play_ask(CMD_CATCH, on);
     music_catch(&seen, on);
@@ -656,6 +681,38 @@ static void catch_it(void)               /* the loop as it goes right now, held;
     ui.huff_t = 0;
     app_say(on ? "CAUGHT IT" : "LET GO", !on ? "the boys can get at it again"
             : set.ph.song ? "this part, just so. Zed approves" : "just so. Zed approves");
+}
+
+/* SEQ, held on: not this time round but the last, then the one before. As it was heard, with who was playing. The knobs stay where they
+ * are, and undo goes back to before SEQ, however far this went */
+static void catch_earlier(uint32_t now)
+{
+    static const char *const AGO[] = {"LAST TIME ROUND", "2 TIMES ROUND AGO", "3 TIMES ROUND AGO", "4 TIMES ROUND AGO", "5 TIMES ROUND AGO", "6 TIMES ROUND AGO",
+        "7 TIMES ROUND AGO", "8 TIMES ROUND AGO"};
+    const pass_t *p;
+    uint32_t ago;
+    phrase_t h;
+    ui.seq_t = now | 1u;
+    if (ui.seq_back >= past.n) {
+        app_say(ui.seq_back ? "THAT'S AS FAR BACK" : "CAUGHT IT", ui.seq_back ? "as Zed remembers. It's caught" : "nothing further back yet");
+        ui.seq_t = ui.seq_back = 0;
+        return;
+    }
+    if (!ui.seq_back) {
+        back.what = UNDO_SONG;
+        back.was = past.before;
+    }
+    p = &past.at[(past.w - 1u - ui.seq_back++) % PAST];
+    music_pass(&seen, p, &h);
+    h.seed = set.ph.seed;
+    h.song = set.ph.song;
+    h.bed = set.ph.bed;
+    set.ph = h;
+    play_become(&set);
+    ago = seen.now / (MUS_STEPS * MUS_TICKS) - p->turn;
+    play_look(&seen);
+    touched();
+    app_say(ago - 1u < sizeof AGO / sizeof AGO[0] ? AGO[ago - 1u] : "A WHILE AGO", "caught. Hold on: further back");
 }
 
 static void drop(uint32_t k, uint32_t now)       /* a white key: yarn. In a caught loop it stays, so undo takes it out again */
@@ -875,7 +932,7 @@ static void open_help(void)
 {
     ui.from = ui.page;
     ui.page = PAGE_HELP;
-    ui.home_t = ui.arp_t = ui.play_t = ui.slate_t = ui.box_t = ui.sel_t = ui.own_t = 0;
+    ui.seq_t = ui.home_t = ui.arp_t = ui.play_t = ui.slate_t = ui.box_t = ui.sel_t = ui.own_t = 0;
     ui.turned_until = ui.say_until = ui.zoom_until = ui.vibe_until = 0;
     ui.taps = 0;
     tried(11);
@@ -1139,6 +1196,10 @@ static void input(void)
     }
     if (down >> B_SEQ & 1u)
         catch_it();
+    if (ui.seq_t && !(btn >> B_SEQ & 1u))
+        ui.seq_t = ui.seq_back = 0;
+    if (ui.seq_t && held(now, ui.seq_t, ui.seq_back ? 900u : HOLD_MS))
+        catch_earlier(now);
     if (down >> B_REC & 1u)
         charge();
     if (down >> B_SAVE & 1u)
@@ -1386,6 +1447,7 @@ void app_frame(void)
 {
     uint32_t now, cheer;
     play_look(&seen);
+    remember();
     input();
     now = plat_ms();
     if (now - ui.sec_t >= 1000u) {
@@ -1526,7 +1588,11 @@ int app_expect(const char *what, int *got)
     if (!strcmp(what, "yarn")) {         /* dropped, and still in the loop */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.keep[i] != 0;
-    } else if (!strcmp(what, "answer"))  /* Pancake's, still in the loop */
+    } else if (!strcmp(what, "ago"))     /* times round SEQ, held, has gone back */
+        *got = (int)ui.seq_back;
+    else if (!strcmp(what, "past"))      /* times round it remembers */
+        *got = (int)past.n;
+    else if (!strcmp(what, "answer"))  /* Pancake's, still in the loop */
         *got = mus.reply != 0;
     else if (!strcmp(what, "bpm"))
         *got = (set.bpm10 + 5) / 10;

@@ -1,0 +1,54 @@
+# Too late with SEQ? Hold it on: the last time round, as it was heard, then the one before. One undo goes back to before all that.
+wait 20000
+expect past 4
+press SEQ
+wait 100
+expect caught 1
+expect ago 0
+wait 550
+expect ago 1
+expect caught 1
+expect held 1
+shot last.png
+wait 900
+expect ago 2
+shot two.png
+release SEQ
+wait 200
+expect ago 0
+expect caught 1
+press HOME
+wait 700
+release HOME
+wait 200
+expect caught 0
+expect past 0
+# what was before another tune is not this one's
+wait 10000
+expect past 2
+tap ARP
+wait 100
+expect past 0
+# a little way in, there is nothing further back, and it says so
+press SEQ
+wait 800
+expect caught 1
+expect ago 0
+shot none.png
+release SEQ
+wait 200
+tap SEQ
+wait 100
+expect caught 0
+# to the end of what there is
+wait 20000
+press SEQ
+wait 5500
+expect caught 1
+expect ago 0
+shot end.png
+release SEQ
+wait 100
+tap SEQ
+wait 100
+expect caught 0

@@ -33,7 +33,18 @@ enum { CHARGE_NO, CHARGE_ASKED, CHARGE_BUILD, CHARGE_RUN };      /* Mr. Pickles:
 #define MUS_SECTIONS 7
 typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..127; a bass note's sixteenths; which chord note */
 
+/* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {
+    stitch_t hook[MUS_STEPS];
+    uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
+    uint32_t round, turn;                /* turn: which time round it was, counted from the start */
+    uint8_t out, section, cheer, whole;  /* whole: from its first step to its last, with no drop in it and nothing opened over it */
+} pass_t;
+typedef struct { pass_t pass[2]; uint8_t at; volatile uint32_t done, since; } passes_t;  /* pass[at] is being played, the other is the last one;
+                                                                 * done: how many have ended; since: how often another tune came */
+
+typedef struct {
+    passes_t *log;                       /* 0: nobody writes it down */
     uint32_t now, seed, rng;             /* now: ticks since the start */
     stitch_t hook[MUS_STEPS], spark[MUS_STEPS];
     stitch_t home[MUS_STEPS];            /* the hook as it should be, which Zed knows */
@@ -71,6 +82,7 @@ typedef struct {
 void music_init(music_t *m, uint32_t seed);
 void music_take(const music_t *m, phrase_t *to);
 void music_put(music_t *m, const phrase_t *from);        /* time goes on; the hook as it comes is how it should be, from here on */
+void music_pass(const music_t *m, const pass_t *p, phrase_t *to);        /* that time round, as a caught phrase for music_put */
 void music_catch(music_t *m, uint32_t on);       /* hold the loop, and the part of the song it is in; or let both go on */
 void music_song(music_t *m, uint32_t on);        /* asked for with a loop caught: the song arranges that loop */
 void music_seed(music_t *m, uint32_t seed);      /* a new hook, knitted in the feel it has now */
