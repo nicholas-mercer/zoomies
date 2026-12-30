@@ -1,11 +1,11 @@
 # Zoomies 1.2.4-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), below this box. Written 30 December 2026, before anybody had this version on an FM-1: bring "Not tried yet" up to date before publishing.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), below this box. Published 30 December 2026.
 > What 1.1.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1).
 
-**This is a beta, the second one.** The first ran on one FM-1. Please install it only if you've changed firmware before and have your way back downloaded.
+**This is a beta, the second one.** So far it has run on one FM-1, where it was installed and played. Please install it only if you've changed firmware before and have your way back downloaded.
 
-**Not tried yet:** this version on a real FM-1, going back to M-VAVE's firmware from Zoomies, an hour of the busiest vibes, and the newer memory chip.
+**Not tried yet:** going back to M-VAVE's firmware from Zoomies, an hour of the busiest vibes, and the newer memory chip.
 
 **Save every box to your computer first.** New tunes only open in this version or later. An older Zoomies says so and leaves your boxes alone, but it can't play them.
 
