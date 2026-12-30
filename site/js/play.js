@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Play page: the instrument in its frame, and carrying creations to and from it or an FM-1. Nothing sounds, asks for MIDI or
 // changes a creation until something is pressed that says so.
-import { look, looker, fileName, inWords } from "./look.js";
+import { look, looker, fileName, inWords, howItGoes, toLink, inLink, lookInLink } from "./look.js";
 import { Zoomies, notOurs, cap } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
@@ -15,8 +15,8 @@ let busy = false, opener = null;                         // opener: what was pre
 
 const place = () => (picked("where") === "fm1" ? fm1 : here);
 const picked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
-function tell(text) { $("said").textContent = text; $("wrong").textContent = ""; }
-function sorry(text) { $("wrong").textContent = text; $("said").textContent = ""; }
+function tell(text) { $("by-hand").hidden = true; $("said").textContent = text; $("wrong").textContent = ""; }
+function sorry(text) { $("by-hand").hidden = true; $("wrong").textContent = text; $("said").textContent = ""; }
 
 // ---------------------------------------------------------------------------------- the instrument, and one of it ---
 function putFrame() {
@@ -68,7 +68,7 @@ function show() {
   const usb = picked("where") === "fm1", at = place();
   $("plug").hidden = !usb || !!(fm1 && !fm1.gone);
   $("asleep").hidden = usb || !!here;
-  for (const id of ["save", "look", "all"]) $(id).disabled = busy || !at;
+  for (const id of ["save", "copy", "look", "all"]) $(id).disabled = busy || !at;
   for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect")) e.disabled = busy;
   $("never").disabled = busy;
   $("off").disabled = busy || !here;
@@ -121,6 +121,29 @@ const save = () => job("Reading what's playing…", async () => {
 });
 $("save").addEventListener("click", save);
 $("first").addEventListener("click", save);
+// A browser only lets a page copy while a press is fresh, and reading from an FM-1 takes a moment. So it's handed the promise of a link
+// where it takes one, and if it takes neither, the link is there to copy by hand
+async function copyLink(get) {
+  const it = get(), link = it.then((x) => toLink(x.bytes, location.href));
+  link.catch(() => {});                                  // (awaited below: this only keeps an early one quiet)
+  let ok = false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": link.then((t) => new Blob([t], { type: "text/plain" })) })]);
+    ok = true;
+  } catch { /* not that way */ }
+  const text = await link;
+  if (!ok) try { await navigator.clipboard.writeText(text); ok = true; } catch { /* nor that */ }
+  const { name } = await it;
+  tell(ok ? `Link copied. Anyone who opens it gets ${name}.` : `Your browser wouldn't copy the link to ${name}, so here it is.`);
+  if (ok) return;
+  $("by-hand").hidden = false;
+  $("link").value = text;
+}
+function byHand() { if (!$("by-hand").hidden) { $("link").focus(); $("link").select(); } }
+$("copy").addEventListener("click", async () => {
+  await job("Reading what's playing…", () => copyLink(() => place().playing()));
+  byHand();
+});
 $("look").addEventListener("click", () => job("Looking in the boxes…", async () => { await lookInBoxes(); tell("Here's what's in them."); }));
 $("all").addEventListener("click", () => job("Reading everything…", async () => {
   const at = place(), playing = await at.playing(), boxes = await lookInBoxes();
@@ -149,7 +172,15 @@ async function lookInBoxes() {
       b.textContent = "Save";
       b.setAttribute("aria-label", `Save box ${k + 1}, ${it.name}, to this computer`);
       b.addEventListener("click", () => { download(it.bytes, fileName(it)); tell(`Downloading ${it.name} as ${fileName(it)}.`); });
-      li.append(b);
+      const c = document.createElement("button");
+      c.type = "button";
+      c.textContent = "Copy a link";
+      c.setAttribute("aria-label", `Copy a link to box ${k + 1}, ${it.name}`);
+      c.addEventListener("click", async () => {
+        await copyLink(async () => it);
+        byHand();
+      });
+      li.append(b, c);
     }
     return li;
   }));
@@ -197,6 +228,7 @@ function drawCard() {
   const it = seen && seen[k];
   $("card-name").textContent = card.name;
   $("card-what").textContent = inWords(card);
+  $("card-how").textContent = howItGoes(card);
   $("to-legend").textContent = usb ? "On your FM-1" : "On this page";
   $("box-pick").hidden = !box || !seen;
   $("first").hidden = box || !at;
@@ -219,11 +251,11 @@ for (const r of document.querySelectorAll('input[name="to"]')) r.addEventListene
   show();
 });
 $("box").addEventListener("change", show);
-$("never").addEventListener("click", () => { card = null; tell("Cancelled. Nothing changed."); show(); (opener || $("file")).focus(); });
+$("never").addEventListener("click", () => { card = null; forget(); $("waiting").hidden = true; tell("Cancelled. Nothing changed."); show(); (opener || $("file")).focus(); });
 $("do").addEventListener("click", async () => {
   const it = card, at = place(), k = +$("box").value;
   if (picked("to") === "play") {
-    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; tell(`${it.name} is playing. Hold HOME if you want the last one back.`); });
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; forget(); tell(`${it.name} is playing. Hold HOME if you want the last one back.`); });
   } else {
     await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
       const before = at === here ? stored() : null, same = seen[k] && String(seen[k].bytes) === String(it.bytes);
@@ -235,6 +267,7 @@ $("do").addEventListener("click", async () => {
       }
       const kept = at !== here || same || await changed(before);
       card = null;
+      forget();
       await lookInBoxes();
       if (kept) tell(`${it.name} is in box ${k + 1}.`);
       else sorry(`${it.name} is in box ${k + 1}, but this browser couldn't save it. It'll be gone when you close the page, so save it to your computer now.`);
@@ -291,12 +324,36 @@ $("connect").addEventListener("click", () => job("Looking for your FM-1…", asy
   tell(`Connected. ${cap("your FM-1")} is running Zoomies ${ok[0].hello.appVersion}.`);
 }));
 
-const asked = new URLSearchParams(location.search).get("try");
+// a link with a creation in it: shown, like a file that was chosen, and nothing more. Dealt with, it leaves the address, or loading the page
+// again would bring it back
+async function fromLink() {
+  if (busy) return;
+  card = null;
+  opener = $("file");
+  $("waiting").hidden = true;
+  await job("Opening the link…", async () => {
+    const it = await lookInLink(location.hash);
+    tell("");
+    if (it.ok) {
+      card = it;
+      document.querySelector('input[name="to"][value="play"]').checked = true;
+    } else if (here) {
+      sorry(`This link didn't open. ${it.why}`);
+    } else {                                             // (the top of the page is where they are)
+      ready(`This link didn't open. ${it.why} Nothing changed, and Zoomies plays as it always does.`);
+    }
+  });
+  if (card && here) toCard();
+}
+function forget() { if (inLink(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
+function ready(text) { $("waiting").textContent = text; $("waiting").hidden = false; }
+addEventListener("hashchange", () => { if (inLink(location.hash)) fromLink().then(sayReady); });
+
+const asked = inLink(location.hash) || new URLSearchParams(location.search).get("try");
 start();
 show();
 looker().catch(() => sorry("Part of this page didn't load, so it can't open creations. Try reloading."));
-if (asked) tryOurs(asked).then(() => {
-  if (!card || here) return;
-  $("waiting").textContent = `${card.name} is ready. Switch Zoomies on, and you'll get to choose before it replaces anything.`;
-  $("waiting").hidden = false;
-});
+function sayReady() {
+  if (card && !here) ready(`${card.name} is ready. Switch Zoomies on, and you'll get to choose before it replaces anything.`);
+}
+if (asked) (asked === true ? fromLink() : tryOurs(asked)).then(sayReady);

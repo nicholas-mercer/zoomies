@@ -7,7 +7,7 @@ script: play.js
 
 <noscript><p class="note">The instrument needs JavaScript. <a href="{{root}}guide/">The field guide</a> reads fine without it.</p></noscript>
 
-<p id="waiting" class="note" hidden></p>
+<p id="waiting" class="note" role="status" hidden></p>
 
 <div class="bench">
 <div id="instrument">
@@ -51,10 +51,12 @@ play, but save what you like to your computer before you close the page.</p>
 
   <p id="said" role="status"></p>
   <p id="wrong" role="alert"></p>
+  <p id="by-hand" hidden><label for="link">The link, to copy yourself</label> <input id="link" type="text" readonly spellcheck="false"></p>
 
   <div id="card" role="group" tabindex="-1" hidden aria-labelledby="card-name">
     <h3 id="card-name"></h3>
     <p id="card-what"></p>
+    <p id="card-how"></p>
     <fieldset id="to"><legend id="to-legend"></legend>
       <label><input type="radio" name="to" value="play" checked> Play it now</label>
       <label><input type="radio" name="to" value="box"> Put it in a box</label>
@@ -68,9 +70,10 @@ play, but save what you like to your computer before you close the page.</p>
 
   <div class="two">
     <div>{{sit:PANCAKE_BOX}}<div>
-      <h3>Save</h3>
-      <p>Download what's playing as a small file. The music doesn't stop.</p>
-      <p><button type="button" id="save">Save to this computer</button></p>
+      <h3>Save or send</h3>
+      <p>Download what's playing as a small file, or copy a link with all of it inside. The music doesn't stop.</p>
+      <p class="buttons"><button type="button" id="save">Save to this computer</button>
+      <button type="button" id="copy">Copy a link</button></p>
     </div></div>
     <div>{{sit:ZED_NAP}}<div>
       <h3>Open</h3>
