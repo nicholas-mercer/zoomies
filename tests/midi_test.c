@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The cable, on its bad days: a computer that reads slowly, stops reading, or is unplugged with notes on; and clocks that come in
- * from one side, from two, with jitter, and stop. No note may stay on. The real play.h, on a pretend USB. */
+ * from one side, from two, with jitter, and stop. No note may stay on. And notes that come in: what counts as one, whose, how many, and our own
+ * coming straight back. The real play.h, on a pretend USB. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +10,6 @@
 
 static int fails;
 static uint32_t every = 1, quarter;      /* which of the slow computers: they take the longest */
-static uint32_t engine;                  /* who plays: ENGINE_* */
 #define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
 uint32_t plat_lock(void) { return 0; }
@@ -57,20 +57,16 @@ static uint32_t ringing(void)
 
 static void begin(uint32_t seed, uint32_t room)
 {
+    visit_from = NOTES_ALL;
     qr = qw = 0;
     size = room;
     memset(on, 0, sizeof on);
     ons = twice = stray = lost = clocks = starts = stops = orphans = told = 0;
     link = links;
-    play_init(seed, seed % SAVE_FIRST_VIBES);
-    if (engine) {                        /* 1: the band in the first look; 2: in the one it has now; 3: that, in G, where the tune under the sofa is at its lowest */
-        mus.engine = ENGINE_BAND;
-        if (engine > 1u)
-            play_vibe(profile(LOOK_NOW, seed));
-        if (engine > 2u)
-            mus.root = 43;
-        music_seed(&mus, seed);
-    }
+    play_init(seed, seed % NVIBES);
+    if (seed % NVIBES == VIBE_SOFA)      /* in G, where the tune under the sofa is at its lowest */
+        mus.root = 43;
+    music_seed(&mus, seed);
     mus.zoom = 95;
     mus.song = 1;
 }
@@ -255,7 +251,7 @@ static void asking(void)
     c.vibe = 2;
     c.zoom = 33;
     c.ph.seed = 4242;
-    creation_fresh(&c, PROFILE[LOOK_FIRST][2].feel);
+    creation_fresh(&c, 2);
     play_missed = 0;
     for (i = 0; i < CMD_Q; i++)
         play_ask(CMD_ZOOM, i);
@@ -265,26 +261,152 @@ static void asking(void)
     play_look(&seen);
     NEED(seen.seed == 4242u && mus.seed != 4242u, "what was asked for is not seen until it plays");
     block();
-    NEED(mus.seed == 4242u && mus.zoom == 33u && play_bpm10 == 900u && mus.feel == PROFILE[LOOK_FIRST][2].feel && !coming_new, "a creation did not arrive whole");
+    NEED(mus.seed == 4242u && mus.zoom == 33u && play_bpm10 == 900u && mus.feel == 2u && !coming_new, "a creation did not arrive whole");
 }
 
-/* midi_test           all of it
- * midi_test N ENGINE  one part of it, 0 .. 3, with that engine: tests/run_sound.sh has them side by side. 4 .. 7: a quarter of part 0 */
+static uint32_t on_pkt(uint32_t ch, uint32_t note, uint32_t vel) { return 9u | (0x90u | ch) << 8 | note << 16 | vel << 24; }
+static void wait_ms(uint32_t n) { uint32_t b; for (b = 0; b < n * 441u / 2560u + 1u; b++) { block(); reads(64); } }
+
+/* notes from outside are yarn. What is one, whose, and that nothing else in there does anything */
+static void visitors(void)
+{
+    static phrase_t was;
+    uint32_t i, n, bpm;
+    begin(5, 64);
+    wait_ms(3000);
+    n = visit.seen;
+    play_visit(on_pkt(0, 61, 90), 0);
+    for (i = 0; i < 6u; i++) {                   /* whose count at all: only the jack's, everybody's, nobody's */
+        static const uint8_t YES[6] = {0, 1, 1, 1, 0, 0};
+        uint32_t was_ = visit.seen;
+        visit_from = (uint8_t)(i / 2u);
+        visit.who = 0;
+        mus.nheard = mus.nheard > 1u ? 1u : mus.nheard;
+        NEED((play_visit(on_pkt(0, 70, 90), i & 1u ? PORT_TRS : PORT_USB), visit.seen - was_) == YES[i], "notes in %u, port %u", i / 2u, i & 1u);
+    }
+    begin(5, 64);
+    wait_ms(3000);
+    n = visit.seen;
+    play_visit(on_pkt(0, 61, 90), 0);
+    NEED(visit.seen == n + 1u && mus.nheard == 1u && mus.heard[0].vel == 90u, "a note came in and was not yarn");
+    /* everything that is not a note-on: off, on at nothing, pressure, a pedal, a program, a wheel, SysEx, nonsense, drums */
+    {
+        static const uint32_t NOT[9] = {0x003D8008u, 0x003D9009u, 0x4040A00Au, 0x7F40B00Bu, 0x0005C00Cu, 0x4000E00Eu, 0x007EF004u, 0xFFFFFFFFu, 0x5A269909u};
+        phrase_t now;
+        music_take(&mus, &was);
+        for (i = 0; i < 9u; i++)
+            play_visit(NOT[i], 0);
+        music_take(&mus, &now);
+        NEED(visit.seen == n + 1u && mus.nheard == 1u && !memcmp(&was, &now, sizeof was), "something that is no note was taken for one");
+    }
+    play_visit(on_pkt(3, 64, 90), 0);            /* another channel, another port, at the same time: later, please */
+    play_visit(on_pkt(0, 64, 90), 1);
+    NEED(visit.seen == n + 1u, "two at once were listened to");
+    wait_ms(2300);
+    play_visit(on_pkt(3, 64, 90), 1);
+    NEED(visit.seen == n + 2u, "the first has gone, and the second may not");
+    /* a key held for ever, let go of twice, and the cable pulled in between: nothing of it stays on */
+    wait_ms(2300);
+    for (i = 0; i < 20u; i++) {
+        play_visit(on_pkt(0, 50u + i, 100), 0);
+        wait_ms(300);
+    }
+    play_ask(CMD_PLAY, 0);
+    wait_ms(300);
+    NEED(!ringing(), "%u of a visitor's notes are still on", ringing());
+    bpm = play_bpm10;
+    n = visit.seen;
+    play_visit(on_pkt(0, 90, 100), 0);
+    NEED(!mus.playing && play_bpm10 == bpm && visit.seen == n + 1u, "a note woke the band, or moved the tempo");
+    /* shown twice from outside it is a tune, as from the white keys */
+    begin(5, 64);
+    mus.song = 0;
+    mus.out = 0;
+    mus.zoom = 30;
+    for (n = 0; n < 2u; n++) {
+        for (i = 0; i < 4u; i++) {
+            static const uint8_t TUNE[4] = {3, 7, 5, 9};
+            play_visit(on_pkt(2, music_note(&mus, TUNE[i]) + 24u, 100), 1);        /* (two octaves up: the same keys, all the same) */
+            wait_ms(420);
+        }
+        wait_ms(1500);
+    }
+    NEED(visit.ours || mus.mine, "shown twice from outside, and it isn't his");
+    music_take(&mus, &was);                      /* what you caught is yours: nobody else adds to it */
+    play_ask(CMD_CATCH, 1);
+    wait_ms(20);
+    music_take(&mus, &was);
+    wait_ms(2300);
+    for (i = 0; i < 8u; i++)
+        play_visit(on_pkt(0, 41u + i * 3u, 100), 0);
+    NEED(!memcmp(was.cur, mus.cur, sizeof was.cur), "a visitor changed what was caught");
+    printf("  notes in: yarn, from one at a time; offs, held keys, wheels and drums do nothing\n");
+}
+
+/* a storm, and our own notes sent straight back at us by a computer: bounded, and never a note left on */
+static void storms(void)
+{
+    uint32_t b, i, n, r = 5, before;
+    long mine;
+    begin(3, 64);
+    wait_ms(500);
+    n = visit.seen;
+    for (b = 0; b < 172u * 20u; b++) {           /* twenty seconds of eighty notes in every block */
+        for (i = 0; i < 80u; i++) {
+            r = r * 1664525u + 1013904223u;
+            play_visit(on_pkt(0, r >> 24 & 127u, 1u + (r >> 16 & 126u)), 0);
+        }
+        block();
+        reads(64);
+    }
+    NEED(visit.seen - n <= 21u * 2u * VISITS && visit.many > 100000u, "a storm: %u notes got through", visit.seen - n);
+    NEED(!twice && !stray && !lost, "a storm: %ld twice, %ld strays, %ld lost", twice, stray, lost);
+    printf("  a storm of 4,000,000 notes a minute: %u a second got through\n", (visit.seen - n) / 20u);
+    play_ask(CMD_PLAY, 0);
+    wait_ms(300);
+    NEED(!ringing(), "after a storm %u are left on", ringing());
+    for (n = 0; n < 2u; n++) {                   /* an echo: at once, and half a second late */
+        static uint32_t late[4096];
+        uint32_t w = 0, k = 0, held = n ? 86u : 2u;
+        begin(7, 64);
+        before = 0;
+        mine = 0;
+        for (b = 0; b < 172u * 30u; b++) {
+            uint32_t was = sent_w;
+            block();
+            for (; was != sent_w; was++)
+                late[w++ % 4096u] = sent[was % SENT].note | b << 8;
+            while (k != w && b - (late[k % 4096u] >> 8) >= held) {
+                play_visit(on_pkt(0, late[k++ % 4096u] & 127u, 90), 0);
+                mine++;
+            }
+            reads(64);
+        }
+        before = visit.seen;
+        NEED(mine > 100 && (n || !before), "our own notes, %s: %u of %ld were taken for a visitor's", n ? "late" : "at once", before, mine);
+        NEED(before <= 31u * 2u * VISITS, "our own notes fed on themselves: %u", before);
+        printf("  our own notes sent back %s: %u of %ld taken for a visitor's\n", n ? "half a second late" : "at once", before, mine);
+    }
+}
+
+/* midi_test    all of it
+ * midi_test N  one part of it, 0 .. 3, 8 or 9: tests/run_sound.sh has them side by side. 4 .. 7: a quarter of part 0 */
 int main(int argc, char **argv)
 {
-    static void (*const PARTS[4])(void) = {slow_computers, unplugged, clocks_in, asking};
-    uint32_t i;
-    engine = argc > 2 ? (uint32_t)atoi(argv[2]) : ENGINE_LOOP;
-    if (argc > 1 && atoi(argv[1]) > 3) {
+    static void (*const PARTS[6])(void) = {slow_computers, unplugged, clocks_in, asking, visitors, storms};
+    uint32_t i, which = argc > 1 ? (uint32_t)atoi(argv[1]) : 99u;
+    if (which >= 4u && which < 8u) {
         every = 0;
-        quarter = (uint32_t)atoi(argv[1]) & 3u;
-    }
-    for (i = 0; i < 4u; i++)
-        if (argc < 2 || (uint32_t)atoi(argv[1]) == i || (!every && !i))
+        quarter = which & 3u;
+        which = 0;
+    } else if (which == 8u || which == 9u)
+        which -= 4u;
+    for (i = 0; i < 6u; i++)
+        if (argc < 2 || which == i)
             PARTS[i]();
     if (fails)
         printf("midi: %d FAILED\n", fails);
     else
-        printf("midi: no note left on, one clock at a time (part %s, engine %u)\n", argc > 1 ? argv[1] : "all", (unsigned)engine);
+        printf("midi: no note left on, one clock at a time (part %s)\n", argc > 1 ? argv[1] : "all");
     return fails != 0;
 }

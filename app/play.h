@@ -15,10 +15,10 @@
 #include "save/creation.h"
 
 enum { CMD_DROP, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD, CMD_SWING, CMD_CATCH, CMD_CHAOS, CMD_TOY,
-       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_BECOME };
+       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_TANGLE, CMD_LEASH, CMD_BECOME };
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
-_Static_assert(NVIBES == SAVE_VIBES && NLOOKS == SAVE_LOOKS, "save/creation.h: SAVE_VIBES, SAVE_LOOKS");
+_Static_assert(NVIBES == SAVE_VIBES, "save/creation.h: SAVE_VIBES");
 
 static music_t mus;
 static passes_t passes;                  /* the last times round, as they were heard: play_last */
@@ -33,11 +33,17 @@ static uint8_t chord_gone;
 /* ---------------------------------------------------------------- MIDI --- */
 /* Everyone plays out over USB on a channel of their own (1 Pancake and your yarn, 2 Zed, 3 G, 4 Mr. Pickles), with a clock.
  * The FM-1's jack is an in only: a drum machine there, or a computer, can lead instead, and then no clock is sent back.
+ * Notes that come in are yarn (play_visit).
  * A note goes out only with room left to let go of every one that is on, and a note-off that finds no room waits. */
 #define OWED 16u
 #define HOLD 0xFFFFu
 static struct { uint8_t note, ch, over; uint16_t left; } owed[OWED];     /* the note-offs to come, in ticks; ch 0xFF: none;
                                                                          * over: due, and still waiting for room */
+#define SENT 16u
+static struct { uint8_t note; uint32_t block; } sent[SENT];     /* the last notes that went out, and when: so what comes straight back is known for what it is */
+static uint32_t sent_w;
+static struct { uint32_t from, n, last, seen, ours, many; uint8_t who; } visit;         /* play_visit */
+static volatile uint8_t visit_from;      /* NOTES_*: whose notes count. The main loop's to say, the interrupt's to read */
 static uint8_t start_due;                /* Start goes out on the next bar, so what follows us counts the same bars */
 static uint8_t stop_due;
 static uint32_t link;
@@ -90,6 +96,8 @@ static void midi_note(uint32_t ch, uint32_t note, uint32_t vel, uint32_t ticks)
     owed[at].note = (uint8_t)note;
     owed[at].over = 0;
     owed[at].left = (uint16_t)ticks;
+    sent[sent_w % SENT].note = (uint8_t)note;
+    sent[sent_w++ % SENT].block = play_block;
 }
 
 static void midi_catch_up(void)          /* every block, playing or not: what is still waiting to go out */
@@ -167,11 +175,10 @@ static uint32_t play_last(pass_t *to)    /* the last whole time round. -> how ma
     return n;
 }
 
-static void play_vibe(const profile_t *v)  /* its feel and its sound; key, mood and tempo are asked for apart: they may be yours */
+static void play_vibe(uint32_t vibe)     /* its world and its sound; key, mood and tempo are asked for apart: they may be yours */
 {
-    mus.feel = v->feel;
-    mus.bass = v->bass;
-    snd_vibe(&v->snd);
+    mus.feel = (uint8_t)vibe;
+    snd_vibe(&profile(vibe)->snd);
 }
 
 static void play_tempo(uint32_t bpm10)
@@ -192,17 +199,20 @@ static void play_init(uint32_t seed, uint32_t vibe)
     stop_due = led = led_new = coming_new = play_missed = play_said = 0;
     led_n = 0;
     cmd_r = cmd_w;
+    play_frac = play_block = 0;
+    memset(&visit, 0, sizeof visit);
+    sent_w = 0;
     snd_init();
     music_init(&mus, seed);
     memset(&passes, 0, sizeof passes);
     mus.log = &passes;
-    v = profile(LOOK_FIRST, vibe);       /* (a loop, until play_become brings something else) */
-    play_vibe(v);
+    v = profile(vibe);
+    play_vibe(vibe);
     mus.root = play_root(v->key);
     mus.mood = v->mood;
     mus.swing = v->swing;
     play_tempo(v->bpm10);
-    music_seed(&mus, seed);              /* again, in this vibe's feel */
+    music_seed(&mus, seed);              /* again, in this vibe's world */
 }
 
 static void play_resting(void)           /* those in bed let go of what they hold */
@@ -224,7 +234,7 @@ static void play_take(void)              /* CMD_BECOME */
 {
     const creation_t *c = &coming;
     uint32_t i;
-    play_vibe(profile(c->look, c->vibe));
+    play_vibe(c->vibe);
     mus.zoom = c->zoom;
     mus.octave = c->octave;
     mus.root = play_root(c->key);
@@ -235,8 +245,6 @@ static void play_take(void)              /* CMD_BECOME */
     for (i = 0; i < NCHAOS; i++)
         mus.chaos[i] = c->p[P_TANGLE + i];
     music_put(&mus, &c->ph);
-    if (c->look && music_awake(&mus, WHO_PICKLES) && !band_comp(mus.bass, 0, &i))
-        chord_gone = 1;                  /* (where he holds his chords, the next can be two bars away, and PRESETS would bring half of a vibe) */
     play_resting();
     coming_new = 0;
 }
@@ -247,7 +255,7 @@ static void play_cmds(void)
         uint32_t what = cmd_q[cmd_r % CMD_Q].what, v = cmd_q[cmd_r % CMD_Q].v;
         cmd_r++;
         switch (what) {
-        case CMD_DROP: music_drop(&mus, v); break;
+        case CMD_DROP: music_drop(&mus, v, 112); break;
         case CMD_ZOOM: mus.zoom = (uint8_t)v; break;
         case CMD_OCTAVE: mus.octave = (int8_t)((int32_t)v - 2); break;
         case CMD_TEMPO:
@@ -265,6 +273,8 @@ static void play_cmds(void)
             play_resting();
             break;
         case CMD_CHARGE: music_charge(&mus); break;
+        case CMD_TANGLE: music_tangle(&mus, v >> 8, v & 0xFFu); break;
+        case CMD_LEASH: music_leash(&mus, v >> 8, v & 0xFFu); break;
         case CMD_SONG:
             music_song(&mus, v);
             play_resting();
@@ -293,7 +303,7 @@ static void play_events(void)
     for (i = 0; i < mus.nev; i++) {
         const mevent_t *e = &mus.ev[i];
         float vel = (float)e->vel / 127.0f, secs;
-        uint32_t ticks = mus.ev_len[i] ? mus.ev_len[i] : e->kind == EV_NOTE ? MUS_TICKS * 5u / 4u : e->kind == EV_SPARK ? MUS_TICKS * 3u / 4u : e->arg * MUS_TICKS * 7u / 8u;
+        uint32_t ticks = mus.ev_len[i];
         secs = (float)ticks * 6.25f / (float)play_bpm10;         /* (the same length inside as over MIDI) */
         switch (e->kind) {
         case EV_NOTE: midi_note(0, e->note, e->vel, ticks); break;
@@ -311,8 +321,8 @@ static void play_events(void)
         switch (e->kind) {
         case EV_NOTE: snd_note(e->note, vel, (float)e->arg / 127.0f, 0, secs); break;
         case EV_SPARK: snd_note(e->note, vel, (float)e->arg / 127.0f, 1, secs); break;
-        case EV_BASS: snd_bass(e->note, vel, mus.ev_len[i] ? secs : (float)e->arg * 0.85f * 150.0f / (float)play_bpm10); break;
-        case EV_CHORD: snd_chord(e->arg, e->note); break;
+        case EV_BASS: snd_bass(e->note, vel, secs); break;
+        case EV_CHORD: snd_chord(e->arg, e->note, vel); break;
         case EV_LIFT: snd_chord_off(); break;
         case EV_RISE: snd_rise((float)e->arg * 150.0f / (float)play_bpm10); break;
         case EV_HUSH: snd_hush(); break;
@@ -373,6 +383,47 @@ static void play_led(uint32_t st, int port)
         midi_all_off(16);
         play_said = 2;
     }
+}
+
+/* A note from outside, over USB or into the jack: yarn, like a white key, the one nearest to it in the mood we have. It never moves the key, the mood or the
+ * tempo, it doesn't wake a band that naps, and it leaves what you caught alone. Called in the audio interrupt, so everything here is bounded:
+ *
+ *   from where         visit_from. To begin with, only the jack: nothing of ours goes out there, so an echo of us can't come in by it unless somebody has wired one.
+ *                      A computer hands on whatever it is told to, our own notes too, so its notes count only once you have said so
+ *   what counts        a note-on that is louder than 0. Its length is a ball's: note-offs (and note-ons at 0), held notes, pedals, wheels, pressure and
+ *                      programs are read and dropped, so nothing can be left hanging, whatever is unplugged when
+ *   whose              any channel but 10 (drums). Whoever plays first is who we listen to, port and channel, until two seconds have gone by without them
+ *   how many           VISITS in half a second. The rest is dropped, and counted
+ *   our own, back      a computer that sends us what we send would have us chase our own tail. A note that went out less than SAME_MS ago is not a visitor.
+ *                      What we can't know: one that comes back later than that, or moved to another note. Then VISITS is what keeps it small,
+ *                      and visit_from is what stops it */
+#define VISITS 8u
+#define SAME_BLOCKS 52u                  /* 0.3 s */
+static void play_visit(uint32_t pkt, int port)
+{
+    uint32_t st = pkt >> 8 & 0xFFu, note = pkt >> 16 & 0x7Fu, vel = pkt >> 24 & 0x7Fu, who = 0x80u | ((uint32_t)port & 7u) << 4 | (st & 15u), i;
+    if ((pkt & 15u) != 9u || st >> 4 != 9u || !vel || (st & 15u) == 9u || visit_from == NOTES_NONE || (visit_from == NOTES_JACK && port != PORT_TRS))
+        return;
+    for (i = 0; i < SENT && i < sent_w; i++)
+        if (sent[i].note == note && play_block - sent[i].block < SAME_BLOCKS) {
+            visit.ours++;
+            return;
+        }
+    if (visit.who != who && visit.who && play_block - visit.last < 345u)
+        return;
+    visit.who = (uint8_t)who;
+    visit.last = play_block;
+    if (play_block - visit.from >= 86u) {
+        visit.from = play_block;
+        visit.n = 0;
+    }
+    if (visit.n >= VISITS) {
+        visit.many++;
+        return;
+    }
+    visit.n++;
+    visit.seen++;
+    music_visit(&mus, music_key(&mus, note), vel);
 }
 
 static void play_render(int32_t *lr, uint32_t n, float gain)

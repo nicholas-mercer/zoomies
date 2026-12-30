@@ -144,32 +144,33 @@ add("back to the vibe's own", *own, "key w3 down", "wait 1000", "expect bpm 118"
 add("GLO held restores nothing", *own, "press GLO", "wait 2000", "release GLO", W, "expect page 10", "tap GLO", W, "expect bpm 118", "expect key 9")
 add("a white key asked about restores nothing", *own, "press GLO", W, "key w3 down", W, "release GLO", W, "tap GLO", "wait 2000", "key w3 up", W, "expect bpm 118")
 
-# whose words: the band's, the band's where G has the tune, and the loop's as they always were. Asked for here, never played
+# whose words: G's, where the tune is his. Asked for here, never played
 def cards(*pairs):
     return [x for touch, words in pairs for x in (touch, W, "said " + words)]
 
 
-MIS, CREW, SOFA = ["tap HOME", W], ["tap SEL", W], [x for _ in range(5) for x in ("turn PRESET 1", "wait 200")] + ["expect vibe 8", "expect look 3"]
+MIS, CREW, SOFA = ["tap HOME", W], ["tap SEL", W], [x for _ in range(5) for x in ("turn PRESET 1", "wait 200")] + ["expect vibe 8"]
 ask, stay = ["press GLO", W], ["release GLO", W, "tap GLO", W]
 back = stay + ["tap HOME", W]
 crew = lambda *w: CREW + ask + cards(("turn K1 3", w[0]), ("turn K3 3", w[1])) + back
-mischief = lambda *w: MIS + ask + cards(("turn K1 3", w[0]), ("turn K4 3", w[1])) + back
-add("the band's own words", "wait 1200", "listen", "expect engine 1", ask, cards(("tapkey w3", "from the next 8 bars, we all know it"), ("tap SEQ", "Keeps these 8 bars, all of us"),
-    ("tapkey b0", "No me, no bass"), ("tapkey b1", "I'm the tune!")), stay, mischief("How far we stray", "How much of each 2 bars"), crew("the tune, and your yarn", "the bass."),
-    "expect yarn 0", "expect caught 0", "expect yours 0", "expect seed 7", "expect p0 50")
-add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "from the next 8 bars, we all know it"), ("tapkey b0", "The tune is mine here"),
-    ("tapkey b1", "G has the tune here"), ("tapkey b5", "Here: Pancake, not G's tune")), stay, crew("your yarn, and what I say back", "Here the tune is mine"), mischief("How far we stray", "How much of each 2 bars"),
-    "expect bed 0", "expect yarn 0", "expect yours 0", "expect toy 0")
-add("caught, or he is in bed: nobody learns", "wait 1200", "listen", "tap SEQ", W, "expect caught 1", ask, cards(("tapkey w3", "caught. We don't learn")), stay, "tap SEQ", W,
-    "tapkey b1", W, ask, cards(("tapkey w3", "resting, so no answer")), stay, "expect yours 0")
-LOOP = share_test.sysex(0, open(os.path.join(ROOT, "site/examples/warm.zoomies"), "rb").read()) + ["wait 300", "expect engine 0"]
-add("a tune from before: the words it had", "wait 1200", "listen", LOOP, ask, cards(("tapkey w3", "and stay for a while. Throw a few, then stop: I throw them back!"),
-    ("tap SEQ", "Keeps this loop, just so."), ("tapkey b0", "No me, no bass"), ("tapkey b1", "I'm the tune!")), stay,
-    mischief("How often the boys knock notes about", "all 32 steps"), crew("the tune, and your yarn", "the bass."), "expect engine 0", "expect yarn 0", "expect caught 0")
-throw = ["tapkey w2", "wait 270", "tapkey w4", "wait 150", "tapkey w3", "wait 390", "tapkey w6"]
-add("three or more are learned, by the next phrase", "wait 3000", throw, "wait 1700", "expect answer 1", "wait 16000", "expect yours 4", "tap ARP", "wait 300", "expect yours 0")
-add("two are only answered", "wait 3000", "tapkey w2", "wait 270", "tapkey w4", "wait 1700", "expect answer 1", "wait 16000", "expect yours 0")
-add("a catch before then, and it is forgotten", "wait 3000", throw, "wait 1700", "expect answer 1", "tap SEQ", "wait 16000", "expect yours 0", "tap SEQ", "wait 17000", "expect yours 0")
+mischief = MIS + ask + cards(("turn K1 3", "Far left: never"), ("turn K4 3", "Then they drift")) + back
+untouched = ["expect yarn 0", "expect caught 0", "expect mine 0", "expect seed 7", "expect p0 50"]
+add("the pets' own words", "wait 1200", "listen", ask, cards(("tapkey w3", "The same again? Then it's our tune, and it stays"), ("tap SEQ", "Holds our patterns still"),
+    ("tapkey b0", "No me, no bass"), ("tapkey b1", "I'm the tune!")), stay, mischief, crew("the tune, and your yarn", "the bass."), untouched)
+add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "Then G makes it his tune"), ("tapkey b0", "The tune is mine here"),
+    ("tapkey b1", "G has the tune here")), stay, crew("your yarn, and what I say back", "Here the tune is mine"), mischief,
+    "expect bed 0", "expect yarn 0", "expect mine 0", "expect toy 0")
+
+# and what the cards say is so
+throw = ["tapkey w2", "wait 390", "tapkey w4", "wait 390", "tapkey w3", "wait 390", "tapkey w6"]
+add("thrown once: answered, not learned", "wait 9000", throw, "wait 1700", "expect answer 1", "wait 8000", "expect mine 0")
+add("thrown twice: theirs, and undo has the one before", "wait 9000", throw, "wait 2300", "expect mine 0", throw, "wait 1700", "expect mine 1", "press HOME", "wait 700", "release HOME", W,
+    "expect mine 0")
+add("two notes are only answered", "wait 9000", "tapkey w2", "wait 390", "tapkey w4", "wait 2900", "tapkey w2", "wait 390", "tapkey w4", "wait 2900", "expect mine 0")
+add("caught: nobody learns", "wait 9000", "tap SEQ", W, throw, "wait 2300", throw, "wait 2300", "expect caught 1", "expect mine 0")
+add("far left: never, with every pattern's own way off", "wait 1200", MIS, "turn K1 -40", W, *["expect tan%d 0" % k for k in range(4)])
+add("a black key held and MISCHIEF turned: that pet's alone, and nobody goes to bed", "wait 1200", MIS, "turn K1 -40", W, "key b1 down", W, "turn K1 9", W, "key b1 up", W,
+    "expect bed 0", "expect tan0 >0", "expect tan1 0", "expect tan2 0", "expect tan3 0")
 
 with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
     for name, n, bad in pool.map(lambda a: script(*a), jobs):

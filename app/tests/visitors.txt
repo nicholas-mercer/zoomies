@@ -1,0 +1,100 @@
+# Notes from outside, over USB and into the jack: yarn, from one at a time. They don't wake the band, and they leave the tempo and what is caught alone.
+wait 3000
+expect visits 0
+# to begin with only the jack's count: what a computer hands on may be our own
+expect notes 0
+midi USB 90 3C 64
+wait 200
+expect visits 0
+# FX held: from both
+press FX
+wait 1400
+release FX
+wait 100
+expect notes 1
+expect page 5
+midi USB 90 3C 64
+wait 200
+expect visits 1
+midi USB 80 3C 00
+midi USB 90 3C 00
+midi USB B0 40 7F
+midi USB E0 00 60
+wait 200
+expect visits 1
+# drums, and somebody else while the first is still there
+midi USB 99 24 7F
+midi TRS 90 40 64
+wait 100
+expect visits 1
+wait 2300
+midi TRS 90 40 64
+wait 100
+expect visits 2
+expect bpm 124
+wait 3000
+tap SEQ
+wait 300
+expect caught 1
+midi TRS 90 43 64
+wait 300
+expect visits 3
+tap SEQ
+wait 100
+tap PLAY
+wait 300
+expect playing 0
+midi TRS 90 45 64
+wait 200
+expect playing 0
+# shown twice, a tune is his. And HOME has the one before
+tap PLAY
+wait 9000
+midi USB 90 41 64
+wait 480
+midi USB 90 48 64
+wait 480
+midi USB 90 44 64
+wait 480
+midi USB 90 4B 64
+wait 2400
+expect mine 0
+midi USB 90 41 64
+wait 480
+midi USB 90 48 64
+wait 480
+midi USB 90 44 64
+wait 480
+midi USB 90 4B 64
+wait 1600
+expect mine 1
+shot learnt.png
+press HOME
+wait 700
+release HOME
+wait 200
+expect mine 0
+# held again: from nobody. A clock still leads
+press FX
+wait 1400
+release FX
+wait 2300
+expect notes 2
+midi USB 90 41 64
+midi TRS 90 41 64
+wait 200
+expect visits 12
+midi USB FA 00 00
+clock 60 25
+expect led 1
+# asked about, it says how it is and changes nothing
+press GLO
+wait 100
+press FX
+wait 1500
+release FX
+wait 100
+release GLO
+wait 100
+expect notes 2
+tap GLO

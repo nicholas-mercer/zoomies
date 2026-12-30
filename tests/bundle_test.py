@@ -18,7 +18,7 @@ fails = 0
 TUNE = (ROOT / "site/examples/calm.zoomies").read_bytes()
 HOME = str(Path.home())
 VIBES = ["BIG ROOM, SMALL CAT", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", "UNDER THE SOFA"]
-PARAMS = [{"id": 3, "group": "The FM-1", "name": "Times a note had to go", "labels": []}, {"id": 6, "group": "The FM-1", "name": "What plays", "labels": ["the loop", "the living band"]},
+PARAMS = [{"id": 3, "group": "The FM-1", "name": "Times a note had to go", "labels": []}, {"id": 6, "group": "The FM-1", "name": "What plays", "labels": ["the loop", "the living band", "nothing", "four patterns"]},
           *({"id": 20 + i, "group": "Highest load", "name": v, "labels": []} for i, v in enumerate(VIBES)), *({"id": 40 + i, "group": "Blocks too late", "name": v, "labels": []} for i, v in enumerate(VIBES))]
 WHO = {"name": "Zoomies", "app_version": "1.3.0-beta1", "identity": "FM-1_6369010300", "version": 3, "services": ["files"], "params": 20, "files": 17}
 

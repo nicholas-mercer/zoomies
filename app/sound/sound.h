@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The sound: six notes of one deep voice, G's bass, Mr. Pickles' warm chord, and the effects. docs/PLAN.md, section 7.
- * snd_set, snd_vibe, snd_scope: main loop. The rest: the audio interrupt. */
+ * snd_set, snd_scope: main loop. The rest: the audio interrupt. What each call promises, and how another voice would keep it: docs/design-by-playing/SOUND.md.
+ * What the knobs are: params.h. */
 #pragma once
 #include <stdint.h>
 
@@ -18,6 +19,7 @@ enum {
 };
 #define SND_SUB 32u                      /* frames between looks at the controls */
 #define SND_SCOPE 256u
+#define SND_VOICES 6u                     /* notes at once, Pancake's and Zed's. The bass has one of its own, the chord three */
 
 typedef struct {
     float cutoff;                        /* the filter with BRIGHT in the middle, Hz */
@@ -67,8 +69,8 @@ void snd_set(uint32_t p, float v);
 void snd_tempo(uint32_t bpm10);
 void snd_note(uint32_t note, float vel, float pan, int spark, float secs);       /* pan 0..1; spark: one of Zed's; secs: how long it is meant to last */
 void snd_bass(uint32_t note, float vel, float secs);
-void snd_chord(uint32_t which, uint32_t note);
-void snd_rest(void);                     /* the bass and the chord let go */
+void snd_chord(uint32_t which, uint32_t note, float vel);        /* vel: 90 of 127 is as loud as they always were */
+void snd_rest(void);                     /* everybody lets go: no gate is open after this. What fades, fades as TAIL says */
 void snd_bass_off(void);
 void snd_chord_off(void);
 void snd_beat(void);                     /* a beat starts: PUMP ducks */
@@ -84,5 +86,9 @@ float snd_wave(float turn, float shape);                 /* the plain wave, for 
 float snd_curl(float x, float growl, float grit);        /* and what GROWL and GRIT do to it */
 #ifdef PLAT_HOST
 float snd_limiting(void);                /* 1: the limiter leaves it alone .. 0 */
+/* for tests and tools/lab: how it is inside. gate: seconds until it lets go, 0 or less: it has. (The chord: how far it is open; it has no length) */
+typedef struct { float note, level, gate, rise; } snd_gate_t;
+typedef struct { snd_gate_t voice[SND_VOICES], bass, chord; float limit; uint32_t rescued; } snd_probe_t;        /* rescued: how often a sum went wrong and it began again from silence */
+void snd_probe(snd_probe_t *to);
 #endif
 void snd_scope(int8_t *out);             /* the last SND_SCOPE points of the sound, -127..127, every other frame */

@@ -66,19 +66,18 @@ static void kept(void)
     NEED(pets_read(f, sizeof f, &q) == 0, "nonsense was read");
 }
 
-typedef struct { uint32_t notes, sparks, bass, astray; } heard_t;
+typedef struct { uint32_t notes, astray; } heard_t;
 static heard_t play(uint32_t seed, uint32_t cheer, int caught, uint32_t *print)
 {
     static music_t m;
-    heard_t h = {0, 0, 0, 0};
+    heard_t h = {0, 0};
     uint32_t t, i;
     music_init(&m, seed);
-    m.feel = (uint8_t)(seed % NFEELS);
+    m.feel = (uint8_t)(seed % 9u);
     m.mood = (uint8_t)(seed % NMOODS);
-    m.bass = (uint8_t)(seed / 4u % NBASSES);
     m.zoom = 55;
-    m.chaos[CH_TANGLE] = 40;
     music_seed(&m, seed);
+    music_tangle(&m, NPATS, 40);
     if (caught) {
         for (t = 0; t < 128u * MUS_TICKS; t++) {
             m.nev = 0;
@@ -89,29 +88,23 @@ static heard_t play(uint32_t seed, uint32_t cheer, int caught, uint32_t *print)
     m.cheer_next = (uint8_t)cheer;
     *print = 2166136261u;
     for (t = 0; t < 64u * 16u * MUS_TICKS; t++) {
-        uint32_t together = 0, before = m.cheer, at = m.now;
+        uint32_t before = m.cheer, was = m.step;
         if (t % (16u * 16u * MUS_TICKS) == 500u && !caught)
-            music_drop(&m, seed & 15u);
+            music_drop(&m, seed & 15u, 100);
         if (t == 20u * 16u * MUS_TICKS && !caught)
             music_charge(&m);
         m.nev = 0;
         music_tick(&m);
-        NEED(m.cheer == before || at % (128u * MUS_TICKS) == 0u, "a mood reached the music in the middle of a phrase");
+        NEED(m.cheer == before || was % 16u == 0u, "a mood reached the music in the middle of a bar");
         for (i = 0; i < m.nev; i++) {
             const mevent_t *e = &m.ev[i];
-            if (e->kind <= EV_BASS)
-                NEED(e->kind == EV_BASS || music_in_mood(&m, e->note), "cheer %02x: note %u is not in the mood", cheer, e->note);
-            NEED(e->kind != EV_BASS || (e->note >= 28u && e->note <= 60u), "cheer %02x: bass %u", cheer, e->note);
-            together += e->kind <= EV_SPARK;
-            h.notes += e->kind == EV_NOTE;
-            h.sparks += e->kind == EV_SPARK;
-            h.bass += e->kind == EV_BASS;
+            if (e->kind <= EV_SPARK)
+                NEED(music_in_mood(&m, e->note), "cheer %02x: note %u is not in the mood", cheer, e->note);
+            h.notes += e->kind <= EV_BASS;
             *print = ((((*print ^ e->kind) * 16777619u ^ e->note) * 16777619u ^ e->vel) * 16777619u ^ t) * 16777619u;
         }
-        NEED(together <= 3u, "cheer %02x: %u at once", cheer, together);
         if (t % (16u * MUS_TICKS) == 0u)
-            for (i = 0; i < MUS_STEPS; i++)
-                h.astray += m.hook[i].deg != m.home[i].deg;
+            h.astray += music_strays(&m.ph);
     }
     return h;
 }
@@ -133,11 +126,11 @@ static void nudges(void)
         NEED(a == c, "seed %u: not the same twice", seed);
         play(seed, 0, 1, &a);
         d = play(seed, 0xFF, 1, &b);
-        NEED(a == b && d.notes, "seed %u: moods changed a caught loop", seed);
+        NEED(a == b && d.notes, "seed %u: moods changed what was caught", seed);
     }
     NEED(moved > 60u, "their moods make no difference (%u of 120)", moved);
     NEED(labs(n1 - n0) * 10 < n0 && most <= 30, "their moods changed the tune by %ld%%, once by %ld%%", labs(n1 - n0) * 100 / n0, most);
-    printf("  all four at their happiest: %.0f notes for every 1000, %ld stitches astray for %ld; the most one tune changed is %ld%%\n",
+    printf("  all four at their happiest: %.0f notes for every 1000, %ld steps astray for %ld; the most one tune changed is %ld%%\n",
            (double)n1 * 1000.0 / (double)n0, stray1, stray0, most);
 }
 

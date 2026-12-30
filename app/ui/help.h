@@ -44,24 +44,24 @@ static const ask_t ASK[NASK] = {
     KNOB(P_ZED) = {ZED, 0, {"How loud I am: the high", "sparkles. All the way left:", "silent. I still tidy the", "tune. Someone has to."}},
     KNOB(P_G) = {G, 0, {"How loud I am: the bass.", "All the way left: silent.", "Got a bass player? Turn", "me down. I'll cope."}},
     KNOB(P_PICKLES) = {PICKLES, 0, {"How loud I am: the warm", "chords! All the way left:", "silent. My big drop stays", "loud. You're welcome!"}},
-    KNOB(P_TANGLE) = {ZED, 0, {"How often the boys knock", "notes about, and how far.", "Left: they behave. I put", "back what I can."}},
+    KNOB(P_TANGLE) = {ZED, 0, {"How much our patterns", "change. Far left: never.", "Hold a black key of ours,", "and it's for that one only."}},
     KNOB(P_LEAP) = {PANCAKE, 0, {"The chance that a note", "jumps an octave, up or", "down. Right: more jumps!", "I nearly caught one."}},
     KNOB(P_TRIP) = {PICKLES, 0, {"The chance that a note", "stutters, or goes missing.", "Right: more. Oops! Oops!", "I meant that."}},
-    KNOB(P_LEASH) = {ZED, 0, {"How long the tune is before", "it starts again. Right: all", "32 steps. Left: down to 3,", "sliding against the bass."}},
+    KNOB(P_LEASH) = {ZED, 0, {"Steps before the tune is", "back at its start: 1 to 32.", "Hold a black key of ours:", "that one's. Then they drift."}},
     KNOB(NPARAM) = {G, 0, {"Speed, in beats a minute.", "Or tap a white key in time", "on this page. PRESETS then", "leaves your speed alone."}},
     KNOB(NPARAM + 1) = {ZED, 0, {"The home note. Playing with", "others? Ask them their key,", "and match it. Everything", "moves together."}},
     KNOB(NPARAM + 2) = {PANCAKE, 0, {"Which notes we use (the", "scale): moody, midnight,", "spooky, sunny or cozy.", "Hearts are on SEL, not here."}},
     KNOB(NPARAM + 3) = {PICKLES, 0, {"Left: straight, like a", "march. Right: every other", "note comes late (swing).", "I run like that!"}},
 #undef KNOB
     [ASK_SELECT] = {G, "SELECT: PAGES", {"Turns the page. The screen", "names the new jobs of", "KNOBS 1 to 4. No sound", "changes. Now pet me."}},
-    [ASK_ALGO] = {ZED, "ALGORITHM: ZOOMIES", {"Calm to chaos. Right: more", "notes, and more meddling.", "All the way left, the tune", "hardly moves. Lovely."}},
+    [ASK_ALGO] = {ZED, "ALGORITHM: ZOOMIES", {"How busy we are. Right:", "more notes, and more leaps", "and trips. Left: only what", "holds it up. Lovely."}},
     [ASK_PRESETS] = {PANCAKE, "PRESETS: PLACES", {"Eight places, each with its", "own sound, speed and mood.", "Your own songs are in the", "boxes: press SAVE."}},
-    [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"Throw me notes! All of them", "fit, and stay for a while.", "Throw a few, then stop:", "I throw them back!"}},
+    [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"Throw a few notes, then", "stop: I throw them back!", "The same again? Then it's", "our tune, and it stays."}},
     [ASK_TAP] = {ZED, "WHITE KEYS: TAP TEMPO", {"Tap any of them in time:", "that's our speed. Hold one", "a second: speed, key, mood", "and swing go back to normal."}},
     [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
     [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
 #define BTN(b) [ASK_BTN + (b)]
-    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"Knobs for the space we're", "in: ECHO, GAP (its timing),", "ROOMY, and PUMP, which", "breathes with the beat."}},
+    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"ECHO, GAP (its timing),", "ROOMY, and PUMP, breathing", "with the beat. Hold: whose", "notes from outside we play."}},
     BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel.", "Hold: our moods in the", "music, or out of it. Hmph."}},
     BTN(B_ENV) = {G, "ENV: TOUCH", {"Knobs for how each note", "starts and ends (envelope):", "soft or sharp, short or", "long. Be gentle."}},
     BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
@@ -70,9 +70,9 @@ static const ask_t ASK[NASK] = {
     BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: undo a new", "tune, place or box. Keep", "holding: a clean slate."}},
     BTN(B_SAVE) = {G, "SAVE: BOXES", {"Shows 16 boxes, one for", "each white key. Nothing is", "packed until you press one.", "An empty one is safest."}},
     BTN(B_ARP) = {ZED, "ARP: SURPRISE", {"Tap: a new tune. Hold: a", "new sound, same tune.", "Miss the old one? I do.", "Hold HOME: it's back."}},
-    BTN(B_SEQ) = {ZED, "SEQ: CATCH", {"Keeps this loop, just so.", "Press again: free. Too late?", "Hold: the last time round,", "then further. I remember."}},
+    BTN(B_SEQ) = {ZED, "SEQ: CATCH", {"Holds our patterns still,", "just so. Again: free. Too", "late? Hold: 4 bars back,", "then further. I remember."}},
     BTN(B_PLAY) = {G, "PLAY: UP, OR NAP", {"Starts and stops us. Hold:", "whether we play as soon as", "you switch on. Napping is", "also a career."}},
-    BTN(B_REC) = {PICKLES, "REC: THE BIG DROP", {"That's me! On the next bar", "it builds for a bar, goes", "quiet for a blink, then...", "LAPS! LAPS! LAPS!"}},
+    BTN(B_REC) = {PICKLES, "REC: THE BIG DROP", {"That's me! It builds for a", "bar, a tiny quiet, then", "LAPS! And everybody is on", "step one again, together."}},
     BTN(B_OCTDN) = {G, "OCT -: LOWER", {"The tune and sparkles, an", "octave down. Two at most.", "My bass stays where it is.", "So do I."}},
     BTN(B_OCTUP) = {ZED, "OCT +: HIGHER", {"The tune and sparkles, an", "octave up. Two at most.", "The best view is from the", "top shelf."}},
 #undef BTN
@@ -91,21 +91,17 @@ static const ask_t ASK[NASK] = {
 #undef BLACK
 };
 
-/* The living band means something else by these, and where the tune is G's, by a few more: the last that fits is the one shown. The cards above are the
- * loop's, as they were, and everybody's where there is none here */
-enum { OF_BAND = 1, OF_G };
+/* Where the tune is G's a few of these are otherwise: the last that fits is the one shown */
+enum { OF_ALL, OF_G };
 static const struct { uint8_t about, whose; ask_t card; } ASK_ELSE[] = {
-    {ASK_YARN, OF_BAND, {PANCAKE, "WHITE KEYS: YARN", {"Throw two or more, then", "stop: I throw them back!", "Three or more: from the", "next 8 bars, we all know it."}}},
-    {ASK_BTN + B_SEQ, OF_BAND, {ZED, "SEQ: CATCH", {"Keeps these 8 bars, all of", "us. Press again: free. Hold:", "the 8 bars before, then", "further, 4 times at most."}}},
-    {ASK_KNOB + P_TANGLE, OF_BAND, {ZED, 0, {"How far we stray when we", "tell the tune again. Left:", "we stay close. While I'm", "up, it comes home sooner."}}},
-    {ASK_KNOB + P_LEASH, OF_BAND, {ZED, 0, {"How much of each 2 bars", "Pancake plays before he", "starts over. Right: all.", "Left: 3 steps. G goes on."}}},
+    {ASK_YARN, OF_G, {PANCAKE, "WHITE KEYS: YARN", {"Throw a few notes, then", "stop: I throw them back!", "The same again? Then G", "makes it his tune. Wow."}}},
     {ASK_KNOB + P_PANCAKE, OF_G, {PANCAKE, 0, {"How loud I am: your yarn,", "and what I say back to G.", "The tune's his, down here.", "I'm being very good."}}},
     {ASK_KNOB + P_G, OF_G, {G, 0, {"How loud I am. Here the", "tune is mine, so all the", "way left there isn't much", "of one. Think about it."}}},
-    {ASK_BLACK, OF_G, {G, "BLACK 1: G, THE TUNE", {"Sends me to bed, or gets", "me up. The tune is mine", "here. While I'm in bed,", "Pancake has it. Briefly."}}},
+    {ASK_BLACK, OF_G, {G, "BLACK 1: G, THE TUNE", {"Sends me to bed, or gets", "me up. The tune is mine", "here. Without me there", "isn't one. Just saying."}}},
     {ASK_BLACK + 1, OF_G, {PANCAKE, "BLACK 2: PANCAKE", {"Tucks me in, or gets me up.", "G has the tune here, and I", "answer him! While I nap,", "your yarn still plays."}}},
 };
 #define NELSE (sizeof ASK_ELSE / sizeof ASK_ELSE[0])
-static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: 0 the loop, OF_BAND, or OF_G */
+static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: OF_ALL, or OF_G */
 {
     const ask_t *a = &ASK[about];
     uint32_t i;
@@ -119,7 +115,7 @@ static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: 0 the 
 enum { NOTE_NONE, NOTE_IN_BED, NOTE_RESTING, NOTE_DOG_UP, NOTE_DOG_ASLEEP, NOTE_AWAKE, NOTE_CLOCK, NOTE_CLOCK_TAP, NOTE_CAUGHT, NOTE_WANDERS,
        NOTE_CAUGHT_STAYS, NOTE_CAUGHT_STILL, NOTE_CAUGHT_ALONG, NOTE_CAUGHT_GOES, NOTE_TOO_CALM, NOTE_STILL, NOTE_NO_ECHO, NOTE_NO_UNDO, NOTE_UNSAVED,
        NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
-       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_DEAF, NOTE_NOBODY, NOTE_HIS, NNOTES };
+       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_LOCKED, NOTE_MINE, NOTE_NOBODY, NOTE_HIS, NOTE_NOTES_JACK, NOTE_NOTES_ALL, NOTE_NOTES_NONE, NNOTES };
 static const char *const NOTE[NNOTES] = {
     [NOTE_IN_BED] = "Now: in bed, so silent.", [NOTE_RESTING] = "Now: resting, in this part.", [NOTE_DOG_UP] = "Now: awake, so no chords.",
     [NOTE_DOG_ASLEEP] = "Now: asleep, playing chords.", [NOTE_AWAKE] = "Now: up, and playing.",
@@ -135,7 +131,8 @@ static const char *const NOTE[NNOTES] = {
     [NOTE_W0] = "Now: brightness.", [NOTE_W1] = "Now: pitch.", [NOTE_W2] = "Now: growl.", [NOTE_W3] = "Now: wave shape.",
     [NOTE_G0] = "Now: 1/4 of a beat.", [NOTE_G1] = "Now: 1/3 of a beat.", [NOTE_G2] = "Now: 1/2 a beat.", [NOTE_G3] = "Now: 3/4 of a beat.",
     [NOTE_G4] = "Now: every beat.", [NOTE_G5] = "Now: 1 1/2 beats.",
-    [NOTE_DEAF] = "Now: caught. We don't learn.", [NOTE_NOBODY] = "Now: resting, so no answer.", [NOTE_HIS] = "Here: Pancake, not G's tune.",
+    [NOTE_LOCKED] = "Now: the tune can't change.", [NOTE_MINE] = "Now: the tune is yours.", [NOTE_NOBODY] = "Now: resting, so no answer.", [NOTE_HIS] = "Here: Pancake, not G's tune.",
+    [NOTE_NOTES_JACK] = "Notes in: only the jack.", [NOTE_NOTES_ALL] = "Notes in: jack and USB.", [NOTE_NOTES_NONE] = "Notes in: none.",
 };
 
 static const char *const SPEAKER[NPETS] = {[G] = "G", [PANCAKE] = "PANCAKE", [ZED] = "ZED", [PICKLES] = "PICKLES"};

@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The third beta is out: [v1.3.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1), with what's been tried and what hasn't. Its new band hasn't been tried on an FM-1 yet. The one before, [v1.2.4-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), has. [Install it from the website](https://ifitfitsitsits.cc/install/).
+**Status.** The fourth beta is out: [v1.4.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
 Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 
@@ -21,7 +21,7 @@ Installing replaces the firmware on your FM-1. It can also overwrite sounds and 
 1. **Get a copy of your current firmware.** M-VAVE's own is on [their download page](https://www.m-vave.com/download). For anything else, get the installer
    or package from whoever makes it.
 2. **Back up your sounds and songs** using that firmware's own tool, if it has one. Open the backup and check your work is really in there.
-3. **Updating Zoomies?** Use "Save every box" on the Play page first.
+3. **Updating Zoomies?** Use "Save every box" on the Play page first. **Coming from 1.3.0-beta1 or older, the sixteen boxes are emptied, once,** and the new version can't open those tunes.
 
 > **You need both kinds of backup.** A zip of your boxes holds your creations, but can't bring back a firmware. A firmware package does the opposite.
 
@@ -40,10 +40,12 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 
 ## Update
 
-Save every box to your computer, then install the new version the same way. Your boxes should still be there afterwards, because each version is meant to open what
-older ones saved. The copies are for the day that goes wrong.
+Save every box to your computer, then install the new version the same way.
 
-Going back to an older version? It won't open creations made by a newer one. It leaves them alone, so you can update again to get to them.
+**From 1.3.0-beta1 or older, 1.4.0-beta1 empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. The copies
+only open in the older version.
+
+Going back to an older version? It won't open creations made by a newer one, and it won't write over them either. **So it plays, but can't save your place or any box** until you update again.
 
 ## Go back
 

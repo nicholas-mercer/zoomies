@@ -1,7 +1,7 @@
 [
   {
     "slug": "calm",
-    "name": "GRUMPY BISCUIT",
+    "name": "HAUNTED BISCUIT",
     "vibe": "RAINY WINDOW",
     "who": "G_PEEK",
     "mood": "Calm",
@@ -9,7 +9,7 @@
   },
   {
     "slug": "warm",
-    "name": "TINY WHISKERS",
+    "name": "SLEEPY BLANKET",
     "vibe": "SUNBEAM",
     "who": "PANCAKE_PEEK",
     "mood": "Warm",
@@ -17,15 +17,15 @@
   },
   {
     "slug": "playful",
-    "name": "TINY MITTENS",
-    "vibe": "TOY BOX",
+    "name": "FUZZY TOEBEANS",
+    "vibe": "UNDER THE SOFA",
     "who": "ZED_PEEK",
     "mood": "Playful",
-    "line": "This loop is caught, so it stays just as it is. Press SEQ to let it go, then watch the boys."
+    "line": "This one is caught, so it stays just as it is. Press SEQ to let it go, then watch the boys."
   },
   {
     "slug": "wild",
-    "name": "FUZZY SARDINE",
+    "name": "HUNGRY SOCKS",
     "vibe": "LASER POINTER",
     "who": "PICKLES_PEEK",
     "mood": "Wild",

@@ -23,6 +23,8 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 | --- | --- |
 | `./tests/run_tests.sh` | Every test of the instrument, in the simulator. Under a minute. **Run this before you send anything** |
 | `./tests/run_site.sh` | Builds the browser version and the website, then tests sharing and every link |
+| `python3 tools/lab/lab.py quick` | The sound, measured: clicks, gates, tuning, timing. Ten seconds. [The lab](docs/design-by-playing/LAB.md) |
+| `sh tools/listen/short.sh` | A page of short clips to listen to, from the code as it is. Needs ffmpeg |
 | `./build.sh --host` | The simulator, `app/build/host/zoomies_host` |
 | `./build.sh --web` | The browser version, `app/build/emu` |
 | `python3 site/build.py` | The website with the browser version in it, `app/build/site` |

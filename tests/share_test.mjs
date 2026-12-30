@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 const root = new URL("..", import.meta.url).pathname, site = `${root}app/build/site`;
-const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes, whoPlays } = await import(`${site}/js/look.js`);
+const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes } = await import(`${site}/js/look.js`);
 const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
 const { crc32 } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
@@ -19,6 +19,8 @@ function check(what, ok, got = "") {
   console.log(`  ${ok ? "ok  " : "FAIL"} ${what}${ok || got === "" ? "" : `: ${got}`}`);
   fails += !ok;
 }
+// a creation without where it is just now (tests/share_test.py still()): that moves while it plays, caught or not
+const still = (x) => { const y = x.slice(0, -4); for (const i of [12, 13, 14, 15, 28, 38, 39, 40]) y[i] = 0; return y; };
 const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** one FM-1 in the simulator, as a Web MIDI port pair; lose(n): a filter on what it hears, to break things */
@@ -56,21 +58,17 @@ check("each has a name and a vibe of its own", new Set(ours.map((x) => x.name)).
 const cards = JSON.parse(readFileSync(`${site}/examples/examples.json`));
 check("and the page calls them what they are", ours.every((x, i) => x.name === cards[i].name && cards[i].vibe.startsWith(x.vibe.split(",")[0])), ours.map((x) => `${x.name}, ${x.vibe}`));
 check("a file name anyone can keep", ours.every((x) => /^[a-z]+-[a-z]+\.zoomies$/.test(fileName(x))), ours.map(fileName));
-check("and they have today's ways of playing", ours.every((x) => x.bytes[4] === 2 && x.bytes[28] === 31));
-const kept = Object.fromEntries(await Promise.all(["vibe5-caught", "vibe0-wandering"].map(async (n) => [n, await look(read(`${root}tests/fixtures/v1/${n}.zoomies`))])));
-check("a TOY BOX from before is still one, of the earlier band", kept["vibe5-caught"].vibe === "TOY BOX" && kept["vibe5-caught"].engine === 0 && /earlier band/.test(whoPlays(kept["vibe5-caught"])));
-check("caught, wandering, and caught but arranged are three things", new Set([{ caught: false }, { caught: true }, { caught: true, song: true }].map(howItGoes)).size === 3
-  && !kept["vibe5-caught"].song && !kept["vibe0-wandering"].caught);
-const mine = ours[2], b = mine.bytes, body = b.slice(0, 192);
+check("and they are of today's engine", ours.every((x) => x.engine === 3 && x.bytes.length === 250));
+check("caught, wandering, and caught but arranged are three things", new Set([{ caught: false }, { caught: true }, { caught: true, song: true }].map(howItGoes)).size === 3);
+const mine = ours[2], b = mine.bytes, body = b.slice(0, -4);
 const flip = b.slice(); flip[70] ^= 4;
-const later = body.slice(); later[4] = 5;
-const ways = body.slice(); ways[4] = 2; ways[28] = 0x80;       // (a way of playing nobody has written yet)
-const junk = Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)]); junk[4] = 1;     // (as 1.1.0-beta1 wrote them: no ways in it)
-const junk2 = junk.slice(); junk2[4] = 2; junk2[28] = body[28];                                 // (as now, with ways it does know)
+const later = body.slice(); later[4] = 6;
+const older = read(`${root}tests/fixtures/v1/vibe5-caught.zoomies`);          // (as 1.1.0-beta1 wrote it, and the last one before this too)
+const junk = Uint8Array.from([...b.slice(0, 8), ...new Array(body.length - 8).fill(255)]);
 for (const [what, data, why] of [["damaged", flip, WHY[4]], ["cut short", b.slice(0, 160), null], ["empty", new Uint8Array(), null],
   ["a short letter", new TextEncoder().encode("hello there"), WHY[2]],
-  ["some other file", new TextEncoder().encode("MThd".padEnd(196, "x")), WHY[2]], ["from a later version", sealed(later), WHY[3]], ["played in a later way", sealed(ways), WHY[3]],
-  ["nonsense, well sealed", sealed(junk), WHY[5]], ["nonsense in today's format", sealed(junk2), WHY[5]], ["far too big", new Uint8Array(4096), TOO_BIG]]) {
+  ["some other file", new TextEncoder().encode("MThd".padEnd(196, "x")), WHY[2]], ["from a later version", sealed(later), WHY[3]], ["from an earlier one", older, WHY[6]],
+  ["nonsense, well sealed", sealed(junk), WHY[5]], ["far too big", new Uint8Array(4096), TOO_BIG]]) {
   const x = await look(data);
   check(`${what}: not opened, and says why`, !x.ok && x.why && (!why || x.why === why), x.why);
 }
@@ -81,18 +79,13 @@ const hash = (l) => new URL(l).hash, link = toLink(b, PAGE);
 check("a link has the whole file in it, and nothing else", link.startsWith(PAGE + "#z=") && /^[\w-]+$/.test(link.slice(PAGE.length + 3))
   && same((await lookInLink(hash(link))).bytes, b), link);
 check("whatever else the page's address had is left out", toLink(b, PAGE + "?try=calm#keep") === link);
-const old = readFileSync(`${root}tests/fixtures/v1/links.txt`, "utf8").trim().split("\n").map((l) => l.split(" "));
-const opened = await Promise.all(old.map(([, l]) => lookInLink(hash(l))));
-check("the links of v1.1.0-beta1's creations open, byte for byte", old.length === 12
-  && old.every(([name, l], i) => opened[i].ok && same(opened[i].bytes, read(`${root}tests/fixtures/v1/${name}.zoomies`)) && toLink(opened[i].bytes, PAGE) === l));
-check("a card says which are caught", old.every(([name], i) => !/^vibe/.test(name) || opened[i].caught === name.endsWith("caught"))
-  && howItGoes({ caught: true }) !== howItGoes({ caught: false }));
+const [, before] = readFileSync(`${root}tests/fixtures/v1/links.txt`, "utf8").split("\n")[0].split(" ");
 check("another # is no link of ours", !inLink("#keep") && !inLink("") && inLink(hash(link)));
 const z = (bytes) => hash(toLink(bytes, PAGE)), h = hash(link);
 for (const [what, l, why] of [["cut short", h.slice(0, 200), WHY_LINK[1]], ["cut by one", h.slice(0, -1), null], ["cut to a stump", h.slice(0, 8), null], ["nothing in it", "#z=", WHY_LINK[2]],
   ["one letter changed", h.slice(0, 90) + (h[90] === "A" ? "B" : "A") + h.slice(91), WHY_LINK[4]], ["words in it", "#z=hello there", WHY_LINK[2]],
   ["other letters", "#z=%F0%9F%90%88", WHY_LINK[2]], ["another file", z(new TextEncoder().encode("MThd".padEnd(196, "x"))), WHY_LINK[2]],
-  ["from a later version", z(sealed(later)), WHY_LINK[3]], ["played in a later way", z(sealed(ways)), WHY_LINK[3]], ["nonsense, well sealed", z(sealed(junk)), WHY_LINK[5]], ["nonsense in today's format", z(sealed(junk2)), WHY_LINK[5]],
+  ["from a later version", z(sealed(later)), WHY_LINK[3]], ["from an earlier one", hash(before), WHY_LINK[6]], ["nonsense, well sealed", z(sealed(junk)), WHY_LINK[5]],
   ["something behind it", h + "AAAA", null], ["far too long", "#z=" + "A".repeat(5e6), null]]) {
   const x = await lookInLink(l);
   check(`a link, ${what}: not opened, and says why`, !x.ok && x.why && !/undefined/.test(x.why) && (!why || x.why === why), x.why);
@@ -104,20 +97,17 @@ const a = fm1("a");
 const hello = await a.z.c.hello();
 check("the simulator is ours", notOurs(hello) === "", notOurs(hello));
 await a.z.meet(hello);
-check("it says which version it is and what it has", a.z.version === hello.appVersion && a.z.can.engines === 2 && a.z.can.vibes.length === 9 && a.z.can.vibes.includes("UNDER THE SOFA"), JSON.stringify(a.z.can));
-const fresh = await a.z.playing();                        // (what it starts with: a tune of the new band)
-check("the band's own tune says so, and in today's sound", fresh.engine === 1 && !fresh.earlier && whoPlays(fresh) === "Played by the new band.", whoPlays(fresh));
-// the same tune as earlier looks had it, and in the ninth vibe: only the reader can tell them apart
-const as = (looks, vibe) => { const x = fresh.bytes.slice(0, 192); x[8 + 22] = looks; x[4] = looks ? 4 : 3; if (vibe !== undefined) x[8 + 10] = vibe; return look(sealed(x)); };
-const toy = await as(1, 5), sofa = await as(3, 8), folded = await as(2, 8), first = await as(0, 0);
-check("TOY BOX and what took its place on the knob are never mixed up", toy.vibe === "TOY BOX" && sofa.vibe === "UNDER THE SOFA" && !sofa.earlier && !toy.earlier);
-check("an earlier sound of a vibe says so", folded.earlier && first.earlier && /earlier sound of UNDER THE SOFA/.test(whoPlays(folded)));
-check("TOY BOX in the look that put it off the shelf is refused where the vibe didn't exist yet", !(await as(1, 8)).ok);
+check("it says which version it is and what it has", a.z.version === hello.appVersion && a.z.can.engines === 4 && a.z.can.vibes.length === 9 && a.z.can.vibes.includes("UNDER THE SOFA"), JSON.stringify(a.z.can));
+const fresh = await a.z.playing();                        // (what it starts with)
+check("what it starts with can be read", fresh.ok && fresh.engine === 3, fresh.why);
+const as = (vibe) => { const x = fresh.bytes.slice(0, -4); x[8 + 10] = vibe; return look(sealed(x)); };
+const toy = await as(5), sofa = await as(8);
+check("each vibe goes by its own name, and one that doesn't exist is refused", toy.vibe === "TOY BOX" && sofa.vibe === "UNDER THE SOFA" && !(await as(9)).ok);
 // what an FM-1 can't have, as far as it says itself. Nothing of version numbers
 check("nothing speaks against any of them here", [fresh, toy, sofa, mine].every((x) => a.z.cannot(x) === ""));
-const old124 = Object.assign(Object.create(a.z), { can: { engines: 1, vibes: a.z.can.vibes.filter((v) => v !== "UNDER THE SOFA") } });
-check("one with the earlier band alone: the new band's tune can't go there, an old one can", /new band/.test(old124.cannot(fresh)) && old124.cannot(mine) === "" && old124.cannot(kept["vibe5-caught"]) === "");
-check("one without that vibe: it is named", /UNDER THE SOFA/.test(Object.assign(Object.create(a.z), { can: { engines: 2, vibes: old124.can.vibes } }).cannot(sofa)));
+const had = (engines, vibes) => Object.assign(Object.create(a.z), { can: { engines, vibes } }), but = a.z.can.vibes.filter((v) => v !== "UNDER THE SOFA");
+check("one from before these patterns: none of ours can go there", [1, 2].every((n) => /newer Zoomies/.test(had(n, a.z.can.vibes).cannot(fresh)) && /newer Zoomies/.test(had(n, but).cannot(mine))));
+check("one without that vibe: it is named", /UNDER THE SOFA/.test(had(4, but).cannot(sofa)) && had(4, but).cannot(toy) === "");
 check("one that doesn't say: no claim", Object.assign(Object.create(a.z), { can: null }).cannot(sofa) === "");
 { // a list cut short proves nothing
   const m = fm1("meet"), all = await m.z.c.params(), h2 = await m.z.c.hello();
@@ -133,11 +123,11 @@ check("another firmware is not", /running Polly/.test(notOurs({ name: "Polly", s
 let boxes = await a.z.boxes();
 check("sixteen boxes, all empty", boxes.length === 16 && boxes.every((x) => x === null));
 await a.z.play(mine);
-check("play: it is what is playing", same((await a.z.playing()).bytes, b));
+check("play: it is what is playing", same(still((await a.z.playing()).bytes), still(b)));
 await a.z.pack(4, ours[0], null);
 await a.z.pack(15, ours[1], null);
 boxes = await a.z.boxes();
-check("two in boxes, and what is playing carried on", boxes[4].name === ours[0].name && boxes[15].name === ours[1].name && same((await a.z.playing()).bytes, b));
+check("two in boxes, and what is playing carried on", boxes[4].name === ours[0].name && boxes[15].name === ours[1].name && same(still((await a.z.playing()).bytes), still(b)));
 check("a box that is not as it was: nothing is put in it", await wrong(() => a.z.pack(4, mine, null)) === "changed"
   && await wrong(() => a.z.pack(5, mine, ours[0])) === "changed" && same((await a.z.boxes())[4].bytes, ours[0].bytes));
 await a.z.pack(4, mine, ours[0]);
@@ -147,7 +137,7 @@ check("every box in a zip, whole", all.length === 2 && (await Promise.all(all.ma
 
 // when it goes wrong
 check("something that is no creation: said no, nothing changed", await wrong(() => a.z.play({ bytes: flip })) === "failed"
-  && await wrong(() => a.z.pack(4, { bytes: flip }, mine)) === "failed" && same((await a.z.playing()).bytes, b) && same((await a.z.boxes())[4].bytes, b));
+  && await wrong(() => a.z.pack(4, { bytes: flip }, mine)) === "failed" && same(still((await a.z.playing()).bytes), still(b)) && same((await a.z.boxes())[4].bytes, b));
 a.output.hears = (d) => d.length < 100;                  // the creation itself, the one long message, never gets there
 check("cut off half way: it stopped answering, nothing changed", await wrong(() => a.z.pack(7, mine, null)) === "silent");
 a.output.hears = () => true;

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Creations to and from a computer, and over a power-off, in the simulator, through base/tools/fm1_companion.py: what
 comes back is byte for byte what went; what is damaged changes nothing; undo takes a creation in again; saves of the
-build before still open.
+builds before are let go of once, and nothing else is.
     python3 tests/share_test.py [OUTDIR]"""
 import gzip
 import re
@@ -104,6 +104,14 @@ def sysex(i, data):
     return [x for f in out for x in ("sysex " + bytes(f).hex(" ").upper(), "wait 100")]
 
 
+def still(data):
+    """a creation without where it is just now: the bar, whose chord it is, and each pattern's own step. Those move while it plays, caught or not"""
+    x = bytearray(data[:-4])
+    for i in (12, 13, 14, 15, 28, 38, 39, 40):
+        x[i] = 0
+    return bytes(x)
+
+
 def sealed(body):
     return body + zlib.crc32(body).to_bytes(4, "little")
 
@@ -130,13 +138,13 @@ def main():
     a.wait(5000)
     check("there is yarn in it", a.get("yarn"), a.get("yarn"))
     mine = a.c.read(0)
-    check("a file is 196 bytes", len(mine) == 196, len(mine))
+    check("a file is 250 bytes", len(mine) == 250, len(mine))
     a.wait(9000)
-    check("a caught loop is the same file nine seconds on", a.c.read(0) == mine)
+    check("a caught loop is the same file nine seconds on", still(a.c.read(0)) == still(mine))
     a.button("SAVE")
     a.white(4)
     a.wait(1500)
-    check("and in a box", a.get("boxes") == 1 and a.c.read(5) == mine)
+    check("and in a box", a.get("boxes") == 1 and still(a.c.read(5)) == still(mine))
 
     # to another FM-1
     b = Zoomies("b")
@@ -146,24 +154,24 @@ def main():
     bond, before = b.get("bond"), b.c.read(0)
     b.c.write(0, mine)
     b.wait(100)
-    check("another one plays it", b.c.read(0) == mine and b.get("phrase") == a.get("phrase"))
+    check("another one plays it", still(b.c.read(0)) == still(mine) and b.get("name") == a.get("name"))
     check("but its cats know you no better", b.get("bond") == bond and bond, b.get("bond"))
     b.link.cmd("shot came.png")
     b.button("HOME", 700)
-    check("undo: what was there before", b.c.read(0) == before)
+    check("undo: what was there before", still(b.c.read(0)) == still(before))
     b.c.write(16, mine)
-    check("into a box, and what plays goes on", b.c.read(16) == mine and b.c.read(0) == before)
+    check("into a box, and what plays goes on", b.c.read(16) == mine and still(b.c.read(0)) == still(before))
 
     # what is not whole changes nothing
     now, bits = b.c.read(0), bytearray(mine)
     bits[70] ^= 4
     later = bytearray(mine[:-4])
-    later[4] = 5
+    later[4] = 6
     for what, data in (("damaged", bytes(bits)), ("cut short", mine[:-30]), ("not ours", b"MThd" + bytes(192)),
-                       ("nonsense, well sealed", sealed(mine[:8] + b"\xff" * 184)), ("from a later version", sealed(bytes(later))),
+                       ("nonsense, well sealed", sealed(mine[:8] + b"\xff" * (len(mine) - 12))), ("from a later version", sealed(bytes(later))),
                        ("much too long", bytes(5000)), ("empty", b"")):
         check(f"{what}: turned away, and nothing changed",
-              b.refuses(0, data) and b.refuses(16, data) and b.c.read(0) == now and b.c.read(16) == mine)
+              b.refuses(0, data) and b.refuses(16, data) and still(b.c.read(0)) == still(now) and b.c.read(16) == mine)
         if what == "from a later version":
             b.wait(100)
             b.link.cmd("shot later.png")
@@ -173,26 +181,27 @@ def main():
     check("a box emptied", b.get("boxes") == 0)
     b.button("HOME", 700)
     check("and undone", b.get("boxes") == 1 and b.c.read(16) == mine)
+    a_name = a.get("name")
     a.link.close()
     b.link.close()
 
     # over a power-off, and with a flash that says no
     got = script("power", "turn ALGO 6", "wait 9000", "tapkey w2", "wait 700", "tapkey w9", "wait 3000", "tap SEQ", "wait 500",
-                 "tapkey w12", "wait 40000", "? phrase", "? yarn", "power", "wait 1000", "? phrase", "wait 9000", "? phrase", "? yarn")
-    check("the power goes: the same phrase, yarn and all", len(got) == 5 and got[0] == got[2] == got[3] and got[1] == got[4] > 0, got)
+                 "tapkey w12", "wait 40000", "? name", "? woven", "power", "wait 1000", "? name", "wait 9000", "? name")
+    check("the power goes: the same phrase, yarn and all", len(got) == 4 and got[0] == got[2] == got[3] and got[1] > 0, got)
     got = script("import", "wait 500", *sysex(3, mine), "? boxes", "power", "wait 600", "? boxes", "flash_fail 1", *sysex(4, mine), "? boxes",
-                 "shot no.png", "expect unsaved 0", "flash_fail 0", "wait 100", "? phrase", *sysex(0, mine), "? phrase", *UNDO, "? caught")
+                 "shot no.png", "expect unsaved 0", "flash_fail 0", "wait 100", "? name", *sysex(0, mine), "? name", *UNDO, "? caught")
     check("a creation that came in is in flash at once", got[:2] == [1, 1], got)
     check("flash says no: the box is as it was", got[2:3] == [1], got)
-    check("and what comes in plays", len(got) == 6 and got[4] == zlib.crc32(mine) & 0xFFFFFF and got[5] == 0, got)
+    check("and what comes in plays", len(got) == 6 and got[4] == a_name and got[5] == 0, got)
 
-    # the flash of the build before this format
-    old = gzip.decompress((ROOT / "tests/fixtures/dev0-flash.img.gz").read_bytes())
-    (OUT / "old.img").write_bytes(old)
-    ask = ("? vibe", "? zoom", "? caught", "? octave", "? bed", "? boxes", "? hook")
-    got = script("legacy", f"flash_load {OUT / 'old.img'}", "reboot", "wait 1000", *ask, "turn K1 1", "wait 32000", "power", "wait 1000", *ask)
-    check("the old saves open", got[:6] == [1, 56, 1, 1, 1, 2], got)
-    check("and are kept the new way", len(got) == 14 and got[7:] == got[:7], got)
+    # the flash of a build whose tunes nobody here can play: let go of once, and from then on it is ours
+    (OUT / "old.img").write_bytes(gzip.decompress((ROOT / "tests/fixtures/dev0-flash.img.gz").read_bytes()))
+    ask = ("? boxes", "? name", "? caught")
+    got = script("legacy", f"flash_load {OUT / 'old.img'}", "reboot", "wait 1000", *ask, "tap SEQ", "wait 200", "tap SAVE", "wait 200", "tapkey w2", "wait 12000", *ask,
+                 "power", "wait 1000", *ask)
+    check("old boxes are not opened, and it plays all the same", got[:1] == [0] and got[2:3] == [0], got)
+    check("and what is kept from then on stays", len(got) == 9 and got[3] == got[6] == 1 and got[4] == got[7] and got[5] == got[8] == 1, got)
     print(f"sharing: {fails} FAILED" if fails else "sharing: whole, or not at all")
     return fails != 0
 

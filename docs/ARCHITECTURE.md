@@ -25,13 +25,23 @@ interrupt never does.
    (`play_missed`), and the settings are sent again whole.
 3. **The interrupt picks it up,** at the start of the next block: `play_cmds()` calls `music_drop()`.
 4. **The music decides.** `app/music/` turns the key into a step of the current scale, which is why it can't be wrong. It sounds the first note at once,
-   works out where the ball bounces, in time, and ties it into the loop for the next rounds.
+   and works out where the ball bounces, in time. Thrown twice, the phrase is written into the tune's pattern.
 5. **Events come out.** The music makes no sound. Each tick it lists events: a note, a sparkle, a bass note, a hush.
 6. **`play_events()` plays them twice:** to the sound (`snd_note()`), and to USB as MIDI, only when there is room left to send the note-off as well.
 7. **The sound is made.** `app/sound/` renders 256 frames, limited so nothing can get out of hand.
 8. **The room catches up.** On its next frame, the main loop takes a whole copy of the music under a short lock (`play_look()`) and draws from the copy: the
    yarn, the thread, whoever is looking. Drawing never changes the music.
 9. **It's remembered.** The key marks your place as worth saving, and tells the household someone is playing.
+
+## The music itself
+
+Four patterns go round over one pulse and one harmony: the tune, the sparkles, the bass, and a rhythm for the chords. Each has a length, a place it is at, a home, and a TANGLE of its own (`app/music/music.h`, `phrase_t`). A step is thought about
+6 ticks before it sounds, so that somebody can play a little early; what it becomes waits in a queue of 24. That is also when a step may change: just before you hear it, never in secret. All luck is a number worked out from
+the seed, the bar and the step, so the same creation plays the same way anywhere. What each place allows is a table (`app/music/worlds.h`). Why it has this shape: [the design](design-by-playing/DESIGN.md).
+
+A note that comes in over MIDI goes the way of a white key (`play_visit()` in `play.h`), if notes from where it came are let in (`visit_from`; hold FX): from one keyboard at a time, at most eight each half second, and never with a say over tempo or key.
+
+What the music may ask of the sound, and what any voice has to do for it: [the sound's contract](design-by-playing/SOUND.md). To measure it: [the lab](design-by-playing/LAB.md).
 
 ## Rules for the interrupt
 
@@ -48,7 +58,7 @@ once a minute, and what the pets remember along with either, or every half hour.
 the first is left alone until the new one is whole.
 
 A creation is written byte by byte, with a version and a checksum, never as a C struct. `app/save/creation.h` has the layout.
-It also says which ways of playing it was made with, so what the band learns later never changes it: [the contract](implementation/COMPATIBILITY.md).
+It holds the notes themselves, not a recipe for them, so what the code learns later doesn't change a kept tune: [the contract](implementation/COMPATIBILITY.md).
 
 ## Files and the website
 
@@ -65,4 +75,4 @@ site/js/play.js    the buttons
 
 To an FM-1 it goes over Web MIDI. To the one in the browser, over the instrument's own USB MIDI, straight through its frame. The page has no reading of the
 format of its own: names, checks and limits all come from the C that runs on the FM-1. Whether an FM-1 can have a creation is asked of its own list of numbers (`app/load.h`), which
-names its vibes and its engines, and never worked out from a version number. Where that list proves nothing, the page sends it and the FM-1 decides.
+names its vibes and what plays, and never worked out from a version number. Where that list proves nothing, the page sends it and the FM-1 decides.
