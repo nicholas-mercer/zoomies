@@ -51,7 +51,12 @@ Brief: consolidate before sound design. No merge, tag, release, installer or liv
 | CI on `fea9c93` | all four jobs, two runs | passed, and the same three packages byte for byte |
 
 ## Observations from the device
-Only what the owner said: he has installed and played the newer firmware; "things sound very cool, but fresh ideas sometimes feel too similar"; an "8-bit" impression, which is about sound and is for later. No load, stack or long-run figures for that build.
+
+**This engine, 30 December 2026.** The ordinary build of `fea9c93` (checksum checked), installed over 1.3.0-beta1 by the owner with `fm1_install.py`: "that worked great, no issues". One reading of `params` soon after, in BIG ROOM: load now 51%, highest 56%, six notes at once, none had to go, both cores working, **2 blocks too late**.
+When those two came isn't known; the first start writes to flash, which stops everything for longer than a block, and a reading later in the session would tell. No other place, no long run, no stack figures and no musical verdict yet.
+
+**Before it,** the released 1.3.0-beta1:
+only what the owner said: he has installed and played the newer firmware; "things sound very cool, but fresh ideas sometimes feel too similar"; an "8-bit" impression, which is about sound and is for later. No load, stack or long-run figures for that build.
 
 ## To resume
 ```sh

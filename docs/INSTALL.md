@@ -43,7 +43,7 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 Save every box to your computer, then install the new version the same way. Your boxes should still be there afterwards, because each version is meant to open what
 older ones saved. The copies are for the day that goes wrong.
 
-Going back to an older version? It won't open creations made by a newer one. It leaves them alone, so you can update again to get to them.
+Going back to an older version? It won't open creations made by a newer one, and it won't write over them either. **So it plays, but can't save your place or any box** until you update again.
 
 ## Go back
 

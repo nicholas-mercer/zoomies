@@ -1,6 +1,6 @@
 # Handoff: design music by playing
 
-**An experimental candidate, as a draft.** Not merged, tagged or released. The live site and its installer are as they were, at 1.3.0-beta1. Branch `feat/design-by-playing`, from `main` at `26194ca`.
+**Released as 1.4.0-beta1** on 30 December 2026, on the owner's word, after he had installed the test build on his FM-1. What follows was written before that. Branch `feat/design-by-playing`, from `main` at `26194ca`.
 
 What it's for, what the reference taught us, two architectures compared, how it works, and the control map: [DESIGN.md](DESIGN.md). Decisions and checks as they happened: [LEDGER.md](LEDGER.md). What to listen for: [AUDITION.md](AUDITION.md). With another synth: [EXTERNAL.md](EXTERNAL.md). What a new voice has to do: [SOUND.md](SOUND.md). Measuring it: [LAB.md](LAB.md). What was suggested, checked: [LEADS.md](LEADS.md).
 
@@ -15,7 +15,7 @@ What it's for, what the reference taught us, two architectures compared, how it 
 | **The lab** | 16 checks of its own measures. It finds both clicks in the old code, and none in the new | In a full mix it can miss a click of up to 0.3 of full scale | |
 | **Screens and gestures** | The simulator's scripts and pictures. No page moved | How a held key feels | On the FM-1 |
 | **Builds** | [Below](#builds) | | |
-| **On an FM-1** | **Nothing.** No load, no stack, no long run, no ears | All of it | [DEVICE.md](DEVICE.md) |
+| **On an FM-1** | It installs, starts and plays on one. BIG ROOM: 56% at the highest, two late blocks | Every other place, long runs, stacks | [DEVICE.md](DEVICE.md) |
 
 ## What this sprint changed
 
@@ -27,7 +27,7 @@ What it's for, what the reference taught us, two architectures compared, how it 
 
 ## Four kinds of true
 
-Keep these apart. **Whoever built this can't hear it**, and nothing here has run on an FM-1.
+Keep these apart. **Whoever built this can't hear it.**
 
 | | |
 | --- | --- |

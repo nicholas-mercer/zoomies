@@ -1,6 +1,6 @@
 # This build on an FM-1
 
-**Nobody has done this yet, and nothing here does it by itself.** It's for Nicholas, when he wants to. No test or script in this repository looks for an FM-1 unless you start one that says so.
+**Installed and playing on one FM-1 since 30 December 2026** ([the first figures](LEDGER.md#observations-from-the-device)). The rest of this is still to do, by Nicholas, when he wants to. No test or script in this repository looks for an FM-1 unless you start one that says so.
 
 ## The files
 
@@ -21,7 +21,7 @@ Test builds: not signed, for your own FM-1. Check a file before you install it: 
 ## Before
 
 1. **It empties the sixteen boxes, once,** and forgets what was playing. In 1.3.0-beta1, save every box you like from the Play page. This build can't open them; 1.3.0-beta1 can. The pets still know you, and nothing else on the FM-1 is touched.
-2. Have the way back at hand: [1.3.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1). Installing, and going back: [as last time](../implementation/DEVICE-AUDITION.md).
+2. **Going back costs the saving:** 1.3.0-beta1 plays after this, but can't keep boxes or its place. [Why](../implementation/COMPATIBILITY.md). It's here: [1.3.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1). Installing, and going back: [as last time](../implementation/DEVICE-AUDITION.md).
 3. If it doesn't start: **REC** while switching on is recovery.
 
 ## First: play it (half an hour, the ordinary build)
