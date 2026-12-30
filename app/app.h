@@ -31,6 +31,12 @@ int app_file_write(uint32_t i, uint32_t off, const uint8_t *src, uint32_t n);
 int app_file_commit(uint32_t i, uint32_t size, uint32_t crc);
 int app_file_delete(uint32_t i);
 
+#define APP_PARAMS                       /* how hard it is working, for a computer to ask (load.h). Nothing here can be set */
+int app_param(uint32_t i, plat_param_t *p);
+const char *app_param_group(uint32_t g);
+int32_t app_param_get(uint32_t i);
+int32_t app_param_set(uint32_t i, int32_t v);
+
 #ifdef PLAT_WEB
 #define APP_WEB                          /* web.c: the website asks it what is in a file. Never in the FM-1's build */
 #endif

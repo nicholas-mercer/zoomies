@@ -1,0 +1,120 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Whether the FM-1 keeps up. A block of sound that takes longer to work out than to play is heard as a crackle, and the screen
+ * and the keys wait for it. So when it gets close, fewer notes may sound at once until there is room again. And what
+ * it was like is kept for each vibe, for a computer to ask: base/tools/fm1_companion.py params. The audio interrupt
+ * writes all of this; the main loop only reads it. */
+#pragma once
+#include "plat.h"
+#include "vibes.h"
+
+#define NOTES_MOST 6u
+#define NOTES_LEAST 3u
+#define LOAD_HIGH 88u                    /* percent: a note fewer above this .. */
+#define LOAD_ROOM 65u                    /* .. and one more below this, if it lasts */
+#define LOAD_LOOK 24u                    /* blocks between looks (about 140 ms: plat_cpu_pct is an average over 90) */
+#define LOAD_BACK 700u                   /* blocks before trying one more (4 s); twice as long each time that was wrong */
+#define LOAD_SETTLE 170u                 /* blocks after a new vibe before it is held to account (a second) */
+
+static struct {
+    uint32_t notes, wait, room, back, settle, late, vibe;
+    volatile uint32_t fewer;                             /* how often a note had to go */
+    volatile uint16_t most[NVIBES], lates[NVIBES];
+} load = {.notes = NOTES_MOST, .back = LOAD_BACK, .vibe = NVIBES};
+
+static void load_look(uint32_t vibe)     /* once a block */
+{
+    uint32_t pct = plat_cpu_pct(), late = plat_xruns();
+    if (vibe != load.vibe) {
+        load.vibe = vibe;
+        load.settle = LOAD_SETTLE;
+    }
+    if (load.settle)
+        load.settle--;
+    else if (vibe < NVIBES) {
+        uint32_t l = load.lates[vibe] + (late - load.late);
+        if (pct > load.most[vibe])
+            load.most[vibe] = (uint16_t)(pct < 999u ? pct : 999u);
+        load.lates[vibe] = (uint16_t)(l < 9999u ? l : 9999u);
+    }
+    load.late = late;
+    load.room = pct < LOAD_ROOM ? load.room + 1u : 0u;
+    if (load.wait) {
+        load.wait--;
+        return;
+    }
+    if (pct > LOAD_HIGH && load.notes > NOTES_LEAST) {
+        load.notes--;
+        load.fewer++;
+        if (load.back < LOAD_BACK * 16u)
+            load.back *= 2u;
+    } else if (load.room >= load.back && load.notes < NOTES_MOST) {
+        load.notes++;
+        load.room = 0;
+    } else {
+        return;
+    }
+    load.wait = LOAD_LOOK;
+    snd_voices(load.notes);
+}
+
+/* ------------------------------------------------------- for a computer --- */
+enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ONES };
+
+int app_param(uint32_t i, plat_param_t *p)
+{
+    static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because"};
+    static const char *const WHY[6] = {"it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"};
+    if (i >= LOAD_ONES + 2u * NVIBES)
+        return -1;
+    p->type = PLAT_PT_NUMBER;
+    p->flags = PLAT_PA_READONLY;
+    p->min = p->def = 0;
+    p->max = 9999;
+    p->unit = 0;
+    p->labels = 0;
+    if (i < LOAD_ONES) {
+        p->id = (uint16_t)(1u + i);
+        p->group = 0;
+        p->name = NAME[i];
+        p->unit = i == LOAD_NOW ? "%" : 0;
+        if (i == LOAD_WHY) {
+            p->type = PLAT_PT_ENUM;
+            p->max = 5;
+            p->labels = WHY;
+        }
+        return 0;
+    }
+    i -= LOAD_ONES;
+    p->group = (uint8_t)(1u + i / NVIBES);
+    p->id = (uint16_t)(20u * p->group + i % NVIBES);
+    p->name = VIBES[i % NVIBES].name;
+    p->unit = i < NVIBES ? "%" : 0;
+    return 0;
+}
+
+const char *app_param_group(uint32_t g)
+{
+    static const char *const G[3] = {"The FM-1", "Highest load", "Blocks too late"};
+    return g < 3u ? G[g] : 0;
+}
+
+int32_t app_param_get(uint32_t i)
+{
+    switch (i) {
+    case LOAD_NOW: return (int32_t)plat_cpu_pct();
+    case LOAD_NOTES: return (int32_t)load.notes;
+    case LOAD_FEWER: return (int32_t)load.fewer;
+#if FM1B_CPU2
+    case LOAD_CORES: return plat_cpu2_on() ? 2 : 1;
+    case LOAD_WHY: return plat_cpu2_gave_up();
+#else
+    case LOAD_CORES: return 1;
+    case LOAD_WHY: return 0;
+#endif
+    default: break;
+    }
+    i -= LOAD_ONES;
+    return i < NVIBES ? load.most[i] : i < 2u * NVIBES ? load.lates[i - NVIBES] : 0;
+}
+
+int32_t app_param_set(uint32_t i, int32_t v) { (void)v; return app_param_get(i); }       /* only to be read */

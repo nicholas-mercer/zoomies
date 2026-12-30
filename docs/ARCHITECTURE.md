@@ -13,7 +13,7 @@ frames of sound, and cannot be late.
 | Owns | Your settings, the pages, undo, the boxes, the household | The music as it is right now (`mus`), MIDI out, the clock coming in |
 | May | Draw, write to flash, take its time | Work out the next notes and make the sound. Nothing else |
 
-There is one core. The interrupt runs whole between two instructions of the main loop, so the main loop may see things change under it, and the
+All of this is on the first core. The second only works out four of the six voices, inside `snd_render`, and is done before that returns. The interrupt runs whole between two instructions of the main loop, so the main loop may see things change under it, and the
 interrupt never does.
 
 ## The journey

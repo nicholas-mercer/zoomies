@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/play.h"
+#include "../app/load.h"
 
 static const char *const NAME[NPARAM] = {"BRIGHT", "FUZZY", "BOUNCY", "DREAMY", "SHAPE", "WIDE", "METAL", "CHONK", "GROWL",
     "GRIT", "AIR", "SQUELCH", "SOFT", "LENGTH", "TAIL", "SNAP", "SPEED", "AMOUNT", "WHERE", "SWIRL", "ECHO", "GAP", "ROOMY", "PUMP",
@@ -46,6 +47,23 @@ static void begin(uint32_t vibe, uint32_t seed)
     for (p = 0; p < NPARAM; p++)
         snd_set(p, VIBES[vibe].p[p] / 100.0f);
 }
+
+/* the second core: 0 there, 1 not there, 2 it takes every third job and then drops it half done, as a unit that misreads would */
+static int far, far_jobs, far_bad;
+static uint32_t busy;                    /* what the load is said to be */
+uint32_t plat_cpu_pct(void) { return busy; }
+uint32_t plat_xruns(void) { return 0; }
+int plat_cpu2_on(void) { return far != 1; }
+int plat_cpu2_gave_up(void) { return 0; }
+int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg)
+{
+    if (far == 1)
+        return 0;
+    far_bad = far == 2 && ++far_jobs % 3 == 0;
+    fn(far_bad ? arg / 2u : arg);
+    return 1;
+}
+int plat_cpu2_wait(void) { return far_bad ? -1 : 0; }
 
 static heard_t hear(double secs, FILE *f)
 {
@@ -110,6 +128,66 @@ int main(int argc, char **argv)
         hear(secs, f);
         fclose(f);
         return 0;
+    }
+    if (argc > 2 && !strcmp(argv[1], "sum")) {       /* all of a busy vibe's sound in one number: sum FAR */
+        static int32_t lr[512];
+        uint32_t sum = 0, i, j;
+        far = atoi(argv[2]);
+        begin(2, 7);
+        for (i = 0; i < 1500u; i++)
+            for (play_render(lr, 256, 1.0f), j = 0; j < 512u; j++)
+                sum = sum * 31u + (uint32_t)lr[j];
+        printf("%u\n", (unsigned)sum);
+        return 0;
+    }
+    if (argc > 1 && !strcmp(argv[1], "load")) {
+        uint32_t i, k;
+        unsigned heard[2] = {0, 1};
+        for (k = 0; k < 2u; k++) {                   /* one core or two: the same to the last bit, each from a fresh start */
+            FILE *f;
+            snprintf(what, sizeof what, "%.30s sum %u", argv[0], (unsigned)k);
+            f = popen(what, "r");
+            if (!f || fscanf(f, "%u", &heard[k]) != 1 || pclose(f))
+                heard[k] = k;
+        }
+        if (heard[0] != heard[1]) {
+            printf("FAIL two cores and one do not sound the same\n");
+            fails++;
+        }
+        for (v = 0; v < NVIBES; v++) {               /* a core that fails now and then; and fewer notes */
+            double usual;
+            far = 0;
+            begin(v, 7);
+            hear(1, 0);
+            usual = hear(6, 0).rms;
+            far = 2;
+            begin(v, 7);
+            hear(1, 0);
+            judge(VIBES[v].name, "a second core that fails", hear(6, 0), usual - 1.5);
+            far = 0;
+            begin(v, 7);
+            snd_voices(NOTES_LEAST);
+            hear(1, 0);
+            judge(VIBES[v].name, "three notes at once", hear(6, 0), usual - 6);
+            snd_voices(NOTES_MOST);
+        }
+        for (busy = 120, i = 0; i < 400u; i++)       /* too much: down to three within two seconds, and no lower */
+            load_look(1);
+        k = load.notes == NOTES_LEAST && load.most[1] == 120u;
+        for (busy = 75, i = 0; i < 20000u; i++)      /* neither: as it is */
+            load_look(1);
+        k = k && load.notes == NOTES_LEAST;
+        for (busy = 30, i = 0; i < 60000u; i++)      /* room again: all six, in time */
+            load_look(1);
+        k = k && load.notes == NOTES_MOST;
+        for (busy = 200, load_look(4), i = 0; i < 100u; i++)       /* a new vibe is not blamed for the last one's */
+            load_look(4);
+        k = k && load.most[4] == 0u;
+        if (!k)
+            printf("FAIL the notes at once don't follow the load\n");
+        fails += !k;
+        printf("  the second core, and too much to do: %s\n", fails ? "FAILED" : "fine");
+        return fails != 0;
     }
     if (argc > 1 && !strcmp(argv[1], "count")) {
         printf("%u\n", (unsigned)NVIBES);

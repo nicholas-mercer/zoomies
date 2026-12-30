@@ -10,6 +10,11 @@
 #define ROOM_LINES 8u
 #define SMEAR 4u
 #define FULL 8300000.0f                  /* just under 24-bit full scale */
+#define FAR_VOICES 4u                    /* the second core's share of the six: the first has everything after them to do too */
+#define SILENT 4e-4f                     /* a voice this quiet (-68 dB) and only getting quieter is not worth working out */
+#ifndef FM1B_CPU2
+#define FM1B_CPU2 0                      /* (the build says 1: fm1.toml cpu2) */
+#endif
 
 static const uint16_t ROOM_LEN[ROOM_LINES] = {619, 751, 887, 1021, 1187, 1361, 1543, 1777};   /* half rate */
 #define ROOM_TOTAL (619 + 751 + 887 + 1021 + 1187 + 1361 + 1543 + 1777)
@@ -18,13 +23,15 @@ static const uint16_t SMEAR_LEN[SMEAR] = {113, 162, 241, 399};
 
 typedef struct { float b1, b2, lp; } filt_t;             /* one side of a filter */
 typedef struct { float a1, a2, a3, g; } coef_t;
+typedef struct { float x, s, c; } fold_t;                /* the fold's last input, and the sine and cosine there */
+typedef struct { float u, root; } drive_t;               /* the drive's last input, and sqrt(1 + u u) */
 
 typedef struct {
     float ph[3], phm, phs;               /* the middle and the two sides; the metal; the sub */
     float fast, slow, up, amp;           /* two decays, the attack's rise, the level */
     filt_t l, r;
     coef_t c;
-    float xl, xr;                        /* the last samples into the fold */
+    fold_t fl, fr;
     float vel, base, note, panl, panr, drift;
     uint8_t spark, fresh;
 } voice_t;
@@ -46,9 +53,10 @@ static float rise_t, rise_d, hush, hush_left, boom_ph, boom_inc, boom_bend, boom
 static volatile float dive_want;
 static filt_t rise_l, rise_r;
 static coef_t rise_c;
-static uint32_t noise = 0x1234567u, half, swirl_w, echo_w;
+static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
 static float dc_l, dc_r, low_l, low_r;                   /* what the low cuts take away */
-static float grit_l, grit_r, tone_l, tone_r;
+static drive_t grit_l, grit_r;
+static float tone_l, tone_r;
 static float half_l, half_r, prev_l, prev_r, wet_l, wet_r, echo_len, echo_dl, echo_dr;
 static PLAT_POOL int16_t echo_l[ECHO_N], echo_r[ECHO_N];
 static PLAT_POOL float swirl_l[SWIRL_N], swirl_r[SWIRL_N];
@@ -57,6 +65,7 @@ static uint32_t room_at[ROOM_LINES], smear_at[SMEAR];
 static float room_lp[ROOM_LINES];
 static volatile int8_t scope[SND_SCOPE];
 static volatile uint32_t scope_w;
+static uint32_t nvoices = VOICES;                        /* how many may be given a note: fewer when the chip can't keep up */
 
 static inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
 static inline float sat01(float x) { return fm_clampf(x, 0.0f, 1.0f); }
@@ -91,7 +100,7 @@ void snd_silence(void)
 {
     uint32_t i;
     for (i = 0; i < VOICES; i++) {
-        vo[i].fast = vo[i].slow = vo[i].amp = vo[i].up = vo[i].phm = vo[i].phs = vo[i].xl = vo[i].xr = 0.0f;
+        vo[i].fast = vo[i].slow = vo[i].amp = vo[i].up = vo[i].phm = vo[i].phs = vo[i].fl.x = vo[i].fr.x = 0.0f;
         vo[i].ph[0] = vo[i].ph[1] = vo[i].ph[2] = 0.0f;
         clear(&vo[i].l);
         clear(&vo[i].r);
@@ -113,7 +122,9 @@ void snd_silence(void)
     clear(&rise_r);
     rise_d = hush = hush_left = boom_amp = crash_amp = 0.0f;
     bass_amp = bass_env = bass_left = pad_on = pad_amp = 0.0f;
-    grit_l = grit_r = tone_l = tone_r = dc_l = dc_r = low_l = low_r = 0.0f;
+    grit_l.u = grit_r.u = 0.0f;
+    grit_l.root = grit_r.root = 1.0f;
+    tone_l = tone_r = dc_l = dc_r = low_l = low_r = 0.0f;
     wet_l = wet_r = prev_l = prev_r = echo_dl = echo_dr = half_l = half_r = 0.0f;
     bass_ph = bass_inc = bass_vel = boom_ph = boom_bend = duck = duck_now = lfo_ph = lfo_val = swirl_ph = 0.0f;
     for (i = 0; i < 3u; i++)
@@ -127,18 +138,21 @@ void snd_silence(void)
     gain_now = 0.0f;
 }
 
-static float rnd01(void)
+static inline float rnd(uint32_t *from)
 {
-    noise = noise * 1664525u + 1013904223u;
-    return (float)(noise >> 8) * (1.0f / 16777216.0f);
+    *from = *from * 1664525u + 1013904223u;
+    return (float)(*from >> 8) * (1.0f / 16777216.0f);
 }
+static float rnd01(void) { return rnd(&noise); }
+
+void snd_voices(uint32_t n) { nvoices = n < 2u ? 2u : n > VOICES ? VOICES : n; }
 
 void snd_note(uint32_t note, float vel, float pan, int spark)
 {
     uint32_t i, best = 0;
     voice_t *v;
     float low = 1e9f, p;
-    for (i = 0; i < VOICES; i++) {
+    for (i = 0; i < nvoices; i++) {
         float e = vo[i].amp + (vo[i].fast + vo[i].slow) * (vo[i].spark ? 0.3f : 1.0f);
         if (e < low) {
             low = e;
@@ -294,28 +308,40 @@ static inline float turn(float *ph, float inc)
 /* Folding and driving make new overtones, and those above what the sample rate can hold come back down as notes that are
  * not in any key. So neither is applied to a sample but to the line from the last one to this: the change in the curve's
  * integral over the change in the input. Where the input hardly moves that is the curve itself. */
-static inline float fold(float x, float *last, float q)          /* sin(2 pi q x) */
+static inline void sin_cos(float turns, float *s, float *c)
 {
-    float dx = x - *last, y;
-    if (dx < 0.01f && dx > -0.01f)
-        y = fm_sin_turns(q * 0.5f * (x + *last));
+#if FM_CX
+    fm1_cx_t p = fm1_cx_sincos(turns + turns);                   /* the FM-1 has both from one instruction */
+    *s = p.f.hi;
+    *c = p.f.lo;
+#else
+    *s = fm_sin_turns(turns);
+    *c = fm_sin_turns(turns + 0.25f);
+#endif
+}
+
+static inline float fold(float x, fold_t *f, float q, float per)  /* sin(2 pi q x); per: 1 / (2 pi q) */
+{
+    float dx = x - f->x, s, c, y;
+    sin_cos(q * x, &s, &c);
+    if (dx < 0.004f && dx > -0.004f)
+        y = 0.5f * (s + f->s);
     else
-        y = (fm_sin_turns(q * *last + 0.25f) - fm_sin_turns(q * x + 0.25f)) / (FM_TWO_PI * q * dx);
-    *last = x;
+        y = (f->c - c) * per / dx;
+    f->x = x;
+    f->s = s;
+    f->c = c;
     return y;
 }
 
-static inline float drive(float u, float *last)                  /* u / sqrt(1 + u u) */
+/* u / sqrt(1 + u u). Its integral is the root itself, and a difference of two roots over the difference of their inputs is
+ * the sum of the inputs over the sum of the roots: nothing cancels, however close they are */
+static inline float drive(float u, drive_t *d)
 {
-    float du = u - *last, m;
-    if (du < 0.02f && du > -0.02f) {
-        m = 0.5f * (u + *last);
-        m = m / fm_sqrtf(1.0f + m * m);
-    } else {
-        m = (fm_sqrtf(1.0f + u * u) - fm_sqrtf(1.0f + *last * *last)) / du;
-    }
-    *last = u;
-    return m;
+    float root = fm_sqrtf(1.0f + u * u), y = (u + d->u) / (root + d->root);
+    d->u = u;
+    d->root = root;
+    return y;
 }
 
 static coef_t tune(float cut, float k)
@@ -367,10 +393,12 @@ static void rest(filt_t *f)
     f->lp = fm_flush(f->lp);
 }
 
-static void voices(float *l, float *r, uint32_t n)
+/* voices from .. to - 1, added to l and r. Two of these run at once, one a core: each writes only its own voices, its own l
+ * and r and its own noise, and what both read (eff, the filter's place, the LFO) stays as it is until both are done */
+static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, uint32_t *hiss)
 {
     float shape = eff[P_SHAPE], metal = eff[P_METAL], growl = eff[P_GROWL], air = eff[P_AIR] * eff[P_AIR] * 0.5f;
-    float up, up_s, fast, slow, tail, reso, apart, side, norm, q, mix, chonk = eff[P_CHONK] * 0.8f, level_p, level_z;
+    float up, up_s, fast, slow, tail, reso, apart, side, norm, q, per, mix, chonk = eff[P_CHONK] * 0.8f, level_p, level_z;
     float lfo_cut = 0.0f, lfo_pitch = 0.0f, amt = eff[P_AMOUNT], ringing;
     uint32_t i, j, where = (uint32_t)(eff[P_WHERE] * 3.999f);
     if (where == 0u)
@@ -393,15 +421,20 @@ static void voices(float *l, float *r, uint32_t n)
     norm = 0.62f / (1.0f + 0.55f * side) / (1.0f + 0.35f * chonk);
     mix = 0.62f * sat01(growl * 3.0f);                                               /* some of the edge stays: all fold is a flute */
     q = 0.25f + 2.1f * growl * growl;                                                /* turns: at full, folded over and over */
+    per = 1.0f / (FM_TWO_PI * q);
     level_p = eff[P_PANCAKE] * eff[P_PANCAKE] * 1.7f;
     level_z = eff[P_ZED] * eff[P_ZED] * 1.5f;
-    for (i = 0; i < VOICES; i++) {
+    for (i = from; i < to_; i++) {
         voice_t *v = &vo[i];
         coef_t to, by;
         float cut, env, pitch, level, inc[3], incm, bend, bell = v->spark ? fm_maxf(metal, 0.35f) : metal;
         float voice_side = v->spark ? 0.0f : side, vn = v->spark ? 0.62f : norm, vup = v->spark ? up_s : up;
-        if (v->amp < 1e-5f && v->fast + v->slow < 1e-4f) {
-            v->amp = 0.0f;
+        if (i >= nvoices) {                              /* one too many just now: let go of, over a few milliseconds */
+            v->fast *= 0.6f;
+            v->slow *= 0.6f;
+        }
+        if (v->amp < SILENT && v->fast + v->slow < SILENT) {
+            v->amp = v->fast = v->slow = 0.0f;
             clear(&v->l);
             clear(&v->r);
             continue;
@@ -423,6 +456,10 @@ static void voices(float *l, float *r, uint32_t n)
         incm = pitch * 3.0f;                             /* a whole number: a bell that is in tune */
         bend = 0.55f * bell * fm_clampf(0.035f / pitch - 0.6f, 0.0f, 1.0f);          /* less, high up */
         bell = sat01(bell * 1.6f);
+        if (mix > 0.002f) {                              /* GROWL has moved since: the same places, on the new curve */
+            sin_cos(q * v->fl.x, &v->fl.s, &v->fl.c);
+            sin_cos(q * v->fr.x, &v->fr.s, &v->fr.c);
+        }
         for (j = 0; j < n; j++) {
             float x, y, a, b, e, s;
             v->fast *= fast;
@@ -448,14 +485,14 @@ static void voices(float *l, float *r, uint32_t n)
             a *= vn;
             b *= vn;
             if (mix > 0.002f) {
-                a = lerp(a, 0.7f * fold(a, &v->xl, q), mix);
-                b = lerp(b, 0.7f * fold(b, &v->xr, q), mix);
+                a = lerp(a, 0.7f * fold(a, &v->fl, q, per), mix);
+                b = lerp(b, 0.7f * fold(b, &v->fr, q, per), mix);
             } else {
-                v->xl = a;
-                v->xr = b;
+                v->fl.x = a;
+                v->fr.x = b;
             }
             if (air > 0.0005f) {
-                s = air * (rnd01() - 0.5f) * 2.0f;
+                s = air * (rnd(hiss) - 0.5f) * 2.0f;
                 a += s;
                 b -= s;
             }
@@ -467,6 +504,16 @@ static void voices(float *l, float *r, uint32_t n)
         rest(&v->l);
         rest(&v->r);
     }
+}
+
+/* the second core's share, into its own buffers. It starts from nothing each time, so it can be done again by the first */
+static float far_l[SND_SUB], far_r[SND_SUB];
+static void far_voices(uint32_t n)
+{
+    uint32_t j;
+    for (j = 0; j < n; j++)
+        far_l[j] = far_r[j] = 0.0f;
+    voices(far_l, far_r, n, VOICES - FAR_VOICES, VOICES, &air_noise[1]);
 }
 
 static void pads(float *l, float *r, uint32_t n)         /* Mr. Pickles, asleep: a slow warm chord */
@@ -648,22 +695,40 @@ static inline int finite_(float x)       /* asked of the bits, so no compiler re
 void snd_render(int32_t *lr, uint32_t n, float gain)
 {
     static const float GAPS[6] = {0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f};      /* beats */
-    static float l[SND_SUB], r[SND_SUB], low[SND_SUB], s1 = 420.0f, s2 = 420.0f;
+    static float l[SND_SUB], r[SND_SUB], low[SND_SUB], pad_x[SND_SUB], pad_y[SND_SUB], s1 = 420.0f, s2 = 420.0f;
     float grit, gpre, gpost, gmix, tone, swirl, len, fb, to_room, decay, pump, fall, m1, m2;
     uint32_t j;
+    int shared = 0;
     controls();
     lfo_ph += 0.05f * fm_exp2f(eff[P_SPEED] * 7.3f) * (float)n / FS;                 /* 0.05 .. 8 Hz */
     if (lfo_ph >= 1.0f)
         lfo_ph -= 1.0f;
     lfo_val = fm_sin_turns(lfo_ph);
     for (j = 0; j < n; j++)
-        l[j] = r[j] = 0.0f;
-    voices(l, r, n);
+        l[j] = r[j] = pad_x[j] = pad_y[j] = 0.0f;
+#if FM1B_CPU2
+    shared = plat_cpu2_run(far_voices, n);
+#endif
+    voices(l, r, n, 0, VOICES - FAR_VOICES, &air_noise[0]);
+    pads(pad_x, pad_y, n);
+    bass(low, n);
+#if FM1B_CPU2
+    if (shared && plat_cpu2_wait() != 0)
+        shared = 0;                      /* it gave up (base/docs/SECOND-CORE.md): from now on this one does it all */
+#endif
+    if (!shared)
+        far_voices(n);
+    for (j = 0; j < n; j++) {
+        l[j] += far_l[j];
+        r[j] += far_r[j];
+    }
     grit = eff[P_GRIT];
     gpre = 1.0f + 11.0f * grit * grit;
     gpost = 1.0f / fm_sqrtf(gpre);
     gmix = sat01(grit * 4.0f);
     tone = 1.0f - 0.55f * grit;                          /* driven harder, the top is rounded off as an amp's speaker would */
+    grit_l.root = fm_sqrtf(1.0f + grit_l.u * grit_l.u);  /* (GRIT was off: only the inputs were kept) */
+    grit_r.root = fm_sqrtf(1.0f + grit_r.u * grit_r.u);
     for (j = 0; j < n; j++) {
         if (gmix > 0.002f) {
             tone_l += (drive(l[j] * gpre, &grit_l) * gpost - tone_l) * tone;
@@ -673,12 +738,14 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         } else {
             tone_l = l[j];
             tone_r = r[j];
-            grit_l = l[j] * gpre;
-            grit_r = r[j] * gpre;
+            grit_l.u = l[j] * gpre;
+            grit_r.u = r[j] * gpre;
         }
     }
-    pads(l, r, n);
-    bass(low, n);
+    for (j = 0; j < n; j++) {
+        l[j] += pad_x[j];
+        r[j] += pad_y[j];
+    }
     if (hush_left > 0.0f)
         hush_left -= (float)n;
     for (j = 0; j < n; j++) {                            /* the silence: before the echoes, so those go on */

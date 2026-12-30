@@ -73,6 +73,7 @@ static struct {
 static view_t view;
 static music_t seen;                     /* the music, as last looked at */
 static float fade;
+#include "load.h"
 
 /* ---------------------------------------------------------------- sound --- */
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
@@ -83,6 +84,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         if ((pkt & 15u) == 15u || (pkt & 15u) == 5u)
             play_led(pkt >> 8 & 0xFFu, port);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
+    load_look(set.vibe);
     play_render(lr, n, (float)master_q12 / 4096.0f * fade);
 }
 
@@ -175,6 +177,9 @@ void app_init(void)
     memset(&ui, 0, sizeof ui);
     memset(&back, 0, sizeof back);
     memset(keep, 0, sizeof keep);
+#if FM1B_CPU2
+    (void)plat_cpu2_set(1);              /* it can only start now. If it doesn't, one core does it all */
+#endif
     for (i = 0; i < NVIBES; i++)
         feels[i] = VIBES[i].feel;
     n = plat_store_load(OBJ_SETTINGS, keep_buf, sizeof keep_buf);

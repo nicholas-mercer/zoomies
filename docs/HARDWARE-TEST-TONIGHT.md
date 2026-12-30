@@ -3,7 +3,11 @@
 The first time Zoomies meets a real one. Stages 0 to 5 need one FM-1 running SHRUB, this Mac and headphones: about an hour and a half, plus an hour it plays by itself.
 Stop after any stage. The order is by what matters most.
 
-**Every box and result here is blank because nobody has done it.** Nothing in the simulator counts.
+**Every box and result here is blank unless somebody did it on an FM-1.** Nothing in the simulator counts.
+
+> **So far, on one FM-1 (29 December 2026, the package below):** SHRUB, then M-VAVE V16, then Zoomies, all installed with stage 1's tool. It restarted properly and recorded no crash.
+> By ear: Big Room and Toy Box good. Rainy Window and 3 AM laggy, Sunbeam a little rough after a second or two. Black Fur, Rust Claws and Laser Pointer rough. That is the order of how
+> much work each one is, so the next build does that work in about half the time. **Not yet known:** whether a box survives power-off, the way home from Zoomies, and whether the next build cured it.
 
 > **Two power-on keys that will catch you out**
 >
@@ -213,7 +217,13 @@ python3 -m http.server 8480 --bind 127.0.0.1 -d app/build/site
 
 ### Does it keep up?
 
-There's no load meter, so your ears are the meter. How it runs on a computer says nothing about this.
+Your ears come first. A build made after 29 December also counts: play each vibe for 20 seconds, then
+
+```bash
+app/build/midi/bin/python base/tools/fm1_companion.py params
+```
+
+`Highest load` should stay under about 80 %, `Blocks too late` should be 0 (a save adds a few), and `Cores` should be 2. It starts again from nothing at power-off. How it runs on a computer says nothing about this.
 
 - [ ] **Ten minutes, everything on:** LASER POINTER, ALGORITHM all the way up, every knob on SPACE up, all four awake, REC, then hold black keys 6 to 10 one after another. No crackle, no stutter,
       and the screen keeps moving
