@@ -31,7 +31,8 @@ typedef struct {
     uint8_t p[NPARAM];
 } creation_t;
 
-typedef struct { uint8_t asleep, moods_off; uint16_t tried; } prefs_t;   /* the player's, not a song's */
+enum { NOTES_JACK, NOTES_ALL, NOTES_NONE, NNOTES_IN };  /* whose notes from outside are yarn: play.h */
+typedef struct { uint8_t asleep, moods_off, notes; uint16_t tried; } prefs_t;   /* the player's, not a song's */
 
 enum { SAVE_OK, SAVE_SHORT, SAVE_FOREIGN, SAVE_NEWER, SAVE_DAMAGED, SAVE_BOUNDS, SAVE_OLDER };   /* why something was not read */
 

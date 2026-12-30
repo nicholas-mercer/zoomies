@@ -57,6 +57,7 @@ static uint32_t ringing(void)
 
 static void begin(uint32_t seed, uint32_t room)
 {
+    visit_from = NOTES_ALL;
     qr = qw = 0;
     size = room;
     memset(on, 0, sizeof on);
@@ -271,6 +272,18 @@ static void visitors(void)
 {
     static phrase_t was;
     uint32_t i, n, bpm;
+    begin(5, 64);
+    wait_ms(3000);
+    n = visit.seen;
+    play_visit(on_pkt(0, 61, 90), 0);
+    for (i = 0; i < 6u; i++) {                   /* whose count at all: only the jack's, everybody's, nobody's */
+        static const uint8_t YES[6] = {0, 1, 1, 1, 0, 0};
+        uint32_t was_ = visit.seen;
+        visit_from = (uint8_t)(i / 2u);
+        visit.who = 0;
+        mus.nheard = mus.nheard > 1u ? 1u : mus.nheard;
+        NEED((play_visit(on_pkt(0, 70, 90), i & 1u ? PORT_TRS : PORT_USB), visit.seen - was_) == YES[i], "notes in %u, port %u", i / 2u, i & 1u);
+    }
     begin(5, 64);
     wait_ms(3000);
     n = visit.seen;

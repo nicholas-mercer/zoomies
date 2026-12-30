@@ -61,7 +61,7 @@ static const ask_t ASK[NASK] = {
     [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
     [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
 #define BTN(b) [ASK_BTN + (b)]
-    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"Knobs for the space we're", "in: ECHO, GAP (its timing),", "ROOMY, and PUMP, which", "breathes with the beat."}},
+    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"ECHO, GAP (its timing),", "ROOMY, and PUMP, breathing", "with the beat. Hold: whose", "notes from outside we play."}},
     BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel.", "Hold: our moods in the", "music, or out of it. Hmph."}},
     BTN(B_ENV) = {G, "ENV: TOUCH", {"Knobs for how each note", "starts and ends (envelope):", "soft or sharp, short or", "long. Be gentle."}},
     BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
@@ -115,7 +115,7 @@ static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: OF_ALL
 enum { NOTE_NONE, NOTE_IN_BED, NOTE_RESTING, NOTE_DOG_UP, NOTE_DOG_ASLEEP, NOTE_AWAKE, NOTE_CLOCK, NOTE_CLOCK_TAP, NOTE_CAUGHT, NOTE_WANDERS,
        NOTE_CAUGHT_STAYS, NOTE_CAUGHT_STILL, NOTE_CAUGHT_ALONG, NOTE_CAUGHT_GOES, NOTE_TOO_CALM, NOTE_STILL, NOTE_NO_ECHO, NOTE_NO_UNDO, NOTE_UNSAVED,
        NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
-       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_LOCKED, NOTE_MINE, NOTE_NOBODY, NOTE_HIS, NNOTES };
+       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_LOCKED, NOTE_MINE, NOTE_NOBODY, NOTE_HIS, NOTE_NOTES_JACK, NOTE_NOTES_ALL, NOTE_NOTES_NONE, NNOTES };
 static const char *const NOTE[NNOTES] = {
     [NOTE_IN_BED] = "Now: in bed, so silent.", [NOTE_RESTING] = "Now: resting, in this part.", [NOTE_DOG_UP] = "Now: awake, so no chords.",
     [NOTE_DOG_ASLEEP] = "Now: asleep, playing chords.", [NOTE_AWAKE] = "Now: up, and playing.",
@@ -132,6 +132,7 @@ static const char *const NOTE[NNOTES] = {
     [NOTE_G0] = "Now: 1/4 of a beat.", [NOTE_G1] = "Now: 1/3 of a beat.", [NOTE_G2] = "Now: 1/2 a beat.", [NOTE_G3] = "Now: 3/4 of a beat.",
     [NOTE_G4] = "Now: every beat.", [NOTE_G5] = "Now: 1 1/2 beats.",
     [NOTE_LOCKED] = "Now: the tune can't change.", [NOTE_MINE] = "Now: the tune is yours.", [NOTE_NOBODY] = "Now: resting, so no answer.", [NOTE_HIS] = "Here: Pancake, not G's tune.",
+    [NOTE_NOTES_JACK] = "Notes in: only the jack.", [NOTE_NOTES_ALL] = "Notes in: jack and USB.", [NOTE_NOTES_NONE] = "Notes in: none.",
 };
 
 static const char *const SPEAKER[NPETS] = {[G] = "G", [PANCAKE] = "PANCAKE", [ZED] = "ZED", [PICKLES] = "PICKLES"};

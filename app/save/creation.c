@@ -253,7 +253,8 @@ uint32_t place_write(const creation_t *c, const prefs_t *pr, uint8_t *to)
     w16(&p, pr->tried);
     w8(&p, pr->moods_off);
     w8(&p, SAVE_ENGINE);
-    w16(&p, 0);
+    w8(&p, pr->notes);
+    w8(&p, 0);
     put(&p, c);
     return (uint32_t)(p - to);
 }
@@ -278,8 +279,10 @@ int place_read(const uint8_t *from, uint32_t n, creation_t *c, prefs_t *pr)
     q.asleep = r8(&p);
     q.tried = r16(&p);
     q.moods_off = r8(&p);
+    p++;                                 /* (the engine: whose) */
+    q.notes = r8(&p);
     p = from + 12;
-    if (q.asleep > 1u || q.moods_off > 1u || !get(&p, &t))
+    if (q.asleep > 1u || q.moods_off > 1u || q.notes >= NNOTES_IN || !get(&p, &t))
         return SAVE_BOUNDS;
     *c = t;
     *pr = q;

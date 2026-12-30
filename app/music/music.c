@@ -475,7 +475,7 @@ int music_good(const phrase_t *h)
     if (h->pace != 1u && h->pace != 2u && h->pace != 4u)
         return 0;
     for (i = 0; i < NPATS; i++)
-        if (!h->len[i] || h->len[i] > MOST[i] || h->tan[i] > 100u || h->gen[i] > 15u || h->pos[i] >= (i == PAT_CHORD ? 1u : h->len[i]))
+        if (!h->len[i] || h->len[i] > MOST[i] || h->tan[i] > 100u || h->pos[i] >= (i == PAT_CHORD ? 1u : h->len[i]))
             return 0;
     for (i = 0; i < MUS_WAYS; i++)
         if (h->way[i] > 5u || h->away[i] > 5u)
@@ -630,6 +630,7 @@ void music_leash(music_t *m, uint32_t pat, uint32_t n)
     m->len[pat] = (uint8_t)n;
     if (pat == PAT_CHORD) {
         m->cbar = (uint8_t)(m->cbar % (n * m->pace));
+        unlog(m, 0);
         return;
     }
     m->at[pat] = (uint8_t)(m->at[pat] % n);
@@ -889,7 +890,7 @@ static void night(music_t *m)
         m->gen[k] = 0;
     } else {
         k = one_of(bits, h);
-        m->gen[k] = (uint8_t)(1u + m->gen[k] % 15u);
+        m->gen[k] = (uint8_t)(m->chapter ? m->chapter : 1u);     /* (named by the night, so it is one that nobody has heard: counting on from the last, one that had gone home began again at its second) */
     }
     make(&m->ph, k);
     m->strike |= k == PAT_CHORD;
@@ -1110,13 +1111,25 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
 void music_drop(music_t *m, uint32_t key, uint32_t vel) { throw(m, key, vel, 1); }
 void music_visit(music_t *m, uint32_t key, uint32_t vel) { throw(m, key, vel, 0); }
 
-static int same_again(const music_t *m)  /* that phrase, once more? One wrong note is forgiven, or one too many or too few, but not both; three at least */
+/* that phrase, once more? The same keys in the same rhythm, give or take a step or so. One wrong note is forgiven, or one too many or too few, but not both; three at
+ * least, and not all one key: somebody knocking is not somebody showing you a tune */
+static int same_again(const music_t *m)
 {
-    uint32_t a, b, n = m->nheard, k = m->nbefore, skip = 0;
+    uint32_t a, b, n = m->nheard, k = m->nbefore, skip = 0, met = 0, keys = 0, from_a = 0, from_b = 0;
     if (n < 3u || k < 3u || n > k + 1u || k > n + 1u || m->heard[0].step - m->before[0].step > 256u)
+        return 0;
+    for (a = 0; a < n; a++)
+        keys |= BIT(m->heard[a].key);
+    if (!(keys & (keys - 1u)))
         return 0;
     for (a = b = 0; a < n && b < k; ) {
         if (m->heard[a].key == m->before[b].key) {
+            uint32_t x, y;
+            if (!met++)
+                from_a = m->heard[a].step, from_b = m->before[b].step;
+            x = m->heard[a].step - from_a, y = m->before[b].step - from_b;
+            if ((x > y ? x - y : y - x) > 1u + y / 8u)
+                return 0;
             a++, b++;
             continue;
         }

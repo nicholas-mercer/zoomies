@@ -287,7 +287,7 @@ static void old_saves(void)
     static creation_t box[NBOXES];
     uint8_t f[4000], full[NBOXES];
     creation_t c, was;
-    prefs_t p = {1, 1, 77}, q = p;
+    prefs_t p = {1, 1, NOTES_ALL, 77}, q = p;
     uint32_t n, i, v;
     memset(&c, 0x5A, sizeof c);
     was = c;
@@ -328,7 +328,7 @@ static void flash(void)
     static uint8_t f1[4000], f2[4000], in[4000];
     static const uint32_t MAP[OBJ_NOBJ] = APP_STORE_MAP;
     uint8_t full[NBOXES], back[NBOXES], pb[PETS_BYTES];
-    prefs_t p = {1, 1, 0x1234}, q;
+    prefs_t p = {1, 1, NOTES_NONE, 0x1234}, q;
     pets_t pets = {{1, 40, 999, 7}, 123456, 3, 2, 1, 9}, pets2;
     creation_t c, d;
     uint32_t i, k, n, cut, olds = 0, news = 0;
@@ -368,7 +368,11 @@ static void flash(void)
     NEED(boxes_read(f1, n, got, back) == SAVE_NEWER, "a later version's boxes are not told apart");
     some(&c, 9);
     n = place_write(&c, &p, in);
-    NEED(n == PLACE_BYTES && place_read(in, n, &d, &q) == SAVE_OK && q.asleep && q.moods_off && q.tried == 0x1234u, "your place does not come back");
+    NEED(n == PLACE_BYTES && place_read(in, n, &d, &q) == SAVE_OK && q.asleep && q.moods_off && q.notes == p.notes && q.tried == 0x1234u, "your place does not come back");
+    in[10] = NNOTES_IN;
+    NEED(place_read(in, n, &d, &q) == SAVE_BOUNDS, "notes in from nowhere are taken for a place");
+    in[10] = NOTES_JACK;                         /* (0, as every place kept before there was a choice) */
+    NEED(place_read(in, n, &d, &q) == SAVE_OK && q.notes == NOTES_JACK, "a place from before does not open");
     file_write(&c, f1);
     file_write(&d, f2);
     NEED(!memcmp(f1, f2, FILE_BYTES), "your place came back changed");

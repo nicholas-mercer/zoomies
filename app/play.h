@@ -43,6 +43,7 @@ static struct { uint8_t note, ch, over; uint16_t left; } owed[OWED];     /* the 
 static struct { uint8_t note; uint32_t block; } sent[SENT];     /* the last notes that went out, and when: so what comes straight back is known for what it is */
 static uint32_t sent_w;
 static struct { uint32_t from, n, last, seen, ours, many; uint8_t who; } visit;         /* play_visit */
+static volatile uint8_t visit_from;      /* NOTES_*: whose notes count. The main loop's to say, the interrupt's to read */
 static uint8_t start_due;                /* Start goes out on the next bar, so what follows us counts the same bars */
 static uint8_t stop_due;
 static uint32_t link;
@@ -386,18 +387,21 @@ static void play_led(uint32_t st, int port)
 /* A note from outside, over USB or into the jack: yarn, like a white key, the one nearest to it in the mood we have. It never moves the key, the mood or the
  * tempo, it doesn't wake a band that naps, and it leaves what you caught alone. Called in the audio interrupt, so everything here is bounded:
  *
+ *   from where         visit_from. To begin with, only the jack: nothing of ours goes out there, so an echo of us can't come in by it unless somebody has wired one.
+ *                      A computer hands on whatever it is told to, our own notes too, so its notes count only once you have said so
  *   what counts        a note-on that is louder than 0. Its length is a ball's: note-offs (and note-ons at 0), held notes, pedals, wheels, pressure and
  *                      programs are read and dropped, so nothing can be left hanging, whatever is unplugged when
  *   whose              any channel but 10 (drums). Whoever plays first is who we listen to, port and channel, until two seconds have gone by without them
  *   how many           VISITS in half a second. The rest is dropped, and counted
  *   our own, back      a computer that sends us what we send would have us chase our own tail. A note that went out less than SAME_MS ago is not a visitor.
- *                      What we can't know: one that comes back later than that, or moved to another note. Then VISITS is what keeps it small */
+ *                      What we can't know: one that comes back later than that, or moved to another note. Then VISITS is what keeps it small,
+ *                      and visit_from is what stops it */
 #define VISITS 8u
 #define SAME_BLOCKS 52u                  /* 0.3 s */
 static void play_visit(uint32_t pkt, int port)
 {
     uint32_t st = pkt >> 8 & 0xFFu, note = pkt >> 16 & 0x7Fu, vel = pkt >> 24 & 0x7Fu, who = 0x80u | ((uint32_t)port & 7u) << 4 | (st & 15u), i;
-    if ((pkt & 15u) != 9u || st >> 4 != 9u || !vel || (st & 15u) == 9u)
+    if ((pkt & 15u) != 9u || st >> 4 != 9u || !vel || (st & 15u) == 9u || visit_from == NOTES_NONE || (visit_from == NOTES_JACK && port != PORT_TRS))
         return;
     for (i = 0; i < SENT && i < sent_w; i++)
         if (sent[i].note == note && play_block - sent[i].block < SAME_BLOCKS) {

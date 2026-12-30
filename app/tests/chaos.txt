@@ -62,9 +62,53 @@ shot dogs.png
 key b3 up
 wait 150
 expect bed 4
+# two of them tapped so quickly that they overlap: both count, each as it is let go
+key b1 down
+wait 40
+key b2 down
+wait 40
+key b1 up
+wait 60
+expect bed 5
+key b2 up
+wait 60
+expect bed 7
+tapkey b1
+wait 60
+tapkey b2
+wait 150
+expect bed 4
+# held for a while and let go of, with nothing turned: nobody goes to bed for that
+key b2 down
+wait 900
+shot justzed.png
+key b2 up
+wait 100
+expect bed 4
+# held, and a knob that isn't theirs turned: that was no tap either
+key b2 down
+wait 60
+turn K2 2 20
+wait 60
+key b2 up
+wait 100
+expect bed 4
+# held, and off to another page: nor that. And there, as everywhere but here, they answer the press itself
+key b2 down
+wait 60
 tap HOME
 wait 60
 expect page 0
+key b2 up
+wait 100
+expect bed 4
+key b2 down
+wait 40
+expect bed 6
+key b2 up
+tapkey b2
+wait 60
+expect bed 4
 key b5 down
 wait 100
 expect toy 1

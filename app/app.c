@@ -61,7 +61,9 @@ static struct {
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
     uint32_t seq_t, seq_back;            /* SEQ, still held since it caught; how many times round it has gone back */
     uint32_t own_t, own_k;               /* at THE BAND, the white key that is held */
-    uint8_t pet, last_pet, pet_used, tuned;        /* a black key of theirs that is held, + 1; and a knob was turned for them. tuned: TANGLE or LEASH are not as the tune came */
+    uint32_t pet_t, fx_t;                /* when that key went down; and FX */
+    uint8_t pets_down, taps_due;         /* at MISCHIEF, the first four black keys: those that are held; and those that send somebody to bed, or get them up, if let go of now */
+    uint8_t pet, last_pet, pet_used, tuned;        /* the one TANGLE and LEASH are about, + 1; and a knob was turned for them. tuned: TANGLE or LEASH are not as the tune came */
     /* asking a cat: asking() */
     uint32_t learnt;                     /* the tune of yours that has been cheered already */
     uint32_t glo_t, glo_used, from;      /* GLO went down; it has been a question; the page to go back to */
@@ -244,6 +246,9 @@ void app_init(void)
     if (got != SAVE_OK) {
         memset(&set, 0, sizeof set);
         memset(&pref, 0, sizeof pref);
+#ifdef PLAT_WEB
+        pref.notes = NOTES_ALL;          /* (a browser has the one way in, and whoever plays through it chose it there) */
+#endif
         set.ph.seed = 7;
         set.ph.song = 1;
         take_vibe(SHELF[0]);
@@ -259,6 +264,7 @@ void app_init(void)
     keep[KEEP_PETS].newer = pets_read(keep_buf, n > 0 ? (uint32_t)n : 0u, &pets) < 0;
     pets_hello(&pets_now);
     ui.box_at = NBOXES;
+    visit_from = pref.notes;
     ui.playing = !pref.asleep;
     play_init(set.ph.seed, set.vibe);
     mus.playing = ui.playing;
@@ -341,6 +347,7 @@ static void tried(uint32_t what)
     touched();
 }
 
+static const char *const THEIR_NAME[4] = {"JUST G", "JUST PANCAKE", "JUST ZED", "JUST MR. PICKLES"};
 static uint32_t whose_knob(void)         /* at MISCHIEF: the pattern TANGLE and LEASH are about. The tune's, or theirs whose key is held */
 {
     static const uint8_t WHO[4] = {WHO_G, WHO_PANCAKE, WHO_ZED, WHO_PICKLES};
@@ -449,10 +456,17 @@ static void turn(uint32_t k, int32_t d)
         speak(PARAM[p].name, knob_says(k));
 }
 
+static void let_go(void)                 /* of their keys, whoever's are held: nobody goes to bed for it */
+{
+    ui.pet = ui.pets_down = ui.taps_due = 0;
+}
+
 static void go_page(uint32_t p)
 {
-    if (p != ui.page)
+    if (p != ui.page) {
         ui.page_t = plat_ms() | 1u;
+        let_go();
+    }
     ui.page = (uint8_t)p;
     ui.turned_until = ui.say_until = ui.zoom_until = ui.vibe_until = 0;
     ui.taps = 0;
@@ -923,6 +937,7 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_TAP: return led ? NOTE_CLOCK_TAP : NOTE_NONE;
     case ASK_EMPTY: case ASK_FULL: case ASK_BTN + B_SAVE:
         return keep[KEEP_BOXES].newer ? NOTE_NEWER : keep[KEEP_BOXES].failed ? NOTE_UNSAVED : NOTE_NONE;
+    case ASK_BTN + B_FX: return NOTE_NOTES_JACK + pref.notes;
     case ASK_BTN + B_SEL: return pref.moods_off ? NOTE_MOODS_OUT : NOTE_MOODS_IN;
     case ASK_BTN + B_HOME: return back.what ? NOTE_NONE : NOTE_NO_UNDO;
     case ASK_BTN + B_ARP: return set.ph.caught ? NOTE_CAUGHT_GOES : NOTE_NONE;
@@ -1003,8 +1018,8 @@ static void open_help(void)
 {
     ui.from = ui.page;
     ui.page = PAGE_HELP;
-    ui.pet = 0;
-    ui.seq_t = ui.home_t = ui.arp_t = ui.play_t = ui.slate_t = ui.box_t = ui.sel_t = ui.own_t = 0;
+    let_go();
+    ui.fx_t = ui.seq_t = ui.home_t = ui.arp_t = ui.play_t = ui.slate_t = ui.box_t = ui.sel_t = ui.own_t = 0;
     ui.turned_until = ui.say_until = ui.zoom_until = ui.vibe_until = 0;
     ui.taps = 0;
     tried(11);
@@ -1196,10 +1211,13 @@ static void input(void)
     }
     for (i = 0; i < 11u; i++) {
         lit |= 1u << BLACK[i];
-        if ((hit >> BLACK[i] & 1u) && i < 4u) {          /* theirs: tapped, to bed or up. Held, TANGLE and LEASH are for them alone */
+        if ((hit >> BLACK[i] & 1u) && i < 4u && ui.page == PAGE_MISCHIEF) {              /* theirs, where it can mean two things: held, TANGLE and LEASH are for them alone */
             ui.pet = (uint8_t)(i + 1u);
             ui.last_pet = (uint8_t)i;
             ui.pet_used = 0;
+            ui.pet_t = now;
+            ui.pets_down |= (uint8_t)(1u << i);
+            ui.taps_due |= (uint8_t)(1u << i);
         } else if (hit >> BLACK[i] & 1u) {
             black(i);
         }
@@ -1214,11 +1232,27 @@ static void input(void)
             pets_did(&pets, &pets_now, PET_TOY);
         snd_dive(toys >> 4 & 1u);
     }
-    if (ui.pet && !(keys >> BLACK[ui.pet - 1u] & 1u)) {
-        if (!ui.pet_used)
-            black(ui.pet - 1u);
-        ui.pet = 0;
+    if (ui.pet && (enc[EN_K1] || enc[EN_K1 + 1] || enc[EN_K1 + 2] || enc[EN_K1 + 3]))
+        ui.taps_due = 0;                 /* a knob was turned meanwhile: none of these was a tap */
+    if (ui.pet && ui.taps_due >> (ui.pet - 1u) & 1u && held(now, ui.pet_t, HOLD_MS)) {   /* nor is this one: it is said, so that letting go is no surprise */
+        ui.taps_due &= (uint8_t)~(1u << (ui.pet - 1u));
+        app_say(THEIR_NAME[ui.pet - 1u], "TANGLE and LEASH: just this one");
     }
+    for (i = 0; i < 4u; i++)
+        if ((ui.pets_down >> i & 1u) && !(keys >> BLACK[i] & 1u)) {
+            uint32_t tap = ui.taps_due >> i & 1u, k;
+            ui.pets_down &= (uint8_t)~(1u << i);
+            ui.taps_due &= (uint8_t)~(1u << i);
+            if (ui.pet == i + 1u)        /* and the knobs are for one that is still held, if there is one */
+                for (ui.pet = 0, k = 0; k < 4u; k++)
+                    if (ui.pets_down >> k & 1u) {
+                        ui.pet = (uint8_t)(k + 1u);
+                        ui.last_pet = (uint8_t)k;
+                        ui.pet_used = 0;
+                    }
+            if (tap)
+                black(i);
+        }
     for (i = 0; i < 4u; i++)
         if ((e = enc[EN_K1 + i]) != 0) {
             turn(i, e);
@@ -1262,6 +1296,19 @@ static void input(void)
         go_page(PAGE_PETS);
         app_say(pref.moods_off ? "MOODS: JUST FOR SHOW" : "MOODS: IN THE MUSIC", pref.moods_off ? "they play it straight from here on"
                 : "a little, as the chords come round");
+    }
+    if (down >> B_FX & 1u)               /* FX held: whose notes from outside are yarn */
+        ui.fx_t = now | 1u;
+    if (ui.fx_t && !(btn >> B_FX & 1u))
+        ui.fx_t = 0;
+    if (ui.fx_t && held(now, ui.fx_t, 1200u)) {
+        static const char *const SAY[NNOTES_IN][2] = {{"NOTES IN: THE JACK", "and none from the computer"}, {"NOTES IN: ALL", "computer too. Not our own, please!"},
+            {"NOTES IN: NONE", "a clock may still lead"}};
+        ui.fx_t = 0;
+        pref.notes = (uint8_t)((pref.notes + 1u) % NNOTES_IN);
+        visit_from = pref.notes;
+        touched();
+        app_say(SAY[pref.notes][0], SAY[pref.notes][1]);
     }
     if (down >> B_PLAY & 1u) {
         play(!ui.playing);
@@ -1715,6 +1762,8 @@ int app_expect(const char *what, int *got)
         *got = mus.len[what[3] - '0'];
     else if (!strncmp(what, "tan", 3) && what[3] >= '0' && what[3] < '0' + NPATS)
         *got = mus.tan[what[3] - '0'];
+    else if (!strcmp(what, "notes"))     /* whose notes count: NOTES_* */
+        *got = pref.notes;
     else if (!strcmp(what, "visits"))    /* notes from outside that were yarn */
         *got = (int)visit.seen;
     else if (!strcmp(what, "stare"))

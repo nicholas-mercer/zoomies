@@ -519,6 +519,167 @@ static void nobody_there(void)           /* all four in bed: nothing; up again: 
     NEED(!n, "all in bed, and %u notes", n);
 }
 
+static void more_nights(void)            /* what is called new is new: an idea that was played before comes back only on the night that is for coming back */
+{
+    uint32_t w, s, news = 0, stale = 0, returns = 0;
+    for (w = 0; w < WORLDS; w++)
+        for (s = 1; s <= 12u; s++) {
+            static music_t m;
+            static uint8_t had[NPATS][256];
+            uint8_t was[NPATS];
+            uint32_t night = 0, k;
+            start(&m, s, w, 50);
+            memset(had, 0, sizeof had);
+            for (k = 0; k < NPATS; k++)
+                had[k][was[k] = m.gen[k]] = 1;
+            while (m.chapter < 24u) {
+                to_bar(&m, 1);
+                if (m.chapter == night)
+                    continue;
+                night = m.chapter;
+                for (k = 0; k < NPATS; k++)
+                    if (m.gen[k] != was[k]) {
+                        if (!m.gen[k])
+                            returns++;
+                        else
+                            news++, stale += had[k][m.gen[k]];
+                        had[k][was[k] = m.gen[k]] = 1;
+                    }
+                NEED(music_good(&m.ph), "world %u seed %u: night %u is no good", w, s, night);
+            }
+        }
+    printf("  24 nights, %u tunes: %u new ideas, %u of them heard before; %u times back to the first\n", WORLDS * 12u, news, stale, returns);
+    NEED(!stale, "%u of %u new ideas had been played before", stale, news);
+    NEED(returns > WORLDS * 12u, "nothing ever comes back (%u)", returns);
+}
+
+static void not_by_accident(void)        /* the same keys are not yet the same phrase. Another rhythm, one key hammered, or a scrap of it: he goes on as he was */
+{
+    static const uint8_t KEY[4] = {3, 7, 5, 10}, ONE[4] = {6, 6, 6, 6}, STEP[4] = {0, 3, 6, 10}, OTHER[4] = {0, 1, 9, 10}, LOOSE[4] = {0, 3, 7, 11}, LATE[4] = {2, 5, 8, 12};
+    uint32_t w, s, how;
+    for (w = 0; w < WORLDS; w++)
+        for (s = 1; s <= 6u; s++)
+            for (how = 0; how < 5u; how++) {
+                static music_t m;
+                static const char *const WHAT[5] = {"another rhythm", "one key, hammered", "two notes of it", "played a little loosely", "from another place in the bar"};
+                start(&m, s, w, 50);
+                to_bar(&m, 3);
+                m.out = 0;
+                throw_it(&m, how == 1u ? ONE : KEY, STEP, 4);
+                throw_it(&m, how == 1u ? ONE : KEY, how == 0u ? OTHER : how == 3u ? LOOSE : how == 4u ? LATE : STEP, how == 2u ? 2 : 4);
+                NEED(m.mine == (how > 2u), "world %u seed %u: %s: %s", w, s, WHAT[how], m.mine ? "learnt" : "not learnt");
+            }
+}
+
+static uint32_t coming_round(uint32_t a, uint32_t b)
+{
+    uint32_t x = a, y = b;
+    while (y) {
+        uint32_t t = x % y;
+        x = y;
+        y = t;
+    }
+    return a / x * b;
+}
+static void together_again(void)         /* two lengths make one long pattern, as long as it takes for them to meet, and nothing shorter. The drop has them meet at once */
+{
+    static const uint8_t PAIR[5][2] = {{15, 16}, {12, 16}, {7, 10}, {31, 16}, {5, 13}};
+    uint32_t i, k, s;
+    for (i = 0; i < 5u; i++)
+        for (s = 1; s <= 8u; s++) {
+            static music_t m;
+            static uint32_t both[1100];
+            uint32_t round = coming_round(PAIR[i][0], PAIR[i][1]), least = 0;
+            start(&m, s, s, 60);
+            m.song = 0;
+            m.out = 0;
+            music_tangle(&m, NPATS, 0);
+            music_leash(&m, PAT_TUNE, PAIR[i][0]);
+            music_leash(&m, PAT_BASS, PAIR[i][1]);
+            for (k = 0; k < 1100u; k++) {
+                uint32_t at = m.step;
+                both[k] = m.at[PAT_TUNE] << 8 | m.at[PAT_BASS];
+                while (m.step == at)
+                    run(&m, 1, -1);
+            }
+            for (k = 1; k <= 520u && !least; k++) {
+                uint32_t j;
+                for (j = 0; j + k < 1100u && both[j] == both[j + k]; j++)
+                    ;
+                least = j + k == 1100u ? k : 0u;
+            }
+            NEED(least == round, "%u against %u: together again after %u steps, not %u", PAIR[i][0], PAIR[i][1], least, round);
+            music_charge(&m);
+            for (k = 0; k < 40u * 24u && m.charge != CHARGE_RUN; k++)
+                run(&m, 1, -1);
+            NEED(m.charge == CHARGE_RUN && m.at[PAT_TUNE] == 1u % m.len[PAT_TUNE] && m.at[PAT_BASS] == 1u % m.len[PAT_BASS], "he landed, and they aren't together: %u and %u", m.at[PAT_TUNE], m.at[PAT_BASS]);
+        }
+}
+
+static void one_edit(void)               /* a hand on one of them touches nothing else that is kept; and a time round with an edit in it doesn't say it is whole */
+{
+    uint32_t p, s, how;
+    for (s = 1; s <= 20u; s++)
+        for (p = 0; p < NPATS; p++)
+            for (how = 0; how < 2u; how++) {
+                static music_t m;
+                static passes_t log;
+                phrase_t was, is;
+                start(&m, s, s % WORLDS, 50);
+                memset(&log, 0, sizeof log);
+                m.log = &log;
+                to_bar(&m, 5);
+                run(&m, 60, -1);
+                music_take(&m, &was);
+                if (how)
+                    music_leash(&m, p, m.len[p] > 1u ? m.len[p] - 1u : 2u);
+                else
+                    music_tangle(&m, p, 77);
+                music_take(&m, &is);
+                NEED(is.bed == was.bed && is.out == was.out && music_good(&is), "an edit woke somebody, or sent them to bed");
+                was.tan[p] = is.tan[p];
+                was.len[p] = is.len[p];
+                was.pos[p] = is.pos[p];
+                was.cbar = p == PAT_CHORD ? is.cbar : was.cbar;
+                NEED(!memcmp(&was, &is, sizeof is), "%s of pattern %u changed something else", how ? "LEASH" : "TANGLE", p);
+                NEED(!how || !log.pass[log.at].whole, "another length for pattern %u, and this time round is still called whole", p);
+            }
+}
+
+static void never_too_many(void)         /* the queues, as full as hands can make them: nothing is ever dropped that a note's end needs */
+{
+    uint32_t w, s, i, wait = 0, now = 0;
+    for (w = 0; w < WORLDS; w++)
+        for (s = 1; s <= 12u; s++) {
+            static music_t m;
+            uint32_t r = s;
+            start(&m, s, w, 100);
+            m.swing = 100;
+            m.song = 0;
+            m.out = 0;
+            m.chaos[CH_LEAP] = m.chaos[CH_TRIP] = 100;
+            music_tangle(&m, NPATS, 100);
+            for (i = 0; i < 64u * 384u; i++) {
+                uint32_t k, n = 0;
+                r = r * 1664525u + 1013904223u;
+                if (i % 12u == 0u)
+                    music_drop(&m, r >> 28, 127);
+                if (i % 3000u == 0u)
+                    music_toy(&m, r >> 20 & 15u);
+                if (i % 7000u == 0u)
+                    music_charge(&m);
+                m.nev = i % 12u ? 0 : m.nev;
+                music_tick(&m);
+                now = m.nev > now ? m.nev : now;
+                for (k = 0; k < MUS_WAITS; k++)
+                    n += m.wait[k].live;
+                wait = n > wait ? n : wait;
+            }
+        }
+    printf("  the busiest it gets: %u of %u events in a tick, %u of %u waiting\n", now, MUS_EVENTS, wait, MUS_WAITS);
+    NEED(now < MUS_EVENTS && wait < MUS_WAITS, "a queue was full: %u events, %u waiting", now, wait);
+}
+
 int main(void)
 {
     NEED(music_worlds_wrong() < 0, "worlds.h: row %d makes no sense", music_worlds_wrong());
@@ -535,6 +696,11 @@ int main(void)
     different_ideas();
     nobody_there();
     rough_hands();
+    more_nights();
+    not_by_accident();
+    together_again();
+    one_edit();
+    never_too_many();
     printf("music: %s\n", fails ? "FAILED" : "passed");
     return fails != 0;
 }

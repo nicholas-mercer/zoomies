@@ -1,6 +1,18 @@
 # Notes from outside, over USB and into the jack: yarn, from one at a time. They don't wake the band, and they leave the tempo and what is caught alone.
 wait 3000
 expect visits 0
+# to begin with only the jack's count: what a computer hands on may be our own
+expect notes 0
+midi USB 90 3C 64
+wait 200
+expect visits 0
+# FX held: from both
+press FX
+wait 1400
+release FX
+wait 100
+expect notes 1
+expect page 5
 midi USB 90 3C 64
 wait 200
 expect visits 1
@@ -62,3 +74,27 @@ wait 700
 release HOME
 wait 200
 expect mine 0
+# held again: from nobody. A clock still leads
+press FX
+wait 1400
+release FX
+wait 2300
+expect notes 2
+midi USB 90 41 64
+midi TRS 90 41 64
+wait 200
+expect visits 12
+midi USB FA 00 00
+clock 60 25
+expect led 1
+# asked about, it says how it is and changes nothing
+press GLO
+wait 100
+press FX
+wait 1500
+release FX
+wait 100
+release GLO
+wait 100
+expect notes 2
+tap GLO
