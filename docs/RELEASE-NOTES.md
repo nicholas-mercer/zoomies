@@ -1,6 +1,6 @@
 # Zoomies 1.5.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1), below this box.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1), below this box. Published 30 December 2026.
 > What 1.4.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1).
 
 **This is a beta, hours old.** The same code, as a test build, has been played on one FM-1: BIG ROOM, BLACK FUR and RUST CLAWS, with both cores working and no note dropped. The hardest it worked was 79%. Five blocks of sound came too late in that session, two, two and one, and we don't know why yet: you may hear a tick. **The other six places haven't been measured,** and 3 AM is the one that asks the most. A long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.

@@ -120,7 +120,7 @@ instruments, not for finding.
 | --- | --- | --- |
 | `ifitfitsitsits.cc` | Everyone | The website and the browser instrument are up |
 | Previews (`…vercel.app`, one for each push to another branch) | You, signed in | How a change looks before it's merged |
-| An FM-1 | Whoever installs a release | 1.4.0-beta1 is out. What's been tried: [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) |
+| An FM-1 | Whoever installs a release | 1.5.0-beta1 is out. What's been tried: [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) |
 
 ### Boxes belong to an address
 

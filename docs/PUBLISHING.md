@@ -28,7 +28,7 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 
 One "no" is a no. Fix it, or say it plainly in the notes and call it a beta: `v1.1.0-beta1`.
 
-**Out so far:** v1.1.0-beta1 (29 December 2026) and v1.2.4-beta1 (30 December 2026), both on one FM-1 first. Then v1.3.0-beta1 (30 December 2026), which Nicholas chose to put out before it had been on an FM-1. Then v1.4.0-beta1 (30 December 2026), which is the one the website installs: its test build had just started on one FM-1, and the hardware test above wasn't done. The numbers between them were steps on the way and were never released. No finished version is out: all four are betas.
+**Out so far:** v1.1.0-beta1 (29 December 2026) and v1.2.4-beta1 (30 December 2026), both on one FM-1 first. Then v1.3.0-beta1 (30 December 2026), which Nicholas chose to put out before it had been on an FM-1. Then v1.4.0-beta1 (30 December 2026), after its test build had just started on one FM-1. Then v1.5.0-beta1 (30 December 2026), which is the one the website installs: its test build had one session on one FM-1, in three places of nine, and the hardware test above wasn't done. The numbers between them were steps on the way and were never released. No finished version is out: all five are betas.
 
 ## Opening the source
 
