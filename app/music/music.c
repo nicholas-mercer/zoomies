@@ -201,6 +201,8 @@ void music_seed(music_t *m, uint32_t seed)
     for (i = 0; i < MUS_BOUNCES; i++)
         m->bounce[i].live = 0;
     m->caught = m->held = 0;
+    m->nheard = 0;
+    m->reply = 0;
     knit(m);
 }
 
@@ -216,6 +218,7 @@ void music_init(music_t *m, uint32_t seed)
     m->chaos[CH_LEASH] = 100;
     m->playing = 1;
     m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = 0u - 100000u;
+    m->reply_step = 0u - 1000u;
     music_seed(m, seed);
 }
 
@@ -224,6 +227,67 @@ static void sound(music_t *m, uint32_t kind, int32_t deg, uint32_t vel, uint32_t
     emit(m, kind, music_note(m, deg), vel > 127u ? 127u : vel, 24u + step % MUS_STEPS * 80u / MUS_STEPS);
     m->lit = (uint8_t)deg;
     m->lit_t = m->now;
+}
+
+/* Pancake listens: one key for each step, the last bar of it, and the latest of those */
+static void hear(music_t *m, uint32_t step, uint32_t key)
+{
+    uint32_t i, n = 0;
+    if (m->caught)
+        return;                          /* caught is caught: nobody adds to it but you */
+    for (i = 0; i < m->nheard; i++)
+        if (m->heard[i].step != step && step - m->heard[i].step < 16u)
+            m->heard[n++] = m->heard[i];
+    if (n == MUS_HEARD)
+        for (n = 0; n < MUS_HEARD - 1u; n++)
+            m->heard[n] = m->heard[n + 1u];
+    m->heard[n].step = step;
+    m->heard[n].key = (uint8_t)key;
+    m->nheard = (uint8_t)(n + 1u);
+}
+
+/* .. and when you pause, throws it back: your rhythm, a little further the way you were going, and home at the end. It is yarn, hung
+ * on the loop where there is none, so what follows (how long it stays, catching, saving) is as for yours. No chance in it, and
+ * the music's own luck (rng) is left alone: a tune nobody plays into goes as it always did */
+static void answer(music_t *m, uint32_t step)
+{
+    static const uint8_t LATER[4] = {16, 24, 20, 28};    /* where in the loop: on the same beats, or nearly */
+    uint32_t n = m->nheard, i, k, best = 4, least = 99, hung = 0, by;
+    int32_t way, d;
+    m->nheard = 0;
+    if (n < 2u || m->caught || !music_awake(m, WHO_PANCAKE) || m->charge == CHARGE_BUILD)
+        return;
+    for (i = 0; i < MUS_STEPS; i++)      /* what there is, but his last answer: this one takes its place */
+        hung |= (uint32_t)(m->keep[i] && !(m->reply >> i & 1u)) << i;
+    for (k = 0; k < 4u; k++) {
+        uint32_t full = 0;
+        for (i = 0; i < n; i++)
+            full += hung >> (m->heard[i].step + LATER[k]) % MUS_STEPS & 1u;
+        if (m->heard[0].step + LATER[k] > step && !(hung >> (m->heard[n - 1u].step + LATER[k]) % MUS_STEPS & 1u) && full < least) {
+            best = k;
+            least = full;
+        }
+    }
+    if (best == 4u)
+        return;                          /* no room for the end of it: better no answer */
+    for (i = 0; i < MUS_STEPS; i++)
+        if (m->reply >> i & 1u)
+            m->keep[i] = 0;
+    m->reply = 0;
+    way = m->heard[n - 1u].key < m->heard[0].key ? -1 : 1;
+    by = m->heard[n - 1u].key == m->heard[0].key ? 2u : 1u;
+    for (i = 0; i < n; i++) {
+        uint32_t at = (m->heard[i].step + LATER[best]) % MUS_STEPS;
+        if (hung >> at & 1u)
+            continue;                    /* there is one of yours there: it will do */
+        d = within(m->heard[i].key + way * (int32_t)by, 0, 15);
+        if (i == n - 1u)
+            d = (d + 2) / 5 * 5;         /* home, the nearest one */
+        m->drop[at] = (uint8_t)d;
+        m->keep[at] = MUS_KEEP - 1u;
+        m->reply |= 1u << at;
+    }
+    m->reply_step = m->heard[0].step + LATER[best];
 }
 
 void music_drop(music_t *m, uint32_t key)
@@ -247,6 +311,8 @@ void music_drop(music_t *m, uint32_t key)
     b->to = step + HOPS[0];
     sound(m, EV_NOTE, (int32_t)key, 112, step);
     m->drop[step % MUS_STEPS] = (uint8_t)key;
+    m->reply &= ~(1u << step % MUS_STEPS);       /* (yours goes over his) */
+    hear(m, step, key);
     m->treat_t = m->now;
     m->keep[step % MUS_STEPS] = MUS_KEEP + 1u;   /* the first time round is this one */
     m->hit_t[step % MUS_STEPS] = m->now;
@@ -360,6 +426,8 @@ static uint32_t bar_now(const music_t *m) { return m->now / (16u * MUS_TICKS); }
 void music_catch(music_t *m, uint32_t on)
 {
     m->caught = m->held = (uint8_t)(on != 0u);
+    m->nheard = 0;
+    m->reply = 0;                        /* (his answer is caught with the rest) */
     if (on) {
         m->held_out = m->out;
         settle(m);                       /* what you caught is what Zed keeps them to, once it is let go */
@@ -441,6 +509,8 @@ void music_top(music_t *m)
         m->out = m->held_out;
     }
     m->toy_step = 0;
+    m->nheard = 0;
+    m->reply_step = 0u - 1000u;
     for (i = 0; i < MUS_BOUNCES; i++)
         m->bounce[i].live = 0;
     for (i = 0; i < MUS_STEPS; i++)
@@ -551,6 +621,8 @@ static void play_step(music_t *m, uint32_t step)
         if (music_awake(m, WHO_PICKLES))
             chord(m);
     building = m->charge == CHARGE_BUILD;
+    if (m->nheard && (int32_t)(step - m->heard[m->nheard - 1u].step) >= MUS_PAUSE)
+        answer(m, step);
     s = music_at(m, step);
     deg = music_degree(m, s);
     if (music_awake(m, WHO_G) && !building)
@@ -563,6 +635,12 @@ static void play_step(music_t *m, uint32_t step)
         m->hit_t[s] = m->now;
         used |= 1u << deg;
         notes++;
+    }
+    if (m->reply >> k & 1u && step - m->reply_step < MUS_STEPS && m->keep[k] && !building && !(used >> m->drop[k] & 1u)) {
+        sound(m, EV_NOTE, m->drop[k], 100, k);   /* his answer, the first time: heard over what still bounces */
+        used |= 1u << m->drop[k];
+        notes++;
+        m->treat_t = m->now;             /* (he hops as he throws) */
     }
     for (i = 0; i < MUS_BOUNCES; i++) {          /* yarn landing */
         bounce_t *b = &m->bounce[i];
@@ -588,6 +666,8 @@ static void play_step(music_t *m, uint32_t step)
         /* with Pancake up it goes twice as many rounds: he brings it back, and happier, more often still */
         if (m->keep[k] > MUS_KEEP || (!m->caught && (m->round % (2u + music_cheer(m, WHO_PANCAKE)) == 1u || !music_awake(m, WHO_PANCAKE))))
             m->keep[k]--;
+        if (!m->keep[k])
+            m->reply &= ~(1u << k);
     }
     if (music_awake(m, WHO_ZED) && !building && music_plays(m, &m->spark[s]) && notes < 3u)
         sound(m, EV_SPARK, m->spark[s].deg, m->spark[s].vel, 31u - s);

@@ -807,8 +807,10 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
 }
 
 /* what there is to try, in the order of a first few minutes: said in the room when it is quiet, and on the help page */
-static const struct { uint8_t bit; const char *say, *first; } HINT[11] = {{0, "turn KNOB 1: dark to sparkly", "First, try KNOB 1."},
-    {11, "hold GLO: ask a cat", 0}, {2, "white keys drop yarn", "Next, try a white key."}, {1, "ALGORITHM: calm to chaos", "Next, try ALGORITHM."},
+#define NHINTS 12u
+static const struct { uint8_t bit; const char *say, *first; } HINT[NHINTS] = {{0, "turn KNOB 1: dark to sparkly", "First, try KNOB 1."},
+    {11, "hold GLO: ask a cat", 0}, {2, "white keys drop yarn", "Next, try a white key."},
+    {12, "throw a few, then stop: he answers", "Throw a few keys, then stop."}, {1, "ALGORITHM: calm to chaos", "Next, try ALGORITHM."},
     {7, "SEQ: keep this loop", "Like the tune? Press SEQ."}, {8, "SAVE, then a white key: keep it", "Next, try SAVE."},
     {4, "tap ARP: a new tune", "Next, tap ARP."}, {9, "hold HOME to undo", "Next, hold HOME: undo."}, {3, "PRESETS: go somewhere else", "Next, try PRESETS."},
     {6, "REC: call the big drop", "Next, REC. Brace yourself."}, {5, "hold a black key on the right", "Next, hold black key 8."}};
@@ -846,7 +848,7 @@ static void explain(uint32_t about, uint32_t white)
         n = join(ui.note, 0, sizeof ui.note, "Now: ");
         join(ui.note, n, sizeof ui.note, MOOD_NAME[set.mood]);
     } else if (about == ASK_HELLO) {     /* what you have not tried yet, if there is something */
-        for (i = 0; i < 11u; i++)
+        for (i = 0; i < NHINTS; i++)
             if (!(pref.tried >> HINT[i].bit & 1u) && HINT[i].first) {
                 put(ui.note, sizeof ui.note, HINT[i].first);
                 break;
@@ -1210,12 +1212,12 @@ static const char *hint(uint32_t now)
     uint32_t i, n = 0, k;
     if (ui.page || !ui.playing || now - ui.idle_t < 5000u || (now - ui.idle_t) / 4000u % 2u == 0u)
         return 0;
-    for (i = 0; i < 11u; i++)
+    for (i = 0; i < NHINTS; i++)
         n += !(pref.tried >> HINT[i].bit & 1u);
     if (!n)
         return 0;
     k = (now - ui.idle_t) / 8000u % n;
-    for (i = 0; i < 11u; i++)
+    for (i = 0; i < NHINTS; i++)
         if (!(pref.tried >> HINT[i].bit & 1u) && !k--)
             return HINT[i].say;
     return 0;
@@ -1395,6 +1397,11 @@ void app_frame(void)
         ui.cheer = cheer;
     if (play_missed)
         resync();
+    if (seen.reply && !(pref.tried >> 12 & 1u) && seen.now / MUS_TICKS - seen.reply_step < MUS_STEPS) {
+        tried(12);                       /* (said the first time only: after that you know him) */
+        if (ui.page == PAGE_ROOM)
+            app_say("PANCAKE", "caught that, and threw it back");
+    }
     keep_up(now);
     if (ann_on() && ann_where())
         speak(VIBES[set.vibe].name, "White keys drop yarn. Hold GLO to ask a cat");
@@ -1519,7 +1526,9 @@ int app_expect(const char *what, int *got)
     if (!strcmp(what, "yarn")) {         /* dropped, and still in the loop */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.keep[i] != 0;
-    } else if (!strcmp(what, "bpm"))
+    } else if (!strcmp(what, "answer"))  /* Pancake's, still in the loop */
+        *got = mus.reply != 0;
+    else if (!strcmp(what, "bpm"))
         *got = (set.bpm10 + 5) / 10;
     else if (!strcmp(what, "key"))
         *got = set.key;
@@ -1569,7 +1578,7 @@ int app_expect(const char *what, int *got)
                 FITS(&UI_BODY, NOTE[i], HELP_WIDE);
         }
         FITS(&UI_BODY, "In it: HAUNTED TOEBEANS", HELP_WIDE);
-        for (i = 0; i < 11u; i++) {
+        for (i = 0; i < NHINTS; i++) {
             FITS(&UI_TEXT, HINT[i].say, 240 - 2 * INSET);
             if (HINT[i].first)
                 FITS(&UI_BODY, HINT[i].first, HELP_WIDE);

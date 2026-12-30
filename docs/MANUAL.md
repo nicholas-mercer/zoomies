@@ -17,13 +17,16 @@ and everything here works the same on an FM-1 and in your browser.
 
 1. **Switch it on.** They'll be playing already. If that's too much too soon, press PLAY and they'll all nap. PLAY again wakes them.
 2. **Tap a white key.** A ball of yarn drops, makes a note, and keeps bouncing in time until it settles into the tune. Low notes are on the left, high
-   ones on the right, and they all fit.
+   ones on the right, and they all fit. Throw a few and then stop: Pancake throws them back, in your rhythm.
 3. **Turn KNOB 1** and the sound goes from dark to sparkly. The top of the screen always shows what the four knobs do, in the same order as
    the knobs themselves.
 4. **Turn ALGORITHM** for more notes and more meddling. It runs from calm to chaos.
 5. **Press REC** to wake Mr. Pickles. Something big happens on the next bar.
 
 > **Pancake:** That was YOUR yarn? I love your yarn.
+
+He needs two notes or more, and a pause of half a bar. He doesn't answer from bed, while he rests in a quiet part of the song, or into a loop you've caught. His answer is yarn like yours: it
+fades after a few rounds, SEQ catches it, and a box keeps it.
 
 **Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It remembers one step. Keep holding
 and you get a clean slate, with the vibe back the way it came. You can undo that too.
