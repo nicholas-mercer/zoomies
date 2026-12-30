@@ -20,7 +20,7 @@ Eight to twelve people. Enough to see the same problem twice, few enough to answ
 | 2, later | Own an FM-1 with the 856014 chip | |
 | 2, later | Own one with the B36014 chip | Whether saves survive switching off. **We need both before a release says "both"** |
 
-An owner can see which chip they have in M-Flasher (Device Info, Flash Chip) or with `fm1_install.py --info`. M-VAVE's forum has [their note on the two](https://forum.m-vave.com/topic/89).
+An owner can see which chip they have in M-Flasher (press Download Mode, then Device Info, Flash Chip; say no to its bootloader). `fm1_install.py --info` says it too, if the firmware on there does: Zoomies doesn't. M-VAVE's forum has [their note on the two](https://forum.m-vave.com/topic/89).
 
 ## Where
 
@@ -65,7 +65,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > Zoomies is a generative synth run by three cats and a dog. It's free third-party firmware for the M-VAVE FM-1, not from M-VAVE. You can hear it first in your browser: https://ifitfitsitsits.cc/play/
 >
-> It's a beta. So far it has run on [how many] FM-1, with the [856014 / B36014] chip, for [how long]. Going back to [which firmware] worked [how many times]. **The [other] chip is [untested / tested by whom].**
+> It's a beta. So far it has run on [how many] FM-1, with the 856014 chip, for [how long]. Going back to [which firmware] worked [how many times]. **The other chip, B36014, is [untested / tested by whom].**
 >
 > Known: the sound dips for a moment when it saves, about once a minute at most while you're changing things. [Anything else.]
 >

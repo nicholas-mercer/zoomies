@@ -7,7 +7,7 @@ base_url = "https://ifitfitsitsits.cc/"
 
 # true once the repository (app/fm1.toml repo) can be opened by anyone: until then no page links to it. Only after you have opened it signed out
 # (docs/PUBLISHING.md). To see how that looks without changing this: python3 site/build.py --repo-public --out somewhere
-repo_public = false
+repo_public = true
 
 # true puts the source of the very commit the site is built from on the site itself (source/zoomies-source.tar.gz), and About links to it:
 # a way to give people the source without opening the repository. It has everything in the repository but the history, so also the

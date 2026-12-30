@@ -29,7 +29,7 @@ It replaces what is on your FM-1, and may write over what that firmware saved. K
 
 ## Which FM-1s
 
-The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: [which]. **Not tested: [which].**
+The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: 856014, on [how many]. **Not tested: B36014.** [Change this if somebody has.]
 
 Installing needs Chrome or Edge on a computer. Playing in a browser works in any recent one. Sharing files with an FM-1 needs Chrome or Edge.
 
