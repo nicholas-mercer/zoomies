@@ -251,7 +251,21 @@ int main(int argc, char **argv)
     for (i = 0; i < NPARAM; i++)
         snd_set(i, (float)c.p[i] / 100.0f);
     play_cmds();
+#ifdef MADE_LEAST                        /* (a build from before there were kinds has none) */
+    {
+        static snd_vibe_t as;            /* kind=K: Pancake is made of that (sound.h MADE_*); zkind=K: Zed; stiff=, dull=, breath= in hundredths, for both; string=N: G's */
+        as = THE_PROFILE(sound)->snd;
+        as.pancake.kind = (uint8_t)num("kind", as.pancake.kind), as.zed.kind = (uint8_t)num("zkind", as.zed.kind);
+        if (arg("stiff", 0)) as.pancake.stiff = as.zed.stiff = (float)num("stiff", 0) / 100.0f;
+        if (arg("dull", 0)) as.pancake.dull = as.zed.dull = (float)num("dull", 0) / 100.0f;
+        if (arg("breath", 0)) as.pancake.breath = as.zed.breath = (float)num("breath", 0) / 100.0f;
+        if (arg("string", 0)) as.voice.string = (float)num("string", 0) / 100.0f;
+        if (arg("touch", 0)) as.chord.touch = (float)num("touch", 0) / 100.0f;
+        snd_vibe(&as);
+    }
+#else
     snd_vibe(&THE_PROFILE(sound)->snd);
+#endif
     if (!num("song", 1))
         music_song(&mus, 0);
 #ifndef BASELINE

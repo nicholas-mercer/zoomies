@@ -765,7 +765,7 @@ static float curve_level(const view_t *w, float x)       /* three seconds would 
 }
 static float curve_snap(const view_t *w, float x)
 {
-    return setting(w, P_SNAP) * fm_expf(-x * x * 2.2f / (0.045f * fm_exp2f(setting(w, P_LENGTH) * 4.8f)));
+    return setting(w, P_SNAP) * fm_expf(-x * x * 2.2f / fm_sqrtf(0.0054f * fm_exp2f(setting(w, P_LENGTH) * 4.8f)));    /* (as sound.c: over before the note is) */
 }
 static float curve_wiggle(const view_t *w, float x)
 {

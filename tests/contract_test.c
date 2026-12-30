@@ -280,6 +280,139 @@ static void owners(uint32_t from, uint32_t to)
     printf("  knobs, vibes %u to %u: %u times one of them moved somebody it says it moves\n", from, to - 1u, claims);
 }
 
+/* the kinds of voice (sound.h). Whatever a note is made of, it is the same note, it is there, it ends, and one kind may take over from another in mid-note */
+static snd_vibe_t made_of(uint32_t v, uint32_t kind)
+{
+    static const made_t MADE[NMADE] = {[MADE_STRING] = {MADE_STRING, 0.25f, 0.4f, 0.0f, 1.0f}, [MADE_THROAT] = {MADE_THROAT, 0.25f, 0.6f, 0.0f, 0.7f}};
+    snd_vibe_t to = profile(v)->snd;
+    to.pancake = to.zed = MADE[kind];
+    return to;
+}
+static double hums(uint32_t note, double *level)         /* -> how far from its pitch it is, in cents: the turn of its own sine between two moments */
+{
+    static int32_t lr[2u * SND_SUB];
+    double w = 2 * M_PI * 440 * pow(2, ((double)note - 69) / 12) / 44100, re[2] = {0}, im[2] = {0}, e = 0, off;
+    uint32_t i, k, n = 300, span = n * SND_SUB;
+    for (k = 0; k < 2u; k++)
+        for (i = 0; i < span; i++) {
+            double x, at = w * (double)(k * span + i), win = 0.5 - 0.5 * cos(2 * M_PI * i / span);
+            if (i % SND_SUB == 0u)
+                snd_render(lr, SND_SUB, 1.0f);
+            x = lr[2u * (i % SND_SUB)] / 8388608.0;
+            re[k] += win * x * cos(at), im[k] -= win * x * sin(at), e += x * x;
+        }
+    off = atan2(im[1], re[1]) - atan2(im[0], re[0]);
+    off = remainder(off, 2 * M_PI);
+    *level = 10 * log10(e / (2.0 * span) + 1e-12);
+    return off / (w * span) * 1200 / log(2);
+}
+static double second(uint32_t note)         /* a string's second partial against its first, dB, half a second in: what the line loses between two frames took it away, up high */
+{
+    static int32_t lr[2u * SND_SUB];
+    double w = 2 * M_PI * 440 * pow(2, ((double)note - 69) / 12) / 44100, re[2] = {0}, im[2] = {0};
+    snd_vibe_t to = made_of(3, MADE_STRING);
+    uint32_t i, k, span = 60u * SND_SUB;              /* (43 ms: wide enough an ear for a note some cents off) */
+    to.pancake.stiff = 0.0f;                          /* (or its partials aren't where they are looked for) */
+    quiet_room(3);
+    snd_vibe(&to);
+    snd_set(P_WIDE, 0), snd_set(P_AMOUNT, 0), snd_set(P_AIR, 0), snd_set(P_CHONK, 0), snd_set(P_METAL, 0), snd_set(P_GROWL, 0), snd_set(P_LENGTH, 0.8f), snd_set(P_TAIL, 0.8f), snd_set(P_SOFT, 0);
+    go(0.3, 0);
+    snd_note(note, 0.8f, 0.5f, 0, 2);
+    go(0.5, 0);
+    for (i = 0; i < span; i++) {
+        double x, win = 0.5 - 0.5 * cos(2 * M_PI * i / span);
+        if (i % SND_SUB == 0u)
+            snd_render(lr, SND_SUB, 1.0f);
+        x = win * lr[2u * (i % SND_SUB)];
+        for (k = 0; k < 2u; k++)
+            re[k] += x * cos(w * (k + 1u) * i), im[k] += x * sin(w * (k + 1u) * i);
+    }
+    return 10 * log10((re[1] * re[1] + im[1] * im[1]) / (re[0] * re[0] + im[0] * im[0]));
+}
+static void up_high(void)                /* evenly thinner, note by note, as far up as the music goes (103): never all at once */
+{
+    uint32_t n;
+    double most = 0, last = 0;
+    for (n = 84; n <= 103u; n++) {
+        double now = second(n);
+        if (n > 84u && fabs(now - last) > most)
+            most = fabs(now - last);
+        NEED(now > -26.0, "a string at note %u has %.0f dB of a second partial left", n, now);
+        last = now;
+    }
+    NEED(most < 8.0, "a string's second partial jumps by %.0f dB from one note to the next", most);
+    printf("  strings from note 84 to 103: the second partial moves by %.1f dB at most from one to the next, and has %.0f left at the top\n", most, last);
+}
+static void kinds(void)
+{
+    static const uint8_t NOTE[] = {33, 45, 60, 76, 90, 102};
+    static const uint8_t HARD[] = {P_SHAPE, P_METAL, P_GROWL, P_SQUELCH, P_WIDE, P_AIR, P_SNAP, P_CHONK, P_AMOUNT, P_SPEED};
+    uint32_t v, k, i, j, who;
+    double worst = 0, off = 0, jump = 0, tune[sizeof NOTE];
+    for (who = 0; who < 2u; who++)
+        for (i = 0; i < sizeof NOTE; i++) {
+            double was = 0, loud = 0;
+            for (k = 0; k < NMADE; k++) {
+                snd_vibe_t to = made_of(0, k);
+                double level, c;
+                quiet_room(0);
+                snd_vibe(&to);
+                snd_set(P_WIDE, 0), snd_set(P_AMOUNT, 0), snd_set(P_AIR, 0), snd_set(P_CHONK, 0), snd_set(P_METAL, 0), snd_set(P_GROWL, 0), snd_set(P_LENGTH, 0.8f), snd_set(P_TAIL, 0.8f), snd_set(P_SOFT, 0);
+                go(0.3, 0);
+                snd_note(NOTE[i], 0.8f, 0.5f, (int)who, 2);
+                go(0.05, 0);
+                c = hums(NOTE[i], &level);
+                if (k == MADE_WAVE)
+                    loud = level;
+                if (k == MADE_WAVE && who == 0u)
+                    tune[i] = c;
+                was = k == MADE_WAVE ? c : tune[i];      /* (Pancake's wave: in Zed's a bell dies away, which is a bend) */
+                NEED(fabs(c - was) < 3.0, "kind %u of %u's, note %u: %.1f cents from where the wave is", k, who, NOTE[i], c - was);
+                NEED(level > loud - 16.0, "kind %u of %u's, note %u: %.0f dB, and the wave is %.0f", k, who, NOTE[i], level, loud);
+                off = fabs(c - was) > off ? fabs(c - was) : off;
+                snd_set(P_LENGTH, 0.2f), snd_set(P_TAIL, 0.2f);
+                go(4.0, 0);
+                NEED(go(0.1, 0) < 1e-4, "kind %u of %u's, note %u: it does not end", k, who, NOTE[i]);
+            }
+        }
+    for (v = 0; v < NVIBES; v++)                         /* everything all the way up, high, low, short and one on another */
+        for (k = 0; k < NMADE; k++) {
+            snd_vibe_t to = made_of(v, k);
+            double most;
+            quiet_room(v);
+            snd_vibe(&to);
+            for (i = 0; i < sizeof HARD; i++)
+                snd_set(HARD[i], 1);
+            for (i = 0; i < 60u; i++) {
+                snd_note(24u + i * 37u % 97u, 1, 0.5f, i & 1u, i % 5u ? 0.03f : 0.8f);
+                snd_set(P_SOFT, i % 3u ? 0.0f : 0.7f);
+                most = go(i % 7u ? 0.03 : 0.3, 0);
+                worst = most > worst ? most : worst;
+            }
+            NEED(!in.rescued && worst < 1.0, "%s, kind %u, all of it: %.2f at most, and a sum went wrong %u times", VIBES[v].name, k, worst, in.rescued);
+        }
+    for (k = 0; k < NMADE; k++)                          /* the place changes, and the next note is another kind, where one is still loud */
+        for (j = 0; j < NMADE; j++) {
+            snd_vibe_t from = made_of(6, k), to = made_of(6, j);
+            double usual = 0, then = 0;
+            quiet_room(6);
+            snd_vibe(&from);
+            snd_set(P_AIR, 0), snd_set(P_BRIGHT, 0.3f), snd_set(P_FUZZY, 0.3f), snd_set(P_SHAPE, 0), snd_set(P_SNAP, 0), snd_set(P_METAL, 0), snd_set(P_CHONK, 0), snd_set(P_SOFT, 0.5f);
+            go(0.3, 0);
+            for (i = 0; i < SND_VOICES; i++)
+                snd_note(45u + 5u * i, 0.8f, 0.5f, 0, 6);
+            go(0.1, 0);
+            go(0.02, &usual);
+            snd_vibe(&to);
+            for (i = 0; i < SND_VOICES; i++)
+                snd_note(45u + 5u * i, 0.8f, 0.5f, 0, 6);
+            go(0.006, &then);
+            NEED(then < usual * 1.6 + 0.002, "from kind %u to kind %u it jumps by %.4f, where %.4f is usual", k, j, then, usual);
+            jump = then / usual > jump ? then / usual : jump;
+        }
+    printf("  the kinds of voice: at most %.1f cents apart, %.2f at the loudest with everything up, and one after another the biggest step is %.2f of the usual\n", off, worst, jump);
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 3)
@@ -291,6 +424,8 @@ int main(int argc, char **argv)
         moving_house();
         again();
         times();
+        kinds();
+        up_high();
     }
     printf("contract: %s\n", fails ? "BROKEN" : "kept");
     return fails != 0;

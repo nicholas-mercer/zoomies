@@ -1,27 +1,25 @@
-# Zoomies 1.4.0-beta1
+# Zoomies 1.5.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1), below this box. Published 30 December 2026.
-> What 1.3.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1), below this box. Published 30 December 2026.
+> What 1.4.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1).
 
-**This is a beta, hours old.** The same code, as a test build, has been installed on one FM-1 and plays there, with both cores working and room to spare in the one place it was read in. Every other place, a long session and the newer memory chip haven't been tried. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, hours old.** The same code, as a test build, has been played on one FM-1: BIG ROOM, BLACK FUR and RUST CLAWS, with both cores working and no note dropped. The hardest it worked was 79%. Five blocks of sound came too late in that session, two, two and one, and we don't know why yet: you may hear a tick. **The other six places haven't been measured,** and 3 AM is the one that asks the most. A long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
-**It empties your sixteen boxes, once.** The pets make music another way now, and older tunes can't be played by it. Save every box to your computer first if you want to keep them for the older version. How well the pets know you stays.
+**Your boxes from 1.4.0-beta1 should stay,** and open with their own notes and knobs. They will sound different, SUNBEAM's most of all. Save every box to your computer first anyway: nobody has checked this on an FM-1 yet.
 
-**Going back to an older Zoomies doesn't work well yet.** It will play, but it finds saves from a newer version and won't write over them: **it can't keep your place or your boxes.** They work again when you install this one again, or a newer one.
+**From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.3.0-beta1
+## New since 1.4.0-beta1
 
-**Design music by playing.** Four patterns, one for each pet, go round by themselves, and each can be as long as it likes.
+**The same music, with a better voice.** Nothing about what the pets play has changed, and there is no new page or knob.
 
-- **Fresh ideas are fresher.** Tap ARP: who begins, how the bass goes with the tune, how the chords move and how long each part is can all be different
-- **TANGLE,** all the way left: nothing changes. A little right: a note here and there, and it comes home again
-- **LEASH** is how many steps the tune has, 1 to 32. Try 12: the same notes make a new groove
-- **Only one of them:** on the MISCHIEF page, hold a pet's black key and turn either one
-- **SEQ** holds everybody's pattern as it is. Hold it to go back
-- **REC:** when Mr. Pickles lands, everybody starts over together
-- **Play them something twice,** in the same rhythm, and it's their tune. Once is only yarn
-- **A keyboard in the MIDI jack** throws yarn too. Hold FX to let notes from USB in as well, or nobody's
-- **Fewer clicks:** two are gone, and PLAY lets go of every note
+- **Strings.** Pancake plucks in SUNBEAM, TOY BOX and UNDER THE SOFA, Zed in BIG ROOM, RUST CLAWS and RAINY WINDOW, and G plucks his bass in SUNBEAM
+- **A throat,** a voice that says the same vowel on every note: Pancake in BLACK FUR and 3 AM, Zed in LASER POINTER and UNDER THE SOFA
+- **GROWL is cleaner,** most of all on low and middle notes. It should still growl
+- **FUZZY** does something in its left half too, in every place
+- **SHAPE** near 80 no longer thins the note out
+- **Slow, soft starts** keep their loudness
+- **Harder is brighter,** not only louder
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -65,9 +63,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.4.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.4.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.4.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.5.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.5.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.5.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 

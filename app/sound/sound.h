@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The sound: six notes of one deep voice, G's bass, Mr. Pickles' warm chord, and the effects. docs/PLAN.md, section 7.
+/* The sound: six notes of three kinds of voice, G's bass, Mr. Pickles' warm chord, and the effects. docs/PLAN.md, section 7.
  * snd_set, snd_scope: main loop. The rest: the audio interrupt. What each call promises, and how another voice would keep it: docs/design-by-playing/SOUND.md.
  * What the knobs are: params.h. */
 #pragma once
@@ -20,6 +20,18 @@ enum {
 #define SND_SUB 32u                      /* frames between looks at the controls */
 #define SND_SCOPE 256u
 #define SND_VOICES 6u                     /* notes at once, Pancake's and Zed's. The bass has one of its own, the chord three */
+
+/* What a note is made of before the fold, the filter and the loudness, which are the same for all (docs/sonic-character/SOUND.md):
+ * a wave, as it always was; a string, struck and left to ring, or kept going by breath; a throat, sines that bend each other, and a mouth */
+enum { MADE_WAVE, MADE_STRING, MADE_THROAT, NMADE };
+#define MADE_LEAST MADE_WAVE
+typedef struct {
+    uint8_t kind;
+    float stiff;                         /* a string: METAL at least, 0 gut .. 1 a bell. A throat: how far it bends with SHAPE at nothing */
+    float dull;                          /* a string: how soon its top is gone, 0 steel .. 1 felt. A throat: how far its mouth closes as the note goes */
+    float breath;                        /* a string: 0 struck and left alone .. 1 kept going while the note lasts */
+    float loud;                          /* against the wave that was there, so that who leads doesn't change. 0: 1 */
+} made_t;
 
 typedef struct {
     float cutoff;                        /* the filter with BRIGHT in the middle, Hz */
@@ -42,6 +54,7 @@ typedef struct {
         float under, over;               /* how far those two are from the note: 1 is on it */
         float in, out;                   /* how much of the way he goes in a sample: 0.00006 swells for a second or so, 0.004 is there at once */
         float breath;                    /* octaves the filter moves by itself, slowly */
+        float touch;                     /* octaves it opens when he is struck hard, and closes again */
     } chord;
     struct {
         float open, pluck;               /* G: octaves on his filter all the time; and more as he plucks */
@@ -58,10 +71,13 @@ typedef struct {
         float talk;                      /* octaves his mouth opens while a note is held, slowly: a short one never gets there */
         float scoop;                     /* semitones below, where a note that isn't tied to the last begins */
         float room;                      /* how much of the body (never the low sine) goes out into the echoes and the room */
+        float string;                    /* 0 the body is two saws .. 1 it is a string that he plucks */
+        float loud;                      /* times as loud; 0: as he comes */
     } voice;
     float deep;                          /* octaves DIVE goes down. 0: the usual 4.2, too far for one that is dark already */
+    made_t pancake, zed;                 /* what each of them is made of. 0: a wave */
 } snd_vibe_t;
-#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f
+#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f, 0.0f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f, {0, 0.0f, 0.0f, 0.0f, 0.0f}, {0, 0.0f, 0.0f, 0.0f, 0.0f}
 
 void snd_init(void);
 void snd_vibe(const snd_vibe_t *v);
@@ -82,7 +98,7 @@ void snd_silence(void);
 void snd_voices(uint32_t n);             /* at most this many notes at once, 2..6 */
 void snd_render(int32_t *lr, uint32_t n, float gain);    /* n: SND_SUB at most */
 
-float snd_wave(float turn, float shape);                 /* the plain wave, for the screen */
+float snd_wave(float turn, float shape);                 /* one turn of what Pancake is made of here, for the screen */
 float snd_curl(float x, float growl, float grit);        /* and what GROWL and GRIT do to it */
 #ifdef PLAT_HOST
 float snd_limiting(void);                /* 1: the limiter leaves it alone .. 0 */

@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The fourth beta is out: [v1.4.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
+**Status.** The fifth beta is out: [v1.5.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
 Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 
@@ -42,7 +42,9 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 
 Save every box to your computer, then install the new version the same way.
 
-**From 1.3.0-beta1 or older, 1.4.0-beta1 empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. The copies
+**From 1.4.0-beta1, your boxes should still be there,** and sound a little different.
+
+**From 1.3.0-beta1 or older, it empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. The copies
 only open in the older version.
 
 Going back to an older version? It won't open creations made by a newer one, and it won't write over them either. **So it plays, but can't save your place or any box** until you update again.

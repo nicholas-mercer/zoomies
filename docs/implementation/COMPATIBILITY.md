@@ -20,6 +20,8 @@ Versions 1 to 4 (everything to 1.3.0-beta1) held a loop or the living band's min
 **On the first start** over an older Zoomies: it says A FRESH START, begins a new tune, and writes its own two objects anew: *your place* (what was playing, whether it starts asleep) and *the sixteen boxes*, now empty. That happens once.
 The household (how well the pets know you) has a format of its own, which hasn't changed, and stays. It touches nothing else: not the FM-1's calibration, its settings, the bootloader or any other firmware's data.
 
+**1.5.0-beta1 saves exactly as 1.4.0-beta1 does,** so boxes should open in either, each with its own sound. (The same code reads and writes them. Not tried on an FM-1.)
+
 **To go back** to 1.3.0-beta1, install that again. It will call this version's boxes "from a later Zoomies" and leave them alone. **It can't save any of its own either, nor its place,** and boxes can't be put back into it: it writes over nothing newer, and there's no way yet to clear that. (Read in its code, and its reader tried on this version's boxes. Not tried on an FM-1.)
 
 ## Tests that went with it
