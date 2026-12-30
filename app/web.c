@@ -20,3 +20,8 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_bpm(void) { r
 /* which engine plays it (save/creation.h SAVE_ENGINE): an FM-1 says which one it has (load.h "What plays") */
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_engine(void) { return SAVE_ENGINE; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_song(void) { return look.ph.caught && look.ph.song && !look.ph.held; }
+
+/* A browser has no environment to look in, and the page's stand-in for one says it looked without saying what it found: the C library
+ * then took whatever was in memory for its size, and stopped the instrument at its first sound (when it had been asked for a file
+ * before that). So nothing is looked up */
+__attribute__((used)) char *getenv(const char *name) { (void)name; return NULL; }

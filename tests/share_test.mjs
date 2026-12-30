@@ -9,7 +9,7 @@ import { createInterface } from "node:readline";
 const root = new URL("..", import.meta.url).pathname, site = `${root}app/build/site`;
 const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes } = await import(`${site}/js/look.js`);
 const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
-const { crc32 } = await import(`${site}/companion/companion.js`);
+const { crc32, frame, FILES } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
 const read = (f) => new Uint8Array(readFileSync(f));
 await looker(readFileSync(`${site}/emu/app.wasm`));
@@ -71,6 +71,27 @@ for (const [what, data, why] of [["damaged", flip, WHY[4]], ["cut short", b.slic
   ["nonsense, well sealed", sealed(junk), WHY[5]], ["far too big", new Uint8Array(4096), TOO_BIG]]) {
   const x = await look(data);
   check(`${what}: not opened, and says why`, !x.ok && x.why && (!why || x.why === why), x.why);
+}
+
+// the browser's instrument, asked what is playing before it has made a sound, as a quick press on the Play page does. The page's stand-ins for
+// what a browser hasn't got (base/web/emu/worklet.js) answer "done" and write nothing, and it has to live with that
+{
+  const bare = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : () => 0) });
+  const { instance: { exports: x } } = await WebAssembly.instantiate(readFileSync(`${site}/emu/app.wasm`), { wasi_snapshot_preview1: bare({ fd_prestat_get: () => 8 }), env: bare({}) });
+  const ask = (body) => { const f = frame(FILES, body); new Uint8Array(x.memory.buffer, x.web_sx_in_buf(), f.length).set(f); x.web_sx_in(f.length); };
+  const said = () => { const n = x.web_sx_out_len(); x.web_sx_out_clear(); return n; };
+  x._initialize?.();
+  x.web_boot();
+  let sum = 0, bytes = 0, why = "";
+  try {
+    ask([2, 0, 0]);                                      // (its checksum, then its bytes: Companion.read())
+    x.web_render(128);
+    sum = said();
+    ask([1, 0, 0, 0, 0, 0, 0, 0, 1]);
+    x.web_render(128);
+    bytes = said();
+  } catch (e) { why = e.message; }
+  check("in the browser, asked before its first sound: it answers, and plays on", sum > 0 && bytes > 250, why || `${sum}, ${bytes}`);
 }
 
 // in a link
