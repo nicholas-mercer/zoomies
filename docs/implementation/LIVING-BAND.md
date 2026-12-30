@@ -1,6 +1,6 @@
 # The living band
 
-An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** [How to](DEVICE-AUDITION.md). Three builds have been heard, on a computer: the second (`d8de7c0`) was found much better and more distinct, the third (`44c47f9`, four worlds with a clearer direction each) better again, with more to change. The numbers below say what it does, not that it's
+The second engine, for new tunes. Out since 1.3.0-beta1. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** [How to](DEVICE-AUDITION.md). Three builds have been heard, on a computer: the second (`d8de7c0`) was found much better and more distinct, the third (`44c47f9`, four worlds with a clearer direction each) better again, with more to change. The numbers below say what it does, not that it's
 good. The old engine is still there, note for note, for everything already made.
 
 ## Why the loop settles

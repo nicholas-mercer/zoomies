@@ -4,6 +4,9 @@ For one afternoon with one build at a time. **Musical feedback doesn't have to w
 
 **Where it stands.** The first candidate was heard on a computer: "they sound better, and there will be further tweaks". **The second hasn't been listened to by anybody.** No FM-1 has run either, or any build with the living band.
 
+> **Out as [v1.3.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1),** 30 December 2026: the second candidate's code with a version number, signed. Install that from [the website](https://ifitfitsitsits.cc/install/), after backing up, and go through [the short list](#the-short-list).
+> It calls itself `FM-1_6369010300`, not `FM-1_636900`. The packages below are the test builds from before it. Nobody had tried it on an FM-1 when it came out.
+
 ## Two candidates: install one of them
 
 | | **First: the baseline** | **Second: the same, with two things mended** |
@@ -233,7 +236,7 @@ The backed-up living band tunes open in the candidate, or in a browser with this
 
 ## If it becomes a release
 
-A plan. **None of it is done, and each step waits for your word.** The trouble it avoids: a merge to `main` puts the band in every browser at once, while an FM-1 with 1.2.4-beta1 can't open what people make there. Tagging the same day only makes that gap shorter.
+How it was planned. **It went out as 1.3.0-beta1 without step 3:** you asked for it on the website first, to install it from there. What step 3 lists is still to do. The trouble it avoids: a merge to `main` puts the band in every browser at once, while an FM-1 with 1.2.4-beta1 can't open what people make there. Tagging the same day only makes that gap shorter.
 A tag can be built from this branch, so the FM-1's half can be ready first.
 
 1. **Choose the candidate** by ear, on the FM-1. If anything in `app/` changes, start again from here with new packages.

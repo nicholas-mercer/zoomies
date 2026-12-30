@@ -1,6 +1,6 @@
 # Zoomies 1.3.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1), below this box.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1), below this box. Published 30 December 2026.
 > What 1.2.4-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1).
 
 **This is a beta, and the newest part of it has never run on an FM-1.** The new band has been played on computers only, where all its tests pass. Whether the FM-1 keeps up with it, in every vibe and for an hour, isn't known yet. If you want the one
