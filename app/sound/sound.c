@@ -526,6 +526,19 @@ static inline float line_at(const float *line, uint32_t at, float back)      /* 
     return (((((x3 - x0) * (1.0f / 6.0f) + (x1 - x2) * 0.5f) * f + (x0 + x2) * 0.5f - x1) * f) + x2 - x0 * (1.0f / 3.0f) - x1 * 0.5f - x3 * (1.0f / 6.0f)) * f + x1;
 }
 
+/* and through six. A short line goes round thousands of times a second, and what four points lose between two frames, a little more or less for each note, took everything but the
+ * note itself away in a tenth of a second from note 96 on. Long ones never notice (tools/lab/strings.py) */
+#define SHORT_LINE 48.0f
+static inline float short_at(const float *line, uint32_t at, float back)
+{
+    uint32_t k = (uint32_t)back;
+    float f = back - (float)k, a = f + 2.0f, b = f + 1.0f, c = f - 1.0f, d = f - 2.0f, e = f - 3.0f, ab = a * b, de = d * e, fc = f * c;
+#define AT(i) line[(at - k + 2u - (i)) & (WIRE_N - 1u)]
+    return fc * de * (AT(1u) * a * (1.0f / 24.0f) - AT(0u) * b * (1.0f / 120.0f)) + ab * de * (AT(3u) * f * (1.0f / 12.0f) - AT(2u) * c * (1.0f / 12.0f))
+           + ab * fc * (AT(5u) * d * (1.0f / 120.0f) - AT(4u) * e * (1.0f / 24.0f));
+#undef AT
+}
+
 static void wire(wire_t *s, float *line, const gut_t *g, float len, float *out, uint32_t n, uint32_t *hiss)
 {
     float now = s->len, by = (len - now) / (float)n, keep = g->over ? -g->keep : g->keep, lp = s->lp, z0 = s->z[0], z1 = s->z[1], loss = g->loss, stiff = g->stiff, spot = g->spot;
@@ -533,7 +546,7 @@ static void wire(wire_t *s, float *line, const gut_t *g, float len, float *out, 
     uint32_t j, at = s->at;
     for (j = 0; j < n; j++) {
         float y, t;
-        lp += (line_at(line, at, now) - lp) * loss;
+        lp += ((now < SHORT_LINE && now > 3.0f ? short_at(line, at, now) : line_at(line, at, now)) - lp) * loss;
         now += by;
         y = lp;
         if (g->stages) {

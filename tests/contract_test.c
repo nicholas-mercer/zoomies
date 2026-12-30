@@ -306,6 +306,43 @@ static double hums(uint32_t note, double *level)         /* -> how far from its 
     *level = 10 * log10(e / (2.0 * span) + 1e-12);
     return off / (w * span) * 1200 / log(2);
 }
+static double second(uint32_t note)         /* a string's second partial against its first, dB, half a second in: what the line loses between two frames took it away, up high */
+{
+    static int32_t lr[2u * SND_SUB];
+    double w = 2 * M_PI * 440 * pow(2, ((double)note - 69) / 12) / 44100, re[2] = {0}, im[2] = {0};
+    snd_vibe_t to = made_of(3, MADE_STRING);
+    uint32_t i, k, span = 60u * SND_SUB;              /* (43 ms: wide enough an ear for a note some cents off) */
+    to.pancake.stiff = 0.0f;                          /* (or its partials aren't where they are looked for) */
+    quiet_room(3);
+    snd_vibe(&to);
+    snd_set(P_WIDE, 0), snd_set(P_AMOUNT, 0), snd_set(P_AIR, 0), snd_set(P_CHONK, 0), snd_set(P_METAL, 0), snd_set(P_GROWL, 0), snd_set(P_LENGTH, 0.8f), snd_set(P_TAIL, 0.8f), snd_set(P_SOFT, 0);
+    go(0.3, 0);
+    snd_note(note, 0.8f, 0.5f, 0, 2);
+    go(0.5, 0);
+    for (i = 0; i < span; i++) {
+        double x, win = 0.5 - 0.5 * cos(2 * M_PI * i / span);
+        if (i % SND_SUB == 0u)
+            snd_render(lr, SND_SUB, 1.0f);
+        x = win * lr[2u * (i % SND_SUB)];
+        for (k = 0; k < 2u; k++)
+            re[k] += x * cos(w * (k + 1u) * i), im[k] += x * sin(w * (k + 1u) * i);
+    }
+    return 10 * log10((re[1] * re[1] + im[1] * im[1]) / (re[0] * re[0] + im[0] * im[0]));
+}
+static void up_high(void)                /* evenly thinner, note by note, as far up as the music goes (103): never all at once */
+{
+    uint32_t n;
+    double most = 0, last = 0;
+    for (n = 84; n <= 103u; n++) {
+        double now = second(n);
+        if (n > 84u && fabs(now - last) > most)
+            most = fabs(now - last);
+        NEED(now > -26.0, "a string at note %u has %.0f dB of a second partial left", n, now);
+        last = now;
+    }
+    NEED(most < 8.0, "a string's second partial jumps by %.0f dB from one note to the next", most);
+    printf("  strings from note 84 to 103: the second partial moves by %.1f dB at most from one to the next, and has %.0f left at the top\n", most, last);
+}
 static void kinds(void)
 {
     static const uint8_t NOTE[] = {33, 45, 60, 76, 90, 102};
@@ -388,6 +425,7 @@ int main(int argc, char **argv)
         again();
         times();
         kinds();
+        up_high();
     }
     printf("contract: %s\n", fails ? "BROKEN" : "kept");
     return fails != 0;
