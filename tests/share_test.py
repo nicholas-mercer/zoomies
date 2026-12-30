@@ -107,7 +107,7 @@ def sysex(i, data):
 def still(data):
     """a creation without where it is just now: the bar, whose chord it is, and each pattern's own step. Those move while it plays, caught or not"""
     x = bytearray(data[:-4])
-    for i in (12, 13, 14, 15, 28, 39, 40, 41):
+    for i in (12, 13, 14, 15, 28, 38, 39, 40):
         x[i] = 0
     return bytes(x)
 

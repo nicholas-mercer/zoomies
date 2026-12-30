@@ -20,7 +20,7 @@ function check(what, ok, got = "") {
   fails += !ok;
 }
 // a creation without where it is just now (tests/share_test.py still()): that moves while it plays, caught or not
-const still = (x) => { const y = x.slice(0, -4); for (const i of [12, 13, 14, 15, 28, 39, 40, 41]) y[i] = 0; return y; };
+const still = (x) => { const y = x.slice(0, -4); for (const i of [12, 13, 14, 15, 28, 38, 39, 40]) y[i] = 0; return y; };
 const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** one FM-1 in the simulator, as a Web MIDI port pair; lose(n): a filter on what it hears, to break things */
