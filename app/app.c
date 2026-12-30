@@ -568,7 +568,7 @@ static void undo_it(void)                /* and what it undid is what undo goes 
 }
 
 /* The last few times round, as they were heard. By the time you think "that was good" the boys have been at it again */
-#define PAST 4u                          /* eight bars: the chords once round */
+#define PAST 4u                          /* the loop: eight bars, the chords once round. The band: four phrases, a minute or so */
 static struct { pass_t at[PAST]; creation_t before; uint32_t done, since, w, n; } past;
 static void remember(void)               /* once a frame. While SEQ is held it all stays as it was */
 {

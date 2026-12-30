@@ -56,7 +56,7 @@ check("a file name anyone can keep", ours.every((x) => /^[a-z]+-[a-z]+\.zoomies$
 check("and they have today's ways of playing", ours.every((x) => x.bytes[4] === 2 && x.bytes[28] === 31));
 const mine = ours[2], b = mine.bytes, body = b.slice(0, 192);
 const flip = b.slice(); flip[70] ^= 4;
-const later = body.slice(); later[4] = 3;
+const later = body.slice(); later[4] = 4;
 const ways = body.slice(); ways[4] = 2; ways[28] = 0x80;       // (a way of playing nobody has written yet)
 const junk = Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)]); junk[4] = 1;     // (as 1.1.0-beta1 wrote them: no ways in it)
 const junk2 = junk.slice(); junk2[4] = 2; junk2[28] = body[28];                                 // (as now, with ways it does know)

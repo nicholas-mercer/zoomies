@@ -5,6 +5,8 @@
 What it settles: whether there's room for a sound effect (item 10 of [the stack](STACK.md)), what one core costs, and where the time goes. None of the
 other candidates waits for it, but each has a short check of its own in STACK.md.
 
+**For the living band** (its own branch): this evening, with [six things on top](LIVING-BAND.md#on-an-fm-1).
+
 ## Which builds
 
 From one "Test and build" run on GitHub, under Artifacts. **Write the commit down**: a result belongs to that commit and no other.

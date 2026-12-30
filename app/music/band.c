@@ -409,7 +409,7 @@ static void turn(mind_t *m, uint32_t dim, uint32_t h)    /* one of them does som
     static const uint8_t ZED[5][4] = {{ZED_BELL, ZED_HUSH, ZED_ECHO, ZED_BELL}, {ZED_ECHO, ZED_BELL, ZED_COUNTER, ZED_HUSH}, {ZED_ECHO, ZED_COUNTER, ZED_BELL, ZED_TWIN}, {ZED_LACE, ZED_ECHO, ZED_TWIN, ZED_COUNTER}, {ZED_LACE, ZED_TWIN, ZED_ECHO, ZED_LACE}};
     uint32_t live = PART[m->scene].live, was = m->now[dim], to = was;
     switch (dim) {
-    case DIM_FORM: to = another(h, NFORMS, was); break;
+    case DIM_FORM: to = was < 3u ? 3u + h % (NFORMS - 3u) : another(h, NFORMS, was); break;     /* (known by now: play with it) */
     case DIM_CHORDS: to = m->lead == SUBJ_HOME && was != CH_HOME ? CH_HOME : another(h, NCHORDS, was); break;
     case DIM_BASS: to = BASS[live][h & 3u] == was ? BASS[live][(h + 1u) & 3u] : BASS[live][h & 3u]; break;
     case DIM_ZED: to = ZED[live][h & 3u] == was ? ZED[live][(h + 1u) & 3u] : ZED[live][h & 3u]; break;
@@ -520,7 +520,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
         m->second = (uint8_t)(m->lead == SUBJ_HOME ? (m->subj[SUBJ_NEW].n && (h >> 12 & 1u) ? SUBJ_NEW : SUBJ_OTHER) : (h >> 13) % 3u ? SUBJ_HOME : m->lead == SUBJ_OTHER ? SUBJ_HOME : SUBJ_OTHER);
         next_scene(m, seed, a->slow);
         m->now[DIM_FORM] = (uint8_t)(roll(&l, 3));       /* told plainly first: it has to be known before it can be played with */
-        m->age[DIM_FORM] = 0;
+        m->age[DIM_FORM] = 2;                /* (but not for long) */
         if (m->lead == SUBJ_HOME && lead != SUBJ_HOME) {
             m->back = 1;                 /* and with its own chords, so there is no mistaking it */
             m->now[DIM_CHORDS] = CH_HOME;
@@ -552,7 +552,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
     }
     if (m->told >= 4u) {                 /* turned this way and that for four phrases: time to hear it as it is */
         m->now[DIM_FORM] = (uint8_t)roll(&l, 3);
-        m->age[DIM_FORM] = 0;
+        m->age[DIM_FORM] = 4;                /* once, and on */
     }
     if (m->fresh == 3u && m->lead != SUBJ_YOURS) {       /* he has only just heard it: a way of telling that leaves the other one room */
         m->now[DIM_FORM] = (uint8_t)(1u + (h >> 5 & 1u));

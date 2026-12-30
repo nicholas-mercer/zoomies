@@ -93,12 +93,13 @@ static void measured(uint32_t vibe, uint32_t all)        /* once a block, after 
 #endif
 
 /* ------------------------------------------------------- for a computer --- */
-enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ONES };
+enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ENGINE, LOAD_ONES };
 
 int app_param(uint32_t i, plat_param_t *p)
 {
-    static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because"};
+    static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because", "What plays"};
     static const char *const WHY[6] = {"it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"};
+    static const char *const ENGINE[NENGINES] = {"the loop", "the living band"};
     if (i >= LOAD_ONES + 2u * NVIBES + MEAS_PARAMS)
         return -1;
     p->type = PLAT_PT_NUMBER;
@@ -116,6 +117,10 @@ int app_param(uint32_t i, plat_param_t *p)
             p->type = PLAT_PT_ENUM;
             p->max = 5;
             p->labels = WHY;
+        } else if (i == LOAD_ENGINE) {   /* (and that there is such a line at all: it is a build that has the band) */
+            p->type = PLAT_PT_ENUM;
+            p->max = NENGINES - 1;
+            p->labels = ENGINE;
         }
         return 0;
     }
@@ -165,6 +170,7 @@ int32_t app_param_get(uint32_t i)
     case LOAD_CORES: return 1;
     case LOAD_WHY: return 0;
 #endif
+    case LOAD_ENGINE: return mus.engine;
     default: break;
     }
     i -= LOAD_ONES;

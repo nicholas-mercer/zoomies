@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The band and the loop, side by side, in numbers. What happens, not whether it is good: no score here is one to make bigger, and nothing is chosen by them.
- *   study [dev|held] [ZOOMIES]    the table: 8 vibes, 12 seeds each, 256 bars. dev: the seeds it was made with. held: others, looked at last
+ *   study [dev|held|last] [ZOOMIES]    the table: 8 vibes, 12 seeds each, 256 bars. dev: the seeds it was made with. held: others, looked at once the band was as good as done; one thing
+ *                                  was changed after that (how often a tune is told plainly), so last: others again, looked at after everything
  *   study hour ENGINE SEED VIBE      what happened in an hour, phrase by phrase (or two bars of the loop's four chords)
  * With them three that are known: `the same two bars` for ever, an `ostinato` under a tune that develops as slowly as it can, and `shuffled`: the
  * band's own bars in an order without sense. A number that can't tell those from music is of no use, and one of them always does badly somewhere. */
@@ -299,6 +300,6 @@ int main(int argc, char **argv)
     if (argc > 4 && !strcmp(argv[1], "hour"))
         hour((uint32_t)atoi(argv[2]) % NENGINES, (uint32_t)atoi(argv[3]), (uint32_t)atoi(argv[4]) % NVIBES);
     else
-        zoom = argc > 2 ? atoi(argv[2]) : -1, table(argc > 1 && !strcmp(argv[1], "held") ? 900001u : 1u);
+        zoom = argc > 2 ? atoi(argv[2]) : -1, table(argc > 1 && !strcmp(argv[1], "held") ? 900001u : argc > 1 && !strcmp(argv[1], "last") ? 7000033u : 1u);
     return 0;
 }

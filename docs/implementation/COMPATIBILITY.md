@@ -31,6 +31,19 @@ The bytes are the same as before: 184 for a creation, 196 for a file. The ways a
 
 So anything an older Zoomies can play is still written the way it can read.
 
+## Version 3: another engine
+
+On the branch of [the living band](LIVING-BAND.md) only, until that is merged. A creation also says which **engine** plays it: byte 21, the second of the four that were spare.
+
+| Byte 21 | Engine | The 96 bytes where the loop is |
+| --- | --- | --- |
+| 0 | The loop, with its ways | The loop: 32 stitches. As versions 1 and 2, and still written as those |
+| 1 | The living band. Its ways are 0 | Its mind: `band_pack()` in `app/music/band.c`, every bit of it checked when read |
+
+A creation, a file, a box and a link are as long as they were. Version 3 is written only where an engine isn't 0; for the boxes, if any of them is. **An older Zoomies says "from a later Zoomies" and touches nothing.**
+A known version with an engine or ways this build doesn't know is told apart the same way. Every combination of ways that was public has its tapes (`tests/fixtures/v124/events.txt`, made with 1.2.4-beta1's own sources).
+Once a build with an engine is public, what it makes of a mind never changes: that would be engine 2.
+
 ## Who opens what
 
 | | v1.1.0-beta1 to 1.1.4-beta1 | This one, and later |
