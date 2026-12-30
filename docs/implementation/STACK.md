@@ -50,6 +50,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 4 | 1.1.4-beta1 | `stack/04-catch-back` | [13](https://github.com/nicholas-mercer/zoomies/pull/13) | 3 |
 | 5 | 1.2.0-beta1 | `stack/05-theme` | [14](https://github.com/nicholas-mercer/zoomies/pull/14) | 4 |
 | 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
+| 7 | 1.2.2-beta1 | `stack/07-breath` | PR7 | 6 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -103,6 +104,15 @@ Each pull request has the commits it was tested at. The number is a proposal unt
   from the tune there. He leads into 98 of 100 chords; for the others nothing fitted, so he plays what he always did.
 - **Not looked at:** Zed's sparkles, two octaves or more above. They can be a semitone away.
 - **Left for you:** BIG ROOM and SUNBEAM, three minutes each, on something with a real bass. Every chord may be too often; every other would be a small change, but only before this is merged.
+
+### 7. Phrases that breathe
+
+- **Changes for a player:** a new tune rests at the end of its two bars: a beat in the driving vibes and the slow ones, up to a beat and a half in the others.
+- **How:** when the tune is knitted, stitches from the last beat change places with quieter ones earlier on. None is added or taken away, so ZOOMIES gives the same number of notes at every setting, and fills the gap as it goes up.
+- **Checked:** `./tests/run_tests.sh` and `./tests/run_site.sh`. 4,000 tunes, at all 101 settings of ZOOMIES: exactly as many notes as without it. At 40 the rest at the end went from 1.1 sixteenths to 4.4 (drive), 5.0 to 5.8 (slow), 1.4 to
+  5.3 (jagged) and 4.0 to 6.4 (gentle), and every tune has one. In 2,000 tunes there are now 249 rhythms for drive, not 36.
+- **Watch out for:** what makes room goes somewhere else in the bar, so the strict threes of BIG ROOM and LASER POINTER are now a little less strict.
+- **Left for you:** exactly that. Does BIG ROOM still push? Ten taps of ARP in each of BIG ROOM, 3 AM and LASER POINTER.
 
 ## If somebody carries on from here
 

@@ -38,8 +38,9 @@ typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..1
  * otherwise is another bit. docs/implementation/COMPATIBILITY.md */
 #define WAY_THEME 1u                     /* the tune is developed in two parts of the song, and comes home */
 #define WAY_LEAD 2u                      /* G leads into the next chord */
-#define WAYS_KNOWN (WAY_THEME | WAY_LEAD)        /* all this build can play: a creation with another is from a later one */
-#define WAYS_NOW (WAY_THEME | WAY_LEAD)  /* what a new tune gets */
+#define WAY_BREATH 4u                    /* the tune takes a breath at the end of its phrase */
+#define WAYS_KNOWN (WAY_THEME | WAY_LEAD | WAY_BREATH)   /* all this build can play: a creation with another is from a later one */
+#define WAYS_NOW (WAY_THEME | WAY_LEAD | WAY_BREATH)     /* what a new tune gets */
 
 /* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {

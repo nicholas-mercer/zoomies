@@ -169,6 +169,38 @@ int32_t music_degree(const music_t *m, uint32_t step)
     return d;
 }
 
+/* WAY_BREATH: nothing in the last beat or so of the loop, until it is lively. Stitches only change places, each with its loudness: those that
+ * end up there come in late as ZOOMIES goes up, and what was there sounds somewhere earlier. So at any ZOOMIES there are as many notes as
+ * there would have been. -> the last stitch before it that is a note */
+static uint32_t breathe(music_t *m)
+{
+    static const uint8_t FROM[NFEELS] = {28, 28, 27, 26};        /* drive hardly stops, and slow has rests enough */
+    uint32_t from = FROM[m->feel % NFEELS], s, g, last = 0;
+    for (s = from; s < MUS_STEPS; s++) {
+        uint32_t best = 0, most = 0;
+        if (m->hook[s].rank >= 70u)
+            continue;                    /* (quiet enough there) */
+        for (g = 1; g < from; g++) {
+            uint32_t rank = m->hook[g].rank, good = (rank > 100u ? 1u : rank) + (g % 2u ? 0u : 24u) + (g < 24u ? 0u : 200u);  /* near the end, for something to stop on; on an eighth, if there is a choice */
+            if (rank >= 70u && good > most) {
+                best = g;
+                most = good;
+            }
+        }
+        if (best) {
+            uint8_t rank = m->hook[s].rank, vel = m->hook[s].vel;
+            m->hook[s].rank = m->hook[best].rank;
+            m->hook[s].vel = m->hook[best].vel;
+            m->hook[best].rank = rank;
+            m->hook[best].vel = vel;
+        }
+    }
+    for (s = 0; s < MUS_STEPS; s++)
+        if (m->hook[s].rank < 48u)
+            last = s;
+    return last;
+}
+
 static void knit(music_t *m)
 {
     static const int8_t MOVE[8] = {-1, 1, -2, 2, 1, -1, 0, 3}, NEAR[4] = {-1, 1, 0, 2};
@@ -212,6 +244,8 @@ static void knit(music_t *m)
         m->hit_t[s] = 0u - 100000u;
         m->keep[s] = 0;
     }
+    if (m->ways & WAY_BREATH)
+        last = breathe(m);
     m->hook[last].deg = 5;          /* and comes home */
     for (s = 0; s < MUS_STEPS; s++)
         m->home[s] = m->hook[s];
