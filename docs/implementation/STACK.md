@@ -1,7 +1,7 @@
 # The stack
 
 **All nine were merged on 30 December 2026,** in two goes: 10 to 13, then 14 to 18. GitHub sees them as one stack and rebased the second half after the first, so the commits named in 14 to 18 have new numbers and the same files.
-What is left is "Your checks" and "Releasing", below. The rest is how it was done.
+They went out together as [v1.2.4-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1) the same day. What is left is the measuring. The rest is how it was done.
 
 What is built, in the order to merge it. The why is in [PLAN.md](PLAN.md). **Read the copy on the last branch of the stack**: each candidate adds its own part.
 

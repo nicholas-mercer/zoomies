@@ -31,7 +31,7 @@ It runs in your browser, with nothing to install, no account, and no sound until
 
 <table>
 <tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
-<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.1.0-beta1</b>, the first beta. <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1">What's in it, and what hasn't been tried</a></td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.2.4-beta1</b>, the second beta. <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1">What's in it, and what hasn't been tried</a></td></tr>
 <tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
 </table>
 
