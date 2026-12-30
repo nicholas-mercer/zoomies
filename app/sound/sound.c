@@ -12,6 +12,7 @@
 #define ROOM_LINES 8u
 #define SMEAR 4u
 #define FULL 8300000.0f                  /* just under 24-bit full scale */
+#define GLIDE 4u                         /* times SND_SUB frames, 3 ms: a note taken over that belongs at the other ear, or is much softer, was a click */
 #define FAR_VOICES 4u                    /* the second core's share of the six: the first has everything after them to do too */
 #define SILENT 4e-4f                     /* a voice this quiet (-68 dB) and only getting quieter is not worth working out */
 #ifndef FM1B_CPU2
@@ -34,6 +35,8 @@ typedef struct {
     filt_t l, r;
     coef_t c;
     fold_t fl, fr;
+    float to_l, to_r, loud;              /* where the note belongs, and how loud the last block was: one taken over glides there, `glide` blocks more */
+    uint32_t glide;
     float vel, base, note, panl, panr, drift, left;      /* left: frames until it is let go */
     uint8_t spark, fresh;
 } voice_t;
@@ -166,6 +169,8 @@ void snd_silence(void)
     for (i = 0; i < VOICES; i++) {
         vo[i].left = vo[i].note = vo[i].vel = 0.0f;
         vo[i].spark = vo[i].fresh = 0;
+        vo[i].panl = vo[i].panr = vo[i].loud = 0.0f;
+        vo[i].glide = 0;
     }
     for (i = 0; i < 3u; i++)
         pad[i].want = 0.0f;
@@ -209,8 +214,14 @@ void snd_note(uint32_t note, float vel, float pan, int spark, float secs)
     v->fast = v->slow = 1.0f;
     v->up = 0.0f;                        /* the level glides from where it was: a note taken over does not click */
     p = spark ? sat01(pan) : 0.28f + 0.44f * sat01(pan);
-    v->panl = 1.4f * fm_cosf(p * 0.5f * FM_PI);
-    v->panr = 1.4f * fm_sinf(p * 0.5f * FM_PI);
+    v->to_l = 1.4f * fm_cosf(p * 0.5f * FM_PI);
+    v->to_r = 1.4f * fm_sinf(p * 0.5f * FM_PI);
+    v->glide = GLIDE;
+    if (v->fresh) {                      /* nobody was there: at once */
+        v->panl = v->to_l;
+        v->panr = v->to_r;
+        v->glide = 0;
+    }
 }
 
 void snd_bass(uint32_t note, float vel, float secs)
@@ -487,7 +498,7 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
     for (i = from; i < to_; i++) {
         voice_t *v = &vo[i];
         coef_t to, by;
-        float cut, env, pitch, level, inc[3], incm, bend, bell = v->spark ? fm_maxf(metal, vibe.spark.metal) : metal;
+        float s, pl, pr, dl, dr, dv, cut, env, pitch, level, inc[3], incm, bend, bell = v->spark ? fm_maxf(metal, vibe.spark.metal) : metal;
         float times = v->spark ? vibe.spark.bell : vibe.lead.bell, shape_ = v->spark ? sat01(shape + vibe.spark.shape) : shape, tail = v->spark ? tail_z : tail_p, fast_, slow_;
         float voice_side = v->spark ? 0.0f : side, vn = v->spark ? 0.62f : norm, vup = v->spark ? up_s : up;
         if (v->left > 0.0f)
@@ -505,6 +516,13 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             continue;
         }
         level = (0.35f + 0.65f * v->vel) * (v->spark ? level_z : level_p) * ringing;
+        pl = v->panl, pr = v->panr;
+        dl = dr = dv = 0.0f;
+        if (v->glide) {
+            s = 1.0f / (float)(v->glide * n);
+            dl = (v->to_l - pl) * s, dr = (v->to_r - pr) * s, dv = (level - v->loud) * s;
+            level = v->loud;
+        }
         env = v->fast * v->vel;
         cut = cut_base * fm_exp2f(cutoff_oct + lfo_cut + eff[P_SNAP] * eff[P_SNAP] * 4.5f * env + (v->note - 60.0f) * 0.045f
                                   + (v->spark ? vibe.spark.open : 0.0f));
@@ -526,7 +544,7 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             sin_cos(q * v->fr.x, &v->fr.s, &v->fr.c);
         }
         for (j = 0; j < n; j++) {
-            float x, y, a, b, e, s;
+            float x, y, a, b, e;
             v->fast *= fast_;
             v->slow *= slow_;
             v->up += (1.0f - v->up) * vup;
@@ -563,9 +581,16 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             }
             step(&v->c, &by);
             e = v->amp * level;
-            l[j] += filt(&v->l, &v->c, a) * e * v->panl;
-            r[j] += filt(&v->r, &v->c, b) * e * v->panr;
+            l[j] += filt(&v->l, &v->c, a) * e * pl;
+            r[j] += filt(&v->r, &v->c, b) * e * pr;
+            pl += dl, pr += dr, level += dv;
         }
+        if (v->glide) {
+            v->glide--;
+            v->panl = v->glide ? pl : v->to_l;
+            v->panr = v->glide ? pr : v->to_r;
+        }
+        v->loud = level;
         rest(&v->l);
         rest(&v->r);
     }

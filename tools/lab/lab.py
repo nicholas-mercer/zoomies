@@ -19,7 +19,7 @@ import platform
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -121,7 +121,7 @@ def smallest_click(t):
     for size in (0.003, 0.01, 0.03, 0.1, 0.3):
         found = 0
         for m in moments:
-            x = t.x[m - d.FS:m + d.FS].mean(axis=1)
+            x = t.x[m - d.FS:m + d.FS].copy()
             x[d.FS:] += size
             j = d.jumps(x, [e - (m - d.FS) / d.FS for e in ev])
             found += any(abs(q[0] - 1) < 0.002 for q in j)
@@ -192,7 +192,7 @@ def voices(out, v):
     return got, lines, wrong
 
 
-SUDDEN = [("a second note on top", "lead:67:0.8:3"), ("a seventh note, one makes way", "+".join(f"lead:{n}:0.7:3" for n in (48, 52, 55, 60, 64, 67, 71))), ("a note ends", "lead:60:0.8:0.02"),
+SUDDEN = [("six at one ear, taken over by six at the other", "+".join(f"spark:{n}:0.8:3:1" for n in (45, 50, 55, 60, 65, 70))), ("a second note on top", "lead:67:0.8:3"), ("a seventh note, one makes way", "+".join(f"lead:{n}:0.7:3" for n in (48, 52, 55, 60, 64, 67, 71))), ("a note ends", "lead:60:0.8:0.02"),
           ("the bass again, before it ended", "bass:45:0.8:2"), ("the bass lets go", "bass:33:0.8:0.02"), ("another chord", "chord:55:0.8:0+chord:59:0.8:1+chord:62:0.8:2"), ("the chord off", "chord:0:0:0"),
           ("everybody rests", "rest:0:0:0"), ("BRIGHT thrown open", "knob:0:0.7:0"), ("BRIGHT shut", "knob:0:0.25:0"), ("the LEVEL of all to 0", "+".join(f"knob:{k}:0:0" for k in (24, 25, 26, 27))),
           ("and back", "+".join(f"knob:{k}:0.7:0" for k in (24, 25, 26, 27))), ("ECHO's GAP moved", "knob:21:0.9:0"), ("ROOMY from none to all", "knob:22:1:0"), ("another place's voices", "vibe:NEXT:0:0")]
@@ -206,14 +206,16 @@ def sudden(out, v):
         at = 1.5 + 1.2 * i
         say += [f"{at - 0.6:.2f}:lead:57:0.7:0.9", f"{at - 0.59:.2f}:bass:33:0.7:0.9", f"{at - 0.58:.2f}:chord:57:0.6:0"]
         times.append(at)
+        if i == 0:
+            say += [f"{at - 0.07:.2f}:spark:{n}:0.8:3:0" for n in (45, 50, 55, 60, 65, 70)]
         say += [f"{at:.2f}:{w.replace('NEXT', str((v + 1) % 9))}" for w in what.split("+")]
-    t = Take(out, f"sudden-{v}", vibe=v, secs=22, dry=1, p0=25, p1=20, p4=0, p5=0, p6=0, p7=0, p8=0, p9=0, p11=0, p15=0, p20=50, p13=60, p14=60, say=",".join(say))
+    t = Take(out, f"sudden-{v}", vibe=v, secs=23, dry=1, p0=25, p1=20, p4=0, p5=0, p6=0, p7=0, p8=0, p9=0, p11=0, p15=0, p20=50, p13=60, p14=60, say=",".join(say))
     m = t.x.mean(axis=1)
     got, wrong = {}, []
     quiet = m.copy()
     for (name, _), at in zip(SUDDEN, times):
         a = int((at - 0.02) * d.FS)
-        seg = m[a:a + int(0.35 * d.FS)]
+        seg = t.x[a:a + int(0.35 * d.FS)]
         j = [q for q in d.jumps(seg, ratio=4.0, least=0.004)]
         got[name] = round(max((q[1] for q in j), default=0), 1)
         if j:
@@ -257,19 +259,21 @@ def same_twice(out):
     return {"the same twice, to the last bit": same}, [] if same else ["the same render twice, and it isn't the same"]
 
 
+def one_knob(job):
+    out, v, k, at = job
+    t = Take(out, f"knob-{v}-{k}-{at}", vibe=v, seed=5, secs=12, song=0, **{f"p{k}": at})
+    j = [(round(a, 3), round(b, 1)) for a, b, q in d.jumps(t.x, t.when(*AT)) if not q]
+    r = (float(np.abs(t.x).max()), d.dc(t.x[d.FS:]), t.seconds[-1][6], len(j), float(d.db(d.true_peak(t.x))), min(s[5] for s in t.seconds))
+    os.remove(t.wav)
+    os.remove(t.log)
+    return job, r, j
+
+
 def every_knob(out):
     """each knob at 0, a half and 1, in every place. Only what is wrong is kept"""
-    def one(job):
-        v, k, at = job
-        t = Take(out, f"knob-{v}-{k}-{at}", vibe=v, seed=5, secs=12, song=0, **{f"p{k}": at})
-        j = [(round(a, 3), round(b, 1)) for a, b, q in d.jumps(t.x, t.when(*AT)) if not q]
-        r = (float(np.abs(t.x).max()), d.dc(t.x[d.FS:]), t.seconds[-1][6], len(j), float(d.db(d.true_peak(t.x))), min(s[5] for s in t.seconds))
-        os.remove(t.wav)
-        os.remove(t.log)
-        return job, r, j
     rows, wrong, corners = [], [], []
-    with ThreadPoolExecutor(WORK) as pool:
-        for (v, k, at), r, j in pool.map(one, [(v, k, at) for v in range(9) for k in range(28) for at in (0, 50, 100)]):
+    with ProcessPoolExecutor(WORK) as pool:
+        for (_, v, k, at), r, j in pool.map(one_knob, [(out, v, k, at) for v in range(9) for k in range(28) for at in (0, 50, 100)], chunksize=6):
             name = f"{PLACE[v]}, {KNOB[k]} at {at}"
             rows.append((name, *r))
             if r[0] >= 0.9999 or r[1] > 0.01 or r[2]:

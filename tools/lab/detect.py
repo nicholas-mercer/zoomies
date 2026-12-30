@@ -61,8 +61,8 @@ def silences(x, least=1.0, under=-66.0):
 def jumps(x, events=(), ratio=4.0, least=0.004):
     """sudden corners in the wave: [(second, how many times the biggest nearby, at an event?)]. A saw has corners all the time and is compared with its own; a note's
     start is allowed one, so whatever is within 2 ms before to 15 ms after an event is said to be that, and isn't suspected"""
-    m = x.mean(axis=1) if x.ndim == 2 else x
-    corner = np.abs(np.diff(m, 2))
+    corner = np.abs(np.diff(x, 2, axis=0))
+    corner = corner.max(axis=1) if x.ndim == 2 else corner             # (either ear: in both together one that only one hears can be lost)
     hop = FS // 200
     n = len(corner) // hop
     if n < 40:
@@ -153,6 +153,10 @@ def calibrate():
     says("a click is found where it is", len(j) == 1 and abs(j[0][0] - 50000 / FS) < 1e-3 and not j[0][2], str(j[:2]))
     j = jumps(c, [49900 / FS])
     says("the same at a note's start is not suspected", len(j) == 1 and j[0][2], str(j[:2]))
+    one = np.stack([s, s], 1)
+    one[50000:, 0] += 0.05
+    one[50000:, 1] -= 0.05
+    says("a click that the two ears together would hide", len(d_ := jumps(one)) == 1, str(d_[:1]))
     ph = (55 * t) % 1
     says("a low saw's corners are not clicks", not jumps(0.4 * (2 * ph - 1)), "55 Hz, a jump each time round")
     f = 440 * 2 ** (5.3 / 1200)

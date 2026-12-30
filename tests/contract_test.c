@@ -147,6 +147,29 @@ static void taking_over(void)            /* six are ringing and a seventh comes:
     printf("  a seventh note: the quietest makes way, and the biggest step then is %.2f of the usual biggest\n", worst);
 }
 
+static void other_side(void)             /* a note takes over one that is still loud, and belongs at the other ear: heard at the ear that loses it */
+{
+    uint32_t v, i, k;
+    double worst = 0;
+    for (v = 0; v < NVIBES; v++)
+        for (k = 0; k < 3u; k++) {                /* (the third: softer ones of Pancake's, by louder ones of Zed's) */
+            double usual = 0, then = 0;
+            quiet_room(v);
+            snd_set(P_AIR, 0), snd_set(P_BRIGHT, 0.25f), snd_set(P_FUZZY, 0.2f), snd_set(P_SHAPE, 0), snd_set(P_GRIT, 0), snd_set(P_GROWL, 0), snd_set(P_METAL, 0), snd_set(P_CHONK, 0), snd_set(P_SNAP, 0);
+            go(0.3, 0);
+            for (i = 0; i < SND_VOICES; i++)
+                snd_note(45u + 5u * i, k == 2u ? 0.3f : 0.8f, k ? 0.0f : 0.5f, k < 2u, 6);
+            go(0.06, 0);
+            go(0.02, &usual);
+            for (i = 0; i < SND_VOICES; i++)
+                snd_note(45u + 5u * i, 0.8f, 1.0f, 1, 6);
+            go(0.004, &then);
+            NEED(then < usual * 1.5 + 0.002, "%s: notes go over to the other ear and this one jumps by %.4f, where %.4f is usual", VIBES[v].name, then, usual);
+            worst = then / usual > worst ? then / usual : worst;
+        }
+    printf("  six notes taken over by six at the other ear: the biggest step then is %.2f of the usual biggest\n", worst);
+}
+
 static void moving_house(void)           /* a bass note is ringing and the place changes under it: G has two kinds of voice, and going over is not a click */
 {
     uint32_t v, w;
@@ -264,6 +287,7 @@ int main(int argc, char **argv)
     else {
         gates();
         taking_over();
+        other_side();
         moving_house();
         again();
         times();

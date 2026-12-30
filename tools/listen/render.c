@@ -7,7 +7,7 @@
  *     flat=1: nobody has a place or an accent of their own (music.h). sound=VIBE: that one's sound under this one's music
  *     zed=N, chords=N: keep only N in 100 of Zed's steps, or of Mr. Pickles' strikes, always the same ones; for hearing a place with more room in it
  *     log=FILE (built with -DLAB, by tools/lab): everything that happened and when, to the frame; and once a second how it is. bits=24: nothing is rounded away
- *     say=SECS:WHO:NOTE:VEL:LONG,... (-DLAB): no music, only these notes, asked of sound.h directly: lead, spark, bass, chord (0 as loud: off), knob (NOTE is which, VEL where), vibe, rest, slam. dry=1: no echo, no room, nothing by chance
+ *     say=SECS:WHO:NOTE:VEL:LONG,... (-DLAB): no music, only these notes (and :PAN, 0..1, if it matters), asked of sound.h directly: lead, spark, bass, chord (0 as loud: off), knob (NOTE is which, VEL where), vibe, rest, slam. dry=1: no echo, no room, nothing by chance
  *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N */
 #include "tune.h"
 #include <math.h>
@@ -153,16 +153,17 @@ static const char *next_say;
 static void say(void)                    /* from the block it is due in */
 {
     char who[8];
-    double at, vel, secs;
+    double at, vel, secs, pan = 0.5;
     int note;
-    while (next_say && *next_say && sscanf(next_say, "%lf:%7[a-z]:%d:%lf:%lf", &at, who, &note, &vel, &secs) == 5 && frame >= at * 44100) {
-        if (!strcmp(who, "lead") || !strcmp(who, "spark")) snd_note((uint32_t)note, (float)vel, 0.5f, who[0] == 's', (float)secs);
+    while (next_say && *next_say && sscanf(next_say, "%lf:%7[a-z]:%d:%lf:%lf:%lf", &at, who, &note, &vel, &secs, &pan) >= 5 && frame >= at * 44100) {
+        if (!strcmp(who, "lead") || !strcmp(who, "spark")) snd_note((uint32_t)note, (float)vel, (float)pan, who[0] == 's', (float)secs);
         if (!strcmp(who, "bass")) snd_bass((uint32_t)note, (float)vel, (float)secs);
         if (!strcmp(who, "chord")) { if (vel > 0) snd_chord((uint32_t)secs, (uint32_t)note, (float)vel); else snd_chord_off(); }
         if (!strcmp(who, "knob")) { SAID("knob,%u,%.4f,,", (unsigned)note, vel); snd_set((uint32_t)note, (float)vel); }
         if (!strcmp(who, "vibe")) { SAID("vibe,%u,,,", (unsigned)note); snd_vibe(&profile((uint32_t)note % NVIBES)->snd); }
         if (!strcmp(who, "rest")) snd_rest();
         if (!strcmp(who, "slam")) snd_slam((uint32_t)note);
+        pan = 0.5;
         next_say = strchr(next_say, ',');
         next_say = next_say ? next_say + 1 : 0;
     }
