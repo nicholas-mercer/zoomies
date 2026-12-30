@@ -508,13 +508,16 @@ static void earlier_looks(void)
                 IN(p->p[i]);
             NEED(h == SOUND[look][v], "%s, look %u, is set another way: 0x%08X", VIBES[v].name, look, h);
         }
-    for (i = 0; i <= NVIBES; i++) {              /* the third, the last time in G: folds and all */
+    for (look = LOOK_WORLDS; look <= LOOK_WHOLE; look++)
+    for (i = 0; i <= NVIBES; i++) {              /* the third, folds and all, and the fourth, which 1.3.0-beta1 came out with. The last time in G */
         static const uint32_t THIRD[NVIBES + 1u][2] = {{0x320D9C70u, 0x089FBCECu}, {0x7EBCB865u, 0x0C06EC4Du}, {0x2A4E7FEFu, 0xBCA9C5ADu}, {0x9DCC8CE2u, 0x753821E0u}, {0x9B38C39Eu, 0x9B80A3F1u},
                                                        {0x94E23653u, 0xA44A3206u}, {0x6F42FB1Eu, 0xDA2BA3A3u}, {0xC3D393CDu, 0x9225F0DEu}, {0x010B6457u, 0x4F09BB68u}, {0xD7B8CF79u, 0x4F09BB68u}};
-        const profile_t *p = profile(LOOK_WORLDS, v = i < NVIBES ? i : VIBE_SOFA);
+        static const uint32_t FOURTH[2][2] = {{0x5F8073EFu, 0x30E33233u}, {0x40E5C0E5u, 0x30E33233u}};       /* (under the sofa; the rest are the third's) */
+        const uint32_t *was = look == LOOK_WHOLE && i >= VIBE_SOFA ? FOURTH[i - VIBE_SOFA] : THIRD[i];
+        const profile_t *p = profile(look, v = i < NVIBES ? i : VIBE_SOFA);
         creation_t c;
         uint32_t k, x;
-        tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, LOOK_WORLDS);
+        tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, look);
         if (i == NVIBES)
             c.key = 7;
         tune_begin(&m, &c);
@@ -525,7 +528,7 @@ static void earlier_looks(void)
                 if (m.ev[k].kind != EV_BEAT)
                     IN(t), IN(m.ev[k].kind), IN(m.ev[k].note), IN(m.ev[k].vel);
         }
-        NEED(h == THIRD[i][0], "%s, as in 44c47f9, plays something else: 0x%08X", VIBES[v].name, h);
+        NEED(h == was[0], "%s, look %u, plays something else: 0x%08X", VIBES[v].name, look, h);
         h = 2166136261u;
         IN(p->bpm10), IN(p->mood), IN(p->key), IN(p->zoom), IN(p->swing), IN(p->feel), IN(p->bass);
         for (k = 0; k < sizeof p->snd / 4u; k++) {
@@ -534,9 +537,9 @@ static void earlier_looks(void)
         }
         for (k = 0; k < NPARAM; k++)
             IN(p->p[k]);
-        NEED(h == THIRD[i][1], "%s, as in 44c47f9, is set another way: 0x%08X", VIBES[v].name, h);
+        NEED(h == was[1], "%s, look %u, is set another way: 0x%08X", VIBES[v].name, look, h);
     }
-    printf("  the first three looks: every vibe plays what it did, set as it was\n");
+    printf("  all four looks: every vibe plays what it did, set as it was\n");
 }
 
 /* A name that went to another is a way to lose a tune: TOY BOX is TOY BOX still, wherever one was kept, and the one that took its place has a number of its own */

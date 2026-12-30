@@ -1,28 +1,25 @@
-# Zoomies 1.2.4-beta1
+# Zoomies 1.3.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), below this box. Published 30 December 2026.
-> What 1.1.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1), below this box.
+> What 1.2.4-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1).
 
-**This is a beta, the second one.** So far it has run on one FM-1, where it was installed and played. Please install it only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and the newest part of it has never run on an FM-1.** The new band has been played on computers only, where all its tests pass. Whether the FM-1 keeps up with it, in every vibe and for an hour, isn't known yet. If you want the one
+that has been played on a real FM-1, stay with 1.2.4-beta1. Please install this only if you've changed firmware before and have your way back downloaded.
 
-**Not tried yet:** going back to M-VAVE's firmware from Zoomies, an hour of the busiest vibes, and the newer memory chip.
+**Not tried yet:** this version on any FM-1, going back from it to 1.2.4-beta1 or to M-VAVE's firmware, an hour of the busiest vibes, and the newer memory chip.
 
-**Save every box to your computer first.** New tunes only open in this version or later. An older Zoomies says so and leaves your boxes alone, but it can't play them.
+**Save every box to your computer first.** Your old boxes open here and play as they did. The other way doesn't work: **with one new tune in a box, 1.2.4-beta1 opens none of the sixteen.** It says "A LATER ZOOMIES" and leaves them alone, and they're back when this version is.
 
-## New since 1.1.0-beta1
+## New since 1.2.4-beta1
 
-- **Pancake answers.** Throw a few notes, then stop. He throws them back in your rhythm, and brings them home
-- **Too late with SEQ? Hold it.** You get the last time round, the way you heard it. Keep holding to go further back, up to four times round
+**A new band.** It's in new tunes only: **hold HOME for a clean slate.** Everything you've already made keeps its own notes, sound and band.
 
-And in new tunes, so **press ARP** to hear them. Everything you've already made keeps its own notes:
-
-- **The tune goes somewhere, and comes home.** It asks, and the next time round it answers
-- **G leads the way** into the next chord
-- **Room to breathe** at the end of each phrase, and many more rhythms to find
-- **Mr. Pickles dreams smoother chords,** and every other time round one of them is different
-- **The night has an ending.** The tune lands, he dreams alone for a bar, and they all wake up again
-
-On the website, the Play page can also **copy a link** with a whole creation inside it. Nothing is uploaded.
+- **Tunes that go somewhere.** They're told in eight-bar phrases, leave home, and come back to it. Everybody plays from the same plan
+- **They learn from you.** Throw three notes or more and stop. Pancake answers, and from the next eight bars your rhythm is one of their tunes. [Hear them listen](https://ifitfitsitsits.cc/guide/#hear-them-listen)
+- **UNDER THE SOFA,** a new place where G has the tune. It takes TOY BOX's spot on the PRESETS knob. Tunes you made in TOY BOX still have it
+- **Every vibe has its own sound and its own way of playing.** BIG ROOM and 3 AM changed most
+- **SEQ catches all eight bars, everybody's part.** Hold it for the eight before, up to four times back
+- **Ask a cat** knows which band is playing, and explains that one
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -48,7 +45,7 @@ It replaces what is on your FM-1, and may write over what that firmware saved. K
 
 ## Which FM-1s
 
-The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: 856014, the older one, on one FM-1. **Not tested: B36014.** If yours
+The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Earlier versions were tested on 856014, the older one, on one FM-1. **This version: on neither yet. B36014: never.** If yours
 has that one, please tell us how it goes, and above all whether a box is still there after switching off.
 
 Installing needs Chrome or Edge on a computer. Playing in a browser works in any recent one. Sharing files with an FM-1 needs Chrome or Edge.
@@ -58,6 +55,7 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 - **There is a short dip in the sound when it saves,** once a minute at the most while you're changing things, and when you pack a box. The FM-1 can't do both at once.
 - **Undo is one step.** It covers surprises, vibes, boxes and files. It doesn't cover turning a knob: turn it back.
 - **A creation starts from the top,** not from the beat where you saved it. Caught, it goes round exactly. Not caught, it starts the same and then wanders.
+- **On MIDI, a channel is a player:** in UNDER THE SOFA the tune is G's, on channel 3. Slides and growls aren't sent.
 - **How well they know you stays on your FM-1.** It isn't in the files.
 - **Another box's clock:** start, stop and tempo are followed. "Continue from bar 17" isn't.
 - **No Bluetooth.** M-VAVE's chip maker's code for it can't be mixed with ours, for licence reasons.
@@ -65,9 +63,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.2.4-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.2.4-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.2.4-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.3.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.3.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.3.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 

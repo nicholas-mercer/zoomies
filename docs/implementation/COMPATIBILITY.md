@@ -33,7 +33,7 @@ So anything an older Zoomies can play is still written the way it can read.
 
 ## Version 3: another engine
 
-On the branch of [the living band](LIVING-BAND.md) only, until that is merged. A creation also says which **engine** plays it: byte 21, the second of the four that were spare.
+Since 1.3.0-beta1, with [the living band](LIVING-BAND.md). A creation also says which **engine** plays it: byte 21, the second of the four that were spare.
 
 | Byte 21 | Engine | The 96 bytes where the loop is |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Once a build with an engine is public, what it makes of a mind never changes: th
 
 ## Version 4: another look
 
-On the same branch only. A creation also says which **look** its vibe had: byte 22, the third of the four that were spare. The look is what the vibe was when the tune was made: its sound, its knobs, and how the band behaves in it
+Since 1.3.0-beta1 too. A creation also says which **look** its vibe had: byte 22, the third of the four that were spare. The look is what the vibe was when the tune was made: its sound, its knobs, and how the band behaves in it
 ([the vibes](VIBES.md)).
 
 | Byte 22 | Look | Written as |
@@ -57,7 +57,7 @@ On the same branch only. A creation also says which **look** its vibe had: byte 
 | 3 | The same, but in UNDER THE SOFA G's tune is whole in every key | Version 4 |
 
 1. **A loop always has look 0.** Everything made with a public release reads the same settings it always did.
-2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with looks 1 and 2. `earlier_looks()` in `tests/band_test.c` holds the code to all three, with numbers made by those builds' own code (`5435f35`, `d8de7c0`, `44c47f9`).
+2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with looks 1 and 2. `earlier_looks()` in `tests/band_test.c` holds the code to all three, with numbers made by those builds' own code (`5435f35`, `d8de7c0`, `44c47f9`), and to look 3 as 1.3.0-beta1 came out with it.
 3. **The earlier builds of this branch can't open what this one makes.** They say "from a later Zoomies" and touch nothing. The boxes are one file: with one new tune in them, an earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
 4. A tune gets the new look when it's a new tune (ARP, a clean slate), or when you turn PRESETS on a tune of the band's that isn't caught, because that makes it afresh. HOME brings the old one back. A caught tune, and a loop, keep the look they have.
    With a sound you've changed yourself, ARP keeps the sound and its look.
