@@ -38,6 +38,8 @@ typedef struct {
     float to_l, to_r, loud;              /* where the note belongs, and how loud the last block was: one taken over glides there, `glide` blocks more */
     uint32_t glide;
     float vel, base, note, panl, panr, drift, left;      /* left: frames until it is let go */
+    float bite, age;                     /* the filter's own envelope, apart from the loudness; frames since it was struck */
+    float round_l, round_r;              /* what GROWL folds: the note without its edges */
     uint8_t spark, fresh;
 } voice_t;
 
@@ -169,7 +171,7 @@ void snd_silence(void)
     for (i = 0; i < VOICES; i++) {
         vo[i].left = vo[i].note = vo[i].vel = 0.0f;
         vo[i].spark = vo[i].fresh = 0;
-        vo[i].panl = vo[i].panr = vo[i].loud = 0.0f;
+        vo[i].panl = vo[i].panr = vo[i].loud = vo[i].bite = vo[i].age = vo[i].round_l = vo[i].round_r = 0.0f;
         vo[i].glide = 0;
     }
     for (i = 0; i < 3u; i++)
@@ -211,7 +213,8 @@ void snd_note(uint32_t note, float vel, float pan, int spark, float secs)
     v->vel = vel;
     v->left = (secs + 0.00375f * fm_exp2f(eff[P_SOFT] * 7.6f)) * FS;        /* (with SOFT up it takes a while to be there: let go before that, there would be nothing) */
     v->spark = (uint8_t)(spark != 0);
-    v->fast = v->slow = 1.0f;
+    v->fast = v->slow = v->bite = 1.0f;
+    v->age = 0.0f;
     v->up = 0.0f;                        /* the level glides from where it was: a note taken over does not click */
     p = spark ? sat01(pan) : 0.28f + 0.44f * sat01(pan);
     v->to_l = 1.4f * fm_cosf(p * 0.5f * FM_PI);
@@ -400,6 +403,15 @@ static inline float drive(float u, drive_t *d)
     return y;
 }
 
+/* GROWL. A saw's edge pushed through a fold is a new edge, and those can't be drawn at this rate: they came back down 30 to 50 dB under the note, in no key. So the edges go
+ * round the fold and only what is round goes through it. (tools/lab/fold.py has it against the real thing at 16 times the rate, and against twice the rate, which costs more
+ * and mends less) */
+static inline float growls(float x, float *lp, float c, fold_t *f, float q, float per, float push, float mix)
+{
+    *lp += (x - *lp) * c;
+    return lerp(x, 0.7f * fold(*lp * push, f, q, per) + 0.85f * (x - *lp), mix);
+}
+
 static coef_t tune(float cut, float k)
 {
     coef_t c;
@@ -449,62 +461,114 @@ static void rest(filt_t *f)
     f->lp = fm_flush(f->lp);
 }
 
-/* voices from .. to - 1, added to l and r. Two of these run at once, one a core: each writes only its own voices, its own l
- * and r and its own noise, and what both read (eff, the filter's place, the LFO) stays as it is until both are done */
-static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, uint32_t *hiss)
+/* one core's workspace for a voice: the source writes a and b, and everything after it is the same whatever the source is */
+typedef struct { float a[SND_SUB], b[SND_SUB], fast[SND_SUB], amp[SND_SUB]; } bench_t;
+/* what every voice reads this block: worked out once, from the knobs */
+typedef struct {
+    float shape, metal, growl, air, chonk, side, apart, reso, ringing, lfo_cut, vibrato, snap;
+    float q, per, mix;                   /* the fold */
+    float up, up_s, bite, bite_z;        /* the attacks; and how much of the bite is left after a block */
+    float fast[3], slow[3], tail[2];     /* Pancake's while it lasts, and after; Zed's */
+    float level[2];
+} now_t;
+
+static float keeps(float secs, float n) { return fm_expf(-n / (FS * secs)); }    /* how much is left after n frames of something that dies away to a third in secs */
+
+static void look(now_t *w, float n)
 {
-    float shape = eff[P_SHAPE], metal = eff[P_METAL], growl = eff[P_GROWL], air = eff[P_AIR] * eff[P_AIR] * 0.5f;
-    float up, up_s, fast, slow, fast_z, slow_z, slow_on, fast_off, slow_off, tail_p, tail_z, reso, apart, side, norm, q, per, mix, chonk = eff[P_CHONK] * 0.8f, level_p, level_z;
-    float lfo_cut = 0.0f, lfo_pitch = 0.0f, amt = eff[P_AMOUNT], ringing;
-    uint32_t i, j, where = (uint32_t)(eff[P_WHERE] * 3.999f);
+    float amt = eff[P_AMOUNT], length, tail, q, away = 1.0f;
+    uint32_t where = (uint32_t)(eff[P_WHERE] * 3.999f);
+    w->shape = eff[P_SHAPE], w->metal = eff[P_METAL], w->growl = eff[P_GROWL], w->air = eff[P_AIR] * eff[P_AIR] * 0.5f;
+    w->lfo_cut = w->vibrato = 0.0f;
     if (where == 0u)
-        lfo_cut = lfo_val * amt * 2.2f;
+        w->lfo_cut = lfo_val * amt * 2.2f;
     else if (where == 1u)
-        lfo_pitch = lfo_val * amt * amt * 0.7f;
+        w->vibrato = amt * amt * 0.7f;
     else if (where == 2u)
-        growl = sat01(growl + lfo_val * amt * 0.5f);
+        w->growl = sat01(w->growl + lfo_val * amt * 0.5f);
     else
-        shape = sat01(shape + lfo_val * amt * 0.5f);
-    up = 1.0f - fm_expf(-1.0f / (FS * SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * SND_PARAM[P_SOFT].oct)));      /* 2.5 ms .. 0.5 s */
-    up_s = 1.0f - fm_expf(-1.0f / (FS * SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * 4.0f)));
-    fast = fm_expf(-1.0f / (FS * SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct)));          /* 45 ms .. 1.2 s */
-    slow = fm_expf(-1.0f / (FS * SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct)));             /* 0.15 .. 3 s */
-    tail_z = 0.06f + 0.5f * eff[P_TAIL];
-    tail_p = fm_minf(tail_z + 0.38f * vibe.lead.hold, 0.92f);        /* what stays, has to be there to stay */
-    slow_on = 1.0f - (1.0f - slow) * (1.0f - 0.97f * vibe.lead.hold);                /* while the note lasts */
-    fast_off = fast;                                                                 /* and after it */
-    slow_off = slow;
+        w->shape = sat01(w->shape + lfo_val * amt * 0.5f);
+    w->up = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * SND_PARAM[P_SOFT].oct), 1.0f);      /* 2.5 ms .. 0.5 s */
+    w->up_s = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * 4.0f), 1.0f);
+    length = SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct);                   /* 45 ms .. 1.2 s */
+    tail = SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct);                           /* 0.15 .. 3 s */
+    w->fast[0] = w->fast[1] = keeps(length, 1.0f);
+    w->slow[1] = keeps(tail, 1.0f);
+    w->slow[0] = 1.0f - (1.0f - w->slow[1]) * (1.0f - 0.97f * vibe.lead.hold);
     if (vibe.lead.cut > 0.0f) {
-        q = fm_expf(-1.0f / (FS * 0.02f * fm_exp2f(eff[P_TAIL] * 5.0f)));            /* 20 ms .. 0.6 s */
-        slow_off = lerp(slow, fm_minf(slow, q), vibe.lead.cut);
-        fast_off = lerp(fast, fm_minf(fast, q), vibe.lead.cut);
+        q = keeps(0.02f * fm_exp2f(eff[P_TAIL] * 5.0f), 1.0f);                       /* 20 ms .. 0.6 s */
+        w->slow[1] = lerp(w->slow[1], fm_minf(w->slow[1], q), vibe.lead.cut);
+        w->fast[1] = lerp(w->fast[1], fm_minf(w->fast[1], q), vibe.lead.cut);
     }
-    fast_z = fast;
-    slow_z = slow;
-    if (vibe.spark.length != 0.0f) {
-        fast_z = fm_expf(-1.0f / (FS * SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct + vibe.spark.length)));
-        slow_z = fm_expf(-1.0f / (FS * SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct + vibe.spark.length)));
+    if (vibe.spark.length != 0.0f)
+        away = fm_exp2f(vibe.spark.length);
+    w->fast[2] = keeps(length * away, 1.0f);
+    w->slow[2] = keeps(tail * away, 1.0f);
+    /* the bite is over before the note is: half way, by ear's reckoning, between a pluck of 120 ms and what LENGTH says. So SNAP is a bite on a long note too, and not a slow yawn */
+    w->bite = keeps(fm_sqrtf(length * 0.12f), n);
+    w->bite_z = keeps(fm_sqrtf(length * away * 0.12f), n);
+    w->tail[1] = 0.06f + 0.5f * eff[P_TAIL];
+    w->tail[0] = fm_minf(w->tail[1] + 0.38f * vibe.lead.hold, 0.92f);                /* what stays, has to be there to stay */
+    w->snap = eff[P_SNAP] * eff[P_SNAP] * 4.5f;
+    w->reso = 1.5f - 1.3f * eff[P_SQUELCH];
+    w->ringing = 1.0f - 0.3f * eff[P_SQUELCH];
+    w->apart = eff[P_WIDE] * eff[P_WIDE] * 0.3f;                                     /* semitones */
+    w->side = fm_minf(eff[P_WIDE] * 2.0f, 1.0f) * 0.85f;
+    w->chonk = eff[P_CHONK] * 0.8f;
+    w->mix = 0.62f * sat01(w->growl * 3.0f);                                         /* some of the edge stays: all fold is a flute */
+    w->q = 0.25f + 2.1f * w->growl * w->growl;                                       /* turns: at full, folded over and over */
+    w->per = 1.0f / (FM_TWO_PI * w->q);
+    w->level[0] = eff[P_PANCAKE] * eff[P_PANCAKE] * 1.7f;
+    w->level[1] = eff[P_ZED] * eff[P_ZED] * 1.5f;
+}
+
+/* the first kind of voice: a wave from sine to square, and two more beside it */
+static void of_wave(voice_t *v, const now_t *w, bench_t *o, uint32_t n, float pitch)
+{
+    float times = v->spark ? vibe.spark.bell : vibe.lead.bell, bell = v->spark ? fm_maxf(w->metal, vibe.spark.metal) : w->metal;
+    float shape = v->spark ? sat01(w->shape + vibe.spark.shape) : w->shape, side = v->spark ? 0.0f : w->side, inc[3], incm = pitch * times, bend, norm;
+    uint32_t j;
+    norm = v->spark ? 0.62f : 0.62f / (1.0f + 0.55f * side) / (1.0f + 0.35f * w->chonk);
+    inc[0] = pitch;
+    inc[1] = pitch * fm_exp2f(-w->apart * (1.0f / 12.0f));
+    inc[2] = pitch * fm_exp2f(w->apart * (0.93f / 12.0f));
+    bend = 0.55f * bell * fm_clampf(0.035f * (3.0f / times) / pitch - 0.6f, 0.0f, 1.0f);             /* less, high up */
+    bell = sat01(bell * 1.6f);
+    for (j = 0; j < n; j++) {
+        float x = wave(turn(&v->ph[0], inc[0]), inc[0], shape), y, a, b;
+        if (bell > 0.002f) {                             /* its own pair of sines, faded in over the plain wave */
+            y = fm_sin_turns(turn(&v->phm, incm));
+            x = lerp(x, fm_sin_turns(v->ph[0] + 1.0f + y * bend * (0.15f + o->fast[j])), bell);
+        }
+        a = b = x;
+        if (side > 0.002f) {
+            a += side * wave(turn(&v->ph[1], inc[1]), inc[1], w->shape);
+            b += side * wave(turn(&v->ph[2], inc[2]), inc[2], w->shape);
+        }
+        o->a[j] = a * norm;
+        o->b[j] = b * norm;
     }
-    reso = 1.5f - 1.3f * eff[P_SQUELCH];
-    ringing = 1.0f - 0.3f * eff[P_SQUELCH];
-    apart = eff[P_WIDE] * eff[P_WIDE] * 0.3f;                                        /* semitones */
-    side = fm_minf(eff[P_WIDE] * 2.0f, 1.0f) * 0.85f;
-    norm = 0.62f / (1.0f + 0.55f * side) / (1.0f + 0.35f * chonk);
-    mix = 0.62f * sat01(growl * 3.0f);                                               /* some of the edge stays: all fold is a flute */
-    q = 0.25f + 2.1f * growl * growl;                                                /* turns: at full, folded over and over */
-    per = 1.0f / (FM_TWO_PI * q);
-    level_p = eff[P_PANCAKE] * eff[P_PANCAKE] * 1.7f;
-    level_z = eff[P_ZED] * eff[P_ZED] * 1.5f;
+}
+
+/* voices from .. to - 1, added to l and r. Two of these run at once, one a core: each writes only its own voices, its own l
+ * and r, its own bench and its own noise, and what both read (eff, the filter's place, the LFO) stays as it is until both are done */
+static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, uint32_t *hiss, bench_t *o)
+{
+    now_t w;
+    uint32_t i, j;
+    look(&w, (float)n);
     for (i = from; i < to_; i++) {
         voice_t *v = &vo[i];
         coef_t to, by;
-        float s, pl, pr, dl, dr, dv, cut, env, pitch, level, inc[3], incm, bend, bell = v->spark ? fm_maxf(metal, vibe.spark.metal) : metal;
-        float times = v->spark ? vibe.spark.bell : vibe.lead.bell, shape_ = v->spark ? sat01(shape + vibe.spark.shape) : shape, tail = v->spark ? tail_z : tail_p, fast_, slow_;
-        float voice_side = v->spark ? 0.0f : side, vn = v->spark ? 0.62f : norm, vup = v->spark ? up_s : up;
+        float s, pl, pr, dl, dr, dv, pitch, level, up, fast_, slow_, tail, round;
+        uint32_t k;
         if (v->left > 0.0f)
             v->left -= (float)n;
-        fast_ = v->spark ? fast_z : v->left > 0.0f ? fast : fast_off;
-        slow_ = v->spark ? slow_z : v->left > 0.0f ? slow_on : slow_off;
+        k = v->spark ? 2u : v->left > 0.0f ? 0u : 1u;
+        fast_ = 1.0f - w.fast[k];
+        slow_ = 1.0f - w.slow[k];
+        tail = w.tail[v->spark];
+        up = v->spark ? w.up_s : w.up;
         if (i >= nvoices) {                              /* one too many just now: let go of, over a few milliseconds */
             v->fast *= 0.6f;
             v->slow *= 0.6f;
@@ -515,7 +579,7 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             clear(&v->r);
             continue;
         }
-        level = (0.35f + 0.65f * v->vel) * (v->spark ? level_z : level_p) * ringing;
+        level = (0.35f + 0.65f * v->vel) * w.level[v->spark] * w.ringing;
         pl = v->panl, pr = v->panr;
         dl = dr = dv = 0.0f;
         if (v->glide) {
@@ -523,66 +587,60 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             dl = (v->to_l - pl) * s, dr = (v->to_r - pr) * s, dv = (level - v->loud) * s;
             level = v->loud;
         }
-        env = v->fast * v->vel;
-        cut = cut_base * fm_exp2f(cutoff_oct + lfo_cut + eff[P_SNAP] * eff[P_SNAP] * 4.5f * env + (v->note - 60.0f) * 0.045f
-                                  + (v->spark ? vibe.spark.open : 0.0f));
-        to = tune(cut, reso);
+        to = tune(cut_base * fm_exp2f(cutoff_oct + w.lfo_cut + w.snap * v->bite * v->vel + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f)), w.reso);
+        v->bite *= v->spark ? w.bite_z : w.bite;
         if (v->fresh) {
             v->c = to;
             v->fresh = 0;
         }
         by = toward(&v->c, &to, 1.0f / (float)n);
-        pitch = v->base * fm_exp2f(lfo_pitch * (1.0f / 12.0f)) / FS;
-        inc[0] = pitch;
-        inc[1] = pitch * fm_exp2f(-apart * (1.0f / 12.0f));
-        inc[2] = pitch * fm_exp2f(apart * (0.93f / 12.0f));
-        incm = pitch * times;                            /* a whole number: a bell that is in tune */
-        bend = 0.55f * bell * fm_clampf(0.035f * (3.0f / times) / pitch - 0.6f, 0.0f, 1.0f);          /* less, high up */
-        bell = sat01(bell * 1.6f);
-        if (mix > 0.002f) {                              /* GROWL has moved since: the same places, on the new curve */
-            sin_cos(q * v->fl.x, &v->fl.s, &v->fl.c);
-            sin_cos(q * v->fr.x, &v->fr.s, &v->fr.c);
-        }
+        pitch = v->base / FS;
+        if (w.vibrato > 0.0f)                            /* pitch: each note has its own place in the wiggle, and gets there in a quarter of a second, as a player's finger does */
+            pitch *= fm_exp2f(w.vibrato * fm_minf(v->age * (4.0f / FS), 1.0f) * fm_sin_turns(lfo_ph + 0.17f * (float)i) * (1.0f / 12.0f));
+        v->age += (float)n;
         for (j = 0; j < n; j++) {
-            float x, y, a, b, e;
-            v->fast *= fast_;
-            v->slow *= slow_;
-            v->up += (1.0f - v->up) * vup;
-            e = (v->fast * (1.0f - tail) + v->slow * tail) * v->up;
-            v->amp += (e - v->amp) * 0.02f;
-            x = wave(turn(&v->ph[0], inc[0]), inc[0], shape_);
-            if (bell > 0.002f) {                         /* its own pair of sines, faded in over the plain wave */
-                y = fm_sin_turns(turn(&v->phm, incm));
-                x = lerp(x, fm_sin_turns(v->ph[0] + 1.0f + y * bend * (0.15f + v->fast)), bell);
+            v->up += (1.0f - v->up) * up;
+            v->fast -= v->fast * fast_ * v->up;          /* nothing dies away before it is there: a slow start is as loud as a quick one */
+            v->slow -= v->slow * slow_ * v->up;
+            v->amp += ((v->fast * (1.0f - tail) + v->slow * tail) * v->up - v->amp) * 0.02f;
+            o->fast[j] = v->fast;
+            o->amp[j] = v->amp;
+        }
+        of_wave(v, &w, o, n, pitch);
+        if (w.chonk > 0.002f && !v->spark)               /* the octave below, plain */
+            for (j = 0; j < n; j++) {
+                s = w.chonk * 0.62f / (1.0f + 0.55f * w.side) / (1.0f + 0.35f * w.chonk) * fm_sin_turns(turn(&v->phs, pitch * 0.5f));
+                o->a[j] += s;
+                o->b[j] += s;
             }
-            a = b = x;
-            if (voice_side > 0.002f) {
-                a += voice_side * wave(turn(&v->ph[1], inc[1]), inc[1], shape);
-                b += voice_side * wave(turn(&v->ph[2], inc[2]), inc[2], shape);
+        round = 1.0f - fm_expf(-FM_TWO_PI * fm_clampf(5.0f * pitch, 0.012f, 0.15f));
+        if (w.mix > 0.002f) {                            /* GROWL has moved since: the same places, on the new curve */
+            sin_cos(w.q * v->fl.x, &v->fl.s, &v->fl.c);
+            sin_cos(w.q * v->fr.x, &v->fr.s, &v->fr.c);
+            for (j = 0; j < n; j++) {                    /* harder, and at its start, a note folds further: it calms down as it goes */
+                s = 0.95f + 0.5f * o->fast[j] * v->vel;
+                o->a[j] = growls(o->a[j], &v->round_l, round, &v->fl, w.q, w.per, s, w.mix);
+                o->b[j] = growls(o->b[j], &v->round_r, round, &v->fr, w.q, w.per, s, w.mix);
             }
-            if (chonk > 0.002f && !v->spark) {           /* the octave below, plain */
-                s = chonk * fm_sin_turns(turn(&v->phs, inc[0] * 0.5f));
-                a += s;
-                b += s;
+        } else {
+            for (j = 0; j < n; j++) {
+                v->round_l += (o->a[j] - v->round_l) * round;
+                v->round_r += (o->b[j] - v->round_r) * round;
             }
-            a *= vn;
-            b *= vn;
-            if (mix > 0.002f) {
-                a = lerp(a, 0.7f * fold(a, &v->fl, q, per), mix);
-                b = lerp(b, 0.7f * fold(b, &v->fr, q, per), mix);
-            } else {
-                v->fl.x = a;
-                v->fr.x = b;
+            v->fl.x = v->round_l;
+            v->fr.x = v->round_r;
+        }
+        if (w.air > 0.0005f)
+            for (j = 0; j < n; j++) {
+                s = w.air * (rnd(hiss) - 0.5f) * 2.0f;
+                o->a[j] += s;
+                o->b[j] -= s;
             }
-            if (air > 0.0005f) {
-                s = air * (rnd(hiss) - 0.5f) * 2.0f;
-                a += s;
-                b -= s;
-            }
+        for (j = 0; j < n; j++) {
             step(&v->c, &by);
-            e = v->amp * level;
-            l[j] += filt(&v->l, &v->c, a) * e * pl;
-            r[j] += filt(&v->r, &v->c, b) * e * pr;
+            s = o->amp[j] * level;
+            l[j] += filt(&v->l, &v->c, o->a[j]) * s * pl;
+            r[j] += filt(&v->r, &v->c, o->b[j]) * s * pr;
             pl += dl, pr += dr, level += dv;
         }
         if (v->glide) {
@@ -593,17 +651,20 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
         v->loud = level;
         rest(&v->l);
         rest(&v->r);
+        v->round_l = fm_flush(v->round_l);
+        v->round_r = fm_flush(v->round_r);
     }
 }
 
 /* the second core's share, into its own buffers. It starts from nothing each time, so it can be done again by the first */
 static float far_l[SND_SUB], far_r[SND_SUB];
+static bench_t bench[2];
 static void far_voices(uint32_t n)
 {
     uint32_t j;
     for (j = 0; j < n; j++)
         far_l[j] = far_r[j] = 0.0f;
-    voices(far_l, far_r, n, VOICES - FAR_VOICES, VOICES, &air_noise[1]);
+    voices(far_l, far_r, n, VOICES - FAR_VOICES, VOICES, &air_noise[1], &bench[1]);
 }
 
 static void pads(float *l, float *r, uint32_t n)         /* Mr. Pickles, asleep: a slow warm chord */
@@ -848,7 +909,7 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
 #if FM1B_CPU2
     shared = plat_cpu2_run(far_voices, n);
 #endif
-    voices(l, r, n, 0, VOICES - FAR_VOICES, &air_noise[0]);
+    voices(l, r, n, 0, VOICES - FAR_VOICES, &air_noise[0], &bench[0]);
     MEASURE(clock, MEAS_NEAR);
     pads(pad_x, pad_y, n);
     g_turns();
