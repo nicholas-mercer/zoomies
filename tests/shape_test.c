@@ -118,7 +118,7 @@ static void one(uint32_t i, char *line, uint32_t size)
     creation_t c;
     uint32_t n, h;
     if (i < NSEEDS)
-        fresh(&c, i * 2654435761u + 7u, i % NVIBES);
+        fresh(&c, i * 2654435761u + 7u, i % SAVE_FIRST_VIBES);
     else if (!slurp(FILES[(i - NSEEDS) % NFILES], &c)) {
         printf("FAIL %s does not open (run from the repository)\n", FILES[(i - NSEEDS) % NFILES]);
         fails++;
@@ -150,17 +150,17 @@ static void check(void)
     printf(fails ? "shape: %d FAILED\n" : "shape: %d seeds and creations of v1.1.0-beta1 play as they did, event for event\n", fails ? fails : (int)NTAPES);
 }
 
-#define NWAYS (32u * NVIBES)
+#define NWAYS (32u * SAVE_FIRST_VIBES)
 static void a_way(uint32_t i, char *line, uint32_t size)         /* half of them with hands on it, a quarter caught */
 {
     creation_t c;
     uint32_t n, h, was = ways;
-    ways = (uint8_t)(i / NVIBES);
-    fresh(&c, i * 2246822519u + 11u, i % NVIBES);
+    ways = (uint8_t)(i / SAVE_FIRST_VIBES);
+    fresh(&c, i * 2246822519u + 11u, i % SAVE_FIRST_VIBES);
     ways = (uint8_t)was;
     c.ph.caught = c.ph.held = i % 4u == 3u;
-    h = hash(&c, (i / NVIBES + i) % 2u, &n);
-    snprintf(line, size, "ways%u-vibe%u %08x %u", (unsigned)(i / NVIBES), (unsigned)(i % NVIBES), (unsigned)h, (unsigned)n);
+    h = hash(&c, (i / SAVE_FIRST_VIBES + i) % 2u, &n);
+    snprintf(line, size, "ways%u-vibe%u %08x %u", (unsigned)(i / SAVE_FIRST_VIBES), (unsigned)(i % SAVE_FIRST_VIBES), (unsigned)h, (unsigned)n);
 }
 
 static void check_ways(void)
@@ -279,7 +279,7 @@ static void report(void)
     printf("| Vibe | Alike: two bars before | Alike: the start | Longest gap | Beats on the chord | Bass off the root | Chord changes in one time round | Chord notes move |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n");
     {
         static uint32_t notes[MUS_SECTIONS], bars[MUS_SECTIONS];
-        for (v = 0; v < NVIBES; v++) {
+        for (v = 0; v < SAVE_FIRST_VIBES; v++) {
             uint32_t before = 0, start = 0, pairs = 0, nb = 0, ns = 0, ob = 0, os = 0, gap = 0, beats = 0, on = 0, bass = 0, off = 0, moves = 0, moved = 0, kinds = 0;
             for (i = 0; i < 25u; i++) {
                 uint32_t run = 0, most = 0, last[3] = {0}, had = 0;

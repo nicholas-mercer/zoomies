@@ -73,6 +73,8 @@ static int gate(void)
     int was = fails;
     for (look = 0; look < NLOOKS; look++)
         for (v = 0; v < NVIBES; v++) {
+            if (look_of(look, v) != look)
+                continue;
             double e[2] = {0, 0}, end;
             for (k = 0; k < 2u; k++) {
                 begin(v, 7);
@@ -220,19 +222,21 @@ int main(int argc, char **argv)
         }
         for (v = 0; v < NVIBES; v++) {               /* a core that fails now and then; and fewer notes */
             double usual;
+            if (look_of(look, v) != look)
+                continue;
             far = 0;
             begin(v, 7);
             hear(1, 0);
-            usual = hear(6, 0).rms;
+            usual = hear(look ? 14 : 6, 0).rms;
             far = 2;
             begin(v, 7);
             hear(1, 0);
-            judge(VIBES[v].name, "a second core that fails", hear(6, 0), usual - 1.5);
+            judge(VIBES[v].name, "a second core that fails", hear(look ? 14 : 6, 0), usual - (look ? 2.5 : 1.5))         /* (how two long notes beat is luck, and a decibel or more) */;
             far = 0;
             begin(v, 7);
             snd_voices(NOTES_LEAST);
             hear(1, 0);
-            judge(VIBES[v].name, "three notes at once", hear(6, 0), usual - 6);
+            judge(VIBES[v].name, "three notes at once", hear(look ? 14 : 6, 0), usual - 6);
             snd_voices(NOTES_MOST);
         }
         for (busy = 120, i = 0; i < 400u; i++)       /* too much: down to three within two seconds, and no lower */
@@ -267,6 +271,8 @@ int main(int argc, char **argv)
         heard_t h;
         v = n % NVIBES;
         look = n / NVIBES;
+        if (look_of(look, v) != look)
+            continue;                                /* (it wasn't there yet) */
         few = look ? 14 : 6;                         /* (some of them leave a bar or two empty) */
         begin(v, 7);
         h = hear(16, 0);

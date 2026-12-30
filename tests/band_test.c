@@ -2,6 +2,8 @@
 /* The living band (app/music/band.h): what is caught stays exactly as it was, what is kept comes back and goes on as it would have, whoever sleeps
  * is not heard, and nothing anybody does to it makes it stop, stumble, or play a note that isn't in the mood. Says nothing of whether it is any good:
  * that is tools/listen. */
+#include <stddef.h>
+#include "../app/ui/heard.h"
 #include "../tools/listen/tune.h"
 
 static int fails;
@@ -413,54 +415,172 @@ static void newcomers(void)              /* an older Zoomies says "later", never
     printf("  versions 3 and 4: a loop and the band side by side, later ones told apart, old ones written as they were\n");
 }
 
-/* What was made with the first look plays as it did. The numbers are from the build that had only that one (5435f35), made with its own code: if one is
- * wrong, a tune somebody kept has changed. Put it back and make another look */
-static void first_look(void)
+/* What was made with an earlier look plays as it did. The numbers are from the builds that had it as their newest (5435f35 and d8de7c0), made with their own
+ * code: if one is wrong, a tune somebody kept has changed. Put it back and make another look */
+static void earlier_looks(void)
 {
-    static const uint32_t MUSIC[NVIBES] = {0x0CC2D712u, 0xAFA8DAB4u, 0x0E5FBA41u, 0xFCADCA72u,
-                                           0xDDB688C2u, 0xF64DA1C5u, 0xBC68757Bu, 0x3A0B51C3u},
-                          SOUND[NVIBES] = {0xC67168DAu, 0x769F6E54u, 0x8291005Au, 0x88CA0D47u,
-                                           0xC95E8756u, 0x8EBC88B2u, 0xDAE1A7B4u, 0x59CDE91Cu};
+    static const uint32_t MUSIC[2][SAVE_FIRST_VIBES] = {
+        {0x0CC2D712u, 0xAFA8DAB4u, 0x0E5FBA41u, 0xFCADCA72u, 0xDDB688C2u, 0xF64DA1C5u, 0xBC68757Bu, 0x3A0B51C3u},
+        {0xF5F551A2u, 0x7EBCB865u, 0x2A4E7FEFu, 0x9DCC8CE2u, 0xB1CD7621u, 0x94E23653u, 0x6F42FB1Eu, 0xC3D393CDu}},
+                          SOUND[2][SAVE_FIRST_VIBES] = {
+        {0xC67168DAu, 0x769F6E54u, 0x8291005Au, 0x88CA0D47u, 0xC95E8756u, 0x8EBC88B2u, 0xDAE1A7B4u, 0x59CDE91Cu},
+        {0x9C4FC2CFu, 0x0F3AFD49u, 0xDC7C8AEBu, 0xE5100D3Cu, 0x2A5C20B2u, 0x16182D1Eu, 0xEAF6C6A3u, 0x8A189980u}};
     static const snd_vibe_t WAS = {1.0f, 1.0f, 1.0f, SND_AS_BEFORE};
+    static const uint8_t NONE[sizeof(snd_vibe_t) - offsetof(snd_vibe_t, voice)];
     static music_t m;
-    uint32_t v, t, i, h;
+    uint32_t v, t, i, h, look;
 #define IN(x) (h = (h ^ (uint32_t)(x)) * 16777619u)
-    for (v = 0; v < NVIBES; v++) {
-        const profile_t *p = profile(LOOK_FIRST, v);
-        snd_vibe_t s = p->snd;
+    for (look = LOOK_FIRST; look <= LOOK_OWN; look++)
+        for (v = 0; v < SAVE_FIRST_VIBES; v++) {
+            const profile_t *p = profile(look, v);
+            snd_vibe_t s = p->snd;
+            creation_t c;
+            tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, look);
+            tune_begin(&m, &c);
+            for (h = 2166136261u, t = 0; t < 64u * BAR; t++) {
+                m.nev = 0;
+                music_tick(&m);
+                for (i = 0; i < m.nev; i++)
+                    if (m.ev[i].kind != EV_BEAT)
+                        IN(t), IN(m.ev[i].kind), IN(m.ev[i].note), IN(m.ev[i].vel);
+            }
+            NEED(h == MUSIC[look][v], "%s, look %u, plays something else: 0x%08X", VIBES[v].name, look, h);
+            h = 2166136261u;
+            IN(p->bpm10), IN(p->mood), IN(p->key), IN(p->zoom), IN(p->swing), IN(p->feel), IN(p->bass);
+            if (look == LOOK_FIRST) {
+                IN(s.cutoff + 0.5f), IN(s.trim * 1000 + 0.5f), IN(s.bass_saw * 1000 + 0.5f);
+                s.cutoff = s.trim = s.bass_saw = 1.0f;
+                NEED(!memcmp(&s, &WAS, sizeof s), "%s, as it first was, has something new behind the knobs", VIBES[v].name);
+            } else {
+                for (i = 0; i < offsetof(snd_vibe_t, voice) / 4u; i++) {                 /* (what there was then, to the last bit) */
+                    memcpy(&t, (const char *)&s + 4u * i, 4);
+                    IN(t);
+                }
+                NEED(!memcmp(&s.voice, NONE, sizeof NONE), "%s, look %u, has something new behind the knobs", VIBES[v].name, look);
+            }
+            for (i = 0; i < NPARAM; i++)
+                IN(p->p[i]);
+            NEED(h == SOUND[look][v], "%s, look %u, is set another way: 0x%08X", VIBES[v].name, look, h);
+        }
+    printf("  the first two looks: all eight play what they did, set as they were\n");
+}
+
+/* A name that went to another is a way to lose a tune: TOY BOX is TOY BOX still, wherever one was kept, and the one that took its place has a number of its own */
+static void the_shelf(void)
+{
+    uint32_t l, i, k, v;
+    creation_t c;
+    for (l = 0; l < NLOOKS; l++) {
+        uint32_t on = 0;
+        for (i = 0; i < NSHELF; i++) {
+            v = SHELF[l][i];
+            on |= 1u << v;
+            NEED(look_of(l, v) == l, "look %u has %s on its shelf, and didn't know it", l, VIBES[v].name);
+            NEED(shelf_next(l, v, 1) == SHELF[l][(i + 1u) % NSHELF] && shelf_next(l, v, -1) == SHELF[l][(i + NSHELF - 1u) % NSHELF], "PRESETS loses its way at %s, look %u", VIBES[v].name, l);
+        }
+        for (k = 0; on; on &= on - 1u)
+            k++;
+        NEED(k == NSHELF, "look %u: a vibe is on the shelf twice", l);
+    }
+    NEED(shelf_next(LOOK_NOW, VIBE_TOY_BOX, 1) == VIBE_RAINY_WINDOW && shelf_next(LOOK_NOW, VIBE_TOY_BOX, -1) == VIBE_3AM, "from an old TOY BOX, PRESETS goes somewhere odd");
+    NEED(!strcmp(VIBES[VIBE_TOY_BOX].name, "TOY BOX") && profile(LOOK_NOW, VIBE_TOY_BOX) == profile(LOOK_OWN, VIBE_TOY_BOX), "TOY BOX is something else now");
+    tune_creation(&c, 5, VIBE_SOFA, ENGINE_BAND, LOOK_NOW);
+    NEED(creation_good(&c), "the newest vibe is not a creation");
+    c.look = LOOK_OWN;
+    NEED(!creation_good(&c), "a vibe in a look from before there was one");
+    printf("  the shelf: eight in every look, each once, and TOY BOX is still what it was\n");
+}
+
+/* Where the tune is G's: he has it, low and one at a time, and leaves room; Pancake has it when he can't */
+static void g_has_it(void)
+{
+    static music_t m;
+    uint32_t s, t, i, g = 0, his = 0, bars = 0, low_ = 127, high = 0, empty = 0, bed = 0, took = 0;
+    for (s = 1; s <= 12u; s++) {
         creation_t c;
-        tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, LOOK_FIRST);
+        uint32_t here = 0;
+        tune_creation(&c, s * 7919u, VIBE_SOFA, ENGINE_BAND, LOOK_NOW);
         tune_begin(&m, &c);
-        for (h = 2166136261u, t = 0; t < 64u * BAR; t++) {
+        for (t = 1; t <= 128u * BAR; t++) {
             m.nev = 0;
             music_tick(&m);
-            for (i = 0; i < m.nev; i++)
-                if (m.ev[i].kind != EV_BEAT)
-                    IN(t), IN(m.ev[i].kind), IN(m.ev[i].note), IN(m.ev[i].vel);
+            for (i = 0; i < m.nev; i++) {
+                const mevent_t *e = &m.ev[i];
+                if (!m.page.led)
+                    continue;
+                if (e->kind == EV_BASS)
+                    g++, here++, low_ = e->note < low_ ? e->note : low_, high = e->note > high ? e->note : high;
+                his += e->kind == EV_NOTE;
+            }
+            if (t % BAR == 0u) {
+                bars += m.page.led;
+                empty += m.page.led && !here;
+                here = 0;
+            }
         }
-        NEED(h == MUSIC[v], "%s, as it first was, plays something else: 0x%08X", VIBES[v].name, h);
-        h = 2166136261u;
-        IN(p->bpm10), IN(p->mood), IN(p->key), IN(p->zoom), IN(p->swing), IN(p->feel), IN(p->bass), IN(s.cutoff + 0.5f), IN(s.trim * 1000 + 0.5f), IN(s.bass_saw * 1000 + 0.5f);
-        for (i = 0; i < NPARAM; i++)
-            IN(p->p[i]);
-        s.cutoff = s.trim = s.bass_saw = 1.0f;
-        NEED(h == SOUND[v] && !memcmp(&s, &WAS, sizeof s), "%s, as it first was, is set another way: 0x%08X", VIBES[v].name, h);
+        /* put to bed in the middle of it: Pancake goes on with the tune at once */
+        tune_begin(&m, &c);
+        for (t = 0; t < 9u * BAR; t++)
+            m.nev = 0, music_tick(&m);
+        if (m.page.led) {
+            uint32_t n = 0, b = 0;
+            music_call(&m, WHO_G);
+            for (t = 0; t < 6u * BAR; t++) {
+                m.nev = 0;
+                music_tick(&m);
+                for (i = 0; i < m.nev; i++)
+                    n += m.ev[i].kind == EV_NOTE, b += m.ev[i].kind == EV_BASS;
+            }
+            NEED(!b, "G plays in his sleep");
+            bed++;
+            took += n >= 6u;
+        }
     }
-    printf("  the first look: all eight play what they did, set as they were\n");
+    NEED(bars > 12u * 60u && g > bars * 2u && his * 2u < g && low_ >= 33u && high <= 60u, "G leads in %u bars with %u notes, %u .. %u; Pancake has %u", bars, g, low_, high, his);
+    NEED(empty * 100u > bars * 3u && empty * 100u < bars * 40u, "G leaves %u of %u bars empty", empty, bars);
+    NEED(bed > 6u && took == bed, "with G put to bed, the tune goes on in %u of %u", took, bed);
+    printf("  where G leads: %u bars of 1536, %u notes a bar from %u to %u, %u bars left to the others; in bed, Pancake has the tune\n", bars, g / bars, low_, high, empty);
+}
+
+/* What moves in a room is what sounded: a note of G's or Zed's is seen in the tick it is played, swing and all, and nothing is seen that wasn't */
+static void seen_as_heard(void)
+{
+    static const uint8_t WHERE[] = {VIBE_BIG_ROOM, VIBE_3AM, VIBE_RAINY_WINDOW, VIBE_SOFA};
+    static music_t m;
+    uint32_t w, s, t, i, n = 0, late = 0, never = 0;
+    for (w = 0; w < sizeof WHERE; w++)
+        for (s = 1; s <= 8u; s++) {
+            creation_t c;
+            tune_creation(&c, s * 7919u, WHERE[w], ENGINE_BAND, LOOK_NOW);
+            tune_begin(&m, &c);
+            for (t = 0; t < 128u * BAR; t++) {
+                uint32_t g = 0, z = 0;
+                lately_t h;
+                m.nev = 0;
+                music_tick(&m);
+                h = heard(&m);
+                for (i = 0; i < m.nev; i++)
+                    g |= m.ev[i].kind == EV_BASS, z |= m.ev[i].kind == EV_SPARK;
+                n += g + z;
+                late += (g && h.g != 1u) + (z && h.zed != 1u);
+                never += (!g && h.g == 1u) + (!z && h.zed == 1u);
+            }
+        }
+    NEED(n > 10000u && late * 100u <= n && never * 100u <= n, "of %u notes the room misses %u, and shows %u nobody played", n, late, never);
+    printf("  the rooms: of %u notes, %u not seen at once, %u seen that weren't played\n", n, late, never);
 }
 
 /* The tables of vibes.h and manners.h: whole, in bounds, and no two the same thing under another name */
 static void profiles(void)
 {
-    uint32_t v, w, i, l, on = 0, same_tune = 0, tunes = 0;
+    uint32_t v, w, i, l, same_tune = 0, tunes = 0;
     NEED(band_manner_wrong() < 0, "manners.h, row %d", (int)band_manner_wrong());
-    for (i = 0; i < NVIBES; i++)
-        on |= 1u << SHELF[i];
-    NEED(on == (1u << NVIBES) - 1u, "SHELF does not have every vibe once");
     for (l = 0; l < NLOOKS; l++)
         for (v = 0; v < NVIBES; v++) {
             const profile_t *p = profile(l, v);
             creation_t c;
+            if (look_of(l, v) != l)
+                continue;
             tune_creation(&c, 5, v, ENGINE_BAND, l);
             NEED(creation_good(&c), "%s, look %u: not a creation", VIBES[v].name, l);
             NEED(l == LOOK_FIRST ? p->feel < NFEELS && p->bass < 4u : p->feel >= NFEELS && p->feel < MANNERS && p->bass == p->feel, "%s, look %u: its manner", VIBES[v].name, l);
@@ -488,7 +608,7 @@ static void profiles(void)
 /* What somebody chose a vibe for has to be there still after ten minutes: the calm ones stay calm, the quick ones quick, and nobody leaves the room empty */
 static void stays_itself(void)
 {
-    static const struct { uint8_t vibe, least, most; } IS[] = {{VIBE_RAINY_WINDOW, 1, 3}, {VIBE_BLACK_FUR, 1, 3}, {VIBE_3AM, 1, 4}, {VIBE_TOY_BOX, 5, 9}, {VIBE_LASER, 8, 14}, {VIBE_RUST_CLAWS, 5, 11}};
+    static const struct { uint8_t vibe, least, most; } IS[] = {{VIBE_RAINY_WINDOW, 1, 3}, {VIBE_BLACK_FUR, 1, 3}, {VIBE_3AM, 2, 7}, {VIBE_BIG_ROOM, 3, 8}, {VIBE_TOY_BOX, 5, 9}, {VIBE_LASER, 8, 14}, {VIBE_RUST_CLAWS, 5, 11}};
     static music_t m;
     uint32_t k, s, t, i;
     for (k = 0; k < sizeof IS / sizeof IS[0]; k++)
@@ -515,7 +635,10 @@ static void stays_itself(void)
 
 int main(void)
 {
-    first_look();
+    earlier_looks();
+    the_shelf();
+    g_has_it();
+    seen_as_heard();
     profiles();
     stays_itself();
     caught();

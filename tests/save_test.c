@@ -91,7 +91,7 @@ static void some(creation_t *c, uint32_t n)      /* any creation at all */
 {
     uint32_t i;
     memset(c, 0, sizeof *c);
-    c->vibe = (uint8_t)(n % NVIBES);
+    c->vibe = (uint8_t)(n % SAVE_FIRST_VIBES);
     c->zoom = (uint8_t)rnd(101);
     c->bpm10 = (uint16_t)(400u + rnd(1801));
     c->key = (uint8_t)rnd(12);
@@ -474,9 +474,9 @@ static void flash(const uint8_t *feels)
 
 int main(void)
 {
-    uint8_t feels[NVIBES];
+    uint8_t feels[SAVE_FIRST_VIBES];
     uint32_t i;
-    for (i = 0; i < NVIBES; i++)
+    for (i = 0; i < SAVE_FIRST_VIBES; i++)
         feels[i] = PROFILE[LOOK_FIRST][i].feel;
     round_trips();
     held_parts();

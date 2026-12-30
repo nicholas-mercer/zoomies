@@ -285,7 +285,7 @@ void app_init(void)
         set.ph.seed = 7;
         set.ph.song = 1;
         new_ways();
-        take_vibe(SHELF[0]);
+        take_vibe(SHELF[LOOK_NOW][0]);
     }
     keep[KEEP_PLACE].newer = got == SAVE_NEWER;
     memset(box_full, 0, sizeof box_full);
@@ -788,7 +788,7 @@ static void tap(uint32_t now)            /* a white key at THE BAND, in time: tw
 
 static void change_vibe(int32_t d)
 {
-    uint32_t now = plat_ms(), at;
+    uint32_t now = plat_ms();
     if (ui.edited && now >= ui.warn_until) {     /* your sound is not thrown away by a bump */
         ui.warn_until = now + 2500u;
         app_say("TURN AGAIN", "leaving drops your sound changes");
@@ -797,9 +797,7 @@ static void change_vibe(int32_t d)
     keep_for_undo();
     if (set.ph.caught)
         snap(&set);
-    for (at = 0; at < NVIBES - 1u && SHELF[at] != set.vibe; at++)
-        ;
-    take_vibe(SHELF[(at + (d > 0 ? 1u : NVIBES - 1u)) % NVIBES]);
+    take_vibe(shelf_next(set.ph.caught || set.ph.engine == ENGINE_LOOP ? set.look : LOOK_NOW, set.vibe, d));
     apply();
     pets_did(&pets, &pets_now, PET_NEW);
     touched();

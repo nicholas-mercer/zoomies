@@ -21,6 +21,7 @@ static void play(score_t *o, uint32_t engine, uint32_t seed, uint32_t vibe)
     static music_t m;
     creation_t c;
     uint32_t t, i, k;
+    vibe = SHELF[engine == E_LOOP ? LOOK_FIRST : LOOK_NOW][vibe];
     tune_creation(&c, seed, vibe, engine == E_LOOP ? ENGINE_LOOP : ENGINE_BAND, engine == E_LOOP ? LOOK_FIRST : LOOK_NOW);
     if (zoom >= 0) {
         c.zoom = (uint8_t)zoom;
@@ -218,10 +219,10 @@ static void table(uint32_t base)
 {
     static score_t o;
     static uint8_t first[NS][128];
-    static mean_t by[NVIBES][NKINDS][NM], all[NKINDS][NM];
+    static mean_t by[NSHELF][NKINDS][NM], all[NKINDS][NM];
     uint32_t e, v, i, k, q;
     for (e = 0; e < NKINDS; e++)
-        for (v = 0; v < NVIBES; v++) {
+        for (v = 0; v < NSHELF; v++) {
             mean_t *m = by[v][e];
             for (i = 0; i < NS; i++) {
                 play(&o, e, base + i * 7919u + v * 101u, v);
@@ -237,7 +238,7 @@ static void table(uint32_t base)
                 all[e][q].n += m[q].n, all[e][q].sum += m[q].sum;
         }
 #define SHOW(q, x) PCT[q] == 1 ? printf(" %.0f%% |", 100 * (x)) : printf(PCT[q] ? " %.1f x |" : " %.1f |", x)
-    printf("| %u bars, %u seeds a vibe, all 8 vibes |", NB, NS);
+    printf("| %u bars, %u seeds a vibe, the 8 on the shelf |", NB, NS);
     for (e = 0; e < NKINDS; e++)
         printf(" %s |", NAME[e]);
     printf("\n| --- | --- | --- | --- | --- | --- |\n");
@@ -248,9 +249,9 @@ static void table(uint32_t base)
         printf("\n");
     }
     printf("\n| By vibe: loop, band | 2 bars before | 8 before | heard before | different 2 bars | comes back | rubs | no tune | seeds alike |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
-    for (v = 0; v < NVIBES; v++) {
+    for (v = 0; v < NSHELF; v++) {
         static const uint8_t SOME[8] = {M_2, M_8, M_KIN, M_NEW, M_RETURN, M_CLASH, M_REST, M_SEEDS};
-        printf("| %s |", VIBES[v].name);
+        printf("| %s |", VIBES[SHELF[LOOK_NOW][v]].name);
         for (k = 0; k < 8u; k++) {
             double x = is(&by[v][E_LOOP][SOME[k]]), y = is(&by[v][E_BAND][SOME[k]]);
             PCT[SOME[k]] == 1 ? printf(" %.0f%%, %.0f%% |", 100 * x, 100 * y) : printf(" %.0f, %.0f |", x, y);
@@ -262,8 +263,8 @@ static void table(uint32_t base)
 static void hour(uint32_t engine, uint32_t seed, uint32_t vibe)
 {
     static const char *const FORM[NFORMS] = {"goes round", "asks, answers", "left hanging", "climbs", "stretched", "bare bones", "mirrored", "three against four", "waits", "late, dressed up", "drummed", "partner first"};
-    static const char *const CH[NCHORDS] = {"home", "away", "turned", "wide", "chapter's"}, *const GG[NG] = {"plain", "talks", "with the tune", "pedal", "walks", "few"};
-    static const char *const ZZ[NZED] = {"bell", "echo", "lace", "counter", "twin", "hush", "clock", "runs", "drips"}, *const SU[NSUBJ] = {"HOME", "partner", "new", "yours"};
+    static const char *const CH[NCHORDS] = {"home", "away", "turned", "wide", "chapter's"}, *const GG[NG] = {"plain", "talks", "with the tune", "pedal", "walks", "few", "rolls"};
+    static const char *const ZZ[NZED] = {"bell", "echo", "lace", "counter", "twin", "hush", "clock", "runs", "drips", "replies", "plucks"}, *const SU[NSUBJ] = {"HOME", "partner", "new", "yours"};
     static const char *const PA[MUS_SECTIONS] = {"waking up", "finding their feet", "everybody", "a breather", "zoomies", "just the cats", "settling down"};
     static music_t m;
     creation_t c;

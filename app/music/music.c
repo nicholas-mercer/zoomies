@@ -1189,6 +1189,12 @@ static void band_step(music_t *m, uint32_t step)
             lasting(m, was, band_ticks(m->bass, WHO_G, b->len));
         } else if (m->charge == CHARGE_RUN && (band_held(m->bass) ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u))
             emit(m, EV_BASS, low(music_bass(m)) + 12u, 98, band_held(m->bass) ? 7 : 1);
+    } else if (m->page.led && m->page.bass[k].len && (m->bed >> WHO_G & 1u) && music_awake(m, WHO_PANCAKE) && !building) {
+        const low_t *b = &m->page.bass[k];       /* you put G to bed in the middle of his tune: Pancake knows how it goes, until the next phrase is made without him */
+        was = m->nev;
+        emit(m, EV_NOTE, (uint32_t)(m->root + b->semi), b->vel, 64);
+        lasting(m, was, band_ticks(m->bass, WHO_PANCAKE, b->len));
+        notes++;
     }
     trip = trips(m, s);
     if (building) {

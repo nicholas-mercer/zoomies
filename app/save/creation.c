@@ -29,7 +29,7 @@ int creation_good(const creation_t *c)
     const phrase_t *h = &c->ph;
     mind_t mind;
     uint32_t i;
-    if (c->vibe >= SAVE_VIBES || c->zoom > 100u || c->bpm10 < 400u || c->bpm10 > 2200u || c->key > 11u || c->mood >= NMOODS
+    if (c->vibe >= SAVE_VIBES || (c->vibe >= SAVE_FIRST_VIBES && c->look < 2u) || c->zoom > 100u || c->bpm10 < 400u || c->bpm10 > 2200u || c->key > 11u || c->mood >= NMOODS
         || c->swing > 100u || c->own > 1u || c->octave < -2 || c->octave > 2 || h->caught > 1u || h->held > 1u || h->song > 1u
         || h->bed > 15u || h->out > 15u || h->section >= MUS_SECTIONS || (h->held && !h->caught) || (h->ways & ~WAYS_KNOWN)
         || c->look >= SAVE_LOOKS || (c->look && h->engine == ENGINE_LOOP) || h->engine >= NENGINES || (h->engine != ENGINE_LOOP && h->ways))
@@ -187,7 +187,7 @@ static int dev_get(const uint8_t *p, creation_t *c, prefs_t *pr, const uint8_t *
     c->look = 0;
     c->ph.song = p[18];
     c->ph.bed = p[19];
-    if (c->vibe >= SAVE_VIBES || p[12] > 1u || p[17] > 1u)
+    if (c->vibe >= SAVE_FIRST_VIBES || p[12] > 1u || p[17] > 1u)
         return 0;
     creation_fresh(c, feels[c->vibe]);
     c->ph.caught = p[17];

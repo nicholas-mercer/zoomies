@@ -3,9 +3,34 @@
 What each of the eight is for, how it is put together, and how to add one or make one better. On the branch of [the living band](LIVING-BAND.md) only, until that is merged.
 
 > **Everything below about how a vibe sounds is what was meant.** Whoever wrote these profiles could not hear them. They were worked out from what the code does and checked with measurements.
-> The directions are proposals too: nobody has approved them yet. What has been heard is in [the log](#what-has-been-heard).
+> The directions of the four worlds below are Nicholas's; whether the build gets there is not known. What has been heard is in [the log](#what-has-been-heard).
 
-## Who they are
+## The four worlds
+
+The third look (`LOOK_WORLDS`). Each is one plan for sound, playing, cats and room together.
+
+| | **BIG ROOM, SMALL CAT** | **3 AM** | **UNDER THE SOFA** (working name) | **RAINY WINDOW** |
+| --- | --- | --- | --- | --- |
+| Feeling | Dance alone, and feel it | A small creative moment, late: warm, curious, a little lonely | Heavy and strange, and you want to go nearer | Staying in. **Protected: he likes it as it is** |
+| G's part | Rolls between the beats and pulls forward | Sways; two bars that say a thing and turn it over | **He has the tune.** Short ones, long ones that open, then nothing | One long note |
+| Tune and chords | A line with body; chords wide and slow to open | A soft, damped, hollow key; short warm chords | Something small answers from far off, or doesn't dare | Slow to arrive, long to leave |
+| Rhythm | 124, straight, everything leaning on the pulse | 94, swung a little, small syncopations, gaps | 92, swung and dragging, a trip into the strong beats | 70, hardly any |
+| Harmony | Moody, F, open voicings | Midnight, E♭, sevenths | Spooky, A, rare light | Cozy, B♭ |
+| Development | Tension, a landing, something new after it, home | Another go at the same idea: replies, dressed up, left hanging | He leads, rests, and the room has it for a phrase | So slowly you notice afterwards |
+| Space | Wide and deep, moves with the pulse; the bass stays in the middle | Close, some depth | Close and dark; only the upper part of his voice goes out into the room | Big and dark |
+| Loudness | Room left for the landings | Soft, accents that mean something | Weight from the middle of his voice, not from more sub | Quiet on purpose, never gone |
+| The room | Nested frames that open with each new chord, light at the far end, a floor that glows with his notes | A lamp, a window that answers Zed, a clock a minute further each chapter | From the floor: the sofa gives and his shadow swells with his notes, eyes open while he means it | Slower rain; Zed's drip lands on the sill |
+| What would spoil it | A wall of sound, a build that is only louder, beams | Tape hiss, wrong notes on purpose, a drum loop; being SUNBEAM | Another dark preset; a sub nobody can hear; horror | Bounce, a sharp edge, or anybody improving it |
+
+**The nearest neighbours.** SUNBEAM leans back and lets its chords ring; 3 AM leans in, plays short, and answers itself. BLACK FUR sleeps, RUST CLAWS breaks, LASER POINTER can't stop; UNDER THE SOFA **speaks**: it is the only one where the bass has the tune.
+
+**Other names for UNDER THE SOFA:** TWO GREEN EYES, HEAVY PAWS. The name is one string in `VIBES[]`; nothing is saved by it.
+
+**TOY BOX** left the shelf in this look. It keeps its number (5), its sound and its name: one kept from before is still TOY BOX, and in an older look its shelf still has it. The new one is number 8, so neither can be taken for the other.
+
+## All of them, as the second look had them
+
+What the four above were before, and what the other four still are. **The rows for BIG ROOM and 3 AM are history**: `LOOK_OWN` keeps them for tunes made then.
 
 | Vibe | What it's for | How it moves | Its sound | Space | The cats | How it develops | What would spoil it |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -21,18 +46,16 @@ What each of the eight is for, how it is put together, and how to add one or mak
 **BIG ROOM against 3 AM.** Both were a wide saw over the same pad. Now one is wide, held, and never without its chords; the other is narrow, short, and has nothing under it. One breathes with the beat, the other
 ticks. **TOY BOX against RAINY WINDOW.** One is all beginnings: high, plucked, a chord a bar. The other is all endings: low, slow to arrive, a chord for two bars or more.
 
-**The one that's least sure is 3 AM.** *Alone* (close, dry, ticking) is in the build. *Weightless* (soft, far away, floating) is only on the listening page. It would sit nearer RAINY WINDOW.
-
 ## Listen for
 
 | Vibe | The question |
 | --- | --- |
-| BIG ROOM | Do the first ten seconds feel large before anything has happened? Does the long note carry, or does it lie there? |
+| BIG ROOM | Do you want to move before the first landing? Is it large, or only wide? |
 | BLACK FUR | Can you nod to it at half speed? Is there weight on a small speaker, or only on headphones? |
 | RUST CLAWS | Is the clang a character, or a mistake? Would you leave it on for five minutes? |
 | SUNBEAM | Does it lean back? Do the chords let go in time? |
-| 3 AM | Are the gaps tense, or empty? Does the clock keep you there, or drive you out? |
-| TOY BOX | Does it make you smile the third time? Is the top too sharp? |
+| 3 AM | Is it somebody making something, or background? Could you take it for SUNBEAM? |
+| UNDER THE SOFA | Would you hum what G plays? On a small speaker too? Is it a character, or only dark? |
 | RAINY WINDOW | Would you read a book to it? Is it ever in a hurry? |
 | LASER POINTER | Is it hypnotic after three minutes, or only the same? |
 
@@ -52,13 +75,17 @@ Measured on the build before (`5435f35`), with `tools/listen/apart.py`. One unit
 All eight as they come, on six seeds that weren't used while tuning: 48 of 48 clips are nearest their own vibe. **That says they differ. It doesn't say anybody will like it.** BIG ROOM and RUST CLAWS are still close in tone (1.0) and far
 apart in time (2.5).
 
+The third look, on six seeds that weren't used while tuning: 48 of 48 clips are nearest their own world, as they come and also with one key, tempo, mood and swing for all.
+As they come, 3 AM is 1.7 / 1.3 from SUNBEAM (tone / time). With key, tempo, mood and swing taken away it is 1.0 / 1.1: **those two are still the pair to listen to.** (A first try was at 0.9 / 0.8, so 3 AM got a shorter, hollower key.)
+UNDER THE SOFA is nearest to RUST CLAWS in tone (1.1, but 3.1 in time) and to BLACK FUR in time (0.9, but 3.5 in tone).
+
 ## How a vibe is put together
 
 | What | Where | Rule |
 | --- | --- | --- |
 | Which one it is | `VIBE_*` in `app/vibes.h` | Written in every creation. Never moved, never used again; a new one goes at the end |
 | Its name and colours | `VIBES[]` | Free to change |
-| The order PRESETS goes in | `SHELF[]` | Free to change. Nothing else depends on it |
+| The order PRESETS goes in, and which eight | `SHELF[look][]` | The newest look's is free to change. A vibe can leave it and still open |
 | Tempo, key, mood, swing, ZOOMIES, all the knobs, and the sound behind the knobs (`snd_vibe_t`) | `PROFILE[look][vibe]` | A **look**. A creation says which it was made with. A public one never changes |
 | How the band behaves: rhythms, breath, shapes, who rests, G's figures, Zed's habits, chords held or played, touch | A row in `app/music/manners.h`, `MANNER_*` | A creation's mind says which. A public row never changes |
 | What the player made of it | `set` in `app/app.c` | Only choosing a vibe, or a new tune in a sound you haven't touched, writes there |
@@ -68,15 +95,26 @@ The engine never asks which vibe it is. If a new one needs an `if`, what's missi
 **Held notes.** A note now has a length inside too (`snd_note()`, `snd_bass()`), the same as over MIDI. LENGTH and TAIL still shape it. What the vibe adds is how much a note **stays** while it's held (`lead.hold`) and how firmly it's
 **let go** (`lead.cut`). With both at 0 it sounds as it did before, and the first look has them at 0. SOFT delays the letting go, or a slow attack would leave nothing of a short note. No extra voices, no extra memory in the blocks.
 
+**G's voice** (`snd_vibe_t.voice`, `bass_voice()` in `app/sound/sound.c`). New in the third look, and 0 for everybody else. G was one oscillator and a filter: turned up, he was only louder and lower. For a tune he needs an upper half.
+So: two saws a little apart (`twin`), a mouth that opens while a note is held (`talk`) and so not on a short one, a start from below (`scoop`), and a soft clip (`drive`), all over a clean low sine that stays in the middle and is never driven.
+`room` sends some of the upper half, never the sine, to the echoes. FUZZY pushes the clip, BOUNCY shortens him and sharpens the start. It replaces his old code for a note, it isn't added to it. On one Mac a block with G in it took 14.8 µs with the voice and 15.3 with the old one: no dearer *there*. The FM-1 is unmeasured.
+
+**`deep`** is how far DIVE closes the filter. RAINY WINDOW starts so dark that the usual 4.2 octaves nearly silenced it (−36 dB). With 2.4 it is −25, the others −19 to −22. Nothing else in it changed.
+
+**Three more ways to play** (`manners.h`), which over MIDI are heard too: `front` gives the tune to G; `slur` ties or shortens his longer notes; `pair` makes his second bar another figure. And one bass part (rolls) and two for Zed (replies in the longest gap; plucks).
+
+**The room moves with what was played.** `heard()` in `app/ui/heard.h` looks in the main loop's own copy of the music for G's and Zed's last notes and the last chord: at most 32 steps, once a strip, nothing in the audio interrupt. `seen_as_heard()` in
+`tests/band_test.c` checks that it agrees with what was played, tick for tick.
+
 **The knobs.** BRIGHT, FUZZY, BOUNCY and DREAMY start in the middle in every vibe, with room both ways. PRESETS chooses a world and sets the knobs once; MOOD changes the notes and nothing else; the knobs change the sound and nothing else.
-No knob moves by itself.
+No knob moves by itself. FUZZY does little below 25: it takes away what grit there is, and then there is none.
 
 ## Making one better, or adding one
 
 1. **Write its row in the table above first**, with what would spoil it. If you can't say how it differs from its nearest neighbour in one sentence, it isn't one yet.
 2. **The manner.** Copy the nearest row in `manners.h` to the end, with a new `MANNER_*` in `band.h`. Until a build has been public you may change a row instead. Start with `gap`, `rest`, `touch` and the chords: they carry most of it.
-3. **The profile.** Before a release: change its row in the newest look. After: add a look (`NLOOKS`, `SAVE_LOOKS`, `LOOK_NOW`), with all eight in it. For a new vibe: a `VIBE_*` at the end, `VIBES`, `SHELF`, a row in **every** look
-   (older ones can repeat the newest), `SAVE_VIBES`, and its corner of the room in `app/ui/room.h`.
+3. **The profile.** Before a release: change its row in the newest look. After: add a look (`NLOOKS`, `SAVE_LOOKS`, `LOOK_NOW`), with a row for each vibe that changes; the rest fall back to the look before. For a new vibe: a `VIBE_*` at the end, `VIBES`, the newest look's `SHELF`, a row in the newest look,
+   `SAVE_VIBES`, and its corner of the room in `app/ui/room.h`.
 4. **Loudness last.** Render it and set `trim` until it's within 1 LU of the others (about −17 LUFS):
    ```bash
    tools/listen/make.sh
@@ -84,7 +122,7 @@ No knob moves by itself.
    `app/build/listen/levels.md` has every clip. The limiter should be at work 0% of the time as it comes.
 5. **Is it another one?** `python3 tools/listen/apart.py A=a1.wav,a2.wav,... B=b1.wav,...`, six seeds each, then again at one key, tempo and mood (`render key= bpm= mood= swing=`). Under 1.5 in both numbers, somebody will call them the same.
 6. **Is it still itself after ten minutes?** Give it a line in `stays_itself()` in `tests/band_test.c`.
-7. `./tests/run_tests.sh`. It checks that the tables are whole and in bounds, both ends of every knob, that held notes hold and everything stops, and that the first look plays what it always did.
+7. `./tests/run_tests.sh`. It checks that the tables are whole and in bounds, both ends of every knob, that held notes hold and everything stops, and that the first two looks play what they always did.
 8. **Then let somebody hear it**, without the names, on seeds nobody chose. Write what they said below. Numbers don't get a vibe into a release.
 
 ## What has been heard
@@ -92,10 +130,12 @@ No knob moves by itself.
 | When | Build | Who | What they said |
 | --- | --- | --- | --- |
 | 2026-12-30 | `5435f35`, before this | Nicholas | "Worlds better", most results feel unique. 3 AM, TOY BOX and RAINY WINDOW too alike. Not proud of the sounds yet |
-| | This one | Nobody yet | |
+| 2026-12-30 | `d8de7c0`, the second look | Nicholas | "The new demos sound much better and more distinct. This is a major improvement worth preserving." RAINY WINDOW: likes it already. 3 AM and TOY BOX: other directions wanted |
+| | The third look | Nobody yet | |
 
 ## Still open
 
 - Whether any of it is attractive. That takes ears.
 - A real FM-1: load, stacks, and how it sounds on its own speaker. [The measuring evening](FM1-MEASURING.md) has the steps.
-- RAINY WINDOW gets very quiet while you dive (−37 dB, the others −23 to −32).
+- Whether UNDER THE SOFA is its name.
+- The picture and the sound together: still pictures and a test say they agree, nobody has watched it with sound.

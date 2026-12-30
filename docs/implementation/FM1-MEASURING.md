@@ -31,9 +31,11 @@ Same FM-1, cable and power throughout. Headphones on, at a level you know.
    "This vibe" starts over when the vibe changes; "Longest block" is kept for each.
 3. **The worst case: 5 minutes in RUST CLAWS, then 5 in LASER POINTER.** ALGORITHM full. TAIL, WIDE, GROWL, GRIT, SWIRL, ECHO and ROOMY high. Hold black keys 8 and 9, throw
    yarn all the time, REC every 8 bars or so. Then 3 in RAINY WINDOW with LENGTH, TAIL and WIDE full: held notes keep all six voices busy for longest. If you can: a clock coming in, and a computer taking the MIDI. `params` after each.
+   **Then what is new: 3 minutes in UNDER THE SOFA** with FUZZY, BOUNCY, SQUELCH and GROWL full, then with all four knobs at 0; and 3 in BIG ROOM with DREAMY full, LENGTH and TAIL full, a drop every 16 bars.
+   Listen once on the FM-1's own speaker or a small one: can you hear what G plays, or only that something hums?
 4. During a drop: change the vibe, and pack a box. `params` once more. Write down what you heard.
 5. **Install the ordinary build** and do step 3 for RUST CLAWS only. Compare "Highest load" and "Blocks too late" with step 3: the difference is what measuring costs.
-6. **Install the one-core measuring build.** Steps 2 and 3. Notes may go ("Times a note had to go"): that's what it's for.
+6. **Install the one-core measuring build.** Steps 2 and 3, the new part of 3 too. Notes may go ("Times a note had to go"): that's what it's for.
 7. Put back what you want to play.
 
 Stop if it restarts by itself, or a note hangs for good. Write down the vibe, the minute and the counters if it still answers.
@@ -49,11 +51,13 @@ Commit: ______  Package SHA-256: ______  Memory chip: ______  Date: ______
 | RUST CLAWS | | | | | | | | |
 | SUNBEAM | | | | | | | | |
 | 3 AM | | | | | | | | |
-| TOY BOX | | | | | | | | |
+| UNDER THE SOFA | | | | | | | | |
 | RAINY WINDOW | | | | | | | | |
 | LASER POINTER | | | | | | | | |
 | Worst case, RUST CLAWS | | | | | | | | |
 | Worst case, LASER POINTER | | | | | | | | |
+| G's voice, UNDER THE SOFA | | | | | | | | |
+| Long tails, BIG ROOM | | | | | | | | |
 
 And once: main stack left ____, interrupt stack left ____, second core's ____ (−1: not measured), requests missed ____. The same table again for one core.
 

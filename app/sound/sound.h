@@ -47,8 +47,19 @@ typedef struct {
         float slide;                     /* how much of the way to his next note in a sample */
     } bass;
     float dark;                          /* the room's walls: 0.2 curtains .. 0.8 tiles */
+    /* G with a voice. All 0 until the third look: then he is the one oscillator he always was. With body there are two saws, driven, over a clean low
+     * sine: what a small speaker can play of him is made by the driving, and the low end stays one steady note under it */
+    struct {
+        float body;                      /* how much of him is above the low sine: 0 none, and none of the rest .. 1 */
+        float twin;                      /* how far apart the two are, a part of the note: 0.004 leans, 0.012 growls */
+        float drive;                     /* how hard they are pushed, before FUZZY has its say */
+        float talk;                      /* octaves his mouth opens while a note is held, slowly: a short one never gets there */
+        float scoop;                     /* semitones below, where a note that isn't tied to the last begins */
+        float room;                      /* how much of the body (never the low sine) goes out into the echoes and the room */
+    } voice;
+    float deep;                          /* octaves DIVE goes down. 0: the usual 4.2, too far for one that is dark already */
 } snd_vibe_t;
-#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f
+#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f
 
 void snd_init(void);
 void snd_vibe(const snd_vibe_t *v);

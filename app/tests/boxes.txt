@@ -86,7 +86,7 @@ wait 100
 expect p0 50
 expect octave 0
 expect bed 0
-expect bpm 126
+expect bpm 124
 expect song 1
 expect page 0
 expect boxes 4

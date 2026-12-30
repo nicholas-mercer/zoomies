@@ -22,13 +22,14 @@ typedef struct { uint8_t n, span; tnote_t note[TUNE_NOTES]; } tune_t;    /* span
 enum { SUBJ_HOME, SUBJ_OTHER, SUBJ_NEW, SUBJ_YOURS, NSUBJ };     /* the tune's own; its partner; this chapter's; made from what you threw */
 /* what can change, one or two at a time, while the rest goes on: how the tune is told, the chords, G, Zed, Mr. Pickles, how high */
 enum { DIM_FORM, DIM_CHORDS, DIM_BASS, DIM_ZED, DIM_DOG, DIM_REG, NDIM };
-enum { G_PLAIN, G_TALK, G_LOCK, G_PEDAL, G_WALK, G_FEW, NG };
-enum { ZED_BELL, ZED_ECHO, ZED_LACE, ZED_COUNTER, ZED_TWIN, ZED_HUSH, ZED_TICK, ZED_RUN, ZED_DRIP, NZED };
+enum { G_PLAIN, G_TALK, G_LOCK, G_PEDAL, G_WALK, G_FEW, G_ROLL, NG };
+enum { ZED_BELL, ZED_ECHO, ZED_LACE, ZED_COUNTER, ZED_TWIN, ZED_HUSH, ZED_TICK, ZED_RUN, ZED_DRIP, ZED_REPLY, ZED_PLUCK, NZED };
 enum { DOG_FULL, DOG_SEVEN, DOG_OPEN, DOG_BREATHE, NDOG };
 enum { CH_HOME, CH_AWAY, CH_TURNED, CH_WIDE, CH_CHAPTER, NCHORDS };
 #define NFORMS 12u
 /* how they play, by number: manners.h. The first four are FEEL_*. Never moved; a new one goes at the end */
-enum { MANNER_BIG_ROOM = NFEELS, MANNER_BLACK_FUR, MANNER_RUST_CLAWS, MANNER_SUNBEAM, MANNER_3AM, MANNER_TOY_BOX, MANNER_RAINY_WINDOW, MANNER_LASER, MANNERS };
+enum { MANNER_BIG_ROOM = NFEELS, MANNER_BLACK_FUR, MANNER_RUST_CLAWS, MANNER_SUNBEAM, MANNER_3AM, MANNER_TOY_BOX, MANNER_RAINY_WINDOW, MANNER_LASER,
+       MANNER_BIG_ROOM_2, MANNER_3AM_2, MANNER_SOFA, MANNERS };
 
 typedef struct {
     tune_t subj[NSUBJ];
@@ -62,6 +63,7 @@ typedef struct {
     uint8_t bat, fix;                    /* a step he plays otherwise than it was; one where the home tune is back. 255: none */
     uint8_t lift;                        /* the step where the pad lets go, 255: it doesn't */
     uint8_t mood, style;                 /* what it was worked out for */
+    uint8_t led;                         /* the tune is in bass[]: G has it, and tune[] is what Pancake says to that */
 } page_t;
 
 typedef struct { uint8_t zoom, tangle, cheer, bed, song, feel; } asked_t;          /* the player's side of it, when a phrase is planned */

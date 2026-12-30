@@ -9,15 +9,12 @@ import subprocess
 import sys
 
 out = pathlib.Path(sys.argv[1])
-VIBES = ["BIG ROOM, SMALL CAT", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER"]
-AFTER = {0: "Enormous and moving. A long singing line over a room that breathes with the beat",
-         1: "Heavy and slow, close to the floor. Something large is asleep and you are careful",
-         2: "Metal, teeth, a machine that is nearly broken",
-         3: "Warm, unhurried, a little behind the beat",
-         4: "Alone, close, almost dry. The house ticks. Mostly gaps",
-         5: "Small, quick, wound up. Everything short and plucked",
-         6: "Staying in. Slow, low, soft at the edges, long tails",
-         7: "Narrow, tight, hypnotic. One thing, chased"}
+NAME = {0: "BIG ROOM, SMALL CAT", 4: "3 AM", 8: "UNDER THE SOFA", 6: "RAINY WINDOW"}
+MEANT = {0: "Dance alone and feel it. A pulse you can lean on, G pulling you forward between the beats, and a room that opens with the chords",
+         4: "One lamp on, making something. Close, warm and a little lonely, with small answers",
+         8: "G has the tune. Heavy, low, a little strange; something small answers from far off, or doesn't dare",
+         6: "As you liked it. Only the dive is new: it goes half as deep, so it no longer all but disappears"}
+KNOBS = ("BRIGHT", "FUZZY", "BOUNCY", "DREAMY")
 LOUD, CEILING = -18.0, -1.0
 commit = subprocess.run(["git", "describe", "--always", "--dirty", "--exclude=*"], capture_output=True, text=True).stdout.strip()
 
@@ -64,34 +61,36 @@ def log(vibe, seed, minutes):
     return f'<details><summary>What happens when</summary><div class="log">{table(lines[0], keep)}</div></details>'
 
 
-FOUR = (0, 4, 5, 6)
-part = [f"""<h2>1. The four that were too alike</h2>
-<p>Left: the build you heard. Right: now. Same seeds, 1 minute each.</p>
-{table(["", "Before", "Now"], [[f"<b>{VIBES[v]}</b><br>{AFTER[v]}<br><small>seed {s}</small>", play(f"four-{v}-{s}-0"), play(f"four-{v}-{s}-1")] for v in FOUR for s in (21, 22)])}
-<p><b>Listen for.</b> The first 10 seconds: would you know which one it is? From 0:30: is it still only itself?</p>
-<h3>3 AM: which one?</h3><p>The one direction I am least sure of. The first is what is in the build; the second is only here.</p>
-{table(["", "Alone: close, dry, ticking", "Weightless: soft, far off, floating"], [[f"seed {s}", play(f"four-4-{s}-1"), play(f"other-4-{s}")] for s in (21, 22)])}"""]
-if "all-0-41" in LEVEL:
-    order = [5, 2, 6, 0, 7, 3, 1, 4]                        # (written down once; not by how they sound)
-    part += [f"""<h2>2. Which is which?</h2><p>Eight vibes, one key, one mood, one loudness, from 20 seconds in. Tempo and swing are their own. Say it out loud before you look.</p>
-{table(["", ""], [[f"<b>{i + 1}</b>", play(f"blind-{v}").replace(f"blind-{v}.flac", "#").split("<br>")[0].replace(f"blind-{v}.m4a", f"which-{i + 1}.m4a")] for i, v in enumerate(order)])}
-<details><summary>Answers</summary>{", ".join(f"{i + 1}: {VIBES[v]}" for i, v in enumerate(order))}</details>""",
-             f"""<h2>3. All eight</h2><p>Three seeds each, 40 seconds. The same vibe three times over should be three tunes in one world.</p>
-{table(["", "seed 41", "seed 42", "seed 43"], [[f"<b>{VIBES[v]}</b><br>{AFTER[v]}"] + [play(f"all-{v}-{s}") for s in (41, 42, 43)] for v in range(8)])}""",
-             f"""<h2>4. Left alone</h2><p>Ten minutes each, seed 31.</p>{"".join(f"<h3>{VIBES[v]}</h3>{play(f'ten-{v}')}{log(v, 31, 10)}" for v in (0, 4, 6))}
-<h3>Looking in on one hour of BIG ROOM</h3>{table(["", ""], [[f"{m} minutes in", play(f"hour-{m}")] for m in (0, 15, 30, 59)])}""",
-             f"""<h2>5. With the easy differences taken away</h2><p>One key (A), one tempo (100), one mood (cozy), no swing. If two are the same here, it is not the tempo that kept them apart.</p>
-{table(["", "Its own music and sound", "BIG ROOM's music, in its sound"], [[f"<b>{VIBES[v]}</b>", play(f"even-{v}"), play(f"tune-{v}")] for v in FOUR])}"""]
-    for i, v in enumerate(order):
-        (out / f"which-{i + 1}.m4a").write_bytes((out / f"blind-{v}.m4a").read_bytes())
-(out / "index.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Zoomies: every vibe worth choosing</title>
-<style>body{{font:16px/1.5 system-ui;max-width:1080px;margin:2rem auto;padding:0 1rem;color:#222;background:#faf8f4}}td,th{{padding:.5rem .9rem .5rem 0;text-align:left;vertical-align:top}}td:first-child{{max-width:17rem}}
-audio{{width:270px}}small{{color:#777}}.log{{font-size:13px;max-height:24rem;overflow:auto}}.log td,.log th{{padding:.1rem .7rem .1rem 0}}summary{{cursor:pointer;margin:.6rem 0}}
+def film(v):
+    return f'<video controls preload="metadata" width="300" src="film-{v}.mp4"></video>'
+
+
+def who(v):
+    return f"<b>{NAME[v]}</b><br>{MEANT[v]}"
+
+
+NEW = (0, 4, 8)
+part = [f"""<h2>1. What you heard, and now</h2><p>Same seeds, 75 seconds. Left is the build you listened to (d8de7c0).</p>
+{table(["", "What you heard", "Now"], [[who(v) + f"<br><small>seed {s}" + (". Left is TOY BOX, whose place it takes" if v == 8 else "") + "</small>", play(f"pair-{v}-{s}-1"), play(f"pair-{v}-{s}-2")] for v in NEW for s in (121, 122)])}
+<h3>RAINY WINDOW, the one to leave alone</h3><p>The same, sample for sample, as what you heard, until you dive.</p>{play("pair-6-121-2")}<br>{play("pair-6-122-2")}""",
+        f"""<h2>2. In their rooms</h2><p>Forty seconds each of the screen and the sound together, on one clock, straight from the simulator.</p>
+{table(["", ""], [[who(v), film(v)] for v in (0, 4, 8, 6)])}
+<p><b>How far this was checked.</b> Whoever made it looked at still pictures and strips of frames, and can't watch it with sound. A test confirms that the room is told of G's and Zed's notes in the same tick they are played, and of
+nothing that wasn't. How a real FM-1's screen keeps up is not known.</p>""",
+        f"""<h2>3. Tunes nobody chose</h2><p>Four new seeds each, 45 seconds.</p>
+{table(["", "141", "142", "143", "144"], [[f"<b>{NAME[v]}</b>"] + [play(f"more-{v}-{s}") for s in (141, 142, 143, 144)] for v in NEW])}""",
+        f"""<h2>4. Left alone</h2><p>Ten minutes each, seed 131.</p>{"".join(f"<h3>{NAME[v]}</h3>{play(f'ten-{v}')}{log(v, 131, 10)}" for v in (8, 4, 0, 6))}""",
+        f"""<h2>5. The four knobs</h2><p>One seed, 20 seconds, one knob at 10, 50 and 90, the others in the middle. Loudness is evened out here too, so listen for the character.</p>
+{"".join(f"<h3>{NAME[v]}</h3>" + table(["", "10", "50", "90"], [[KNOBS[k]] + [play(f"knob-{v}-{k}-{x}") for x in (10, 50, 90)] for k in range(4)]) for v in (0, 4, 8, 6))}
+<h3>For a pedal of your own</h3><p>ECHO, ROOMY and SWIRL at 0.</p>{table(["", ""], [[NAME[v], play(f"dry-{v}")] for v in NEW])}"""]
+(out / "index.html").write_text(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Zoomies: four worlds</title>
+<style>body{{font:16px/1.5 system-ui;max-width:1240px;margin:2rem auto;padding:0 1rem;color:#222;background:#faf8f4}}td,th{{padding:.5rem .9rem .5rem 0;text-align:left;vertical-align:top}}td:first-child{{max-width:17rem}}
+audio{{width:250px}}small{{color:#777}}.log{{font-size:13px;max-height:24rem;overflow:auto}}.log td,.log th{{padding:.1rem .7rem .1rem 0}}summary{{cursor:pointer;margin:.6rem 0}}
 @media(prefers-color-scheme:dark){{body{{color:#eee;background:#1c1a18}}a{{color:#9cf}}small{{color:#aaa}}}}</style>
-<h1>Every vibe worth choosing</h1>
-<p>Build {commit}. The FM-1's own code, run on a computer. <b>Whoever made these could not hear them</b>: they were worked out and measured, and every word about how one sounds is what was meant, not what is known. No clip was swapped for a better one.
-Each is brought to {LOUD:.0f} LUFS with one gain, so none wins by being louder.</p>
-<h2>While you listen</h2><ol><li>Which would I choose today, and for what mood?</li><li>Can I tell the worlds apart without the labels?</li><li>Does each have a sound I want to touch?</li>
-<li>Is any pair still interchangeable?</li><li>Do I want to keep listening?</li></ol>
+<h1>Four worlds</h1>
+<p>Build {commit}. The FM-1's own code, run on a computer. <b>Whoever made these can't hear them</b>: every word about how one sounds is what was meant. What you said about the last build says nothing about this one.
+No clip was swapped for a better one. Each is brought to {LOUD:.0f} LUFS with one gain, so none wins by being louder; "as it came" is untouched.</p>
+<h2>While you listen</h2><ol><li><b>UNDER THE SOFA:</b> would you hum what G plays? Is it a character, or only dark?</li><li><b>3 AM:</b> is it somebody making something, or background? Is it far enough from SUNBEAM?</li>
+<li><b>BIG ROOM:</b> do you want to move before the first big landing?</li><li><b>All of them:</b> which one do you want to stay in?</li></ol>
 {"".join(part)}
 <h2>Levels</h2><p><a href="levels.md">levels.md</a>: every clip as it came, and the gain it got here.</p></html>""")

@@ -14,7 +14,7 @@ static void tune_creation(creation_t *c, uint32_t seed, uint32_t vibe, uint32_t 
     const profile_t *v = profile(look, vibe);
     memset(c, 0, sizeof *c);
     c->vibe = (uint8_t)vibe;
-    c->look = (uint8_t)look;
+    c->look = (uint8_t)(engine == ENGINE_LOOP ? look : look_of(look, vibe));
     c->zoom = v->zoom;
     c->bpm10 = v->bpm10;
     c->key = v->key;

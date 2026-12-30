@@ -4,6 +4,7 @@
  * the same state and the fastest counts, so what else this computer does stays out of it. */
 #include "tune.h"
 #include "../../app/play.h"
+#include <stddef.h>
 #include <time.h>
 uint32_t plat_lock(void) { return 0; }
 void plat_unlock(uint32_t f) { (void)f; }
@@ -32,8 +33,8 @@ int main(void)
     printf("a block of sound (256 frames, one core, everything playing): %.1f us at its lightest\n", block / 1000);
     for (e = 0; e < NENGINES; e++) {
         uint64_t worst[33] = {0}, put = 0, fresh = ~0ull;
-        for (v = 0; v < NVIBES; v++) {
-            tune_creation(&c, 77u + v, v, e, e == ENGINE_LOOP ? LOOK_FIRST : LOOK_NOW);
+        for (v = 0; v < NSHELF; v++) {
+            tune_creation(&c, 77u + v, SHELF[e == ENGINE_LOOP ? LOOK_FIRST : LOOK_NOW][v], e, e == ENGINE_LOOP ? LOOK_FIRST : LOOK_NOW);
             tune_begin(&m, &c);
             m.log = &log;
             for (t = 0; t < 400u * BAR; t++) {

@@ -29,8 +29,11 @@ typedef struct {
     /* G */
     uint8_t kind;                        /* BASS_*: how long his notes are */
     uint16_t fig[4];                     /* his figures, a bar of sixteenths */
+    uint8_t pair;                        /* the second of two bars is another of his figures: he says a thing, and turns it over */
     uint8_t oom;                         /* the second half of a bar is on the fifth */
     uint8_t g[5][4];                     /* G_*, by how lively it is. The first in the middle row is what you hear first */
+    uint8_t front;                       /* the tune is his. Pancake answers him, and has it only while G rests (band.c g_leads) */
+    uint8_t slur;                        /* % of its place a note of three steps or more fills: over 100 it is tied to the next. 0: touch_g, as the short ones */
     /* Zed */
     uint8_t z[5][4];                     /* ZED_*, the same */
     int8_t up;                           /* steps of the mood from where she usually is */
@@ -123,4 +126,31 @@ static const manner_t MANNER[MANNERS] = {
         .g = {{G_PEDAL, G_PLAIN, G_PEDAL, G_FEW}, {G_PEDAL, G_PLAIN, G_PEDAL, G_PLAIN}, {G_PLAIN, G_PEDAL, G_PLAIN, G_PEDAL}, {G_PLAIN, G_PEDAL, G_PLAIN, G_PLAIN}, {G_PLAIN, G_PEDAL, G_PLAIN, G_PEDAL}},
         .z = {{ZED_HUSH, ZED_TICK, ZED_HUSH, ZED_TICK}, {ZED_TICK, ZED_HUSH, ZED_ECHO, ZED_TICK}, {ZED_TICK, ZED_ECHO, ZED_TWIN, ZED_TICK}, {ZED_LACE, ZED_TICK, ZED_TWIN, ZED_LACE}, {ZED_LACE, ZED_TWIN, ZED_LACE, ZED_TICK}},
         .up = 1, .dog = D_FULL | D_OPEN, .comp = {R(0, 2, 0, 2), R(0, 0, 0, 2)}, .comp_len = 1, .mid = 8, .touch = 50, .touch_g = 60, .touch_z = 6, .accent = 170, .ghost = 0},
+
+    /* ---- the third look. What each is for: docs/implementation/VIBES.md */
+
+    /* alone in your room, and dancing: a pulse with somewhere to go, a line with body, and the chord picked out one note at a time against the four. It
+     * turns over every bar or two, opens up, and comes back to what you know */
+    [MANNER_BIG_ROOM_2] = {.gap = {3, 3, 2, 6, 3, 4, 3, 5}, .two = 85, .rest = {5, 4, 2, 3}, .shape = {SHAPE_ARCH, SHAPE_RISE, SHAPE_ARCH, SHAPE_DIP, SHAPE_RISE, SHAPE_FALL}, .wide = {3, 3},
+        .reg = {4, 3}, .late = 1, .tell = T_ROUND | T_ANSWER | T_CLIMB | T_MIRROR | T_THREES | T_WAIT | T_OTHER, .opens = 2, .in = {0, 1, 0}, .calm = 1, .lively = 4, .lift = 110, .drops = 1, .stay = {0, 3, 0, 4, 0, 1, 3, 2},
+        .kind = BASS_OFFBEAT, .fig = {R(A, 2, 2, 2), R(2, 2, A, 2), R(A, 2, 3, 2), R(2, 3, 2, 2)},
+        .g = {{G_FEW, G_PEDAL, G_FEW, G_PLAIN}, {G_PLAIN, G_FEW, G_PEDAL, G_ROLL}, {G_ROLL, G_PLAIN, G_WALK, G_ROLL}, {G_ROLL, G_WALK, G_PEDAL, G_ROLL}, {G_ROLL, G_LOCK, G_ROLL, G_WALK}},
+        .z = {{ZED_HUSH, ZED_BELL, ZED_REPLY, ZED_HUSH}, {ZED_REPLY, ZED_COUNTER, ZED_PLUCK, ZED_ECHO}, {ZED_PLUCK, ZED_COUNTER, ZED_PLUCK, ZED_ECHO}, {ZED_PLUCK, ZED_TWIN, ZED_PLUCK, ZED_COUNTER}, {ZED_PLUCK, ZED_LACE, ZED_TWIN, ZED_PLUCK}},
+        .up = 0, .dog = D_OPEN | D_SEVEN | D_FULL, .mid = 5, .touch = 92, .touch_g = 66, .touch_z = 14, .accent = 110, .ghost = 14},
+
+    /* one lamp on, making something: a small idea with a lilt, a reply, another go at it. Soft hands on the keys, a bass that sways, and nobody in a hurry or alone in it */
+    [MANNER_3AM_2] = {.gap = {2, 3, 1, 3, 4, 3, 2, 6}, .two = 80, .rest = {7, 5, 5, 3}, .shape = {SHAPE_DIP, SHAPE_ARCH, SHAPE_STAIR, SHAPE_DIP, SHAPE_PIVOT, SHAPE_FALL}, .wide = {3, 2}, .stuck = 14,
+        .reg = {4, 2}, .late = 1, .tell = T_ANSWER | T_HANG | T_ROUND | T_CLIMB | T_WAIT | T_DRESS | T_DRUM | T_OTHER, .opens = 5, .in = {1, 2, 3}, .calm = 1, .lively = 3, .lift = 50, .stay = {0, 4, 3, 0, 2, 0, 4, 3},
+        .kind = BASS_LOPE, .fig = {R(8, 1, 0, 2), R(8, 0, 3, 0), R(9, 0, 2, 0), R(8, 2, 1, 0)}, .pair = 1,
+        .g = {{G_FEW, G_PLAIN, G_FEW, G_PLAIN}, {G_PLAIN, G_TALK, G_FEW, G_WALK}, {G_PLAIN, G_TALK, G_WALK, G_PLAIN}, {G_TALK, G_PLAIN, G_LOCK, G_WALK}, {G_TALK, G_LOCK, G_PLAIN, G_WALK}},
+        .z = {{ZED_HUSH, ZED_REPLY, ZED_BELL, ZED_HUSH}, {ZED_REPLY, ZED_HUSH, ZED_BELL, ZED_REPLY}, {ZED_REPLY, ZED_BELL, ZED_ECHO, ZED_REPLY}, {ZED_REPLY, ZED_COUNTER, ZED_ECHO, ZED_RUN}, {ZED_REPLY, ZED_ECHO, ZED_RUN, ZED_COUNTER}},
+        .up = 0, .dog = D_SEVEN | D_OPEN, .comp = {R(9, 0, 2, 0), R(8, 0, 0, 1)}, .comp_len = 3, .mid = 5, .touch = 70, .touch_g = 74, .touch_z = 16, .accent = 135, .ghost = 30, .slur = 92},
+
+    /* under the sofa: the tune is G's, down where it is dark. Short ones and long ones, then nothing; a small voice answers from far off, or doesn't */
+    [MANNER_SOFA] = {.gap = {3, 1, 2, 2, 5, 3, 1, 4}, .two = 90, .rest = {6, 5, 4, 3}, .shape = {SHAPE_FALL, SHAPE_PIVOT, SHAPE_DIP, SHAPE_STAIR, SHAPE_RISE, SHAPE_PIVOT}, .wide = {3, 2}, .stuck = 18,
+        .reg = {6, 2}, .late = 1, .tell = T_ANSWER | T_ROUND | T_CLIMB | T_MIRROR | T_WAIT | T_DRUM | T_OTHER, .opens = 1, .in = {0, 2, 1}, .calm = 1, .lively = 4, .lift = 40, .stay = {5, 1, 0, 3, 5, 0, 1, 3},
+        .kind = BASS_LOPE, .fig = {R(8, 1, 0, 2), R(9, 0, 4, 0), R(8, 0, 1, 2), R(8, 2, 0, 1)}, .front = 1,
+        .g = {{G_FEW, G_PLAIN, G_FEW, G_PEDAL}, {G_PLAIN, G_TALK, G_PEDAL, G_FEW}, {G_TALK, G_PEDAL, G_LOCK, G_PLAIN}, {G_TALK, G_LOCK, G_PEDAL, G_PLAIN}, {G_LOCK, G_TALK, G_PEDAL, G_LOCK}},
+        .z = {{ZED_HUSH, ZED_BELL, ZED_HUSH, ZED_DRIP}, {ZED_HUSH, ZED_BELL, ZED_DRIP, ZED_HUSH}, {ZED_BELL, ZED_DRIP, ZED_REPLY, ZED_HUSH}, {ZED_REPLY, ZED_TICK, ZED_BELL, ZED_DRIP}, {ZED_TICK, ZED_REPLY, ZED_BELL, ZED_ECHO}},
+        .up = 2, .dog = D_OPEN | D_BREATHE | D_SEVEN, .mid = 3, .touch = 96, .touch_g = 48, .touch_z = 28, .accent = 140, .ghost = 60, .slur = 106},
 };

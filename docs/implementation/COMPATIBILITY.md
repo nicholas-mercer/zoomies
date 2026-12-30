@@ -52,15 +52,17 @@ On the same branch only. A creation also says which **look** its vibe had: byte 
 | Byte 22 | Look | Written as |
 | --- | --- | --- |
 | 0 | As every release to 1.2.4-beta1 had them, and the first build of the living band | Version 1, 2 or 3, as before |
-| 1 | Each vibe with a sound and a manner of its own | Version 4 |
+| 1 | Each vibe with a sound and a manner of its own (`d8de7c0`) | Version 4 |
+| 2 | Three of them anew, and vibe 8 | Version 4 |
 
 1. **A loop always has look 0.** Everything made with a public release reads the same settings it always did.
-2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. `first_look()` in `tests/band_test.c` holds the code to it, with numbers made by that build's own code (`5435f35`).
-3. **That earlier build can't open what this one makes.** It says "from a later Zoomies" and touches nothing. The boxes are one file: with one new tune in them, the earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
+2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with look 1. `earlier_looks()` in `tests/band_test.c` holds the code to both, with numbers made by those builds' own code (`5435f35`, `d8de7c0`).
+3. **The earlier builds of this branch can't open what this one makes.** They say "from a later Zoomies" and touch nothing. The boxes are one file: with one new tune in them, an earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
 4. A tune gets the new look when it's a new tune (ARP, a clean slate), or when you turn PRESETS on a tune of the band's that isn't caught, because that makes it afresh. HOME brings the old one back. A caught tune, and a loop, keep the look they have.
    With a sound you've changed yourself, ARP keeps the sound and its look.
 5. A look or a vibe this build doesn't have is "from a later Zoomies", never damage.
-6. The vibes are kept by number (`VIBE_*`). The order on the PRESETS knob is another table, and can change.
+6. The vibes are kept by number (`VIBE_*`). The order on the PRESETS knob is another table, one a look, and can change.
+7. **TOY BOX is number 5 for good.** In look 2 it isn't on the shelf, and what took its place is number 8, which looks 0 and 1 don't have: a creation that says so is refused. An old TOY BOX keeps its name, sound and colours.
 
 ## Who opens what
 

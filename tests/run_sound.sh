@@ -20,7 +20,8 @@ for p in $a $b $c $d $e $f $g; do wait $p; done
 pids=
 for t in music save pets shape band; do "$out/${t}_test" > "$out/$t.txt" 2>&1 & pids="$pids $!"; done
 for e in 0 1 2; do for n in 1 2 3 4 5 6 7; do "$out/midi_test" $n $e > "$out/midi$n$e.txt" 2>&1 & pids="$pids $!"; done; done
-for l in 0 1; do "$out/sound_test" load $l > "$out/load$l.txt" 2>&1 & pids="$pids $!"; done
+"$out/midi_test" 8 2 > "$out/midi82.txt" 2>&1 & pids="$pids $!"      # (the vibe that only the band has)
+for l in 0 1 2; do "$out/sound_test" load $l > "$out/load$l.txt" 2>&1 & pids="$pids $!"; done
 "$out/sound_test" gate > "$out/gate.txt" 2>&1 & pids="$pids $!"
 v=0
 n=$("$out/sound_test" count)
@@ -28,6 +29,6 @@ while [ $v -lt "$n" ]; do "$out/sound_test" $v > "$out/vibe$v.txt" 2>&1 & pids="
 bad=0
 for p in $pids; do wait "$p" || bad=1; done
 cat "$out"/midi??.txt
-for t in music shape save pets band load0 load1 gate; do cat "$out/$t.txt"; done
+for t in music shape save pets band load0 load1 load2 gate; do cat "$out/$t.txt"; done
 cat "$out"/vibe*.txt
 exit $bad

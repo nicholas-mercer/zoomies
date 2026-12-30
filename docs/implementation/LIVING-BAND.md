@@ -1,6 +1,6 @@
 # The living band
 
-An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** The first build was heard once, and found much better, with three vibes too alike; nobody has judged it since that was changed. The numbers below say what it does, not that it's
+An experiment, on a branch: a second engine for new tunes. What each vibe is, and how it's made: [the vibes](VIBES.md). **Nobody has heard it on an FM-1.** Two builds have been heard, on a computer: the second (`d8de7c0`) was found much better and more distinct. Nobody has judged what came after it: four worlds with a clearer direction each. The numbers below say what it does, not that it's
 good. The old engine is still there, note for note, for everything already made.
 
 ## Why the loop settles
@@ -144,33 +144,33 @@ Versions 3 and 4 of a creation: [COMPATIBILITY.md](COMPATIBILITY.md). In short: 
 
 `tools/listen/study.c`. Three known things stand beside them, because a number that can't tell those from music is no use. The seeds here were looked at once, after everything was done.
 
-| 256 bars, 12 seeds a vibe, all 8 vibes | the loop (1.2.4) | **the living band** | control: the same two bars | control: ostinato | control: shuffled |
+| 256 bars, 12 seeds a vibe, the 8 on the shelf | the loop (1.2.4) | **the living band** | control: the same two bars | control: ostinato | control: shuffled |
 | --- | --- | --- | --- | --- | --- |
-| tune: the same note as 2 bars before | 51% | 22% | 100% | 65% | 2% |
-| ... as 8 bars before | 31% | 39% | 100% | 100% | 2% |
-| ... as 32 bars before | 23% | 12% | 100% | 100% | 2% |
-| rhythm of the tune as 2 bars before | 73% | 57% | 100% | 86% | 17% |
-| turns of phrase heard before in it | 72% | 71% | 100% | 100% | 32% |
-| different 2-bar tunes, of the 128 | 107.3 | 92.7 | 0.9 | 1.9 | 117.0 |
-| comes back after 16 bars or more as something else | 1.9 | 6.3 | 0.0 | 0.0 | 0.0 |
-| different chord sequences of 8 bars, of the 32 | 3.0 | 15.0 | 1.0 | 1.0 | 32.0 |
-| notes on a beat that rub against the chord | 14% | 5% | 6% | 8% | 15% |
-| 2 bars without the tune | 8% | 4% | 6% | 5% | 4% |
+| tune: the same note as 2 bars before | 51% | 20% | 100% | 60% | 2% |
+| ... as 8 bars before | 31% | 36% | 100% | 100% | 2% |
+| ... as 32 bars before | 23% | 10% | 100% | 100% | 2% |
+| rhythm of the tune as 2 bars before | 73% | 52% | 100% | 81% | 15% |
+| turns of phrase heard before in it | 72% | 68% | 100% | 100% | 27% |
+| different 2-bar tunes, of the 128 | 107.3 | 85.2 | 0.8 | 1.7 | 110.8 |
+| comes back after 16 bars or more as something else | 1.9 | 6.8 | 0.0 | 0.0 | 0.0 |
+| different chord sequences of 8 bars, of the 32 | 3.0 | 15.8 | 1.0 | 1.0 | 32.0 |
+| notes on a beat that rub against the chord | 14% | 5% | 6% | 9% | 17% |
+| 2 bars without the tune | 8% | 9% | 17% | 15% | 8% |
 | busiest eighth against calmest, notes a bar | 3.2 x | 2.2 x | 1.0 x | 1.0 x | 1.6 x |
-| Zed plays where the tune doesn't | 70% | 81% | 85% | 84% | 73% |
-| G plays with the tune | 70% | 41% | 38% | 39% | 27% |
-| different bars of bass, of the 256 | 10.8 | 34.8 | 1.2 | 1.2 | 30.1 |
-| two seeds: the same note in the first 8 bars | 9% | 5% | 4% | 4% | 3% |
-| two seeds: the same rhythm | 47% | 27% | 24% | 25% | 22% |
+| Zed plays where the tune doesn't | 70% | 84% | 92% | 91% | 76% |
+| G plays with the tune | 70% | 36% | 33% | 34% | 24% |
+| different bars of bass, of the 256 | 10.8 | 47.2 | 1.4 | 1.4 | 39.3 |
+| two seeds: the same note in the first 8 bars | 9% | 5% | 3% | 4% | 3% |
+| two seeds: the same rhythm | 47% | 26% | 23% | 24% | 21% |
 
 | By vibe: loop, band | 2 bars before | 8 before | heard before | different 2 bars | comes back | rubs | no tune | seeds alike |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BIG ROOM, SMALL CAT | 63%, 27% | 39%, 41% | 77%, 70% | 111, 86 | 1, 7 | 6%, 3% | 8%, 3% | 9%, 2% |
+| BIG ROOM, SMALL CAT | 63%, 31% | 39%, 40% | 77%, 72% | 111, 87 | 1, 8 | 6%, 3% | 8%, 3% | 9%, 4% |
 | BLACK FUR | 57%, 13% | 35%, 37% | 61%, 61% | 92, 64 | 3, 8 | 24%, 5% | 8%, 11% | 13%, 3% |
 | RUST CLAWS | 4%, 5% | 4%, 35% | 80%, 67% | 118, 122 | 4, 6 | 25%, 8% | 8%, 1% | 6%, 4% |
 | SUNBEAM | 62%, 26% | 38%, 45% | 72%, 79% | 105, 87 | 1, 8 | 1%, 4% | 8%, 2% | 11%, 3% |
-| 3 AM | 56%, 29% | 37%, 43% | 76%, 68% | 115, 75 | 1, 7 | 28%, 5% | 8%, 5% | 9%, 6% |
-| TOY BOX | 51%, 29% | 28%, 37% | 69%, 74% | 117, 125 | 2, 3 | 1%, 3% | 8%, 0% | 8%, 5% |
+| 3 AM | 56%, 22% | 37%, 39% | 76%, 71% | 115, 91 | 1, 8 | 28%, 7% | 8%, 5% | 9%, 6% |
+| UNDER THE SOFA | 51%, 18% | 28%, 13% | 69%, 42% | 117, 47 | 2, 5 | 1%, 4% | 8%, 36% | 8%, 1% |
 | RAINY WINDOW | 65%, 17% | 40%, 39% | 65%, 64% | 82, 54 | 2, 10 | 23%, 5% | 8%, 11% | 12%, 6% |
 | LASER POINTER | 51%, 32% | 28%, 35% | 76%, 87% | 118, 128 | 1, 2 | 6%, 3% | 8%, 0% | 7%, 10% |
 
@@ -188,6 +188,7 @@ Versions 3 and 4 of a creation: [COMPATIBILITY.md](COMPATIBILITY.md). In short: 
 How to read it:
 
 - **Less of the same, and more that returns.** Half as much is as it was two bars ago, and somewhat more is as it was eight bars ago: it repeats in phrases now. What comes back after an absence more than tripled.
+- **UNDER THE SOFA counts differently.** "Tune" here is Pancake's, and there it's G's: that's why two bars without it are most common there (see its row), and why it brings the other averages down.
 - **It isn't noise.** Seven in ten of its turns of phrase have been heard before in the tune; shuffled, three.
 - **"Different 2-bar tunes" can't tell them apart.** The loop has as many: one ghost note makes a new one. It's left in as a warning.
 - **At ZOOMIES 0 the loop comes back more often** (7.6 against 4.2): with four notes in two bars, much is alike by accident. At 100 the ghosts bury most of the returns.
@@ -196,7 +197,7 @@ How to read it:
 
 How it got there, so nobody has to wonder: the band was tuned on seeds from 1 (`dev`), then checked on a second set (`held`), which agreed. An hour's log then showed the plain tellings taking 64% of the time, which no
 number had said. That was changed twice, after looking at two sets, so the table is from a third (`last`). The vibes were then given manners of their own ([the vibes](VIBES.md)), tuned on other seeds, and the
-table was made again on the same third set: twice, because a log then showed 3 AM going nearly a minute without its tune, and that was changed too.
+table was made again on the same third set: twice, because a log then showed 3 AM going nearly a minute without its tune, and that was changed too. The third look was made on other seeds again, and the table made once more on the third set. The one for ZOOMIES 0 and 100 is still the second look's.
 
 ## Try it
 

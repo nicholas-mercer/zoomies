@@ -16,8 +16,9 @@
                                           * spare one. 3: the same bytes, with the engine that plays it (music.h ENGINE_*) in the second spare one,
                                           * and for the band a mind where the loop was. 4: the same bytes, with the look its vibe had (vibes.h LOOK_*) in the third.
                                           * Each is written as the oldest it can be. A new way is a new bit, not a new version */
-#define SAVE_VIBES 8u                    /* what vibe may be: play.h checks it against vibes.h */
-#define SAVE_LOOKS 2u                    /* and what look */
+#define SAVE_VIBES 9u                    /* what vibe may be: play.h checks it against vibes.h */
+#define SAVE_FIRST_VIBES 8u              /* those there were from the start. A later one has no look before the third (vibes.h look_of) */
+#define SAVE_LOOKS 3u                    /* and what look */
 #define NBOXES 16u
 #define CREATION_BYTES 184u
 #define FILE_BYTES (8u + CREATION_BYTES + 4u)

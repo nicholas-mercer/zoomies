@@ -62,7 +62,7 @@ static void begin(uint32_t seed, uint32_t room)
     memset(on, 0, sizeof on);
     ons = twice = stray = lost = clocks = starts = stops = orphans = told = 0;
     link = links;
-    play_init(seed, seed % NVIBES);
+    play_init(seed, seed % SAVE_FIRST_VIBES);
     if (engine) {                        /* 1: the band in the first look; 2: in the one it has now */
         mus.engine = ENGINE_BAND;
         if (engine > 1u)

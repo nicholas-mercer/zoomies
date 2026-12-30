@@ -48,7 +48,7 @@ To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/bui
 | `app/pets/` | How well the household knows you, and how they feel |
 | `app/ui/` | The room, the pages, the sprites, and everything a cat says (`help.h`) |
 | `app/app.c` | Buttons and knobs, pages, boxes, undo, files over USB |
-| `app/vibes.h` | The eight vibes: sound, feel, colours |
+| `app/vibes.h` | The vibes: sound, feel, colours, and which eight are on the shelf |
 | `app/web.c` | The one thing only the website asks: what is in this file? |
 | `app/tests/`, `tests/` | Simulator scripts, and the rest |
 | `site/` | The website |

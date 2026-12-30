@@ -114,7 +114,7 @@ add("a box held before", *full, "key w0 down", "wait 200", "press GLO", W, "tap 
 
 # turns: never changed, never played back; and one that comes with GLO is a question from its first click
 add("turns are not saved up", "wait 1200", "turn K1 5 20", "press GLO", "spin K1 9", "wait 20", "expect p0 60", "expect asked 1", "spin K1 9", "spin ALGO 9",
-    "spin PRESET 3", "spin SELECT 2", W, "release GLO", W, "spin K1 9", "tap GLO", "wait 300", "expect page 0", "expect p0 60", "expect zoom 42", "expect vibe 0",
+    "spin PRESET 3", "spin SELECT 2", W, "release GLO", W, "spin K1 9", "tap GLO", "wait 300", "expect page 0", "expect p0 60", "expect zoom 44", "expect vibe 0",
     "turn K1 1", W, "expect p0 62")
 add("several at once", "wait 1200", "press GLO", W, "press ARP", "press SEQ", "key b10 down", "key w3 down", "turn K2 3", W, "expect page 10", "release GLO", "release ARP",
     "key w3 up", "release SEQ", "key b10 up", W, "tap GLO", "wait 300", "expect seed 7", "expect caught 0", "expect yarn 0", "expect charge 0", "expect p1 50")
@@ -135,11 +135,11 @@ add("spoken", "wait 1200", "listen", W, "said Hold GLO", "press GLO", W, "turn K
     "release GLO", "wait 5000", "said_none", "tapkey b7", W, "said Counted from the left. Tap GLO to go back.", "tap GLO", W, "unsaid GLO")
 
 # THE BAND: a white key held gives tempo, key, mood and swing back, HOME takes that back, and GLO held no longer does it
-own = ["wait 1200", "tap GLO", W, "turn K1 -6", "turn K2 4", W, "expect bpm 120", "expect key 9", "expect own 1"]
-add("back to the vibe's own", *own, "key w3 down", "wait 1000", "expect bpm 120", "wait 300", "expect bpm 126", "expect root 53", "expect own 0", "key w3 up", W,
-    "expect bpm 126", "press HOME", "wait 700", "release HOME", W, "expect bpm 120", "expect key 9")
-add("GLO held restores nothing", *own, "press GLO", "wait 2000", "release GLO", W, "expect page 10", "tap GLO", W, "expect bpm 120", "expect key 9")
-add("a white key asked about restores nothing", *own, "press GLO", W, "key w3 down", W, "release GLO", W, "tap GLO", "wait 2000", "key w3 up", W, "expect bpm 120")
+own = ["wait 1200", "tap GLO", W, "turn K1 -6", "turn K2 4", W, "expect bpm 118", "expect key 9", "expect own 1"]
+add("back to the vibe's own", *own, "key w3 down", "wait 1000", "expect bpm 118", "wait 300", "expect bpm 124", "expect root 53", "expect own 0", "key w3 up", W,
+    "expect bpm 124", "press HOME", "wait 700", "release HOME", W, "expect bpm 118", "expect key 9")
+add("GLO held restores nothing", *own, "press GLO", "wait 2000", "release GLO", W, "expect page 10", "tap GLO", W, "expect bpm 118", "expect key 9")
+add("a white key asked about restores nothing", *own, "press GLO", W, "key w3 down", W, "release GLO", W, "tap GLO", "wait 2000", "key w3 up", W, "expect bpm 118")
 
 with ThreadPoolExecutor(os.cpu_count() or 4) as pool:
     for name, n, bad in pool.map(lambda a: script(*a), jobs):
