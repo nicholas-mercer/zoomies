@@ -3,6 +3,8 @@
 For whoever makes the next sound. It is what the code does today, tried by [`tests/contract_test.c`](../../tests/contract_test.c) and [the lab](LAB.md), and what is deliberately not there.
 The door is [`app/sound/sound.h`](../../app/sound/sound.h), 20-odd calls. Nothing in `music/` or `play.h` knows what is behind it: [`tools/lab/plain_voice.c`](../../tools/lab/plain_voice.c) is a whole other sound, a sine a note, that the same music plays without a change.
 
+**Since then** ([sonic character](../sonic-character/SOUND.md)): a note can be a wave, a string or a throat, by place. The calls are the same. A note that takes over a string, or another kind, waits 3 ms while the old one fades. Of the list at the end, 1, 2 and 4 are done.
+
 ## Who plays what
 
 | Call | Whose | How many at once | What a new one does to an old one |

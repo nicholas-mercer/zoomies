@@ -17,6 +17,9 @@ Branch `feat/sonic-character`, worktree `zoomies-sonic-character`, from `main` a
 ## Rounds
 | Round | What | Checks |
 | --- | --- | --- |
-| 1 | GROWL's fold. The filter has an envelope of its own. A slow start no longer costs loudness. Vibrato is each note's own, and arrives | events the same in all nine places; `run_sound.sh` passes; `lab.py quick` finds nothing wrong |
-| 2 | The string and the throat, in every world but where the wave was right; G plucks in SUNBEAM and has a body in four more; the chords open to a touch | `contract_test` has a part for the kinds: 2.1 cents apart at most, they end, they take over from each other, everything up is 0.87. `lab.py full`: nothing wrong (it found G leaning 1% to one side in SUNBEAM, since mended) |
-| 3 | FUZZY's left half does something; BRIGHT's right half in the lead's new voices; the LFO is not cut off at a knob's end | every macro moves the sound in each quarter of its turn, in every world: the table in [SOUND.md](SOUND.md) |
+| 1, `a5f4e34` | GROWL's fold. The filter has an envelope of its own. A slow start no longer costs loudness. Vibrato is each note's own, and arrives | events the same in all nine places; `run_sound.sh` passes; `lab.py quick` finds nothing wrong |
+| 2, `8ff2910` | The string and the throat, in every world but where the wave was right; G plucks in SUNBEAM and has a body in four more; the chords open to a touch | `contract_test` has a part for the kinds: 2.1 cents apart at most, they end, they take over from each other, everything up is 0.87. `lab.py full`: nothing wrong (it found G leaning 1% to one side in SUNBEAM, since mended) |
+| 3, `8ff2910` | FUZZY's left half does something; BRIGHT's right half in the lead's new voices; the LFO is not cut off at a knob's end | every macro moves the sound in each quarter of its turn, in every world: the table in [SOUND.md](SOUND.md) |
+| 4, `710e6ed` | G was 1.5 dB too loud in BLACK FUR and RUST CLAWS and made them dark; he was light in SUNBEAM; TOY BOX's string was dull. Set right | 99 held-out pairs: the same events in all of them, no place at rest more than 1 dB from 1.4. `run_tests.sh` passes, `lab.py full` finds nothing wrong, [CI](https://github.com/nicholas-mercer/zoomies/actions/runs/52851681523) builds the FM-1 packages |
+
+Next: the owner listens ([HANDOFF.md](HANDOFF.md)), then measures 3 AM and BLACK FUR on an FM-1. Nothing more is to be built before that.
