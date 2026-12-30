@@ -1,32 +1,60 @@
 # The living band on an FM-1
 
-For one afternoon with one build. **Musical feedback doesn't have to wait for the measuring, and a good afternoon doesn't make it a release.**
+For one afternoon with one build at a time. **Musical feedback doesn't have to wait for the measuring, and a good afternoon doesn't make it a release.**
 
-**Where it stands.** Heard on a computer: "they sound better, and there will be further tweaks". No FM-1 has run this build, or any with the living band.
+**Where it stands.** The first candidate was heard on a computer: "they sound better, and there will be further tweaks". **The second hasn't been listened to by anybody.** No FM-1 has run either, or any build with the living band.
 
-## The candidate
+## Two candidates: install one of them
 
-| | |
-| --- | --- |
-| Firmware commit | `44c47f958a815bdbcb69effd1f907dd9dcaa2d9c` |
-| Base, and its BSP | `7bc43d485ee4bc3e2735f05beab88d5e897e4940`, `e2b245b032017b5978aca1dcdffe2be7933d0f48` |
-| Built by | GitHub, [run 52784945701](https://github.com/nicholas-mercer/zoomies/actions/runs/52784945701), from that commit. All four jobs passed |
-| The same bytes from | [run 52784948910](https://github.com/nicholas-mercer/zoomies/actions/runs/52784948910), which built it merged into `main` (`a22e5d0`, already in it) |
-| On this Mac | `~/Development/zoomies-fm1-audition/packages/` |
+| | **First: the baseline** | **Second: the same, with two things mended** |
+| --- | --- | --- |
+| Firmware commit | `44c47f958a815bdbcb69effd1f907dd9dcaa2d9c` | `2b33d5ba9ae9e2f1c9a710d295b37cbbd1fb3ba9` |
+| What it is | Exactly what was heard on the computer | G's tune in UNDER THE SOFA is whole in every key; help and manual say what the band does. Nothing else: the other seven vibes are the same, sample for sample |
+| Pick it to | Judge what you already heard, on the instrument | Judge what would be released |
+| Built by GitHub, from that commit | [run 52784945701](https://github.com/nicholas-mercer/zoomies/actions/runs/52784945701), all four jobs passed | [run 52801850500](https://github.com/nicholas-mercer/zoomies/actions/runs/52801850500), all four jobs passed |
+| The same bytes, merged into `main` (`a22e5d0`) | [run 52784948910](https://github.com/nicholas-mercer/zoomies/actions/runs/52784948910) | [run 52801854253](https://github.com/nicholas-mercer/zoomies/actions/runs/52801854253) |
+| On this Mac, in `~/Development/zoomies-fm1-audition/` | `packages/` | `packages-second/` |
+| A tune made with it says | look 2 | look 3 |
 
-| File there | In the run, artifact and file | For | SHA-256 |
-| --- | --- | --- | --- |
-| **`1-ORDINARY-zoomies-44c47f9.fwsc`** | `zoomies-fm1-test-build`, `zoomies.fwsc` | **Listening** | `b1d3c04aa9f213f41c278344167da97e5ca06c852cb3e7eb00bc3eae328c67fc` |
-| `2-MEASURING-two-core-44c47f9.fwsc` | `zoomies-fm1-measuring-builds`, `zoomies-measuring.fwsc` | Measuring only | `328ed6aaefbf35d86da3b2dba1893f65ef0d58494d0b51b5cd0cb2ee756ea589` |
-| `3-MEASURING-one-core-44c47f9.fwsc` | the same, `zoomies-measuring-one-core.fwsc` | Measuring only | `5d767a385d2fdf0ad949f79487878ca2979e51c2e08725ea4e4eed9f56db1f35` |
-| `way-back/zoomies-1.2.4-beta1.fwsc` | [the release](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1) | Going back | `5157f34ee96e1fd153b90591f82ab6cad644d1481cb7999c56d617af495cfd4e` |
+**My advice: the second,** unless you want to hear on the FM-1 exactly what you heard on the computer. **If you want both, the first one first:** the second opens what the first made and plays it as it was, folds and all. The first can't open what the second made.
 
-Each is 616,895 bytes. The first three match what the run's own log printed. That says the bytes are GitHub's. It doesn't make them signed: they aren't, and only releases are attested.
-A `.rfm1` is for the host app, not for this. The artifacts expire on 30 March 2027.
+Both on base `7bc43d485ee4bc3e2735f05beab88d5e897e4940` and its BSP `e2b245b032017b5978aca1dcdffe2be7933d0f48`. In each run, the ordinary package is in the artifact `zoomies-fm1-test-build` (`zoomies.fwsc`), the measuring ones in `zoomies-fm1-measuring-builds` (`zoomies-measuring.fwsc`, `zoomies-measuring-one-core.fwsc`).
 
-**Commits after `44c47f9` on this branch are documents and a recorder.** They built packages of their own on GitHub. Those aren't the candidate. If the firmware has to change, it gets a new commit, new hashes and a new table.
+| First, in `packages/` | For | SHA-256 |
+| --- | --- | --- |
+| `1-ORDINARY-zoomies-44c47f9.fwsc` | **Listening** | `b1d3c04aa9f213f41c278344167da97e5ca06c852cb3e7eb00bc3eae328c67fc` |
+| `2-MEASURING-two-core-44c47f9.fwsc` | Measuring only | `328ed6aaefbf35d86da3b2dba1893f65ef0d58494d0b51b5cd0cb2ee756ea589` |
+| `3-MEASURING-one-core-44c47f9.fwsc` | Measuring only | `5d767a385d2fdf0ad949f79487878ca2979e51c2e08725ea4e4eed9f56db1f35` |
 
-**What was heard on the computer** is in `~/Development/zoomies-fm1-audition/listening-page-44c47f9/index.html`, films too. To make it again: `git checkout 44c47f9 && git submodule update --init --recursive && sh tools/listen/make.sh`, then `app/build/listen/index.html`.
+| Second, in `packages-second/` | For | SHA-256 |
+| --- | --- | --- |
+| **`1-ORDINARY-zoomies-2b33d5b.fwsc`** | **Listening** | `186b4259932cae95cf75221ed7e037af386ca4c5673c938267eead4fbd762511` |
+| `2-MEASURING-two-core-2b33d5b.fwsc` | Measuring only | `9640478a63418d3ced5dd549e71436059d9e24581552fe38f2643b06e9b79a45` |
+| `3-MEASURING-one-core-2b33d5b.fwsc` | Measuring only | `a2f6a5626c98913113a3553b3fe0421fddd0ed5265bb5956e6ed2ee5a781b8ad` |
+
+| Going back | | SHA-256 |
+| --- | --- | --- |
+| `packages/way-back/zoomies-1.2.4-beta1.fwsc` | [The release](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1) | `5157f34ee96e1fd153b90591f82ab6cad644d1481cb7999c56d617af495cfd4e` |
+
+Each is 616,895 bytes, so the size tells you nothing. All six match what their run's own log printed. That says the bytes are GitHub's. It doesn't make them signed: they aren't, and only releases are attested.
+A `.rfm1` is for the host app, not for this. GitHub keeps the artifacts until the end of March 2027.
+
+**Commits after `2b33d5b` on this branch are documents.** They build packages of their own on GitHub. Those aren't a candidate. If the firmware has to change again, it gets a new commit, new hashes and a column of its own.
+
+**To listen on a computer:** what was heard is in `~/Development/zoomies-fm1-audition/listening-page-44c47f9/index.html`. What changed since, in three keys, before and after, is in `~/Development/zoomies-fm1-audition/listening-page-second/index.html`.
+
+## The short list
+
+Ten to twenty minutes with the second candidate, once it's installed. The commands are further down.
+
+- [ ] **A fresh tune:** hold HOME until CLEAN SLATE, then PRESETS to UNDER THE SOFA (the sixth)
+- [ ] **G in three keys:** let it get going, SEQ to catch it. GLO, then KNOB 2 for KEY: **A, G, G♯, and back to A.** Is it one tune in all three? On the small speaker, can you still tell his notes in G? If not, say so: [the other way](VIBES.md) is ready to compare on the second listening page
+- [ ] **Help:** hold GLO and touch SEQ, a white key, black key 1. It says eight bars; that three notes are learned; that the tune is his. Nothing plays or changes. (Opening an old tune first, it says what it always said)
+- [ ] **They're listening:** the [manual's exercise](../MANUAL.md#hear-them-listen), in BIG ROOM. Did you hear your rhythm come back in the tune?
+- [ ] **Catch:** SEQ, two rounds the same, SEQ again and it moves on
+- [ ] **A box you can lose:** pack an **empty** one, tap ARP, open it: it's back. Then take it out again ([going back](#8-going-back), step 2)
+- [ ] **Just play,** ten minutes, not testing anything
+- [ ] **With and without the recorder:** the same caught tune five minutes with it running, then, after switching off and on, five without, and `params` once at the end. Any difference in what you hear, or in "Highest load"? [Why off and on](FM1-MEASURING.md#one-tune-at-a-time-or-the-numbers-mix)
 
 ## 1. Before you install
 
@@ -36,10 +64,14 @@ Close the Play page, the DAW and anything else that talks to the FM-1. Then, in 
 cd ~/Development/zoomies-living-band
 ```
 
-Check the packages. Five times `OK`:
+Check the packages. `OK` five times for the first and the ways back, three times for the second:
 
 ```bash
 (cd ~/Development/zoomies-fm1-audition/packages && shasum -a 256 -c SHA256SUMS)
+```
+
+```bash
+(cd ~/Development/zoomies-fm1-audition/packages-second && shasum -a 256 -c SHA256SUMS)
 ```
 
 Ask the FM-1 what it is. This only reads. With the release on it, it says `FM-1_6369010204`:
@@ -68,6 +100,14 @@ If that Python is gone (it sits in a build folder), make another: `python3 -m ve
 
 Battery charged, cable straight into the Mac. It names the package and the FM-1, then asks. Don't unplug until it's done; if it stops halfway, run it again.
 
+**The second candidate:**
+
+```bash
+~/Development/zoomies/app/build/midi/bin/python base/tools/fm1_install.py ~/Development/zoomies-fm1-audition/packages-second/1-ORDINARY-zoomies-2b33d5b.fwsc
+```
+
+**Or the first:**
+
 ```bash
 ~/Development/zoomies/app/build/midi/bin/python base/tools/fm1_install.py ~/Development/zoomies-fm1-audition/packages/1-ORDINARY-zoomies-44c47f9.fwsc
 ```
@@ -82,8 +122,10 @@ Battery charged, cable straight into the Mac. It names the package and the FM-1,
 | --- | --- |
 | No line "What plays" | Not the living band: still the release |
 | "What plays", but no UNDER THE SOFA under "Highest load" | An earlier build of this branch |
-| Both, 24 lines | **This one, or a later ordinary build** |
+| Both, 24 lines | **An ordinary candidate,** the first or the second |
 | Both, 49 lines | A measuring build |
+
+**Which of the two?** With a new tune playing, hold GLO and tap SEQ. "Keeps these 8 bars" is the second. "Keeps this loop" is the first, or an old tune.
 
 Every test build says `FM-1_636900`, so the FM-1 can't prove which commit it has. The file you installed and its hash do.
 
@@ -105,6 +147,12 @@ Every test build says `FM-1_636900`, so the FM-1 can't prove which commit it has
 ## 4. Record it
 
 One command. It reads the FM-1's counters every 5 seconds and writes them down with your notes:
+
+```bash
+~/Development/zoomies/app/build/midi/bin/python tools/fm1_session.py record --commit 2b33d5ba9ae9e2f1c9a710d295b37cbbd1fb3ba9 --package ~/Development/zoomies-fm1-audition/packages-second/1-ORDINARY-zoomies-2b33d5b.fwsc
+```
+
+With the first one installed, name that instead:
 
 ```bash
 ~/Development/zoomies/app/build/midi/bin/python tools/fm1_session.py record --commit 44c47f958a815bdbcb69effd1f907dd9dcaa2d9c --package ~/Development/zoomies-fm1-audition/packages/1-ORDINARY-zoomies-44c47f9.fwsc
@@ -158,13 +206,13 @@ Five minutes or more in each, untouched at first. Then play. On headphones and o
 
 ## 7. Does it keep up? Another evening
 
-[Measuring an FM-1](FM1-MEASURING.md), with the two measuring builds. Not today's job, and none of it has been done. What matters most: UNDER THE SOFA with everything full; long held notes and tails in BIG ROOM and RAINY WINDOW; knobs and vibes changing fast; a clock coming in and MIDI going out; one core. Then an hour by itself.
+[Measuring an FM-1](FM1-MEASURING.md), with the two measuring builds **of the candidate you listened to**. One tune at a time, or [the numbers mix](FM1-MEASURING.md#one-tune-at-a-time-or-the-numbers-mix). Not today's job, and none of it has been done. What matters most: UNDER THE SOFA with everything full; long held notes and tails in BIG ROOM and RAINY WINDOW; knobs and vibes changing fast; a clock coming in and MIDI going out; one core. Then an hour by itself.
 
 A late block at the moment of a save is expected. **One that isn't near a save is a finding,** so note what you did. Limits get looked at before measuring, not loosened after.
 
 ## 8. Going back
 
-**An older Zoomies can't open these tunes, and one of them in a box closes all sixteen.** 1.2.4-beta1 then shows the boxes empty and says "A LATER ZOOMIES". They're untouched, and they come back when the candidate does. Installing the older one converts nothing.
+**An older Zoomies can't open these tunes, and one of them in a box closes all sixteen.** The first candidate does the same with a tune of the second's in a box. Either then shows the boxes empty and says "A LATER ZOOMIES". They're untouched, and they come back when the candidate does. Installing the older one converts nothing.
 Tried in the simulator with 1.2.4-beta1's own code, both ways. Not on an FM-1.
 
 1. **Make another backup, from the candidate**, with the command in step 1. It lists which boxes hold `the living band`. Run `check` on it.
@@ -183,13 +231,29 @@ The backed-up living band tunes open in the candidate, or in a browser with this
 | Zoomies back to M-VAVE's or other firmware | **No. Written down, not proved** |
 | Recovery with REC | No |
 
+## If it becomes a release
+
+A plan. **None of it is done, and each step waits for your word.** The trouble it avoids: a merge to `main` puts the band in every browser at once, while an FM-1 with 1.2.4-beta1 can't open what people make there. Tagging the same day only makes that gap shorter.
+A tag can be built from this branch, so the FM-1's half can be ready first.
+
+1. **Choose the candidate** by ear, on the FM-1. If anything in `app/` changes, start again from here with new packages.
+2. **Freeze its look:** pin look 3's notes and settings in `earlier_looks()`, as the three before it are. Bring `RELEASE-NOTES.md` up to date: old boxes open, new ones don't go back.
+3. **On the FM-1, with that commit:** the short list; an hour by itself; load, stacks and late blocks from the measuring builds; boxes made with 1.2.4-beta1 still there and the same after the update; back to 1.2.4-beta1 and forward again. Still open besides: the way back to other firmware, and the B36014 chip. Test them, or say in the notes that nobody has.
+4. **Tag the branch's commit, not `main`.** GitHub builds, signs and checks it, and leaves a draft only you can see. Install *that* `.fwsc` and do the short list again: it isn't the same file as a test build. Nothing is public yet.
+5. **Prepare the merge:** `release` and `release_sha256` in `site/site.toml` name the new package, in the same pull request as the band. It can't be built until the release is public, so expect it red until 6.
+6. **Publish the release.** Now an FM-1 can get it, from GitHub. The site still has the old band and the old installer, and everything still opens everywhere.
+7. **Rerun the checks, look at the preview's installer, then merge.** The browser's band and the installer's pin go up together. Merge only that commit's code: if `main` has moved in `app/`, go back to 1.
+8. **Check from the live site, as a stranger would:** install, make a tune in the browser, put it in a box on the FM-1, play it.
+
+**If it goes wrong:** before 6, delete the draft; nobody saw it. After 6 and before 7, the site hasn't changed. After 7, take the site back first, then the release ([how](../PUBLISHING.md#taking-it-back)). Tunes made meanwhile need the new version, whatever is taken back.
+
 ## The form
 
 Copy it once per session. Plain words and times are best.
 
 | | |
 | --- | --- |
-| Date, build, package | Ordinary, `44c47f9`, `b1d3c04a…` |
+| Date, build, package | Second: `2b33d5b`, `186b4259…` / First: `44c47f9`, `b1d3c04a…` (cross one out) |
 | FM-1's memory chip, if known | 856014 |
 | Heard on (speaker, headphones, MIDI, pedal), how loud | |
 | Session folder | |
