@@ -1,9 +1,9 @@
 # Zoomies 1.1.0-beta1
 
-> **Not out yet,** and nothing before it was. This is the text for when it is. Check every line against [the hardware test](HARDWARE-TEST-TONIGHT.md) first,
-> fill in the [brackets], and take this box out.
+> **Not out yet,** and nothing before it was. This is the text for the release page, below this box. Before it's published, check against [the hardware test](HARDWARE-TEST-TONIGHT.md), on the draft's own package:
+> how many FM-1s and for how long, a box after switching off, the way back to M-VAVE's firmware, and whether anybody has tried the other memory chip. If one of those went wrong, it isn't a release.
 
-**This is a beta.** So far it has run on [how many] FM-1s, for [how long]. Please install it only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and the first one.** So far it has run on one FM-1, for an evening. Please install it only if you've changed firmware before and have your way back downloaded.
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -25,11 +25,12 @@ You can't play a wrong note, and holding HOME takes back the last thing that wen
 ## Before you install
 
 It replaces what is on your FM-1, and may write over what that firmware saved. Keep a copy of both, in that order:
-[Installing Zoomies](INSTALL.md).
+[Installing Zoomies](https://ifitfitsitsits.cc/install/).
 
 ## Which FM-1s
 
-The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: 856014, on [how many]. **Not tested: B36014.** [Change this if somebody has.]
+The M-VAVE FM-1. There are two memory chips around, 856014 and B36014, and the build is made for both. Tested so far: 856014, the older one, on one FM-1. **Not tested: B36014.** If yours
+has that one, please tell us how it goes, and above all whether a box is still there after switching off.
 
 Installing needs Chrome or Edge on a computer. Playing in a browser works in any recent one. Sharing files with an FM-1 needs Chrome or Edge.
 
@@ -43,9 +44,15 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 - **No Bluetooth.** M-VAVE's chip maker's code for it can't be mixed with ours, for licence reasons.
 - **In a browser, clearing the site's data clears your boxes.** Save the ones you love.
 
+## The files
+
+- **`zoomies-1.1.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.1.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.1.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+
 ## Something wrong? Something missing?
 
-[Tell us](https://github.com/nicholas-mercer/zoomies/issues/new/choose). Or go back: [the way out](INSTALL.md#go-back) is the same few minutes.
+[Tell us](https://github.com/nicholas-mercer/zoomies/issues/new/choose). Or go back: [the way out](https://ifitfitsitsits.cc/install/#go-back) is the same few minutes.
 
 ## Thanks
 

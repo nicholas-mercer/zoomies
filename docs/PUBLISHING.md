@@ -18,7 +18,7 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 
 **A release for the FM-1.** All of the above, and:
 
-- [ ] Stages 0 to 5 of [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) done on the build of *this* commit, and filled in
+- [ ] Stages 0 to 5 of [HARDWARE-TEST-TONIGHT.md](HARDWARE-TEST-TONIGHT.md) done on the draft's own package, and filled in
 - [ ] The gap when it saves is acceptable, in your own words
 - [ ] An hour with no dropout, no restart
 - [ ] Back to the old firmware, and it worked
@@ -89,13 +89,16 @@ Vercel is the one place it goes up from: [VERCEL-LAUNCH.md](VERCEL-LAUNCH.md) ha
 
 The repository has to be public first: signing needs it, and so does the installer. "1.1.0-beta1" below stands for whatever the number is.
 
-1. On a branch, set `install = "https://ifitfitsitsits.cc/installer/"` in `app/fm1.toml`. A release refuses to build without it. The page itself comes in step 7, a few minutes after the release does.
-2. Fill in the [brackets] in [RELEASE-NOTES.md](RELEASE-NOTES.md). Merge, and wait for green.
+1. `install` in `app/fm1.toml` is `https://ifitfitsitsits.cc/installer/`. A release refuses to build without it. For the first release, the page itself comes in step 7, a few minutes after the release does.
+2. Bring [RELEASE-NOTES.md](RELEASE-NOTES.md) up to date. Merge, and wait for green.
 3. Tag that commit: `git tag v1.1.0-beta1` and `git push origin v1.1.0-beta1`.
-4. GitHub builds, tests, signs and checks it, and leaves a **draft**. Open it, and put the release notes in.
-5. **Install the draft's `.fwsc` on your FM-1** with `base/tools/fm1_install.py`, and play for ten minutes. It is not the same file as the test build of a push.
+4. GitHub builds, tests, signs and checks it, and leaves a **draft**. Open it, and put the release notes in, without the box at the top.
+   Don't start from GitHub's "Create a new release" button: that publishes a release with no firmware in it, and the build then refuses to touch it.
+5. **Install the draft's `.fwsc` on your FM-1** with `base/tools/fm1_install.py`, and go through the hardware test with it. For a later, smaller release, ten minutes of playing. It is not the same file as the test build of a push.
 6. Publish the draft.
 7. On a branch, name it in `site/site.toml`: `release = "1.1.0-beta1"`, and `release_sha256` as the release's `SHA256SUMS` has it for the `.fwsc`. Look at the preview's install page, and merge. **That puts the installer up.**
+   In the same change, bring README's badge and "Where it stands" up to date. The badge can follow the releases by itself from then on:
+   `https://img.shields.io/github/v/release/nicholas-mercer/zoomies?include_prereleases&label=FM-1`.
 8. Install it once more, from the live page this time, as a stranger would.
 
 From then on every build of the site fetches that same file from the public release, and stops if it's missing or a single byte is different. A stopped build changes nothing: the site that's up stays up.
