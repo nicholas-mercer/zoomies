@@ -13,7 +13,7 @@ Checked against Vercel's documentation on 29 December 2026. It went live the sam
 
 | Setting | Value |
 | --- | --- |
-| Git repository | This one, private |
+| Git repository | This one |
 | Production branch | `main` |
 | Framework Preset * | Other |
 | Root Directory | `./`, the top of the repository. **Not `site/`** |
@@ -150,9 +150,8 @@ pictures made on the way (the card, two icons and `favicon.ico`) can be packed d
 **Words files.** `app/web/words/` is the archive, and Git keeps it. There is one so far, because the words have never changed. When they do, `./build.sh --web` adds a file beside it. Commit it. The Vercel build stops
 if you forget.
 
-**The source.** The code isn't public, and About says so. For the parts by other people, `SOURCES.txt` gives the licence, public address and exact commit of each. To offer Zoomies' own without opening the repository, set
-`source_archive = true` in `site/site.toml`: the site then carries the source of the very commit it was built from, and About links to it. It's off because it's a decision: `app/fm1.toml` has your name in it, and
-several files link to the repository by its owner's name.
+**The source.** The repository is public since 29 December 2026, and About links to it (`repo_public` in `site/site.toml`). For the parts by other people, `SOURCES.txt` gives the licence, public address and exact commit of each.
+`source_archive` would put a copy of the source on the site too. It isn't needed while the repository is open.
 
 ## What was proved, and where
 
@@ -171,5 +170,4 @@ several files link to the repository by its owner's name.
 
 For an FM-1: the rest of the tests on the device, then a release. [PUBLISHING.md](PUBLISHING.md#a-release) has the steps, the installer included.
 
-**What still points to you:** the author on every commit, the repository's owner, `app/fm1.toml` and the links to the repository, all behind the private repository for now; and possibly the domain's public registration record,
-which is worth checking with your registrar. The website itself is searched for your name and username on every build, and the build stops if they're in it.
+**What points to a person:** the author on every commit, the repository's owner, `app/fm1.toml` and the links to the repository. That's fine, and decided. The site itself stays about the music and the pets.

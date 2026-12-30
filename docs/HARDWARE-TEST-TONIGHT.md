@@ -13,7 +13,9 @@ Stop after any stage. The order is by what matters most.
 > the only blocks that came late were five minutes apart, as the pets' saves are, and the gaps could be heard. The build after it saves less often while it plays, and fades around each save.
 >
 > **The one after that** (GitHub run `52650493865`, commit `3dcc0c7`): the gap when it saves is "way softer now". 75 % load at most, no notes dropped, four late blocks in all. Black Fur and Big Room not played yet on this build.
-> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, whether a box survives power-off, the way home from Zoomies, and which memory chip this FM-1 has.
+> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, whether a box survives power-off, and the way home from Zoomies.
+>
+> **This FM-1 has the older memory chip, 856014,** with M-VAVE's own bootloader. M-Flasher 0.13.0 put it in download mode from Zoomies, read the whole memory, and called the firmware OK. The other chip, B36014, is untested.
 
 > **Two power-on keys that will catch you out**
 >
@@ -28,7 +30,7 @@ Stop after any stage. The order is by what matters most.
 | --- | --- |
 | Date | |
 | SHRUB's version (GLO, last page, INFO) | |
-| Memory chip (stage 1 prints it, if the firmware says) | |
+| Memory chip (stage 1 prints it, if the firmware says. Zoomies doesn't: M-Flasher does, in download mode) | 856014 |
 | M-VAVE logo under the screen? | |
 | Power: battery, or USB from what | |
 | Package | `zoomies.fwsc` from GitHub run `52626109930` |
