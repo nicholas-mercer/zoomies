@@ -22,4 +22,6 @@ Branch `feat/sonic-character`, worktree `zoomies-sonic-character`, from `main` a
 | 3, `8ff2910` | FUZZY's left half does something; BRIGHT's right half in the lead's new voices; the LFO is not cut off at a knob's end | every macro moves the sound in each quarter of its turn, in every world: the table in [SOUND.md](SOUND.md) |
 | 4, `710e6ed` | G was 1.5 dB too loud in BLACK FUR and RUST CLAWS and made them dark; he was light in SUNBEAM; TOY BOX's string was dull. Set right | 99 held-out pairs: the same events in all of them, no place at rest more than 1 dB from 1.4. `run_tests.sh` passes, `lab.py full` finds nothing wrong, [CI](https://github.com/nicholas-mercer/zoomies/actions/runs/52851681523) builds the FM-1 packages |
 
-Next: the owner listens ([HANDOFF.md](HANDOFF.md)), then measures 3 AM and BLACK FUR on an FM-1. Nothing more is to be built before that.
+| 5, `3f3f4cf` | Nothing new, one mend: a short string is read through six points. `710e6ed` stays as it was, frozen. BRIGHT, BOUNCY and old SUNBEAM tunes looked into and left alone; two ways to save time tried and thrown away; the claims about GROWL, the pool and 3 AM's cost put right | [HANDOFF.md](HANDOFF.md). Host-checked; owner listening and hardware qualification pending |
+
+Next: the ten questions, then [DEVICE.md](DEVICE.md). Nothing more is to be built before that.

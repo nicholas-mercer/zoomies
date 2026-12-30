@@ -17,11 +17,13 @@ LOUD, CEILING = -18.0, -1.0
 WAS, FIRST, NOW, IDEA = "render_v14", "render_pr26", "render", "render_alt"
 NAME = {WAS: "1.4.0-beta1", FIRST: "the first candidate, 710e6ed", NOW: "this candidate", IDEA: "an idea, in no build"}
 SMALL = "highpass=f=280:poles=2,highpass=f=280:poles=2"          # roughly what a very small speaker leaves
+SHARED = 18.7                                                     # those two, in dB
 Q = []
 
 
 def say(who, notes, step=0.5, vel=(0.55, 0.8, 1.0), last=0.45, more=()):
-    return "say=" + ",".join([*(f"{0.2 + i * step:.3f}:{who}:{n}:{vel[i % len(vel)]}:{last}" for i, n in enumerate(notes)), *more])
+    all_ = [*(f"{0.2 + i * step:.3f}:{who}:{n}:{vel[i % len(vel)]}:{last}" for i, n in enumerate(notes)), *more]
+    return "say=" + ",".join(sorted(all_, key=lambda x: float(x.split(":")[0])))       # (in time: render.c takes them one after another)
 
 
 def ask(title, question, when, *clips, blind=False):
@@ -41,10 +43,10 @@ ask("3 AM, everybody", "Is it still small, close and playful?", "", (WAS, NAME[W
 black = ("vibe=1", "seed=50021", "secs=24")
 ask("BLACK FUR, everybody", "Has it kept its weight?", "", (WAS, NAME[WAS], black), (NOW, NAME[NOW], black))
 low = lambda b: ("vibe=3", "secs=5", "dry=1", f"p2={b}", say("bass", LOW, vel=(0.8, 0.6, 1.0)))  # noqa: E731
-ask("SUNBEAM: G's pluck", "Can you hear which notes G plays, on the small one too? Is right short, or only weak?", "BOUNCY far left, middle and far right. The last two have the bottom cut off, as a very small speaker would.",
+ask("SUNBEAM: G's pluck", "Can you hear which notes G plays, on the small one too? Is right short, or only weak?", "BOUNCY far left, middle and far right. The last two have the bottom cut off, as a very small speaker would, and share one gain: which is louder there is real.",
     *((NOW, f"BOUNCY {b}", low(b)) for b in (0, 50, 100)), (WAS, "1.4, small speaker", low(50), SMALL), (NOW, "now, small speaker", low(50), SMALL))
 sun = ("vibe=3", "seed=50031", "secs=20", "p2=100")
-ask("SUNBEAM with BOUNCY all the way right", "Shorter was meant. Is it too thin?", "Here both are made equally loud. As they came, the new one is some 2 dB quieter.", (WAS, NAME[WAS], sun), (NOW, NAME[NOW], sun))
+ask("SUNBEAM with BOUNCY all the way right", "Shorter was meant. Is it too thin?", "Here both are made equally loud. As they came, the new one is 1 to 3 dB quieter, by the tune.", (WAS, NAME[WAS], sun), (NOW, NAME[NOW], sun))
 high = ("vibe=3", "secs=7", "dry=1", "p5=0", "p13=70", "p14=70", say("lead", UP, 0.6, (0.8,), 1.0))
 ask("Strings, all the way up", "Do the last four still sound plucked?", "One note each 0.6 s; from 0:03.8 on are notes 96, 98, 100 and 103, the highest the music ever asks for.", (FIRST, NAME[FIRST], high), (NOW, NAME[NOW], high))
 turns = tuple(f"{t:.1f}:knob:0:{v}:0" for t, v in ((4.0, 0.75), (8.0, 0.88), (12.0, 1.0)))
@@ -69,6 +71,7 @@ def clip(job):
     said = ffmpeg("-i", wav, "-af", ",".join(filter(None, (after, "ebur128=peak=true"))), "-f", "null", "-")
     loud, peak = float(re.findall(r"I:\s+(\S+) LUFS", said)[-1]), float(re.findall(r"Peak:\s+(\S+) dBFS", said)[-1])
     gain = round(min(LOUD - loud, CEILING - peak), 2)
+    gain = SHARED if after == SMALL else gain
     ffmpeg("-i", wav, "-c:a", "flac", wav.with_suffix(".flac"))
     ffmpeg("-i", wav, "-af", ",".join(filter(None, (after, f"volume={gain}dB"))), "-c:a", "aac", "-b:a", "192k", wav.with_suffix(".m4a"))
     wav.unlink()
