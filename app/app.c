@@ -179,26 +179,57 @@ static int keep_write(uint32_t k)        /* 0: it is in flash */
     return plat_store_save(OBJ_PETS, keep_buf, PETS_BYTES);
 }
 
-static uint32_t vibe_feel(uint32_t v) { return VIBES[v % NVIBES].feel; }
+static const profile_t *as_made(void) { return profile(set.look, set.vibe); }    /* the vibe it is in, as it was when the tune was made */
 
 static int is_edited(void)               /* the sound is not the vibe's own any more. (Turned back, it is) */
 {
-    return memcmp(set.p, VIBES[set.vibe].p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
+    return memcmp(set.p, as_made()->p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
 }
 
-static uint8_t new_ways(void)            /* what a new tune is made with */
+static void new_ways(void)               /* what a new tune is made with. (The band's has no ways) */
 {
+    phrase_t *h = &set.ph;
+    set.look = LOOK_NOW;
+    h->engine = ENGINE_NOW;
+    h->ways = ENGINE_NOW == ENGINE_LOOP ? WAYS_NOW : 0u;
 #ifdef PLAT_HOST                         /* (the website's examples are for the release that is out: site/make_examples.py) */
-    const char *as = getenv("ZOOMIES_WAYS");
-    if (as)
-        return (uint8_t)(atoi(as) & WAYS_KNOWN);
+    if (getenv("ZOOMIES_WAYS")) {
+        h->engine = ENGINE_LOOP;
+        set.look = LOOK_FIRST;
+        h->ways = (uint8_t)(atoi(getenv("ZOOMIES_WAYS")) & WAYS_KNOWN);
+    }
 #endif
-    return WAYS_NOW;
+}
+
+static void new_look(void)               /* a new tune, in the same sound. If that is the vibe's own, it is as the vibe has it now; if it is yours, it stays yours */
+{
+    const profile_t *was = as_made(), *t;
+    uint32_t look = set.look, yours = memcmp(set.p, was->p, P_TANGLE) != 0;
+    new_ways();
+    if (yours)
+        set.look = (uint8_t)look;        /* (what is behind the knobs belongs to them: PRESETS or a clean slate bring the new one) */
+    if (set.look == look)
+        return;
+    t = as_made();
+    memcpy(set.p, t->p, P_TANGLE);
+    if (!memcmp(set.p + P_TANGLE, was->p + P_TANGLE, NPARAM - P_TANGLE))
+        memcpy(set.p + P_TANGLE, t->p + P_TANGLE, NPARAM - P_TANGLE);
+    if (set.zoom == was->zoom)
+        set.zoom = t->zoom;
+    if (!set.own) {
+        set.bpm10 = t->bpm10;
+        set.key = t->key;
+        set.mood = t->mood;
+        set.swing = t->swing;
+    }
 }
 
 static void take_vibe(uint32_t v)        /* its sound and its feel; the tune's seed stays, and so does what is yours */
 {
-    const vibe_t *t = &VIBES[v];
+    const profile_t *t;
+    if (!set.ph.caught && set.ph.engine == ENGINE_BAND)
+        set.look = LOOK_NOW;             /* (it is all made afresh. A loop from before the band stays one, look and all) */
+    t = profile(set.look, v);
     set.vibe = (uint8_t)v;
     if (!set.own) {
         set.bpm10 = t->bpm10;
@@ -245,7 +276,7 @@ void app_init(void)
     (void)plat_cpu2_set(1);              /* it can only start now. If it doesn't, one core does it all */
 #endif
     for (i = 0; i < NVIBES; i++)
-        feels[i] = VIBES[i].feel;
+        feels[i] = profile(LOOK_FIRST, i)->feel;
     n = plat_store_load(OBJ_SETTINGS, keep_buf, sizeof keep_buf);
     got = n > 0 ? place_read(keep_buf, (uint32_t)n, &set, &pref, feels) : SAVE_FOREIGN;
     if (got != SAVE_OK) {
@@ -253,8 +284,8 @@ void app_init(void)
         memset(&pref, 0, sizeof pref);
         set.ph.seed = 7;
         set.ph.song = 1;
-        set.ph.ways = new_ways();
-        take_vibe(0);
+        new_ways();
+        take_vibe(SHELF[LOOK_NOW][0]);
     }
     keep[KEEP_PLACE].newer = got == SAVE_NEWER;
     memset(box_full, 0, sizeof box_full);
@@ -566,7 +597,7 @@ static void undo_it(void)                /* and what it undid is what undo goes 
 }
 
 /* The last few times round, as they were heard. By the time you think "that was good" the boys have been at it again */
-#define PAST 4u                          /* eight bars: the chords once round */
+#define PAST 4u                          /* the loop: eight bars, the chords once round. The band: four phrases, a minute or so */
 static struct { pass_t at[PAST]; creation_t before; uint32_t done, since, w, n; } past;
 static void remember(void)               /* once a frame. While SEQ is held it all stays as it was */
 {
@@ -611,7 +642,7 @@ static void clean_slate(void)
     set.own = set.ph.caught = set.ph.held = set.ph.bed = 0;
     set.ph.song = 1;
     set.ph.cheer = 0;
-    set.ph.ways = new_ways();
+    new_ways();
     set.octave = 0;
     take_vibe(set.vibe);
     apply();
@@ -634,7 +665,7 @@ static const char *title(const creation_t *s)    /* a name from what is in it: t
     uint32_t h = s->ph.seed ^ s->vibe * 0x9E3779B1u ^ s->bpm10 * 0x85EBCA6Bu, i;
     for (i = 0; i < NPARAM; i++)
         h = (h ^ s->p[i]) * 0x01000193u;
-    for (i = 0; i < MUS_STEPS; i++)
+    for (i = 0; i < MUS_STEPS && s->ph.engine == ENGINE_LOOP; i++)       /* (the band never plays it the same way twice, and it is one song all along) */
         h = (h ^ (uint32_t)s->ph.hook[i].deg ^ (uint32_t)s->ph.hook[i].rank << 8 ^ (uint32_t)s->ph.keep[i] << 16) * 0x01000193u;
     h ^= h >> 15;
     put(t, sizeof t, A[h & 15u]);
@@ -692,7 +723,7 @@ static void catch_it(void)               /* the loop as it goes right now, held;
     touched();
     ui.huff_t = 0;
     app_say(on ? "CAUGHT IT" : "LET GO", !on ? "the boys can get at it again"
-            : set.ph.song ? "this part, just so. Zed approves" : "just so. Zed approves");
+            : set.ph.engine == ENGINE_BAND ? "these eight bars, just so" : set.ph.song ? "this part, just so. Zed approves" : "just so. Zed approves");
 }
 
 /* SEQ, held on: not this time round but the last, then the one before. As it was heard, with who was playing. The knobs stay where they
@@ -721,7 +752,7 @@ static void catch_earlier(uint32_t now)
     h.bed = set.ph.bed;
     set.ph = h;
     play_become(&set);
-    ago = seen.now / (MUS_STEPS * MUS_TICKS) - p->turn;
+    ago = (h.engine == ENGINE_BAND ? seen.turns : seen.now / (MUS_STEPS * MUS_TICKS)) - p->turn;
     play_look(&seen);
     touched();
     app_say(ago - 1u < sizeof AGO / sizeof AGO[0] ? AGO[ago - 1u] : "A WHILE AGO", "caught. Hold on: further back");
@@ -766,7 +797,7 @@ static void change_vibe(int32_t d)
     keep_for_undo();
     if (set.ph.caught)
         snap(&set);
-    take_vibe((set.vibe + NVIBES + (d > 0 ? 1u : NVIBES - 1u)) % NVIBES);
+    take_vibe(shelf_next(set.ph.caught || set.ph.engine == ENGINE_LOOP ? set.look : LOOK_NOW, set.vibe, d));
     apply();
     pets_did(&pets, &pets_now, PET_NEW);
     touched();
@@ -792,10 +823,9 @@ static void surprise_notes(void)
 {
     keep_for_undo();
     set.ph.seed = chance();
-    set.ph.ways = new_ways();
-    creation_fresh(&set, vibe_feel(set.vibe));   /* (and a loop you had caught goes) */
-    play_become(&set);
-    play_look(&seen);
+    new_look();
+    creation_fresh(&set, as_made()->feel);   /* (and a loop you had caught goes) */
+    apply();
     pets_did(&pets, &pets_now, PET_NEW);
     touched();
     ui.huff_t = plat_ms() | 1u;
@@ -812,9 +842,9 @@ static void surprise_sound(void)         /* a stretch of the vibe, not a leap ou
         else if (i == P_WHERE || i == P_GAP)
             set.p[i] = (uint8_t)(chance() % 101u);
         else if (i == P_PUMP)
-            set.p[i] = VIBES[set.vibe].p[i];
+            set.p[i] = as_made()->p[i];
         else
-            set.p[i] = (uint8_t)clamp(VIBES[set.vibe].p[i] + (int32_t)(chance() % 61u) - 30, 0, 100);
+            set.p[i] = (uint8_t)clamp(as_made()->p[i] + (int32_t)(chance() % 61u) - 30, 0, 100);
     for (i = 0; i < P_PANCAKE; i++)
         snd_set(i, (float)set.p[i] / 100.0f);
     ui.edited = 1;
@@ -841,6 +871,11 @@ static void octave_step(int32_t d)
  *   on this page                everything is explained and nothing is done, however often it is pressed. GLO held: GLO itself
  * What was already held down when GLO went down goes on as it was: a held key's effect ends when it is let go, here too, and a hold that was still being counted (HOME, a box ..) is called off. What was pressed as a question
  * stays one until it is let go, so nothing goes off on the way out. The music, a clock and the saving never notice. */
+static uint32_t whose(void)              /* whose words: the loop's (0), the band's, or theirs where G has the tune */
+{
+    return seen.engine != ENGINE_BAND ? 0u : band_front(seen.bass) ? OF_G : OF_BAND;
+}
+
 static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
 {
     static const uint8_t WHO[4] = {WHO_PANCAKE, WHO_ZED, WHO_G, WHO_PICKLES}, KEY[4] = {WHO_G, WHO_PANCAKE, WHO_ZED, WHO_PICKLES};
@@ -858,11 +893,11 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_KNOB + P_SPEED: return set.p[P_AMOUNT] < 3u ? NOTE_STILL : NOTE_NONE;
     case ASK_KNOB + P_WHERE: return NOTE_W0 + set.p[P_WHERE] * 399u / 10000u;
     case ASK_KNOB + P_GAP: return set.p[P_ECHO] < 3u && set.p[P_DREAMY] <= 50u ? NOTE_NO_ECHO : NOTE_G0 + set.p[P_GAP] * 599u / 10000u;
-    case ASK_KNOB + P_TANGLE: return set.ph.caught ? NOTE_CAUGHT_STILL : seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
-    case ASK_KNOB + P_LEAP: case ASK_KNOB + P_TRIP: return seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
+    case ASK_KNOB + P_TANGLE: return set.ph.caught ? NOTE_CAUGHT_STILL : !whose() && seen.stir < 10u ? NOTE_TOO_CALM : NOTE_NONE;
+    case ASK_KNOB + P_LEAP: case ASK_KNOB + P_TRIP: return seen.stir < 10u ? NOTE_TOO_CALM : whose() == OF_G ? NOTE_HIS : NOTE_NONE;
     case ASK_KNOB + NPARAM: return led ? NOTE_CLOCK : NOTE_NONE;
     case ASK_PRESETS: return set.ph.caught ? NOTE_CAUGHT_ALONG : NOTE_NONE;
-    case ASK_YARN: return set.ph.caught ? NOTE_CAUGHT_STAYS : NOTE_NONE;
+    case ASK_YARN: return !whose() ? (set.ph.caught ? NOTE_CAUGHT_STAYS : NOTE_NONE) : set.ph.caught ? NOTE_DEAF : !music_awake(&seen, WHO_PANCAKE) ? NOTE_NOBODY : NOTE_NONE;
     case ASK_TAP: return led ? NOTE_CLOCK_TAP : NOTE_NONE;
     case ASK_EMPTY: case ASK_FULL: case ASK_BTN + B_SAVE:
         return keep[KEEP_BOXES].newer ? NOTE_NEWER : keep[KEEP_BOXES].failed ? NOTE_UNSAVED : NOTE_NONE;
@@ -871,6 +906,7 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_BTN + B_ARP: return set.ph.caught ? NOTE_CAUGHT_GOES : NOTE_NONE;
     case ASK_BTN + B_SEQ: return set.ph.caught ? NOTE_CAUGHT : NOTE_WANDERS;
     case ASK_BTN + B_PLAY: return !ui.playing ? NOTE_NAPPING : pref.asleep ? NOTE_STARTS_ASLEEP : NOTE_NONE;
+    case ASK_BLACK + 5: case ASK_BLACK + 6: case ASK_BLACK + 7: case ASK_BLACK + 8: return whose() == OF_G ? NOTE_HIS : NOTE_NONE;
     case ASK_BLACK + 4: return set.ph.song ? NOTE_SONG : NOTE_LOOP;
     default: return NOTE_NONE;
     }
@@ -896,7 +932,7 @@ static uint32_t join(char *t, uint32_t n, uint32_t size, const char *s)
 /* one card, looked up when it is asked for and left alone after that. white: which of them, for the boxes */
 static void explain(uint32_t about, uint32_t white)
 {
-    const ask_t *a = &ASK[about];
+    const ask_t *a = ask_card(about, whose());
     uint32_t i, n, note = note_of(about);
     ui.asked = about;
     ui.asked_t = plat_ms();
@@ -1047,7 +1083,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
 
 static void as_the_vibe(void)            /* THE BAND: its own tempo, key, mood and swing again. Undo takes it back */
 {
-    const vibe_t *t = &VIBES[set.vibe];
+    const profile_t *t = as_made();
     keep_for_undo();
     set.own = 0;
     set.bpm10 = t->bpm10;
@@ -1618,6 +1654,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "astray"))    /* stitches that are not where Zed wants them */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.hook[i].deg != mus.home[i].deg || mus.hook[i].rank != mus.home[i].rank;
+    else if (!strcmp(what, "engine"))
+        *got = mus.engine;
+    else if (!strcmp(what, "round"))
+        *got = (int)mus.round;
     else if (!strcmp(what, "stare"))
         *got = stare(plat_ms()) != 0;
     else if (!strcmp(what, "snug"))
@@ -1626,6 +1666,8 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.asked;
     else if (!strcmp(what, "note"))      /* has the card a "Now:" line? */
         *got = ui.card.note != 0;
+    else if (!strcmp(what, "yours"))     /* a tune the band has from you: how many notes */
+        *got = mus.mind.subj[SUBJ_YOURS].n;
     else if (!strcmp(what, "asleep"))
         *got = pref.asleep;
     else if (!strcmp(what, "own"))
@@ -1637,19 +1679,21 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "toowide")) { /* words that do not fit where room.h puts them, or touch what is beside them */
 #define FITS(F, s, most) do { if (text_w(F, s) > (int32_t)(most)) printf("too wide by %d: %s\n", (int)(text_w(F, s) - (int32_t)(most)), s), ++*got; } while (0)
-        for (*got = 0, i = 0; i < NASK; i++) {           /* a card for everything, and each fits */
+        for (*got = 0, i = 0; i < NASK + NELSE; i++) {   /* a card for everything, and each fits */
+            const ask_t *a = i < NASK ? &ASK[i] : &ASK_ELSE[i - NASK].card;
+            uint32_t about = i < NASK ? i : ASK_ELSE[i - NASK].about;
             static char t[24];
             uint32_t k, said = 2u + sizeof ui.note + 42u;    /* (as explain() says it) */
             for (k = 0; k < 4u; k++)
-                said += ASK[i].line[k] ? (uint32_t)strlen(ASK[i].line[k]) + 1u : 0u;
+                said += a->line[k] ? (uint32_t)strlen(a->line[k]) + 1u : 0u;
             *got += said >= SAID_MAX || said + sizeof ui.topic > ANN_MAX;
             for (k = 0; k < 4u; k++)
-                if (ASK[i].line[k])
-                    FITS(&UI_BODY, ASK[i].line[k], HELP_WIDE);
-            *got += !ASK[i].line[0];
-            if (!ASK[i].name)
-                join(t, join(t, 0, sizeof t, "KNOB 1: "), sizeof t, PARAM[(i - ASK_KNOB) % (NPAGES * 4u)].name);
-            FITS(&UI_TITLE, ASK[i].name ? ASK[i].name : t, 240 - 2 * INSET);
+                if (a->line[k])
+                    FITS(&UI_BODY, a->line[k], HELP_WIDE);
+            *got += !a->line[0] || (i >= NASK && !a->name != !ASK[about].name);
+            if (!a->name)
+                join(t, join(t, 0, sizeof t, "KNOB 1: "), sizeof t, PARAM[(about - ASK_KNOB) % (NPAGES * 4u)].name);
+            FITS(&UI_TITLE, a->name ? a->name : t, 240 - 2 * INSET);
         }
         for (i = 1; i < NNOTES; i++) {
             *got += !NOTE[i] || strlen(NOTE[i]) >= sizeof ui.note;
@@ -1741,6 +1785,8 @@ int app_expect(const char *what, int *got)
         *got = set.octave;
     else if (!strcmp(what, "vibe"))
         *got = set.vibe;
+    else if (!strcmp(what, "look"))
+        *got = set.look;
     else if (!strcmp(what, "zoom"))
         *got = mus.zoom;
     else if (!strcmp(what, "seed"))

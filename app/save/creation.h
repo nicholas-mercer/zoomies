@@ -12,9 +12,13 @@
 #include "../music/music.h"
 #include "../sound/sound.h"
 
-#define SAVE_VERSION 2u                  /* the latest there is. 1: as v1.1.0-beta1. 2: the same bytes, with the ways it is played (music.h WAY_*) in the first
-                                          * spare one. Each is written as the oldest it can be. A new way is a new bit, not a new version */
-#define SAVE_VIBES 8u                    /* what vibe may be: play.h checks it against vibes.h */
+#define SAVE_VERSION 4u                  /* the latest there is. 1: as v1.1.0-beta1. 2: the same bytes, with the ways it is played (music.h WAY_*) in the first
+                                          * spare one. 3: the same bytes, with the engine that plays it (music.h ENGINE_*) in the second spare one,
+                                          * and for the band a mind where the loop was. 4: the same bytes, with the look its vibe had (vibes.h LOOK_*) in the third.
+                                          * Each is written as the oldest it can be. A new way is a new bit, not a new version */
+#define SAVE_VIBES 9u                    /* what vibe may be: play.h checks it against vibes.h */
+#define SAVE_FIRST_VIBES 8u              /* those there were from the start. A later one has no look before the third (vibes.h look_of) */
+#define SAVE_LOOKS 4u                    /* and what look */
 #define NBOXES 16u
 #define CREATION_BYTES 184u
 #define FILE_BYTES (8u + CREATION_BYTES + 4u)
@@ -25,6 +29,7 @@ typedef struct {
     phrase_t ph;
     uint16_t bpm10;
     uint8_t vibe, zoom, key, mood, swing, own;   /* own: tempo, key, mood and swing are the player's, a new vibe leaves them */
+    uint8_t look;                        /* which PROFILE of its vibe it was made with (vibes.h). The first is 0, and a loop has no other */
     int8_t octave;
     uint8_t p[NPARAM];
 } creation_t;

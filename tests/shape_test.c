@@ -4,7 +4,9 @@
  * and comes back. That says what happens, not whether it is good.
  *   shape_test            checks. In tests/run_sound.sh
  *   shape_test report     the numbers (docs/implementation/SHAPE.md). The same every time. report new: of tunes as they are made now
- *   shape_test write      events.txt's lines. Only when a line is added: one that is there may never change */
+ * And every way there was up to v1.2.4-beta1, all 32 together or apart, in every vibe: tests/fixtures/v124/events.txt, written by this
+ * same code over the sources of a22e5d0, before the living band was there.
+ *   shape_test write      events.txt's lines. Only when a line is added: one that is there may never change. write ways: v124's */
 #include <stdio.h>
 #include <string.h>
 #include "../app/app.h"
@@ -25,8 +27,8 @@ static uint8_t ways;                     /* what fresh() makes tunes with: none,
 static void controls(music_t *m, const creation_t *c)    /* as play_take does, without the sound */
 {
     uint32_t i;
-    m->feel = VIBES[c->vibe].feel;
-    m->bass = VIBES[c->vibe].bass;
+    m->feel = PROFILE[LOOK_FIRST][c->vibe].feel;
+    m->bass = PROFILE[LOOK_FIRST][c->vibe].bass;
     m->zoom = c->zoom;
     m->octave = c->octave;
     m->root = (uint8_t)(c->key > 6u ? 36u + c->key : 48u + c->key);
@@ -38,7 +40,7 @@ static void controls(music_t *m, const creation_t *c)    /* as play_take does, w
 
 static void fresh(creation_t *c, uint32_t seed, uint32_t vibe)   /* a tune as the vibe has it */
 {
-    const vibe_t *v = &VIBES[vibe];
+    const profile_t *v = &PROFILE[LOOK_FIRST][vibe];
     memset(c, 0, sizeof *c);
     c->vibe = (uint8_t)vibe;
     c->zoom = v->zoom;
@@ -116,7 +118,7 @@ static void one(uint32_t i, char *line, uint32_t size)
     creation_t c;
     uint32_t n, h;
     if (i < NSEEDS)
-        fresh(&c, i * 2654435761u + 7u, i % NVIBES);
+        fresh(&c, i * 2654435761u + 7u, i % SAVE_FIRST_VIBES);
     else if (!slurp(FILES[(i - NSEEDS) % NFILES], &c)) {
         printf("FAIL %s does not open (run from the repository)\n", FILES[(i - NSEEDS) % NFILES]);
         fails++;
@@ -146,6 +148,38 @@ static void check(void)
     if (f)
         fclose(f);
     printf(fails ? "shape: %d FAILED\n" : "shape: %d seeds and creations of v1.1.0-beta1 play as they did, event for event\n", fails ? fails : (int)NTAPES);
+}
+
+#define NWAYS (32u * SAVE_FIRST_VIBES)
+static void a_way(uint32_t i, char *line, uint32_t size)         /* half of them with hands on it, a quarter caught */
+{
+    creation_t c;
+    uint32_t n, h, was = ways;
+    ways = (uint8_t)(i / SAVE_FIRST_VIBES);
+    fresh(&c, i * 2246822519u + 11u, i % SAVE_FIRST_VIBES);
+    ways = (uint8_t)was;
+    c.ph.caught = c.ph.held = i % 4u == 3u;
+    h = hash(&c, (i / SAVE_FIRST_VIBES + i) % 2u, &n);
+    snprintf(line, size, "ways%u-vibe%u %08x %u", (unsigned)(i / SAVE_FIRST_VIBES), (unsigned)(i % SAVE_FIRST_VIBES), (unsigned)h, (unsigned)n);
+}
+
+static void check_ways(void)
+{
+    FILE *f = fopen("tests/fixtures/v124/events.txt", "r");
+    char line[100], is[100];
+    uint32_t i, bad = 0;
+    for (i = 0; i < NWAYS; i++) {
+        a_way(i, is, sizeof is);
+        if (!f || !fgets(line, sizeof line, f))
+            line[0] = 0;
+        line[strcspn(line, "\n")] = 0;
+        if (strcmp(line, is) && bad++ < 10)
+            printf("FAIL it was \"%s\" and is \"%s\": something already made would sound different\n", line, is);
+    }
+    if (f)
+        fclose(f);
+    fails += (int)bad;
+    printf(bad ? "ways: %u FAILED\n" : "ways: all 32 of v1.2.4-beta1, in every vibe (%u), play as they did, event for event\n", bad ? bad : (unsigned)NWAYS);
 }
 
 /* ------------------------------------------------------------ the report --- */
@@ -223,6 +257,8 @@ static void report(void)
         for (i = 0; i < 100u; i++) {
             stitch_t was[MUS_STEPS];
             music_init(&m, i + 1u);
+            m.ways = ways;
+            music_seed(&m, i + 1u);
             m.bed = k ? 1u << WHO_ZED : 0u;
             memcpy(was, m.home, sizeof was);
             for (t = 0; t < 640u * BAR; t++) {
@@ -237,12 +273,14 @@ static void report(void)
         printf("Steps of 32 away from home, 100 seeds, Zed %s: %u.%u after 40 bars, %u.%u after 640. Home itself changed in %u.\n", k ? "in bed" : "up",
                (unsigned)(at40 / 100u), (unsigned)(at40 / 10u % 10u), (unsigned)(at640 / 100u), (unsigned)(at640 / 10u % 10u), (unsigned)home);
     }
-    printf("\n%u bars of the song, 25 seeds a vibe. Alike: steps of 32 where the tune does the same as two bars before, or as the first time all of it played.\n", BARS);
+    printf("\n%u bars of the song, 25 seeds a vibe. Alike: steps of 32 where the tune does the same as two bars before, or as the first time all of it played. "
+           "In brackets: of the steps where either of them has a note, so that a rest they share is not counted as something they have in common. Both go by "
+           "the name of the note, not its octave, its length or how hard it is played, and only by the tune: not the bass, the chords or Zed.\n", BARS);
     printf("| Vibe | Alike: two bars before | Alike: the start | Longest gap | Beats on the chord | Bass off the root | Chord changes in one time round | Chord notes move |\n| --- | --- | --- | --- | --- | --- | --- | --- |\n");
     {
         static uint32_t notes[MUS_SECTIONS], bars[MUS_SECTIONS];
-        for (v = 0; v < NVIBES; v++) {
-            uint32_t before = 0, start = 0, pairs = 0, gap = 0, beats = 0, on = 0, bass = 0, off = 0, moves = 0, moved = 0, kinds = 0;
+        for (v = 0; v < SAVE_FIRST_VIBES; v++) {
+            uint32_t before = 0, start = 0, pairs = 0, nb = 0, ns = 0, ob = 0, os = 0, gap = 0, beats = 0, on = 0, bass = 0, off = 0, moves = 0, moved = 0, kinds = 0;
             for (i = 0; i < 25u; i++) {
                 uint32_t run = 0, most = 0, last[3] = {0}, had = 0;
                 fresh(&c, i * 7919u + 3u, v);
@@ -274,6 +312,11 @@ static void report(void)
                     if (h.part[s * 32u] == 3u || h.part[(s - 1u) * 32u] == 3u)
                         continue;
                     for (k = 0; k < 32u; k++) {
+                        uint32_t is = h.lead[s * 32u + k], b4 = h.lead[(s - 1u) * 32u + k], st = h.lead[2u * 32u + k];
+                        ob += (is | b4) != 0u;
+                        nb += is && is == b4;
+                        os += (is | st) != 0u;
+                        ns += is && is == st;
                         a += h.lead[s * 32u + k] == h.lead[(s - 1u) * 32u + k];
                         b += h.lead[s * 32u + k] == h.lead[2u * 32u + k];
                     }
@@ -300,7 +343,7 @@ static void report(void)
                     kinds += !same;
                 }
             }
-            printf("| %s | %u.%u | %u.%u | %u.%u | %u%% | %u%% | %u of %u | %u.%u |\n", VIBES[v].name, before / pairs, before * 10u / pairs % 10u, start / pairs, start * 10u / pairs % 10u,
+            printf("| %s | %u.%u (%u%%) | %u.%u (%u%%) | %u.%u | %u%% | %u%% | %u of %u | %u.%u |\n", VIBES[v].name, before / pairs, before * 10u / pairs % 10u, nb * 100u / ob, start / pairs, start * 10u / pairs % 10u, ns * 100u / os,
                    gap / 25u, gap * 10u / 25u % 10u, on * 100u / beats, off * 100u / bass, kinds, 25u * (BARS / 8u - 1u), moved / moves, moved * 10u / moves % 10u);
         }
         printf("\nNotes of the tune in a bar, by part of the song:");
@@ -319,12 +362,13 @@ int main(int argc, char **argv)
         return 0;
     }
     if (argc > 1 && !strcmp(argv[1], "write")) {
-        for (i = 0; i < NTAPES; i++) {
-            one(i, line, sizeof line);
+        for (i = 0; i < (argc > 2 ? NWAYS : NTAPES); i++) {
+            (argc > 2 ? a_way : one)(i, line, sizeof line);
             puts(line);
         }
         return fails != 0;
     }
     check();
+    check_ways();
     return fails != 0;
 }

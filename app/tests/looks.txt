@@ -1,0 +1,61 @@
+# A new tune has its vibe as it is now. A sound you changed stays yours. What you caught goes with you, and undo brings back all of it.
+wait 800
+expect engine 1
+expect look 3
+expect vibe 0
+expect bpm 124
+turn PRESET 1
+wait 100
+expect vibe 1
+expect look 3
+expect bpm 78
+tap ARP
+wait 300
+expect look 3
+expect vibe 1
+turn K1 7
+wait 100
+tap ARP
+wait 300
+expect look 3
+expect p0 64
+tap SEQ
+wait 300
+expect caught 1
+turn PRESET 1
+wait 100
+expect vibe 1
+turn PRESET 1
+wait 100
+expect vibe 2
+expect look 3
+expect caught 1
+power
+wait 1000
+expect look 3
+# Its shelf has G's place where TOY BOX was, and both ways round
+turn PRESET 1
+wait 200
+turn PRESET 1
+wait 200
+turn PRESET 1
+wait 200
+expect vibe 3
+turn PRESET 1
+wait 200
+expect vibe 4
+turn PRESET 1
+wait 200
+expect vibe 8
+expect look 3
+turn PRESET 1
+wait 200
+expect vibe 6
+turn PRESET -1
+wait 200
+expect vibe 8
+wait 11000
+power
+wait 1000
+expect vibe 8
+expect look 3

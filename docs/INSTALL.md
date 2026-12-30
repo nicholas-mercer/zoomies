@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The second beta is out: [v1.2.4-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
+**Status.** The third beta is out: [v1.3.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.3.0-beta1), with what's been tried and what hasn't. Its new band hasn't been tried on an FM-1 yet. The one before, [v1.2.4-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.2.4-beta1), has. [Install it from the website](https://ifitfitsitsits.cc/install/).
 Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 

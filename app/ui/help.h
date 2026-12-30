@@ -91,11 +91,35 @@ static const ask_t ASK[NASK] = {
 #undef BLACK
 };
 
+/* The living band means something else by these, and where the tune is G's, by a few more: the last that fits is the one shown. The cards above are the
+ * loop's, as they were, and everybody's where there is none here */
+enum { OF_BAND = 1, OF_G };
+static const struct { uint8_t about, whose; ask_t card; } ASK_ELSE[] = {
+    {ASK_YARN, OF_BAND, {PANCAKE, "WHITE KEYS: YARN", {"Throw two or more, then", "stop: I throw them back!", "Three or more: from the", "next 8 bars, we all know it."}}},
+    {ASK_BTN + B_SEQ, OF_BAND, {ZED, "SEQ: CATCH", {"Keeps these 8 bars, all of", "us. Press again: free. Hold:", "the 8 bars before, then", "further, 4 times at most."}}},
+    {ASK_KNOB + P_TANGLE, OF_BAND, {ZED, 0, {"How far we stray when we", "tell the tune again. Left:", "we stay close. While I'm", "up, it comes home sooner."}}},
+    {ASK_KNOB + P_LEASH, OF_BAND, {ZED, 0, {"How much of each 2 bars", "Pancake plays before he", "starts over. Right: all.", "Left: 3 steps. G goes on."}}},
+    {ASK_KNOB + P_PANCAKE, OF_G, {PANCAKE, 0, {"How loud I am: your yarn,", "and what I say back to G.", "The tune's his, down here.", "I'm being very good."}}},
+    {ASK_KNOB + P_G, OF_G, {G, 0, {"How loud I am. Here the", "tune is mine, so all the", "way left there isn't much", "of one. Think about it."}}},
+    {ASK_BLACK, OF_G, {G, "BLACK 1: G, THE TUNE", {"Sends me to bed, or gets", "me up. The tune is mine", "here. While I'm in bed,", "Pancake has it. Briefly."}}},
+    {ASK_BLACK + 1, OF_G, {PANCAKE, "BLACK 2: PANCAKE", {"Tucks me in, or gets me up.", "G has the tune here, and I", "answer him! While I nap,", "your yarn still plays."}}},
+};
+#define NELSE (sizeof ASK_ELSE / sizeof ASK_ELSE[0])
+static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: 0 the loop, OF_BAND, or OF_G */
+{
+    const ask_t *a = &ASK[about];
+    uint32_t i;
+    for (i = 0; i < NELSE; i++)
+        if (ASK_ELSE[i].about == about && ASK_ELSE[i].whose <= whose)
+            a = &ASK_ELSE[i].card;
+    return a;
+}
+
 /* how it is right now */
 enum { NOTE_NONE, NOTE_IN_BED, NOTE_RESTING, NOTE_DOG_UP, NOTE_DOG_ASLEEP, NOTE_AWAKE, NOTE_CLOCK, NOTE_CLOCK_TAP, NOTE_CAUGHT, NOTE_WANDERS,
        NOTE_CAUGHT_STAYS, NOTE_CAUGHT_STILL, NOTE_CAUGHT_ALONG, NOTE_CAUGHT_GOES, NOTE_TOO_CALM, NOTE_STILL, NOTE_NO_ECHO, NOTE_NO_UNDO, NOTE_UNSAVED,
        NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
-       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NNOTES };
+       NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_DEAF, NOTE_NOBODY, NOTE_HIS, NNOTES };
 static const char *const NOTE[NNOTES] = {
     [NOTE_IN_BED] = "Now: in bed, so silent.", [NOTE_RESTING] = "Now: resting, in this part.", [NOTE_DOG_UP] = "Now: awake, so no chords.",
     [NOTE_DOG_ASLEEP] = "Now: asleep, playing chords.", [NOTE_AWAKE] = "Now: up, and playing.",
@@ -111,6 +135,7 @@ static const char *const NOTE[NNOTES] = {
     [NOTE_W0] = "Now: brightness.", [NOTE_W1] = "Now: pitch.", [NOTE_W2] = "Now: growl.", [NOTE_W3] = "Now: wave shape.",
     [NOTE_G0] = "Now: 1/4 of a beat.", [NOTE_G1] = "Now: 1/3 of a beat.", [NOTE_G2] = "Now: 1/2 a beat.", [NOTE_G3] = "Now: 3/4 of a beat.",
     [NOTE_G4] = "Now: every beat.", [NOTE_G5] = "Now: 1 1/2 beats.",
+    [NOTE_DEAF] = "Now: caught. We don't learn.", [NOTE_NOBODY] = "Now: resting, so no answer.", [NOTE_HIS] = "Here: Pancake, not G's tune.",
 };
 
 static const char *const SPEAKER[NPETS] = {[G] = "G", [PANCAKE] = "PANCAKE", [ZED] = "ZED", [PICKLES] = "PICKLES"};

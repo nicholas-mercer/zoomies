@@ -4,6 +4,7 @@ Three cats and a dog are already playing something. Join in, rearrange them, or 
 and everything here works the same on an FM-1 and in your browser.
 
 - [Make your first little mess](#make-your-first-little-mess)
+- [Hear them listen](#hear-them-listen)
 - [Ask a cat](#ask-a-cat)
 - [Keep something you like](#keep-something-you-like)
 - [Bring back a box](#bring-back-a-box)
@@ -25,14 +26,33 @@ and everything here works the same on an FM-1 and in your browser.
 
 > **Pancake:** That was YOUR yarn? I love your yarn.
 
-He needs two notes or more, and a pause of half a bar. He doesn't answer from bed, while he rests in a quiet part of the song, or into a loop you've caught. His answer is yarn like yours: it
+He needs two notes or more, and a pause of half a bar. He doesn't answer from bed, while he rests in a quiet part of the song, or into a tune you've caught. His answer is yarn like yours: it
 fades after a few rounds, SEQ catches it, and a box keeps it.
+
+**Throw three or more, and it's more than an answer:** the whole band takes your rhythm up as one of its own tunes. [Try it](#hear-them-listen).
 
 **Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It remembers one step. Keep holding
 and you get a clean slate, with the vibe back the way it came. You can undo that too.
 
 **Want a change of scene?** Turn PRESETS to pick one of eight vibes. If you've been shaping the sound, it asks for a second turn before it lets
 go of your changes.
+
+## Hear them listen
+
+A minute, and only your ears to check it with.
+
+1. Hold HOME until it says CLEAN SLATE, then turn PRESETS to **BIG ROOM, SMALL CAT**. Let it play a little.
+2. Count the white keys from the left. Press **3, 5, 4, 7**, unevenly: *daaa, da-daa, daaaa*. Then hands off.
+3. **Within a bar or so, Pancake throws it back.** That's the answer, and it's only yarn.
+4. Keep your hands off. **When the next eight bars begin, listen for your rhythm in the tune itself.** The notes may be others: they fit it to the chords. From your last key that takes 17 bars at most, about
+   half a minute here.
+
+Didn't catch it? Do it again, a little slower, or turn ALGORITHM down so there's less around it. In UNDER THE SOFA it's G who picks it up, down low. RUST CLAWS and LASER POINTER are too busy to hear it well.
+
+**What they keep:** the last tune of three notes or more that you gave them. It turns up plainly at first, and may come back later. Another one takes its place, and a new tune (ARP), another vibe or a clean slate starts
+without it, unless it was caught and came along. A box keeps it. If you press SEQ or open a box before the next eight bars begin, what you just threw isn't learned. While a tune is caught, or while Pancake is in bed or resting, nobody learns anything.
+
+This is for tunes made with this version. One from before keeps the band it was made with: Pancake answers, and the yarn fades.
 
 ## Ask a cat
 
@@ -46,12 +66,14 @@ MASTER is the only control they can't explain, because it always sets the volume
 
 ## Keep something you like
 
-**Press SEQ to catch it.** The loop keeps going round exactly as it is, and you can still shape the sound. Press SEQ again to let it go.
+**Press SEQ to catch it.** The eight bars you're in, everybody's part, keep going round exactly as they are, and you can still shape the sound. Press SEQ again and they move on from there.
 
-**Too late?** By the time you think "that was good", the boys have been at it. Hold SEQ down instead: after a moment you get the last time round, the way you heard it. Keep holding and it goes back one more,
-up to four. Let go when you have the one you meant. Your sound stays as it is, and holding HOME takes you back to before you pressed SEQ.
+**Too late?** By the time you think "that was good", the boys have been at it. Hold SEQ down instead: after a moment you get the eight bars before, the way you heard them. Keep holding and it goes back eight more,
+up to four times. It can't go back past the start of a tune, or past a catch you let go. Let go when you have the one you meant. Your sound stays as it is, and holding HOME takes you back to before you pressed SEQ.
 
 > **Zed:** Finally. Leave it there.
+
+**A tune from an older version** is a loop of two bars, and SEQ catches that loop instead.
 
 **Then put it in a box.** You have sixteen, one for each white key.
 
@@ -61,7 +83,7 @@ up to four. Let go when you have the one you meant. Your sound stays as it is, a
 **Careful with full boxes.** A tap opens one. *Holding* one packs your creation over what's inside. If you didn't mean to, hold HOME right away
 and the old one comes back.
 
-You don't have to catch something before you box it. A caught loop comes back note for note. One you haven't caught starts out the same and then
+You don't have to catch something before you box it. A caught tune comes back note for note. One you haven't caught starts out the same and then
 wanders off by itself.
 
 **Your current sound** saves automatically. While you're playing that waits until you've left the controls alone for about ten seconds, and it can take up to two minutes
@@ -96,9 +118,10 @@ an FM-1 that's plugged in over USB.
 If a file or a link is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes. The browser version is often newer than the Zoomies on an FM-1: if yours won't take a
 tune made here, update it.
 
-**What you've made stays as it is.** When an update teaches the band something new, only new tunes get it. Press ARP for one.
+**What you've made stays as it is.** When an update teaches the band something new, only new tunes get it. Press ARP for one, or hold HOME for a clean slate if
+you'd changed the sound.
 
-The card says **Caught** if the loop was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
+The card says **Caught** if the tune was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
 
 A link isn't stored anywhere, not even by us: the creation is in the part of the address that browsers don't send. It's public to anyone who has the link, and you can't take
 it back. Some chat apps cut long links short. If that happens, send the file.
@@ -120,12 +143,14 @@ turn G down.
 
 **With a computer.** Over USB, the FM-1 shows up as an audio device and a MIDI device. Everyone gets a channel:
 
-| Channel | Who |
-| --- | --- |
-| 1 | Pancake's tune, and your yarn |
-| 2 | Zed's sparkles |
-| 3 | G's bass |
-| 4 | Mr. Pickles' chords |
+| Channel | Who | Usually | In UNDER THE SOFA |
+| --- | --- | --- | --- |
+| 1 | Pancake, and your yarn | The tune | Short answers to G |
+| 2 | Zed | High sparkles | The same |
+| 3 | G | The bass | **The tune, down low** |
+| 4 | Mr. Pickles | The chords | The same |
+
+A channel is a player, not a part, so put your lead sound on whoever has the tune. **Only notes and the clock go out:** how long and how loud each note is, but not how it slides or growls, and no knobs. Those stay in the FM-1's own sound.
 
 It sends a clock as well, and Start lands on the first beat of a bar.
 
@@ -177,14 +202,14 @@ You don't need to memorize any of this. Hold GLO and ask.
 | PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
 | SELECT | Moves to the next page of knobs, or the one before |
 | MASTER | Volume |
-| White keys | Throw yarn. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
+| White keys | Throw yarn. Three notes or more become a tune of theirs. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
 | Black key 11 | The drop, same as REC |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar |
-| SEQ | Catches the loop, or lets it go. Hold it to catch the last time round instead, and keep holding to go further back |
+| SEQ | Catches the eight bars you're in, or lets them go. Hold it to catch the eight before instead, and keep holding to go further back |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
@@ -206,3 +231,11 @@ You don't need to memorize any of this. Hold GLO and ask.
 | THE CREW | PANCAKE | ZED | G | PICKLES |
 | MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
 | THE BAND | TEMPO | KEY | MOOD | SWING |
+
+**MISCHIEF, a little closer:**
+
+- **TANGLE** is how far they stray from a tune when they tell it again. All the way left, they stay close. With Zed up, they come home sooner.
+- **LEAP** and **TRIP** are the chance that one of Pancake's notes jumps an octave, or stutters or goes missing.
+- **LEASH** is how much of every two bars Pancake plays before starting over. The others carry on, so it slides against them.
+
+In UNDER THE SOFA the last three, and black keys 6 to 9, only touch Pancake's part. G isn't to be rushed. In a tune from an older version, TANGLE is how often the boys knock notes about, and Zed puts them back.

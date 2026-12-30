@@ -31,6 +31,42 @@ The bytes are the same as before: 184 for a creation, 196 for a file. The ways a
 
 So anything an older Zoomies can play is still written the way it can read.
 
+## Version 3: another engine
+
+Since 1.3.0-beta1, with [the living band](LIVING-BAND.md). A creation also says which **engine** plays it: byte 21, the second of the four that were spare.
+
+| Byte 21 | Engine | The 96 bytes where the loop is |
+| --- | --- | --- |
+| 0 | The loop, with its ways | The loop: 32 stitches. As versions 1 and 2, and still written as those |
+| 1 | The living band. Its ways are 0 | Its mind: `band_pack()` in `app/music/band.c`, every bit of it checked when read |
+
+A creation, a file, a box and a link are as long as they were. Version 3 is written only where an engine isn't 0; for the boxes, if any of them is. **An older Zoomies says "from a later Zoomies" and touches nothing.**
+A known version with an engine or ways this build doesn't know is told apart the same way. Every combination of ways that was public has its tapes (`tests/fixtures/v124/events.txt`, made with 1.2.4-beta1's own sources).
+Once a build with an engine is public, what it makes of a mind never changes: that would be engine 2.
+
+## Version 4: another look
+
+Since 1.3.0-beta1 too. A creation also says which **look** its vibe had: byte 22, the third of the four that were spare. The look is what the vibe was when the tune was made: its sound, its knobs, and how the band behaves in it
+([the vibes](VIBES.md)).
+
+| Byte 22 | Look | Written as |
+| --- | --- | --- |
+| 0 | As every release to 1.2.4-beta1 had them, and the first build of the living band | Version 1, 2 or 3, as before |
+| 1 | Each vibe with a sound and a manner of its own (`d8de7c0`) | Version 4 |
+| 2 | Three of them anew, and vibe 8 (`44c47f9`) | Version 4 |
+| 3 | The same, but in UNDER THE SOFA G's tune is whole in every key | Version 4 |
+
+1. **A loop always has look 0.** Everything made with a public release reads the same settings it always did.
+2. **What was made while trying the first living band plays as it did**, bit for bit: those are version 3, look 0. So does what was made with looks 1 and 2. `earlier_looks()` in `tests/band_test.c` holds the code to all three, with numbers made by those builds' own code (`5435f35`, `d8de7c0`, `44c47f9`), and to look 3 as 1.3.0-beta1 came out with it.
+3. **The earlier builds of this branch can't open what this one makes.** They say "from a later Zoomies" and touch nothing. The boxes are one file: with one new tune in them, an earlier build opens none until it's updated. **Save the boxes from the Play page before going back.**
+4. A tune gets the new look when it's a new tune (ARP, a clean slate), or when you turn PRESETS on a tune of the band's that isn't caught, because that makes it afresh. HOME brings the old one back. A caught tune, and a loop, keep the look they have.
+   With a sound you've changed yourself, ARP keeps the sound and its look.
+5. A look or a vibe this build doesn't have is "from a later Zoomies", never damage.
+6. The vibes are kept by number (`VIBE_*`). The order on the PRESETS knob is another table, one a look, and can change.
+7. **TOY BOX is number 5 for good.** Since look 2 it isn't on the shelf, and what took its place is number 8, which looks 0 and 1 don't have: a creation that says so is refused. An old TOY BOX keeps its name, sound and colours.
+8. **Look 3 is there because look 2 was heard.** A tune of `44c47f9` in UNDER THE SOFA keeps the notes it had, the ones that jump an octave too: somebody may have boxed one *because* of how it went. To hear it whole, make it anew:
+   turn PRESETS away and back if it isn't caught, or tap ARP for another tune. Nothing turns one into the other quietly. In the other seven vibes looks 2 and 3 are the same notes and the same sound; the number is still 3, so `44c47f9` can't open them.
+
 ## Who opens what
 
 | | v1.1.0-beta1 to 1.1.4-beta1 | This one, and later |

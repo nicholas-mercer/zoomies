@@ -23,13 +23,49 @@ typedef struct {
     float cutoff;                        /* the filter with BRIGHT in the middle, Hz */
     float trim;                          /* this vibe's loudness against the others */
     float bass_saw;                      /* the bass: 0 a sine .. 1 a saw */
+    /* From here on, what a vibe is made of that no knob shows: the knobs move around it. SND_AS_BEFORE is what everything had until 1.2.4-beta1.
+     * Each is read once in SND_SUB frames, so none of it costs a sample anything */
+    struct {
+        float hold;                      /* 0 it dies away from the start, as a string does .. 1 it stays while the note lasts, as breath does. LENGTH, TAIL and SOFT still say how */
+        float cut;                       /* 0 the end of a note is not heard .. 1 it stops there (TAIL says how fast) */
+        float bell;                      /* METAL's second sine: this many times the note. Whole numbers are in tune */
+    } lead;
+    struct {
+        float bell, metal, shape;        /* Zed's: her own bell; how much of it at least; SHAPE, but this much further on (-1 .. 1) */
+        float open, length;              /* octaves her filter is above Pancake's; her length, in powers of two of his */
+    } spark;
+    struct {
+        float cut, reso;                 /* Mr. Pickles: the filter, Hz; 0.3 sings .. 1.5 doesn't */
+        float cross;                     /* his two saws a note, in each ear: 0.35 warm and wide .. -1 hollow, as a reed or an old string machine */
+        float under, over;               /* how far those two are from the note: 1 is on it */
+        float in, out;                   /* how much of the way he goes in a sample: 0.00006 swells for a second or so, 0.004 is there at once */
+        float breath;                    /* octaves the filter moves by itself, slowly */
+    } chord;
+    struct {
+        float open, pluck;               /* G: octaves on his filter all the time; and more as he plucks */
+        float stay, fall;                /* how loud he stays; and how much louder he starts */
+        float slide;                     /* how much of the way to his next note in a sample */
+    } bass;
+    float dark;                          /* the room's walls: 0.2 curtains .. 0.8 tiles */
+    /* G with a voice. All 0 until the third look: then he is the one oscillator he always was. With body there are two saws, driven, over a clean low
+     * sine: what a small speaker can play of him is made by the driving, and the low end stays one steady note under it */
+    struct {
+        float body;                      /* how much of him is above the low sine: 0 none, and none of the rest .. 1 */
+        float twin;                      /* how far apart the two are, a part of the note: 0.004 leans, 0.012 growls */
+        float drive;                     /* how hard they are pushed, before FUZZY has its say */
+        float talk;                      /* octaves his mouth opens while a note is held, slowly: a short one never gets there */
+        float scoop;                     /* semitones below, where a note that isn't tied to the last begins */
+        float room;                      /* how much of the body (never the low sine) goes out into the echoes and the room */
+    } voice;
+    float deep;                          /* octaves DIVE goes down. 0: the usual 4.2, too far for one that is dark already */
 } snd_vibe_t;
+#define SND_AS_BEFORE {0.0f, 0.0f, 3.0f}, {3.0f, 0.35f, 0.0f, 1.0f, 0.0f}, {520.0f, 1.3f, 0.35f, 0.9972f, 1.0028f, 0.00006f, 0.0003f, 0.35f}, {0.0f, 0.0f, 0.65f, 0.35f, 0.002f}, 0.5f, {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, 0.0f
 
 void snd_init(void);
 void snd_vibe(const snd_vibe_t *v);
 void snd_set(uint32_t p, float v);
 void snd_tempo(uint32_t bpm10);
-void snd_note(uint32_t note, float vel, float pan, int spark);       /* pan 0..1; spark: one of Zed's */
+void snd_note(uint32_t note, float vel, float pan, int spark, float secs);       /* pan 0..1; spark: one of Zed's; secs: how long it is meant to last */
 void snd_bass(uint32_t note, float vel, float secs);
 void snd_chord(uint32_t which, uint32_t note);
 void snd_rest(void);                     /* the bass and the chord let go */
@@ -46,4 +82,7 @@ void snd_render(int32_t *lr, uint32_t n, float gain);    /* n: SND_SUB at most *
 
 float snd_wave(float turn, float shape);                 /* the plain wave, for the screen */
 float snd_curl(float x, float growl, float grit);        /* and what GROWL and GRIT do to it */
+#ifdef PLAT_HOST
+float snd_limiting(void);                /* 1: the limiter leaves it alone .. 0 */
+#endif
 void snd_scope(int8_t *out);             /* the last SND_SCOPE points of the sound, -127..127, every other frame */

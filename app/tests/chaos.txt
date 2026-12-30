@@ -2,16 +2,17 @@
 master 4096
 wait 1500
 expect song 1
-expect part 0
-tapkey b0
-wait 60
-expect bed 0
+# (BIG ROOM begins with everybody up)
+expect part 2
 tapkey b0
 wait 60
 expect bed 4
 tapkey b0
 wait 60
 expect bed 0
+tapkey b0
+wait 60
+expect bed 4
 tap HOME
 wait 60
 expect page 7
@@ -54,19 +55,19 @@ expect song 0
 # Undo brings back who was in bed and the song.
 tapkey b0
 wait 60
-expect bed 4
+expect bed 0
 tap ARP
 wait 100
 tapkey b0
 tapkey b4
 wait 60
-expect bed 0
+expect bed 4
 expect song 1
 press HOME
 wait 1000
 release HOME
 wait 100
-expect bed 4
+expect bed 0
 expect song 0
 out
 tap PLAY

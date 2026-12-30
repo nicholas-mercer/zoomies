@@ -8,6 +8,7 @@
  * is the only other colour, and red for what went wrong. It looks at the music, it never changes it. */
 #pragma once
 #include "fastmath.h"
+#include "heard.h"
 #include "sprites.h"
 #include "type.h"
 #include "../vibes.h"
@@ -310,6 +311,20 @@ static void heart(int32_t x, int32_t y, uint16_t c)
 
 static int32_t swing_of(float t, int32_t r) { return (int32_t)(fm_sin_turns(t - fm_floorf(t)) * (float)r); }
 
+/* n when it has just happened, and down to nothing over so many ticks: quick at first, then easy */
+static int32_t fades(uint32_t age, uint32_t over, int32_t n)
+{
+    uint32_t left = age < over ? over - age : 0u;
+    return (int32_t)((uint32_t)n * (left * 64u / over) * (left * 64u / over) / 4096u);
+}
+static void frame(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)
+{
+    cv_rect(x0, y0, x1 - x0, 2, c);
+    cv_rect(x0, y1 - 2, x1 - x0, 2, c);
+    cv_rect(x0, y0, 2, y1 - y0, c);
+    cv_rect(x1 - 2, y0, 2, y1 - y0, c);
+}
+
 /* where each vibe is: faint, behind everything, and moving a little. Gives what there is to look at, -1 for the yarn */
 static int32_t backdrop(const view_t *w)
 {
@@ -318,22 +333,28 @@ static int32_t backdrop(const view_t *w)
     uint32_t ms = plat_ms(), i;
     float t = (float)(ms % 64000u) / 64000.0f;
     int32_t x, y;
+    const lately_t h = heard(w->m);
     switch ((uint32_t)(v - VIBES)) {
-    case 0:                                              /* a big room: beams, sweeping */
-        for (i = 0; i < 5u; i++) {
-            x = 24 + (int32_t)i * 48;
-            y = x + swing_of(t * 5.0f + (float)i * 0.17f, 60);
-            strand(x, KNOBS_H + 2, y, FLOOR_Y, dim);
-            strand(x + 2, KNOBS_H + 2, y + 9, FLOOR_Y, dim);
+    case VIBE_BIG_ROOM: {                /* a huge room, and there is light at the far end. It opens with every chord, and eases back; G's notes run along the floor */
+        int32_t open = fades(h.chord, 360u, 9), glow = fades(h.g, 60u, 2), lit = w->m->playing ? (int32_t)(w->m->stir / 34u) : 0, k;
+        for (k = 0; k < 4; k++) {        /* one frame inside the other, nearest first */
+            int32_t half = (108 - 27 * k) + open * (4 - k) / 3, up = (62 - 15 * k) + open * (4 - k) / 5;
+            frame(120 - half, 98 - up, 120 + half, 98 + up, mix(v->ground, v->soft, 2u + (uint32_t)k));
         }
+        x = 14 + open / 2;
+        cv_rect(120 - x, 90 - open / 3, 2 * x, 24 + open / 2, mix(v->ground, v->yarn, (uint32_t)(3 + lit + open / 3)));                  /* the light */
+        cv_rect(119, 90 - open / 3, 2, 24 + open / 2, v->ground);
+        for (i = 0; i < 5u; i++)         /* and what of it reaches you */
+            cv_line(120 + ((int32_t)i - 2) * 8, 126, 120 + ((int32_t)i - 2) * 52, FLOOR_Y - 1, mix(v->ground, v->yarn, (uint32_t)(2 + glow)));
         break;
-    case 1:                                              /* a moon, and not much else */
+    }
+    case VIBE_BLACK_FUR:                                              /* a moon, and not much else */
         dot(188, 82, 27, dim);
         dot(179, 75, 5, v->ground);
         dot(196, 90, 7, v->ground);
         dot(193, 69, 3, v->ground);
         break;
-    case 2:                                              /* two wheels that turn each other */
+    case VIBE_RUST_CLAWS:                                              /* two wheels that turn each other */
         for (i = 0; i < 9u; i++) {
             float a = (float)i / 9.0f;
             x = 62 + swing_of(a + t * 4.0f, 28);
@@ -348,20 +369,34 @@ static int32_t backdrop(const view_t *w)
         dot(121, 116, 25, dim);
         dot(121, 116, 9, v->ground);
         break;
-    case 3:                                              /* the sun */
+    case VIBE_SUNBEAM:                                              /* the sun */
         dot(54, 86, 18, dim);
         for (i = 0; i < 12u; i++) {
             float a = (float)i / 12.0f + t;
             strand(54 + swing_of(a, 24), 86 + swing_of(a + 0.25f, 24), 54 + swing_of(a, i & 1u ? 32 : 38), 86 + swing_of(a + 0.25f, i & 1u ? 32 : 38), dim);
         }
         break;
-    case 4:                                              /* the clock, and stars */
-        for (i = 0; i < 26u; i++)
-            if ((ms / 260u + i * 7u) % 23u)
-                cv_rect(8 + (int32_t)(i * 89u % 226u), 44 + (int32_t)(i * 53u % 92u), 1 + (i % 3u == 0u), 1 + (i % 3u == 0u), low);
-        cv_text(152, 58, &FONT_L, ms / 1000u & 1u ? "3:00" : "3 00", low);
+    case VIBE_3AM: {                     /* a lamp, a window with the night in it, and a clock. It gets later: a minute a chapter */
+        const uint16_t warm = RGB(255, 188, 112);
+        uint32_t late = w->m->engine == ENGINE_BAND ? w->m->mind.chapter % 60u : 0u;
+        int32_t up = fades(h.chord, 200u, 2);
+        char at[5] = {'3', ':', (char)('0' + late / 10u), (char)('0' + late % 10u), 0};
+        for (i = 0; i < 33u; i++)        /* the light it gives, down to the floor, and the pool it stands in */
+            cv_rect(170 - (int32_t)i, 92 + (int32_t)i * 3, 29 + (int32_t)i * 2, 3, mix(v->ground, warm, (uint32_t)(3 + up) - i / 14u));
+        for (i = 0; i < 6u; i++)
+            cv_rect(118 + (int32_t)(i * i), FLOOR_Y - 1 - (int32_t)i, 134 - 2 * (int32_t)(i * i), 1, mix(v->ground, warm, (uint32_t)(3 + up)));
+        cv_rect(183, 98, 3, FLOOR_Y - 98, mix(v->ground, warm, 5));
+        for (i = 0; i < 5u; i++)         /* the shade */
+            cv_rect(174 - (int32_t)i * 2, 72 + (int32_t)i * 4, 21 + (int32_t)i * 4, 4, mix(v->ground, warm, (uint32_t)(7 + up)));
+        cv_rect(20, 48, 76, 66, mix(v->ground, C_BLACK, 9));
+        for (i = 0; i < 9u; i++)         /* the stars. When Zed says something, one of them heard */
+            cv_rect(26 + (int32_t)(i * 29u % 62u), 53 + (int32_t)(i * 19u % 52u), 1 + (i % 4u == 0u), 1 + (i % 4u == 0u), i == w->m->round % 9u && h.zed < 40u ? v->yarn : low);
+        frame(18, 46, 98, 116, low);
+        cv_rect(57, 46, 2, 70, low);
+        cv_text(112, 52, &UI_TITLE, at, low);
         break;
-    case 5:                                              /* balloons */
+    }
+    case VIBE_TOY_BOX:                                              /* balloons */
         for (i = 0; i < 4u; i++) {
             x = 36 + (int32_t)i * 56 + swing_of(t * 6.0f + (float)i * 0.3f, 5);
             y = 78 + (int32_t)(i * 37u % 30u) + swing_of(t * 9.0f + (float)i * 0.21f, 7);
@@ -371,15 +406,56 @@ static int32_t backdrop(const view_t *w)
             cv_line(x, y + 18, 36 + (int32_t)i * 56, y + 52, dim);
         }
         break;
-    case 6:                                              /* the window, and rain down it */
+    case VIBE_RAINY_WINDOW: {            /* the window, and rain down it. A drop of Zed's is one you can see: it lands on the sill, and spreads */
+        uint16_t sky = mix(v->ground, v->soft, (uint32_t)(1 + fades(h.chord, 480u, 1)));
+        cv_rect(0, KNOBS_H + 2, 240, 128, sky);
         cv_rect(119, KNOBS_H + 2, 3, 128, dim);
         cv_rect(0, 104, 240, 3, dim);
-        for (i = 0; i < 34u; i++) {
+        for (i = 0; i < 30u; i++) {
             x = (int32_t)(i * 71u % 238u);
-            y = KNOBS_H + 2 + (int32_t)((ms / (7u + i % 4u) + i * 97u) % 150u);
-            cv_rect(x, y, 1, 5 + (int32_t)(i % 5u), low);
+            y = KNOBS_H + 2 + (int32_t)((ms / (11u + i % 5u) + i * 97u) % 150u);
+            if (y < KNOBS_H + 124)
+                cv_rect(x, y, 1, 5 + (int32_t)(i % 5u), low);
+        }
+        cv_rect(0, KNOBS_H + 130, 240, 3, dim);
+        if (h.zed < 120u) {
+            int32_t far = (int32_t)h.zed / 7;
+            x = 30 + (int32_t)((w->m->now - h.zed) / MUS_TICKS * 47u % 180u);
+            cv_rect(x - far, KNOBS_H + 128, 2 * far + 2, 1, mix(sky, v->yarn, (uint32_t)(2 + fades(h.zed, 120u, 8))));
+            if (h.zed < 30u)
+                dot(x, KNOBS_H + 126 - (int32_t)h.zed / 6, 2, v->yarn);
         }
         break;
+    }
+    case VIBE_SOFA: {                    /* from the floor. The sofa over you, daylight under its edge, and G's shadow, which is not the size he is. It is his notes that move it */
+        int32_t held = h.g < h.g_for ? (int32_t)(h.g < 48u ? h.g : 48u) : fades(h.g - h.g_for, 72u, 48), sag = fades(h.g, 72u, 5), big = held / 4, foot = 172;
+        uint16_t dark = mix(v->ground, C_BLACK, 11), day = mix(v->ground, v->soft, 3);
+        cv_rect(0, 86, 240, foot - 86, day);                                             /* what light gets in */
+        cv_rect(0, foot, 240, FLOOR_Y - foot, mix(v->ground, v->soft, 2));
+        x = 120 - h.g_semi % 13 * 2;     /* (he leans with the tune) */
+        for (y = 0; y < foot - 120 + big; y += 2) {                                      /* shoulders, and a back that gets wider */
+            int32_t wide = 17 + big / 3 + (int32_t)root_of((uint32_t)(y * (18 + big / 2)));
+            cv_rect(x - wide, 120 - big + y, 2 * wide, 2, dark);
+        }
+        dot(x, 112 - big, 21 + big / 3, dark);
+        for (i = 0; i < 20u; i++) {      /* ears */
+            int32_t ear = 20 + big / 3, e = (int32_t)i;
+            cv_rect(x - ear, 106 - big - ear + e, 1 + e * 3 / 4, 1, dark);
+            cv_rect(x + ear - e * 3 / 4, 106 - big - ear + e, 1 + e * 3 / 4, 1, dark);
+        }
+        cv_rect(0, foot, 240, 2, mix(v->ground, v->soft, 4));
+        if (held > 6 || ms % 5300u < 5100u)
+            for (i = 0; i < 2u; i++)     /* his eyes: wide while he means it, nearly shut while he waits */
+                cv_rect(x - 13 + (int32_t)i * 18, 110 - big - held / 16, 8, 2 + held / 8, mix(dark, v->yarn, (uint32_t)(5 + held / 6)));
+        cv_rect(0, KNOBS_H + 2, 240, 42 + sag, dark);                                    /* and the sofa, that gives when he lands on a note */
+        for (i = 0; i < 24u; i++)
+            cv_rect((int32_t)i * 10 + 2, KNOBS_H + 44 + sag, 6, 5 + (int32_t)(i * 7u % 4u), dark);
+        cv_rect(10, KNOBS_H + 44, 13, FLOOR_Y - KNOBS_H - 44, dark);
+        cv_rect(217, KNOBS_H + 44, 13, FLOOR_Y - KNOBS_H - 44, dark);
+        for (i = 0; i < 7u; i++)         /* dust: it falls all the time, and jumps with him */
+            cv_rect(30 + (int32_t)(i * 61u % 178u), 90 + (int32_t)((ms / 90u + i * 37u) % 78u) - sag * 2, 2, 1, low);
+        break;
+    }
     default:                                             /* the dot. THE dot */
         x = 120 + swing_of(t * 23.0f, 70) + swing_of(t * 61.0f, 34);
         y = 104 + swing_of(t * 31.0f, 30) + swing_of(t * 83.0f, 18);
@@ -394,7 +470,7 @@ static int32_t backdrop(const view_t *w)
 /* the shelf: a cardboard box for each white key, eight and eight. If there is a song in it, somebody is in it */
 static void middle_boxes(const view_t *w)
 {
-    static const uint8_t WHO[NVIBES] = {PANCAKE, G, ZED, PANCAKE, ZED, PANCAKE, G, ZED};
+    static const uint8_t WHO[NVIBES] = {PANCAKE, G, ZED, PANCAKE, ZED, PANCAKE, G, ZED, G};  /* by VIBE_* */
     const vibe_t *v = w->v;
     uint32_t i;
     for (i = 0; i < NBOXES; i++) {
@@ -496,6 +572,14 @@ static void middle_room(const view_t *w)
         px = x;
         py = y;
     }
+    if (m->engine == ENGINE_BAND && m->page.led) {       /* G has the tune: his notes, as low as they are and as long as he holds them */
+        uint32_t at = (m->now / MUS_TICKS - m->from) % MUS_STEPS;
+        for (s = 0; s < MUS_STEPS; s++) {
+            const low_t *b = &m->page.bass[s];
+            if (b->len)
+                cv_rect(STEP_X(s) - 3, 146 - b->semi * 3 / 2, b->len * 7 - 2, 5, !music_awake(m, WHO_G) ? faint : up && at >= s && at < s + b->len ? C_WHITE : mix(v->ground, v->yarn, 9));
+        }
+    }
     for (s = 0; s < MUS_STEPS; s++) {
         int32_t x = STEP_X(s), y = DEG_Y(music_stitch(m, s).deg);
         uint32_t ago = m->now - m->hit_t[s];
@@ -508,7 +592,8 @@ static void middle_room(const view_t *w)
             y = DEG_Y(music_degree(m, s));
             dot(x, y, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : note);
         } else {
-            cv_rect(x, y, 2, 2, faint);                  /* a ghost: ZOOMIES brings it in */
+            if (!m->page.led || m->engine != ENGINE_BAND)
+                cv_rect(x, y, 2, 2, faint);              /* a ghost: ZOOMIES brings it in */
         }
         if (m->keep[s]) {                                /* yours: a ring that wears thin */
             y = DEG_Y(m->drop[s]);
@@ -878,6 +963,8 @@ static void screen_draw(const view_t *w)
     pc_happy = w->huff < 2200u || w->love < 2600u || (w->m->playing && w->m->now - w->m->treat_t < 72u);
     pc_best = w->love < 6000u || (w->m->playing && slam < 384u);
     groove = w->m->playing && w->m->now % (4u * MUS_TICKS) < 30u ? 2 : 0;
+    if (w->m->playing && v == &VIBES[VIBE_SOFA])                /* (there, it is G they feel, not the clock) */
+        groove = heard(w->m).g < 30u ? 3 : 0;
     for (oy = 0; oy < 240; oy += STRIP_H) {
         cv_begin(240, STRIP_H, v->ground);
         cv_oy = shake - oy;                                     /* (the scene, in screen rows) */

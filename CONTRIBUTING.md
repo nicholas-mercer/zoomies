@@ -28,6 +28,7 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 | `python3 site/build.py` | The website with the browser version in it, `app/build/site` |
 | `./build.sh --rfm1` | A package for the RemoteFM1 app, `app/build/rfm1`. This is **not** for an FM-1 |
 | `./build.sh` | The real FM-1 package, `app/build/zoomies.fwsc` |
+| `python3 tools/fm1_session.py record` | Writes down an FM-1's counters and your notes while you play it. It only reads. [How](docs/implementation/DEVICE-AUDITION.md) |
 | `python3 tools/measuring_build.py` | An FM-1 package that times itself, for [an evening of measuring](docs/implementation/FM1-MEASURING.md) |
 
 The last two need the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after
@@ -48,7 +49,7 @@ To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/bui
 | `app/pets/` | How well the household knows you, and how they feel |
 | `app/ui/` | The room, the pages, the sprites, and everything a cat says (`help.h`) |
 | `app/app.c` | Buttons and knobs, pages, boxes, undo, files over USB |
-| `app/vibes.h` | The eight vibes: sound, feel, colours |
+| `app/vibes.h` | The vibes: sound, feel, colours, and which eight are on the shelf |
 | `app/web.c` | The one thing only the website asks: what is in this file? |
 | `app/tests/`, `tests/` | Simulator scripts, and the rest |
 | `site/` | The website |

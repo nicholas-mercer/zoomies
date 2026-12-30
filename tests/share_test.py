@@ -158,7 +158,7 @@ def main():
     now, bits = b.c.read(0), bytearray(mine)
     bits[70] ^= 4
     later = bytearray(mine[:-4])
-    later[4] = 3
+    later[4] = 5
     for what, data in (("damaged", bytes(bits)), ("cut short", mine[:-30]), ("not ours", b"MThd" + bytes(192)),
                        ("nonsense, well sealed", sealed(mine[:8] + b"\xff" * 184)), ("from a later version", sealed(bytes(later))),
                        ("much too long", bytes(5000)), ("empty", b"")):

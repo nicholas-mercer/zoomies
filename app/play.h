@@ -18,7 +18,7 @@ enum { CMD_DROP, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD, C
        CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_BECOME };
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
-_Static_assert(NVIBES == SAVE_VIBES, "save/creation.h: SAVE_VIBES");
+_Static_assert(NVIBES == SAVE_VIBES && NLOOKS == SAVE_LOOKS, "save/creation.h: SAVE_VIBES, SAVE_LOOKS");
 
 static music_t mus;
 static passes_t passes;                  /* the last times round, as they were heard: play_last */
@@ -167,7 +167,7 @@ static uint32_t play_last(pass_t *to)    /* the last whole time round. -> how ma
     return n;
 }
 
-static void play_vibe(const vibe_t *v)  /* its feel and its sound; key, mood and tempo are asked for apart: they may be yours */
+static void play_vibe(const profile_t *v)  /* its feel and its sound; key, mood and tempo are asked for apart: they may be yours */
 {
     mus.feel = v->feel;
     mus.bass = v->bass;
@@ -184,6 +184,7 @@ static uint8_t play_root(uint32_t key) { return (uint8_t)(key > 6u ? 36u + key :
 
 static void play_init(uint32_t seed, uint32_t vibe)
 {
+    const profile_t *v;
     uint32_t i;
     for (i = 0; i < OWED; i++)
         owed[i].ch = 0xFF;
@@ -195,11 +196,12 @@ static void play_init(uint32_t seed, uint32_t vibe)
     music_init(&mus, seed);
     memset(&passes, 0, sizeof passes);
     mus.log = &passes;
-    play_vibe(&VIBES[vibe]);
-    mus.root = play_root(VIBES[vibe].key);
-    mus.mood = VIBES[vibe].mood;
-    mus.swing = VIBES[vibe].swing;
-    play_tempo(VIBES[vibe].bpm10);
+    v = profile(LOOK_FIRST, vibe);       /* (a loop, until play_become brings something else) */
+    play_vibe(v);
+    mus.root = play_root(v->key);
+    mus.mood = v->mood;
+    mus.swing = v->swing;
+    play_tempo(v->bpm10);
     music_seed(&mus, seed);              /* again, in this vibe's feel */
 }
 
@@ -222,7 +224,7 @@ static void play_take(void)              /* CMD_BECOME */
 {
     const creation_t *c = &coming;
     uint32_t i;
-    play_vibe(&VIBES[c->vibe % NVIBES]);
+    play_vibe(profile(c->look, c->vibe));
     mus.zoom = c->zoom;
     mus.octave = c->octave;
     mus.root = play_root(c->key);
@@ -233,6 +235,8 @@ static void play_take(void)              /* CMD_BECOME */
     for (i = 0; i < NCHAOS; i++)
         mus.chaos[i] = c->p[P_TANGLE + i];
     music_put(&mus, &c->ph);
+    if (c->look && music_awake(&mus, WHO_PICKLES) && !band_comp(mus.bass, 0, &i))
+        chord_gone = 1;                  /* (where he holds his chords, the next can be two bars away, and PRESETS would bring half of a vibe) */
     play_resting();
     coming_new = 0;
 }
@@ -288,24 +292,28 @@ static void play_events(void)
     uint32_t i;
     for (i = 0; i < mus.nev; i++) {
         const mevent_t *e = &mus.ev[i];
-        float vel = (float)e->vel / 127.0f;
+        float vel = (float)e->vel / 127.0f, secs;
+        uint32_t ticks = mus.ev_len[i] ? mus.ev_len[i] : e->kind == EV_NOTE ? MUS_TICKS * 5u / 4u : e->kind == EV_SPARK ? MUS_TICKS * 3u / 4u : e->arg * MUS_TICKS * 7u / 8u;
+        secs = (float)ticks * 6.25f / (float)play_bpm10;         /* (the same length inside as over MIDI) */
         switch (e->kind) {
-        case EV_NOTE: midi_note(0, e->note, e->vel, MUS_TICKS * 5u / 4u); break;
-        case EV_SPARK: midi_note(1, e->note, e->vel, MUS_TICKS * 3u / 4u); break;
-        case EV_BASS: midi_note(2, e->note, e->vel, e->arg * MUS_TICKS * 7u / 8u); break;
+        case EV_NOTE: midi_note(0, e->note, e->vel, ticks); break;
+        case EV_SPARK: midi_note(1, e->note, e->vel, ticks); break;
+        case EV_BASS: midi_note(2, e->note, e->vel, ticks); break;
         case EV_CHORD:
             if (!e->arg)
                 midi_all_off(3);
             midi_note(3, e->note, e->vel, HOLD);
             break;
+        case EV_LIFT: midi_all_off(3); break;
         case EV_HUSH: midi_all_off(16); break;
         default: break;
         }
         switch (e->kind) {
-        case EV_NOTE: snd_note(e->note, vel, (float)e->arg / 127.0f, 0); break;
-        case EV_SPARK: snd_note(e->note, vel, (float)e->arg / 127.0f, 1); break;
-        case EV_BASS: snd_bass(e->note, vel, (float)e->arg * 0.85f * 150.0f / (float)play_bpm10); break;
+        case EV_NOTE: snd_note(e->note, vel, (float)e->arg / 127.0f, 0, secs); break;
+        case EV_SPARK: snd_note(e->note, vel, (float)e->arg / 127.0f, 1, secs); break;
+        case EV_BASS: snd_bass(e->note, vel, mus.ev_len[i] ? secs : (float)e->arg * 0.85f * 150.0f / (float)play_bpm10); break;
         case EV_CHORD: snd_chord(e->arg, e->note); break;
+        case EV_LIFT: snd_chord_off(); break;
         case EV_RISE: snd_rise((float)e->arg * 150.0f / (float)play_bpm10); break;
         case EV_HUSH: snd_hush(); break;
         case EV_SLAM: snd_slam(e->note); break;
