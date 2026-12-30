@@ -169,10 +169,11 @@ It sends a clock as well, and Start lands on the first beat of a bar.
 "following the clock", and TEMPO does nothing until that clock goes away. If two clocks arrive, the first one leads. When the clock stops coming,
 Zoomies carries on at the same tempo.
 
-**With a keyboard.** Notes that come in over USB or the MIDI jack are yarn, like the white keys: they're moved to the nearest note that fits, Pancake answers, and a phrase played twice becomes the tune. Any channel but 10 will do.
+**With a keyboard.** Notes that come in at the MIDI jack are yarn, like the white keys: they're moved to the nearest note that fits, Pancake answers, and a phrase played twice, in the same rhythm, becomes the tune. Any channel but 10 will do.
+To play from a computer too, **hold FX** until the screen changes: jack only, then jack and USB, then nobody. It's remembered.
 They never change the key or the tempo, and they don't wake anyone up. If two keyboards play at once, the first one leads.
 
-**Don't send its own notes back to it.** If your DAW passes what Zoomies plays back in, it hears its own tune as yours. It ignores a note it has only just sent, but it can't recognize one that comes back late. Switch that track's MIDI monitoring or "thru" off.
+**Don't send its own notes back to it.** That is why notes over USB don't count until you say so. With USB on, if your DAW passes what Zoomies plays back in, it hears its own tune as yours. It ignores a note it has only just sent, but it can't recognize one that comes back late. Switch that track's MIDI monitoring or "thru" off.
 
 **With another synth.** The MIDI jack is input only, so notes go out over USB, through a computer. [How to try it](design-by-playing/EXTERNAL.md).
 
@@ -218,8 +219,8 @@ You don't need to memorize any of this. Hold GLO and ask.
 | PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
 | SELECT | Moves to the next page of knobs, or the one before |
 | MASTER | Volume |
-| White keys | Throw yarn. The same three notes or more, twice, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
-| Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up, when you let go. Hold one and turn TANGLE or LEASH: only for that one |
+| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
+| Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
 | Black key 11 | The drop, same as REC |
@@ -229,7 +230,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS. Hold FX to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |

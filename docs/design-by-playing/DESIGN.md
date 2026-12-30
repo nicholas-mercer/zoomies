@@ -26,6 +26,29 @@ We take ideas about playing. No name, look, pattern, preset, recording or scale 
 | Note On transposes; clock in; MIDI in only (p. 45-48) | It joins in | Clock and transport only | Notes from outside are yarn, like the white keys. They never move the key or the tempo |
 | Oscillators, wavefolder, filter, envelopes, patch bay | The sound itself | its own synth | **Not claimed.** Composition can't give analog sound, voltages, or audio-rate modulation |
 
+### Where each of those stands
+
+Written after the code, 30 December 2026. **Tested** means a program tries it on every run of `tests/run_tests.sh`; it never means anybody liked it.
+
+| From the table | Stands | How to see it fail | Not known |
+| --- | --- | --- | --- |
+| Rhythm and tune change apart | **Tested** | `music_test` *as_big_as_its_knob*: with TANGLE under half not one gate moves | |
+| Any length for each, odd ones too | **Tested** | *apart*, *lengths_whenever*, *together_again*: 15 against 16, 12/16, 7/10, 31/16 and 5/13 come together after exactly their least common multiple and never sooner; lengths turned mid-bar | Whether people hear a groove or a muddle |
+| One knob from keeping it to surprising | **Tested**, in numbers | *locks*, *as_big_as_its_knob*: of 64 steps 0, 0.5, 2.6, 5.9 and 37 are away from home at 0, 15, 40, 60, 100; back from 60 to 10, all but 49 of 903 come home in 48 bars | Whether the middle of the knob is where it should be |
+| A change is heard as it is made | **Tested** | *comes_back*: what is stored at the end of a bar is what that bar played | |
+| Wander off and come back | **Tested** | *comes_back*, *a_time_round*; `keeps.txt`, `earlier.txt`: 567 of 567 parts go on note for note, with odd lengths, without unrolling anything | |
+| Same shape over other chords | **Tested** | *in_the_mood*: always in the scale, in range | Whether the shape is recognised |
+| Land together | **Tested** | *together_again*: after the drop all heads are on step 1 | |
+| Accents, G by Pancake's, Zed behind him | **Tested** that they follow | *in_the_mood*, `g.txt`, `zed.txt` | Whether it grooves |
+| Notes from outside join in | **Tested** here; **never with a real keyboard** | `midi_test` *visitors*, *storms*; `visitors.txt`. Off, jack only or both: hold FX | Real cables, a real synth |
+| New ideas are new | **It wasn't; tested now** | *more_nights*: over 24 nights 738 of 1,728 "new" ideas had been played before. Now none. Every third night one of them goes back to its first idea, on purpose | |
+| A phrase is learned when it's meant | **It was too easy; tested now** | *not_by_accident*: one key hammered was learned as a tune, and the rhythm wasn't looked at | |
+| Black keys answer at once | **They didn't; tested now** | `chaos.txt`: on the press, everywhere but MISCHIEF | |
+| Two clocks, free-running time | **Left out on purpose** | One pulse for all | |
+| A light for every step, eight patterns in a row | **Later,** if ever: a new page is a new design | | |
+| Analog sound, patch voltages, modulation at the rate of sound | **Can't be had** from an update that composes | | |
+| Notes out of the FM-1's jack | **Can't be had:** it's an input | | |
+
 What else we leaned on, and how hard. (Found by search; "read" means more than the abstract was read.)
 
 * [Toussaint 2005](https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf): spreading k onsets as evenly as possible over n steps gives many traditional timelines. One of nine onset families here, not the only one: evenness everywhere would be a new sameness. Summary only.
@@ -81,27 +104,28 @@ Five words that are easy to mix up, as they are now used in the code, the help a
 | 51 to 60 | more, larger | starts to change | yes, while Zed is up | strong accents |
 | above 60 | many | changes | not until you turn it down | the first step |
 
-**What 0 locks, exactly:** every pattern's notes, accents and rhythm, the chords, and new parts at chapters. **What stays free:** LEAP and TRIP if they are up, who plays when (SONG; black key 5 stops that), ZOOMIES, lengths sliding against each other, and yarn still in the air. SEQ holds LEAP, TRIP and the song still as well.
+**What 0 locks, exactly:** every pattern's notes, accents and rhythm, the chords, and new parts at chapters. **What stays free:** LEAP and TRIP if they are up (they change how a step is *played*, never what is stored), who plays when (SONG; black key 5 stops that), ZOOMIES, lengths sliding against each other, and yarn still in the air. SEQ holds LEAP, TRIP and the song still as well.
 
 **Capture.** Three things that are easily confused:
 * *Freezing the patterns* is what SEQ does. All of them hold still with their lengths, so 12 against 16 goes on sliding, exactly, for as long as you like.
 * *Looping an excerpt* (these 8 bars, again and again) it does **not** do. With 31 against 16 that would cut the pattern somewhere, or need its common multiple.
 * *Storing a starting point* is what a box does: the patterns, homes, lengths, chords, where every head was at the start of the bar, and the bar count that luck depends on. Opened, it carries on from there.
 
-**Learning.** Every note you throw sounds, bounces and fades: exploring costs nothing. Throw a phrase of three or more notes *again* (one wrong note is forgiven), or throw his answer back at him, and that is how you say "that one": it becomes the tune, home included, and everything coupled to the tune follows. Nothing else is learned. With no player at all, the patterns develop by TANGLE and chapters.
+**Learning.** Every note you throw sounds, bounces and fades: exploring costs nothing. Throw a phrase of three or more notes *again*, the same keys in about the same rhythm (one wrong note is forgiven; one key over and over is not a phrase), or throw his answer back at him, and that is how you say "that one": it becomes the tune, home included, and everything coupled to the tune follows. Nothing else is learned. With no player at all, the patterns develop by TANGLE and chapters.
 
 **Limits.** Every loop in the audio path is bounded by a pattern's length (32), a table, or the event queues (16 a tick, 24 waiting). Notes that should come early are handled by thinking 6 ticks before a step and waiting; nothing looks further ahead. No heap, locks, I/O or floating point in it.
 
 ## 5. Control map
 
-Nothing moves. Two knobs mean more, one hold is new, and black keys 1 to 4 now act when you let go (so that a hold can mean something).
+Nothing moves. Two knobs mean more, and two holds are new. On MISCHIEF only, black keys 1 to 4 act when you let go, so that a hold can mean something there; everywhere else they act on the press, as they always did.
 
 | Control | Before | Now |
 | --- | --- | --- |
 | MISCHIEF: **TANGLE** | how far a retelling strays | how much everybody's patterns change. All the way left, nothing changes |
 | MISCHIEF: **LEASH** | 14 lengths, for Pancake | how many steps the tune has: any number, 1 to 32 |
 | **hold black 1-4 and turn TANGLE or LEASH** | nothing | only *theirs*. For Mr. Pickles, LEASH is how many chords before they start over |
-| black 1-4, tapped | bed, up | the same, on letting go |
+| black 1-4, tapped | bed, up | the same. On MISCHIEF, on letting go; held for half a second there, nobody goes to bed |
+| **hold FX** | nothing | whose notes from outside count: the jack only (as it comes), jack and USB, nobody's |
 | **SEQ** | these eight bars | everyone's patterns, held still, and home from then on. Hold: earlier ones |
 | **REC** | the big drop | the same, and everybody starts over together when he lands |
 | white keys, and MIDI notes | three notes: a theme | yarn. The same phrase twice: his tune now |

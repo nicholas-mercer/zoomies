@@ -39,7 +39,9 @@ Four patterns go round over one pulse and one harmony: the tune, the sparkles, t
 6 ticks before it sounds, so that somebody can play a little early; what it becomes waits in a queue of 24. That is also when a step may change: just before you hear it, never in secret. All luck is a number worked out from
 the seed, the bar and the step, so the same creation plays the same way anywhere. What each place allows is a table (`app/music/worlds.h`). Why it has this shape: [the design](design-by-playing/DESIGN.md).
 
-A note that comes in over MIDI goes the way of a white key (`play_visit()` in `play.h`): from one keyboard at a time, at most eight each half second, and never with a say over tempo or key.
+A note that comes in over MIDI goes the way of a white key (`play_visit()` in `play.h`), if notes from where it came are let in (`visit_from`; hold FX): from one keyboard at a time, at most eight each half second, and never with a say over tempo or key.
+
+What the music may ask of the sound, and what any voice has to do for it: [the sound's contract](design-by-playing/SOUND.md). To measure it: [the lab](design-by-playing/LAB.md).
 
 ## Rules for the interrupt
 

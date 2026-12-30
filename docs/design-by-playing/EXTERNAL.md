@@ -19,6 +19,10 @@
 4. **One direction only.** Don't pass the MicroFreak's MIDI back to the FM-1, or anything back to where it came from. If notes double or never end, that is a loop: unplug one, then look at monitoring, "thru", and the MicroFreak's Local setting (p. 120).
 5. Turn the FM-1's own sound down with MASTER, or keep it under the other.
 
+## Whose notes come in
+
+**Hold FX** for a second: the jack only (as it comes), jack and USB, nobody's, and round again. It's kept. With the Mac in the middle, leave it at *the jack only* unless you're playing from the Mac: then nothing the Mac sends back can be taken for you, however late.
+
 ## What to try, in this order
 
 | | Channel | On the MicroFreak | Listen for |
@@ -26,11 +30,11 @@
 | 1 | 1, in SUNBEAM: Pancake has the tune | One voice, a short sound | Do the accents and the holes carry it without our sound? |
 | 2 | 4: Mr. Pickles' chords | Paraphonic on | Three notes at a time, let go together |
 | 3 | 3, in UNDER THE SOFA: there G has the tune | One voice, low | Is it still a tune, on another instrument? |
-| 4 | Your own keyboard, or the MicroFreak's, **into** the FM-1. Take the first route away before you do this | | Play four notes, wait, play them again: it becomes the tune |
+| 4 | Your own keyboard, or the MicroFreak's, **into** the FM-1. Take the first route away before you do this. Into the jack it just works; through the Mac, hold FX until it says jack and USB | | Play four notes, wait, play them again: it becomes the tune |
 
 After each, press PLAY to nap, and pull the FM-1's cable once while it plays: does any note hang on the MicroFreak? Zoomies sends the end of every note while it's connected. With the cable out it can't, so the router or the synth has to.
 
 ## About loops
 
-Zoomies doesn't take a note for yours if it has just sent that same one (within 0.3 s). Sent back later than that, it can't tell: in the test, 328 of 744 of its own notes half a second late were taken for a visitor's.
+As it comes, notes over USB don't count at all, so there's no loop to make. With USB on, Zoomies doesn't take a note for yours if it has just sent that same one (within 0.3 s). Sent back later than that, it can't tell: in the test, 376 of 849 of its own notes half a second late were taken for a visitor's.
 Even then it stays bounded: one keyboard at a time, eight notes each half second, never the tempo or the key.

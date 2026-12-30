@@ -25,10 +25,35 @@ Other worktrees (`zoomies-companion`, `zoomies-living-band`) and the untracked `
 
 Not run here, as this computer has no zig or docker: the web build, `share_test.mjs`, `play_test.mjs`, the site's tests and the FM-1 packages. CI runs them.
 
+## The second sprint: prove it, vary it, measure it (30 December 2026)
+
+Brief: consolidate before sound design. No merge, tag, release, installer or live-site change, no FM-1. One delegated worker, for the leads.
+
+8. A new idea is named by its night, so it can't be one that was played. Every third night one part still returns to its first idea.
+9. Learning a phrase needs the same keys in about the same rhythm, and two different keys.
+10. Black keys act on the press; only on MISCHIEF, where a hold means something, on letting go.
+11. Notes from outside: the jack only, unless FX is held. Kept in a spare byte of the place, no new format.
+12. Four rhythm families widened. A tenth tried and dropped. Fuller quiet places left as they are, with clips both ways: taste is the owner's.
+13. The sound's contract is what the code does, tried. Refactored only where something was missing: one table of knob ranges, a stop that closes every gate, a silence that is always the same, and the two clicks.
+14. `tests/fixtures/v5/` still opens and plays event for event as it did: kept tunes hold their notes, not a recipe. *Fresh* ideas from a seed changed, so two of the site's four examples were made again.
+
+| When | What | Result |
+| --- | --- | --- |
+| `3667f14` | CI | all four jobs passed |
+| the old engine | tries meant to break it | 738 of 1,728 new ideas weren't new; one key hammered was learned; the chords' LEASH left a stale round to go back to |
+| seeds 201 to 600 | which rhythms are alike | GALLOP, off-beat, pulse, pickup: 12 to 30% different ones |
+| seeds 11001 to 11480, 12001 to 12024 | held out: old against new | HANDOFF.md |
+| knob table | nine places rendered before and after | the same to the last bit |
+| the lab, first run | six faults | five were the lab's own (44 frames for a millisecond, drift for jitter, windows); then a real click: place changes under a bass note |
+| reading for SOUND.md | a voice taken over from the other ear | a second click, which the lab had missed. Mended both; the lab finds both in the old code |
+| `379dc58` | `sh tests/run_tests.sh`, `lab.py quick`, `lab.py full` | all passed; nothing wrong |
+| CI on `6d4b7af`, `379dc58` | simulator with the lab, FM-1 and Vercel builds passed; the site job failed: two examples weren't what their recipes make any more | made again in `fea9c93` |
+| CI on `fea9c93` | all four jobs, two runs | passed, and the same three packages byte for byte |
+
 ## Observations from the device
 Only what the owner said: he has installed and played the newer firmware; "things sound very cool, but fresh ideas sometimes feel too similar"; an "8-bit" impression, which is about sound and is for later. No load, stack or long-run figures for that build.
 
 ## To resume
 ```sh
-cd ~/Development/zoomies-design-by-playing && git status && sh tests/run_tests.sh
+cd ~/Development/zoomies-design-by-playing && git status && sh tests/run_tests.sh && python3 tools/lab/lab.py quick
 ```

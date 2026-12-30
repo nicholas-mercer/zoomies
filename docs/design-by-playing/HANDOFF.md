@@ -2,7 +2,28 @@
 
 **An experimental candidate, as a draft.** Not merged, tagged or released. The live site and its installer are as they were, at 1.3.0-beta1. Branch `feat/design-by-playing`, from `main` at `26194ca`.
 
-What it's for, what the reference taught us, two architectures compared, how it works, and the control map: [DESIGN.md](DESIGN.md). Decisions and checks as they happened: [LEDGER.md](LEDGER.md). What to listen for: [AUDITION.md](AUDITION.md). With another synth: [EXTERNAL.md](EXTERNAL.md).
+What it's for, what the reference taught us, two architectures compared, how it works, and the control map: [DESIGN.md](DESIGN.md). Decisions and checks as they happened: [LEDGER.md](LEDGER.md). What to listen for: [AUDITION.md](AUDITION.md). With another synth: [EXTERNAL.md](EXTERNAL.md). What a new voice has to do: [SOUND.md](SOUND.md). Measuring it: [LAB.md](LAB.md). What was suggested, checked: [LEADS.md](LEADS.md).
+
+## Where it stands: ready for host-side sound prototyping; hardware qualification pending
+
+| | Evidence | Not certain | Next |
+| --- | --- | --- | --- |
+| **Ideas, and a say in them** | [Tested, line by line](DESIGN.md#where-each-of-those-stands). "New" ideas are new: 738 of 1,728 weren't | Whether they're *good*. Whether the quiet places are too full | You listen: [the page](AUDITION.md) |
+| **Catching and keeping** | 567 of 567 parts go on note for note after opening, with odd lengths | | |
+| **Hands and cables** | Black keys on the press; notes in from the jack only until you say otherwise; every note ends, in storms and pulled cables | No real keyboard, no MicroFreak | [EXTERNAL.md](EXTERNAL.md), an evening |
+| **What a voice has to do** | Written down and tried: gates, taking over, silence, knobs. A second, tiny sound plays the same music | It's been tried with one real voice only | [The next round](SOUND.md#the-next-round-cheap-things-to-try-in-this-order) |
+| **The lab** | 16 checks of its own measures. It finds both clicks in the old code, and none in the new | In a full mix it can miss a click of up to 0.3 of full scale | |
+| **Screens and gestures** | The simulator's scripts and pictures. No page moved | How a held key feels | On the FM-1 |
+| **Builds** | [Below](#builds) | | |
+| **On an FM-1** | **Nothing.** No load, no stack, no long run, no ears | All of it | [DEVICE.md](DEVICE.md) |
+
+## What this sprint changed
+
+1. **Three things that weren't as said.** New ideas often weren't. One key hammered became the tune. Black keys waited for you to let go on every page.
+2. **Rhythms.** Four of the nine families were nearly one rhythm each. They have room now, and in 16 to 48 of 100 ideas, by place, you'd get something else.
+3. **Whose notes count.** Hold FX: the jack, the jack and USB, nobody.
+4. **Two clicks and a note that wouldn't stop,** gone: [LAB.md](LAB.md#what-it-found). Otherwise the sound is what it was: no tone was changed.
+5. **The lab, the contract, and a short page to listen to.**
 
 ## Four kinds of true
 
@@ -17,15 +38,15 @@ Keep these apart. **Whoever built this can't hear it**, and nothing here has run
 
 What the owner has said about the device is about 1.3.0-beta1, not this: he has installed and played it, "things sound very cool, but fresh ideas sometimes feel too similar". No figures came with it.
 
-## What was built
+## What was built, before that
 
 1. **Beginnings.** A seed picks the rhythm's family, the tune's contour, four lengths, how many chords and how long each, what G and Zed do, how the chords are played, who begins and where in the song: each apart from the others, from what the place allows (`app/music/worlds.h`).
 2. **Development you steer.** Four patterns, each with its own length and TANGLE. 0 locks. A step changes just before it's heard. Zed brings small changes home. SEQ holds everything and makes it home; holding SEQ goes back.
 3. **Playing together.** G can go by Pancake's accents, Zed can follow him. Each part has its own accents and a small, fixed place in the beat. No random timing. Chords have a velocity now: in our own sound, and over MIDI, where it was always 90.
 4. **Listening.** One phrase is exploring: it sounds, is answered, and fades. The same phrase twice is meant: it becomes the tune, it's said on the screen, and HOME undoes it.
-5. **From outside.** Notes over USB or the MIDI jack are yarn: bounded, one keyboard at a time, never the tempo or the key. What goes out is as dependable as before: channels per player, lengths, velocities, and the end of every note.
+5. **From outside.** Notes at the MIDI jack, and over USB if you hold FX, are yarn: bounded, one keyboard at a time, never the tempo or the key. What goes out is as dependable as before: channels per player, lengths, velocities, and the end of every note.
 
-The screens, pages and gestures are where they were. New: **hold a pet's black key and turn TANGLE or LEASH** for that one alone. So that a hold can mean that, black keys 1 to 4 act when you let go. TANGLE, LEASH, SEQ and the white keys mean slightly more than they did, and the help says so.
+The screens, pages and gestures are where they were. New: **hold a pet's black key and turn TANGLE or LEASH** for that one alone. So that a hold can mean that, black keys 1 to 4 act when you let go on that page. TANGLE, LEASH, SEQ and the white keys mean slightly more than they did, and the help says so.
 
 `band.c`, `manners.h`, the loop, its ways and the looks are gone: 24 files under `app/`, 1,942 lines in and 3,350 out. The music's memory went from 1,952 to 1,184 bytes.
 
@@ -33,23 +54,21 @@ The screens, pages and gestures are where they were. New: **hold a pet's black k
 
 ### Are fresh tunes less alike?
 
-`python3 tools/listen/study.py held`: seeds 8001 to 8024, eight places, 128 bars, first looked at when the engine was done. Two controls: *stable* is one tune over and over, *shuffled* is our own notes at any time. A build should be different between tunes **and** hold together within one, so neither end is the goal.
+`python3 tools/listen/study.py held`: seeds 12001 to 12024, eight places, looked at for the first time when the rhythms were done. *Stable* is one tune over and over, *shuffled* our own notes at any time: a build should differ between tunes **and** hold together within one, so neither end is the goal.
 
-| | Before | Now | Stable | Shuffled |
-| --- | --- | --- | --- | --- |
-| Two tunes: same rhythm | 0.31 | 0.24 | 1.00 | 0.19 |
-| Two tunes: same bass rhythm | 0.61 | 0.23 | 1.00 | 0.12 |
-| The most alike of 24, rhythm | 0.60 | 0.58 | 1.00 | 0.33 |
-| Notes in a bar, spread between tunes | 0.71 | 1.65 | 0 | 1.43 |
-| Height, spread in semitones | 2.4 | 3.8 | 0 | 3.8 |
-| Ways to begin, of 24 | 1.1 | 7.0 | 1 | 3.0 |
-| A bar was heard in the last four | 0.42 | 0.55 | 0.53 | 0.13 |
-| Rubs against the chord on a beat | 0.06 | 0.06 | 0.09 | 0.15 |
+| | Released | The draft before | Now |
+| --- | --- | --- | --- |
+| Two tunes: same rhythm | 0.30 | 0.23 | 0.23 |
+| Two tunes: same bass rhythm | 0.60 | 0.24 | 0.23 |
+| The most alike of 24, rhythm | 0.60 | 0.53 | 0.50 |
+| Ways to begin, of 24 | 1.1 | 8 | 8 |
+| A bar was heard in the last four | 0.42 | 0.51 | 0.51 |
 
-**So:** who begins, what the bass does and how busy it is now differ a lot between tunes; within a tune more comes back. **But the tune's rhythm alone improved only a little, and there is nearly always one other tune with a similar one.** By place, the closest pair got *more* alike in BIG ROOM (0.62 to 0.75), SUNBEAM (0.51 to 0.55) and RAINY WINDOW (0.51 to 0.56), and less alike in the other five.
+**The three weak places** were BIG ROOM, SUNBEAM and RAINY WINDOW, where the closest pair had got *more* alike than in the released build. Now it's less alike in all eight: 0.62 to 0.57, 0.45 to 0.43, 0.47 to 0.46. In the last two that is hardly anything.
 
-An earlier version of the engine was looked at with seeds 7001 to 7024. After that every place was brought back to its own height and fullness, because G's tune under the sofa had come out ten semitones higher and Zed two to five times as busy as in the build the owner likes. The table above is from other seeds, and from after that.
-It is still fuller than before: a tune has about the same notes, Zed about one and a half to two times as many in most places, and chords are struck more often in the quiet places.
+`python3 tools/listen/variety.py` looks at one thing at a time (seeds 11001 to 11480, rooms of 24). Tunes whose rhythm has a near twin: 12% before, 6% now. BIG ROOM 11 to 4, SUNBEAM 6 to 3, RAINY WINDOW 12 to 9, TOY BOX 24 to 11, LASER POINTER 20 to 7. No tune has a twin in everything at once. **Not better:** bass rhythms with a twin 61%, and how fast the chords move 97%. There are few of those by design. A tenth family of rhythms was tried and dropped: 6 to 5%, and more notes for it.
+
+**It's fuller than the released build, and more than was said before.** Notes a bar, released then now: Zed in RAINY WINDOW 0.9 and 2.9, 3 AM 1.1 and 3.3, SUNBEAM 1.0 and 2.2, BLACK FUR 1.0 and 2.0, BIG ROOM 2.7 and 4.4; the tune in RAINY WINDOW 1.8 and 3.1; Mr. Pickles in RAINY WINDOW and BLACK FUR 0.4 and 0.9. (The last handoff said one and a half to two times. On these seeds it's about three in two places.) Nothing was turned down: that's for you to hear, and the page has it both ways.
 
 ### Does a knob do what it says?
 
@@ -62,7 +81,8 @@ It is still fuller than before: a tune has about the same notes, Zed about one a
 ### MIDI
 
 - 0 notes left on after 40 pulled cables, and with 12 slow computers. Clocks from 40 to 240 followed.
-- A storm of four million notes a minute: 16 a second get through. Its own notes sent straight back: 0 of 300 taken for a visitor's. Half a second late: 328 of 744. That can't be told apart, only bounded.
+- A storm of four million notes a minute: 16 a second get through. As it comes, notes over USB don't count at all. With USB on, its own notes sent straight back: 0 of 385 taken for a visitor's; half a second late, 376 of 849. That can't be told apart, only bounded, or switched off.
+- The queues, as full as hands could make them: 9 of 16 events in a tick, 12 of 24 waiting.
 
 ### Cost, on a Mac
 
@@ -80,13 +100,17 @@ Not kept: yarn in the air, echoes, held keys, a drop under way.
 
 **It starts clean, once.** Format 5; nothing older opens. The first start over an older Zoomies says A FRESH START and writes two of its own objects anew: what was playing, and the sixteen boxes, now empty. The household stays, and nothing else on the FM-1 is touched. [All of it](../implementation/COMPATIBILITY.md), with the tests that were retired and why.
 
-## The comparison page
+## To hear it, and to measure it
 
 ```sh
-sh tools/listen/make.sh        # a minute. Then app/build/listen/index.html
+sh tools/listen/short.sh
+```
+```sh
+python3 tools/lab/lab.py quick
 ```
 
-It's made here and not in the repository (half a gigabyte). Both builds through the same renderer, same seeds, each clip as it came and at one loudness, with the exact words it was made with. Eight places with four fresh tunes each; one idea held, gentle and strong; lengths against each other and back; the same notes flat and played; a phrase shown once and twice; the MIDI alone through one plain sound, with the shuffled control; four ten-minute runs, and an hour of each in numbers.
+The first makes 40 clips, `app/build/listen-short/index.html`, and `manifest.json` with the words, seed, commit and checksum of each. Seeds are taken in order, the first where the builds play different notes; nothing else was looked at, and it refuses to put two clips side by side that are the same.
+The second is [the lab](LAB.md). Neither is in the repository: 160 MB.
 
 ## Only the owner can do
 
@@ -97,12 +121,23 @@ It's made here and not in the repository (half a gigabyte). Both builds through 
 ## Left for later, on purpose
 
 - **The sound.** The "8-bit" impression is about the voices, and nothing here claims to help it.
-- **More rhythms for BIG ROOM, SUNBEAM and RAINY WINDOW,** if listening agrees with the numbers.
-- Velocity curves, choosing an input channel, note-in off, pitch bend, controllers, MPE.
+- Velocity curves, choosing an input channel, pitch bend, controllers, MPE.
 - After some 250 days without a break the tick counter goes round, and the beat may land elsewhere in the bar. Nothing else happens.
-- Provisional, and easy to change: Zed is needed for tidying up; a key in a caught tune stays; the third new idea is always the first one again.
+- Provisional, and easy to change: Zed is needed for tidying up; a key in a caught tune stays; every third night, one of them goes back to its first idea.
 
 ## Builds
 
-The page was made at `0e97bfa`. `app/` last changed in `096fe4c`, which only took out three C library calls the FM-1 doesn't have; the four kept creations play event for event as before it.
-The packages come from the pull request's newest "Test and build" run, under Artifacts: `zoomies-fm1-test-build` and `zoomies-fm1-measuring-builds`. A package belongs to the commit that run names. Write it down with whatever you find.
+`fea9c93`: all four jobs of "Test and build" passed, twice: the instrument's tests and the lab, the website with sharing and playing, Vercel's build, and the FM-1's. The packages and their checksums: [DEVICE.md](DEVICE.md#the-files). What comes after that commit is documents.
+
+### Size
+
+As the FM-1 build counts it.
+
+| | Released (`26194ca`) | The draft before (`3667f14`) | Now | There is |
+| --- | --- | --- | --- | --- |
+| Flash | 240,524 | 214,988 | 216,632 | 581 KB |
+| RAM | 48,872 | 46,616 | 46,856 | 98,304 |
+| Pool | 210,348 | 211,212 | 211,212 | 344,064 |
+
+The most the music may do in a tick is bounded: 32 steps, 16 events, 24 waiting. The most the *sound* takes in a block on an FM-1 isn't known. On a Mac the two mended clicks cost nothing that can be told from one run to the next.
+

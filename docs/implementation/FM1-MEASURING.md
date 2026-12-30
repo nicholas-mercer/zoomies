@@ -5,7 +5,7 @@
 What it settles: whether there's room for a sound effect (item 10 of [the stack](STACK.md)), what one core costs, and where the time goes. None of the
 other candidates waits for it, but each has a short check of its own in STACK.md.
 
-**For the four patterns** (`feat/design-by-playing`): the same evening. "What plays" says `four patterns`, there are no looks any more, and the heaviest case has every TANGLE full and LEASH at 31. Which files, backing up and going back: [on an FM-1](DEVICE-AUDITION.md). The recorder can take the readings for you.
+**For the four patterns** (`feat/design-by-playing`): the same evening. "What plays" says `four patterns`, there are no looks any more, and the heaviest case has every TANGLE full and LEASH at 31. To compare two runs, turn TANGLE to 0 and press SEQ first, so that both play the same. Which files: [this build's](../design-by-playing/DEVICE.md). Backing up and going back: [on an FM-1](DEVICE-AUDITION.md). The recorder can take the readings for you.
 
 ## Which builds
 
