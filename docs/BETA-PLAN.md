@@ -51,7 +51,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It's free, there's no account, and it's silent until you switch it on: https://ifitfitsitsits.cc/play/
 >
-> It's firmware for the M-VAVE FM-1 as well. That's running on a real one and still being tested, so there's nothing to install yet.
+> It's firmware for the M-VAVE FM-1 as well. The first beta is out, for people who've changed firmware before: https://ifitfitsitsits.cc/install/
 >
 > If you give it ten minutes, I'd love to know one thing: where did you get lost? Which browser helps too. Zed has opinions, but she won't share them.
 
@@ -119,5 +119,5 @@ What we have evidence for, worst first. Nothing gets on it for being a nice idea
 | 4 | OCT− and OCT+ at power-on is recovery on SHRUB, and panel calibration on Zoomies. It comes from fm1-base | Anyone coming from SHRUB, on a bad day | Confusing at the worst moment | Read both guides | Now in the install guide. Ask fm1-base what they think, once it has been seen on a real one |
 | 5 | On a phone the panel is wider than the screen, and slides | Anyone who opens the link on a phone, which will be most | Unknown | Open Play on a phone | Watch two people do it before changing anything |
 | 6 | The Play page fetches 259 KB of instrument (79 KB on the wire) before anyone switches on | Slow connections | Small: it also makes switching on quick | `node tools/measure_site.mjs --page /play/` | Leave it, unless someone waits |
-| 7 | No release has been through the whole of it yet: tag, draft, installer | Us, on release day | Stops a release | [PUBLISHING.md](PUBLISHING.md) | After 1 and 3 |
+| 7 | 1.1.0-beta1 has been through the tag and the draft, and not yet the website's installer | Us | Stops installs from the website | [PUBLISHING.md](PUBLISHING.md) | Tag and draft worked first time. The website's installer still has to be tried on a real FM-1 |
 | 8 | The Firmware Hub wants an `fmhub.json` | Us, later | Small | [Their rules](https://thefirmwarehub.com/submit/) | After 1 to 3 |

@@ -81,7 +81,7 @@ Vercel is the one place it goes up from: [VERCEL-LAUNCH.md](VERCEL-LAUNCH.md) ha
   nothing moves or erases them. To carry them over, use "Save every box" at the old address and open the files at the new one. Moving Zoomies to a folder of the
   same domain later wouldn't lose them.
 - **Addresses inside the firmware.** The `# url:` line in `app/words.tsv` is where a screen reader looks for an FM-1's words, and it's compiled in. It says
-  `https://ifitfitsitsits.cc/words/`, so that address has to be up before anyone gets a release. The same goes for `install` in `app/fm1.toml`, which is still empty.
+  `https://ifitfitsitsits.cc/words/`, so that address has to stay up. The same goes for `install` in `app/fm1.toml`.
 - **Old words files.** Each firmware asks for its own file in `app/web/words/` by name, so one that was released can never go away. Git keeps them, and the build
   stops if one was changed, deleted or not committed.
 

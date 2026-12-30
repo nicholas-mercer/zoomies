@@ -13,7 +13,8 @@ Stop after any stage. The order is by what matters most.
 > the only blocks that came late were five minutes apart, as the pets' saves are, and the gaps could be heard. The build after it saves less often while it plays, and fades around each save.
 >
 > **The one after that** (GitHub run `52650493865`, commit `3dcc0c7`): the gap when it saves is "way softer now". 75 % load at most, no notes dropped, four late blocks in all. Black Fur and Big Room not played yet on this build.
-> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, whether a box survives power-off, and the way home from Zoomies.
+> **The release, 1.1.0-beta1** (the draft's own package, commit `c943a4f`): installed over the test build in 18 seconds. "Running fine, restarting, saving."
+> **Not yet known:** whether Rust Claws, Black Fur and Laser Pointer sound clean, an hour by itself, and the way home from Zoomies.
 >
 > **This FM-1 has the older memory chip, 856014,** with M-VAVE's own bootloader. M-Flasher 0.13.0 put it in download mode from Zoomies, read the whole memory, and called the firmware OK. The other chip, B36014, is untested.
 

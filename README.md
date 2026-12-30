@@ -12,12 +12,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nicholas-mercer/zoomies/releases"><img src="https://img.shields.io/badge/FM--1-v1.1.0--beta1%20in%20testing-48e2ce" alt="FM-1: v1.1.0-beta1, in testing"></a>
+  <a href="https://github.com/nicholas-mercer/zoomies/releases"><img src="https://img.shields.io/github/v/release/nicholas-mercer/zoomies?include_prereleases&amp;label=FM-1&amp;color=48e2ce" alt="The newest FM-1 release"></a>
   <a href="https://github.com/nicholas-mercer/zoomies/actions/workflows/test.yml"><img src="https://github.com/nicholas-mercer/zoomies/actions/workflows/test.yml/badge.svg?branch=main" alt="Whether the tests pass"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--only-f5c451" alt="Licence: GPL-3.0-only"></a>
 </p>
-
-<img align="right" hspace="20" src="docs/img/readme/playing.gif" width="300" alt="The screen while it plays: yarn drops onto the tune, Pancake runs after it, then Mr. Pickles wakes up and everybody scatters">
 
 Zoomies is a small generative synthesizer. It makes up the tune, and you shape it: turn a knob, throw some yarn, send somebody to bed, and keep the good bits in a cardboard box.
 
@@ -25,13 +23,15 @@ They're already playing when you switch on. You can't play a wrong note, and you
 
 It runs in your browser, with nothing to install, no account, and no sound until you switch it on. The same code is free, open-source firmware for the M-VAVE FM-1, a little hardware synth.
 
-<br clear="right">
+<p align="center">
+  <img src="docs/img/readme/playing.gif" width="300" alt="The screen while it plays: yarn drops onto the tune, Pancake runs after it, then Mr. Pickles wakes up and everybody scatters">
+</p>
 
 ## Where it stands
 
 <table>
 <tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
-<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td>The first beta is <b>v1.1.0-beta1</b>. It runs on a real FM-1 and is still being tested. When it's ready for you, it will be on the <a href="https://github.com/nicholas-mercer/zoomies/releases">releases page</a>. Nothing there? Then there's nothing to install yet</td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.1.0-beta1</b>, the first beta. <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1">What's in it, and what hasn't been tried</a></td></tr>
 <tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
 </table>
 

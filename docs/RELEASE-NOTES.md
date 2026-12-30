@@ -1,9 +1,10 @@
 # Zoomies 1.1.0-beta1
 
-> **Not out yet,** and nothing before it was. This is the text for the release page, below this box. Before it's published, check against [the hardware test](HARDWARE-TEST-TONIGHT.md), on the draft's own package:
-> how many FM-1s and for how long, a box after switching off, the way back to M-VAVE's firmware, and whether anybody has tried the other memory chip. If one of those went wrong, it isn't a release.
+> The text of the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.1.0-beta1), below this box. Published 29 December 2026.
 
-**This is a beta, and the first one.** So far it has run on one FM-1, for an evening. Please install it only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and the first one.** So far it has run on one FM-1, for an evening. It installs, plays, restarts and saves there. Please install it only if you've changed firmware before and have your way back downloaded.
+
+**Not tried yet:** going back to M-VAVE's firmware from Zoomies (going from SHRUB to M-VAVE's to Zoomies worked, with the same tool), an hour of the busiest vibes, the newer memory chip, and the installer page with this release on a real FM-1.
 
 Three cats and a dog who play music together, and let you interfere.
 
