@@ -527,6 +527,62 @@ static void chords(void)
            moved[0] / (60u * 47u * 3u), moved[0] * 100u / (60u * 47u * 3u) % 100u);
 }
 
+/* WAY_NIGHT: 48 bars, round and round, each from the first chord; one note of the tune in the last bar, and it is home; then the tune as it
+ * was, if Zed is up. Caught on the way out, it stays; let go, the night goes on */
+static void nights(void)
+{
+    static music_t m;
+    static const uint8_t FROM[MUS_SECTIONS + 1u] = {0, 4, 12, 20, 24, 32, 40, 48};
+    uint32_t seed, t, i, same[2] = {0, 0}, dawns[2] = {0, 0};
+    for (seed = 1; seed <= 100; seed++) {
+        uint32_t abed = seed & 1u, last = 0;
+        ways = WAYS_NOW;
+        set(&m, seed, seed % NMOODS, seed % NFEELS, 60);
+        m.song = 1;
+        m.bed = abed ? 1u << WHO_ZED : 0u;
+        music_top(&m);
+        for (t = 0; t < 4u * 48u * 16u * MUS_TICKS; t++) {
+            uint32_t bar = t / (16u * MUS_TICKS), in = bar % 48u, part = 0;
+            m.nev = 0;
+            music_tick(&m);
+            while (in >= FROM[part + 1u])
+                part++;
+            NEED(m.section == part, "night %u, bar %u: part %u, not %u", seed, bar, m.section, part);
+            for (i = 0; i < m.nev && in == 47u; i++)
+                if (m.ev[i].kind == EV_NOTE) {
+                    last++;
+                    NEED(t / MUS_TICKS % 16u == 0u, "night %u: he goes on playing after the end", seed);
+                }
+            if (in == 0u && t % (16u * MUS_TICKS) == 0u) {
+                NEED(!m.chord, "night %u: it starts on chord %u", seed, m.chord);
+                NEED(!bar || last, "night %u: it ends without a note", seed);
+                last = 0;
+                dawns[abed]++;
+                same[abed] += !memcmp(m.hook, m.home, sizeof m.hook);
+            }
+        }
+        for (t = 0; t < 47u * 16u * MUS_TICKS + 3u * MUS_TICKS; t++) {
+            m.nev = 0;
+            music_tick(&m);
+        }
+        music_catch(&m, 1);
+        for (t = 0; t < 64u * 16u * MUS_TICKS; t++) {
+            m.nev = 0;
+            music_tick(&m);
+        }
+        NEED(m.section == MUS_SECTIONS - 1u && m.held, "night %u: caught, it went on", seed);
+        NEED(music_awake(&m, WHO_PANCAKE), "night %u: caught at the end, there is no tune in it", seed);
+        music_catch(&m, 0);
+        for (t = 0; t < 10u * 16u * MUS_TICKS; t++) {
+            m.nev = 0;
+            music_tick(&m);
+        }
+        NEED(m.section == 0u, "night %u: let go, it does not end", seed);
+    }
+    NEED(same[0] == dawns[0] && same[1] < dawns[1], "Zed up: %u of %u mornings as it was. In bed: %u of %u", same[0], dawns[0], same[1], dawns[1]);
+    printf("  a night is 48 bars and ends on home. With Zed up the tune is as it was in %u of %u mornings, with her in bed in %u of %u\n", same[0], dawns[0], same[1], dawns[1]);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -617,6 +673,7 @@ int main(int argc, char **argv)
     leads();
     breath();
     chords();
+    nights();
     ways = 0;
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;

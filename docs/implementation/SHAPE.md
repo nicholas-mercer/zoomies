@@ -36,3 +36,29 @@ Notes of the tune in a bar, by part of the song: waking up 5.2, finding their fe
 | The breather could play the first half of the tune twice (item 5's first slice) | **Nobody would hear it.** Pancake plays the tune, and he rests in the breather. The 2.5 notes a bar there are the build before the drop. It has to happen in another part |
 | SEQ and REC act on the way down | Yes (`input()`) |
 | A creation has four spare bytes and four spare bits, and a reader refuses them unless 0 | Yes (`get()` in `creation.c`). In a box, the old reader then takes that box for an **empty** one, so the boxes as a whole need the new version too |
+
+## New tunes, with everything up to 1.2.4-beta1
+
+`shape_test report new`. Read it against the first table: tunes made before are still that one.
+
+Rhythms of the tune, two bars, in 2,000 seeds at ZOOMIES 40: drive 249 (1% with a gap of 6 to 12 sixteenths), slow 45 (82% with a gap of 6 to 12 sixteenths), jagged 563 (31% with a gap of 6 to 12 sixteenths), gentle 161 (100% with a gap of 6 to 12 sixteenths).
+Steps of 32 away from home, 100 seeds, Zed up: 2.2 after 40 bars, 2.4 after 640. Home itself changed in 0.
+Steps of 32 away from home, 100 seeds, Zed in bed: 12.4 after 40 bars, 16.9 after 640. Home itself changed in 0.
+
+88 bars of the song, 25 seeds a vibe. Alike: steps of 32 where the tune does the same as two bars before, or as the first time all of it played.
+| Vibe | Alike: two bars before | Alike: the start | Longest gap | Beats on the chord | Bass off the root | Chord changes in one time round | Chord notes move |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BIG ROOM, SMALL CAT | 28.2 | 24.5 | 15.0 | 49% | 11% | 125 of 250 | 1.0 |
+| BLACK FUR | 29.6 | 28.2 | 15.0 | 59% | 0% | 125 of 250 | 0.4 |
+| RUST CLAWS | 9.6 | 11.9 | 17.2 | 56% | 5% | 125 of 250 | 0.6 |
+| SUNBEAM | 29.2 | 26.7 | 15.0 | 51% | 12% | 125 of 250 | 0.9 |
+| 3 AM | 28.0 | 24.8 | 15.0 | 59% | 0% | 125 of 250 | 0.4 |
+| TOY BOX | 27.6 | 24.0 | 15.0 | 51% | 12% | 125 of 250 | 0.9 |
+| RAINY WINDOW | 29.9 | 28.6 | 15.0 | 52% | 0% | 125 of 250 | 2.8 |
+| LASER POINTER | 26.0 | 21.6 | 15.0 | 47% | 5% | 125 of 250 | 1.0 |
+
+Notes of the tune in a bar, by part of the song: waking up 5.2, finding their feet 5.4, everybody 5.9, a breather 2.5, zoomies 7.2, just the cats 5.9, settling down 4.5.
+
+What moved, and what it means: about seven times as many rhythms for drive, a rest at the end of every loop, a bass that leaves the root now and then, and chords that move
+less and change every other time round. The longest gap is now the ending of the night, a bar, so that column no longer says much about the tune. **The tune against itself has hardly moved** (28.2 of 32 steps
+the same as two bars before, it was 29.3): most of the song is still one two-bar loop, on purpose. If it still feels like it doesn't go anywhere, more parts that develop it are where to look next.
