@@ -115,9 +115,44 @@ uint32_t music_at(const music_t *m, uint32_t step)
 /* the mischief grows with ZOOMIES, but there is some even low down. Not at the very bottom: there the loop stands still */
 static uint32_t odds(const music_t *m, uint32_t which) { return m->stir < 10u ? 0u : m->chaos[which] * (20u + m->stir) / 200u; }
 
+static int32_t within(int32_t d, int32_t lo, int32_t hi)        /* turned back at the edges */
+{
+    if (d < lo)
+        d = 2 * lo - d;
+    if (d > hi)
+        d = 2 * hi - d;
+    return d < lo ? lo : d;
+}
+
+static uint32_t bar_now(const music_t *m) { return m->now / (16u * MUS_TICKS); }
+
+/* WAY_THEME: in two parts of the song the tune goes somewhere, and comes back. The hook itself is left alone, so the boys, Zed and the
+ * next part have it as it was; and it is all there in the part's last time round. A caught loop stays as you caught it
+ *   zoomies        every other time round it ends on the fifth, up in the air, and the next one answers: home
+ *   just the cats  as it is; then its opening again, a step along; then two steps along; then all of it, home */
+stitch_t music_stitch(const music_t *m, uint32_t s)
+{
+    stitch_t t = m->hook[s];
+    uint32_t turn, last;
+    int32_t way = pick(m, 0, 71) & 1u ? 1 : -1;
+    if (!(m->ways & WAY_THEME) || !m->song || m->caught)
+        return t;
+    turn = bar_now(m) / 2u - m->part_bar / 2u;
+    if (m->section == 4u && turn % 2u == 0u && s >= 24u) {
+        for (last = MUS_STEPS - 1u; last > 24u && m->hook[last].rank >= 48u; last--)
+            ;
+        if (s == last)
+            t.deg = way > 0 ? 8 : 3;
+    } else if (m->section == 5u && (turn == 1u || turn == 2u) && s >= 8u && s < 16u) {
+        t = m->hook[s - 8u];
+        t.deg = (int8_t)within(t.deg + way * (int32_t)turn, 2, 12);
+    }
+    return t;
+}
+
 int32_t music_degree(const music_t *m, uint32_t step)
 {
-    int32_t d = m->hook[step].deg, k;
+    int32_t d = music_stitch(m, step).deg, k;
     uint32_t h = pick(m, step, 31u + m->round * 64u);
     if (step && h % 100u < odds(m, CH_LEAP))             /* an octave away: down if it can, up more often */
         d += (h >> 8) % 3u == 0u && d >= 7 ? -5 : 5;
@@ -132,15 +167,6 @@ int32_t music_degree(const music_t *m, uint32_t step)
         d--;
     }
     return d;
-}
-
-static int32_t within(int32_t d, int32_t lo, int32_t hi)        /* turned back at the edges */
-{
-    if (d < lo)
-        d = 2 * lo - d;
-    if (d > hi)
-        d = 2 * hi - d;
-    return d < lo ? lo : d;
 }
 
 static void knit(music_t *m)
@@ -430,10 +456,16 @@ static void settle(music_t *m)           /* the hook as it goes now is how it sh
         m->home[s] = m->hook[s];
 }
 
-static uint32_t bar_now(const music_t *m) { return m->now / (16u * MUS_TICKS); }
-
 void music_catch(music_t *m, uint32_t on)
 {
+    uint32_t s;
+    if (on && !m->caught) {              /* as it goes this time round */
+        stitch_t as[MUS_STEPS];
+        for (s = 0; s < MUS_STEPS; s++)
+            as[s] = music_stitch(m, s);
+        for (s = 0; s < MUS_STEPS; s++)
+            m->hook[s] = as[s];
+    }
     m->caught = m->held = (uint8_t)(on != 0u);
     m->nheard = 0;
     m->reply = 0;                        /* (his answer is caught with the rest) */
@@ -470,6 +502,7 @@ void music_take(const music_t *m, phrase_t *to)
     to->out = m->held ? m->held_out : 0;
     to->section = m->held ? m->section : 0;
     to->cheer = m->cheer;
+    to->ways = m->ways;
 }
 
 void music_pass(const music_t *m, const pass_t *p, phrase_t *to)
@@ -500,7 +533,7 @@ static void write_down(music_t *m, uint32_t step, uint32_t s)
             m->log->at ^= 1u;
         p = &m->log->pass[m->log->at];
         for (i = 0; i < MUS_STEPS; i++) {
-            p->hook[i] = m->hook[i];
+            p->hook[i] = music_stitch(m, i);
             p->keep[i] = 0;
         }
         p->round = m->round;
@@ -510,7 +543,7 @@ static void write_down(music_t *m, uint32_t step, uint32_t s)
         p->cheer = m->cheer;
         p->whole = 1;
     }
-    p->hook[s] = m->hook[s];
+    p->hook[s] = music_stitch(m, s);
     p->drop[k] = m->drop[k];
     p->keep[k] = m->keep[k];
     if (m->charge != CHARGE_NO || m->surge || m->caught || p->out != m->out || p->section != m->section)
@@ -520,6 +553,7 @@ static void write_down(music_t *m, uint32_t step, uint32_t s)
 void music_put(music_t *m, const phrase_t *from)
 {
     uint32_t s, held = m->held, song = m->song;
+    m->ways = from->ways;
     music_seed(m, from->seed);           /* its sparkles */
     m->round = from->round;
     for (s = 0; s < MUS_STEPS; s++) {
@@ -657,6 +691,7 @@ static void play_step(music_t *m, uint32_t step)
 {
     uint32_t s, k = step % MUS_STEPS, i, used = 0, notes = 0, bar = step / 16u, building;
     int32_t deg;
+    stitch_t it;
     if (step % 16u == 0u)
         new_bar(m, step);
     if (m->surge && step % 2u == 0u)
@@ -681,14 +716,15 @@ static void play_step(music_t *m, uint32_t step)
     s = music_at(m, step);
     if (m->log)
         write_down(m, step, s);
+    it = music_stitch(m, s);
     deg = music_degree(m, s);
     if (music_awake(m, WHO_G) && !building)
         bass(m, step % 16u);
     if (building) {
         build(m, step - m->charge_step, 0);
         notes++;
-    } else if (music_awake(m, WHO_PANCAKE) && music_plays(m, &m->hook[s]) && trips(m, s) != 9u) {
-        sound(m, EV_NOTE, deg, m->hook[s].vel, s);
+    } else if (music_awake(m, WHO_PANCAKE) && music_plays(m, &it) && trips(m, s) != 9u) {
+        sound(m, EV_NOTE, deg, it.vel, s);
         m->hit_t[s] = m->now;
         used |= 1u << deg;
         notes++;
@@ -750,15 +786,18 @@ void music_tick(music_t *m)
             build(m, step - m->charge_step, 1);
     } else if (in16 > late && music_awake(m, WHO_PANCAKE)) {     /* between the sixteenths: stutters, and double time */
         uint32_t t;
+        stitch_t it;
         s = music_at(m, step);
         if (m->toy & TOY_FAST) {
             s = (s + 1u) % music_length(m);
-            if (in16 == late + 12u && music_plays(m, &m->hook[s]))
-                sound(m, EV_NOTE, music_degree(m, s), m->hook[s].vel, s);
-        } else if (music_plays(m, &m->hook[s])) {
-            t = trips(m, s);
+            it = music_stitch(m, s);
+            if (in16 == late + 12u && music_plays(m, &it))
+                sound(m, EV_NOTE, music_degree(m, s), it.vel, s);
+        } else {
+            it = music_stitch(m, s);
+            t = music_plays(m, &it) ? trips(m, s) : 0u;
             if ((t == 2u && in16 == late + 12u) || (t == 3u && (in16 == late + 8u || in16 == late + 16u)))
-                sound(m, EV_NOTE, music_degree(m, s), m->hook[s].vel * 2u / 3u, s);
+                sound(m, EV_NOTE, music_degree(m, s), it.vel * 2u / 3u, s);
         }
     }
     m->now++;

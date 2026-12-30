@@ -8,6 +8,7 @@ the file read back over its own USB protocol. The same recipe gives the same fil
 """
 import io
 import json
+import os
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 import share_test as fm1  # noqa: E402  (one FM-1 in the simulator, over USB)
 
 OUT = ROOT / "site" / "examples"
+WAYS = "0"      # as the release that is out plays them, so it can open them: it refuses a creation with ways it does not know. When a release
+                # with new ones is the one people install, put its WAYS_NOW (app/music/music.h) here and make the examples again
 KNOB = {"ALGORITHM": 1, "PRESETS": 2, "KNOB 1": 3, "KNOB 2": 4, "KNOB 3": 5, "KNOB 4": 6}
 RECIPES = {
     "calm": {"mood": "Calm", "name": "GRUMPY TOEBEANS", "room": "RAINY WINDOW", "who": "G_PEEK",
@@ -61,6 +64,7 @@ def make(slug, into):
 
 
 def main():
+    os.environ["ZOOMIES_WAYS"] = WAYS
     fm1.buttons()
     with tempfile.TemporaryDirectory() as t, ThreadPoolExecutor() as pool:
         made = dict(zip(RECIPES, pool.map(lambda s: make(s, Path(t)), RECIPES)))

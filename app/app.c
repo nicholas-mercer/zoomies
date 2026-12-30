@@ -186,6 +186,16 @@ static int is_edited(void)               /* the sound is not the vibe's own any 
     return memcmp(set.p, VIBES[set.vibe].p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
 }
 
+static uint8_t new_ways(void)            /* what a new tune is made with */
+{
+#ifdef PLAT_HOST                         /* (the website's examples are for the release that is out: site/make_examples.py) */
+    const char *as = getenv("ZOOMIES_WAYS");
+    if (as)
+        return (uint8_t)(atoi(as) & WAYS_KNOWN);
+#endif
+    return WAYS_NOW;
+}
+
 static void take_vibe(uint32_t v)        /* its sound and its feel; the tune's seed stays, and so does what is yours */
 {
     const vibe_t *t = &VIBES[v];
@@ -243,6 +253,7 @@ void app_init(void)
         memset(&pref, 0, sizeof pref);
         set.ph.seed = 7;
         set.ph.song = 1;
+        set.ph.ways = new_ways();
         take_vibe(0);
     }
     keep[KEEP_PLACE].newer = got == SAVE_NEWER;
@@ -600,6 +611,7 @@ static void clean_slate(void)
     set.own = set.ph.caught = set.ph.held = set.ph.bed = 0;
     set.ph.song = 1;
     set.ph.cheer = 0;
+    set.ph.ways = new_ways();
     set.octave = 0;
     take_vibe(set.vibe);
     apply();
@@ -780,6 +792,7 @@ static void surprise_notes(void)
 {
     keep_for_undo();
     set.ph.seed = chance();
+    set.ph.ways = new_ways();
     creation_fresh(&set, vibe_feel(set.vibe));   /* (and a loop you had caught goes) */
     play_become(&set);
     play_look(&seen);

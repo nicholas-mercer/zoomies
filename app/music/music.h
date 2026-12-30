@@ -33,6 +33,13 @@ enum { CHARGE_NO, CHARGE_ASKED, CHARGE_BUILD, CHARGE_RUN };      /* Mr. Pickles:
 #define MUS_SECTIONS 7
 typedef struct { uint8_t kind, note, vel, arg; } mevent_t;      /* arg: pan 0..127; a bass note's sixteenths; which chord note */
 
+/* The ways a tune is played: one bit for each thing the band has learned since v1.1.0-beta1 that changes how a creation sounds. A creation
+ * keeps the bits it was made with, for good; none is as v1.1.0-beta1 played. What a bit does never changes once it is out: to do it
+ * otherwise is another bit. docs/implementation/COMPATIBILITY.md */
+#define WAY_THEME 1u                     /* the tune is developed in two parts of the song, and comes home */
+#define WAYS_KNOWN (WAY_THEME)           /* all this build can play: a creation with another is from a later one */
+#define WAYS_NOW (WAY_THEME)             /* what a new tune gets */
+
 /* one time round, as it was heard: each stitch as it was when it sounded, not as the boys left it by the end. For catching it afterwards */
 typedef struct {
     stitch_t hook[MUS_STEPS];
@@ -63,6 +70,7 @@ typedef struct {
     uint32_t toy_step, round, part_bar, charge_step, slam_t;
     uint8_t zoom, mood, root, swing, playing, caught, feel, bass, chord, next;
     int8_t octave;
+    uint8_t ways;                        /* WAY_*: the tune's own, from when it was made */
     uint8_t held, held_out;              /* CATCH holds the part of the song too, and who rests in it */
     uint8_t cheer, cheer_next;           /* how they feel, 0..3 each, two bits a WHO_*; the next waits for a new round of chords */
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
@@ -71,15 +79,15 @@ typedef struct {
 
 /* what it takes to play a phrase again as it goes: kept in saves, boxes and undo. Not in it: what passes by itself (yarn still
  * in the air, held keys, Mr. Pickles on his way) and where in the bar it was. The sparkles and the chances (leaps, trips)
- * follow from seed and round, so a change to pick() or to knit()'s sparkles needs a new save version (save/creation.h) */
+ * follow from seed and round, so a change to pick() or to knit()'s sparkles needs a way of its own (WAY_*) */
 typedef struct {
     uint32_t seed, round;
     stitch_t hook[MUS_STEPS];
     uint8_t drop[MUS_STEPS], keep[MUS_STEPS];
-    uint8_t caught, held, song, bed, out, section, cheer;
+    uint8_t caught, held, song, bed, out, section, cheer, ways;
 } phrase_t;
 
-void music_init(music_t *m, uint32_t seed);
+void music_init(music_t *m, uint32_t seed);      /* (with no ways: who wants them says so, and seeds it again) */
 void music_take(const music_t *m, phrase_t *to);
 void music_put(music_t *m, const phrase_t *from);        /* time goes on; the hook as it comes is how it should be, from here on */
 void music_pass(const music_t *m, const pass_t *p, phrase_t *to);        /* that time round, as a caught phrase for music_put */
@@ -98,6 +106,7 @@ int music_awake(const music_t *m, uint32_t who);
 uint32_t music_cheer(const music_t *m, uint32_t who);    /* 0 (as they always play) .. 3 */
 uint32_t music_length(const music_t *m);         /* the hook's steps before it starts over */
 uint32_t music_at(const music_t *m, uint32_t step);      /* which stitch that step plays */
+stitch_t music_stitch(const music_t *m, uint32_t s);     /* that stitch as it goes this time round: the hook's, or what became of it */
 int music_plays(const music_t *m, const stitch_t *s);    /* with ZOOMIES where it is */
 int32_t music_degree(const music_t *m, uint32_t step);   /* the hook's note there, eased off a clash with the bass */
 uint32_t music_note(const music_t *m, int32_t degree);   /* a MIDI note, always in the mood */

@@ -269,14 +269,20 @@ static void centred(int32_t x, int32_t y, const felucca_font_t *f, const char *s
 }
 
 /* ---------------------------------------------------------- the middles --- */
+static int stitch_plays(const music_t *m, uint32_t s)
+{
+    stitch_t t = music_stitch(m, s);
+    return music_plays(m, &t);
+}
+
 /* where the ball is: it goes from each stitch that plays to the next, in time */
 static void ball_at(const music_t *m, int32_t *x, int32_t *y, int32_t *land)
 {
     uint32_t len = music_length(m), s = music_at(m, m->now / MUS_TICKS), t = s * MUS_TICKS + m->now % MUS_TICKS, a = s, b = s + 1u, i;
     int32_t from, to, y0, y1, d, h;
-    for (i = 0; i < len && !music_plays(m, &m->hook[a % len]); i++)
+    for (i = 0; i < len && !stitch_plays(m, a % len); i++)
         a += len - 1u;
-    for (i = 0; i < len && !music_plays(m, &m->hook[b % len]); i++)
+    for (i = 0; i < len && !stitch_plays(m, b % len); i++)
         b++;
     from = (int32_t)(s * MUS_TICKS) - (int32_t)((s + len - a % len) % len * MUS_TICKS);
     to = (int32_t)(b * MUS_TICKS);
@@ -474,7 +480,7 @@ static void middle_room(const view_t *w)
         cv_rect(STEP_X(len) - 4, KNOBS_H + 8, 1, 108, mix(v->ground, v->soft, 9));
     for (s = 0; s < len; s++) {                          /* the thread through the hook: it shakes with the sound */
         int32_t x = STEP_X(s), y;
-        if (!music_plays(m, &m->hook[s]))
+        if (!stitch_plays(m, s))
             continue;
         y = DEG_Y(music_degree(m, s));
         if (px >= 0) {
@@ -491,14 +497,14 @@ static void middle_room(const view_t *w)
         py = y;
     }
     for (s = 0; s < MUS_STEPS; s++) {
-        int32_t x = STEP_X(s), y = DEG_Y(m->hook[s].deg);
+        int32_t x = STEP_X(s), y = DEG_Y(music_stitch(m, s).deg);
         uint32_t ago = m->now - m->hit_t[s];
         if (s < len && music_awake(m, WHO_ZED) && m->spark[s].rank != 255u && music_plays(m, &m->spark[s])) {
             int32_t sy = DEG_Y(m->spark[s].deg + 1);     /* Zed's: little crosses, above */
             cv_rect(x - 2, sy, 5, 1, v->soft);
             cv_rect(x, sy - 2, 1, 5, v->soft);
         }
-        if (s < len && music_plays(m, &m->hook[s])) {
+        if (s < len && stitch_plays(m, s)) {
             y = DEG_Y(music_degree(m, s));
             dot(x, y, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : note);
         } else {
@@ -545,7 +551,7 @@ static void middle_room(const view_t *w)
     else                                                 /* .. in his sleep, which is where the chords come from */
         sit(PICKLES, 104, FLOOR_Y, !up || (music_awake(m, WHO_PICKLES) && w->love >= 2600u), v->soft);
     if (up && since < 20u)                               /* one of the boys had that one */
-        dot(STEP_X(m->bat), DEG_Y(m->hook[m->bat].deg), 6, C_WHITE);
+        dot(STEP_X(m->bat), DEG_Y(music_stitch(m, m->bat).deg), 6, C_WHITE);
     if (flee) {                                          /* Zed leaves until it is over */
         if (slam < 32u)
             run(ZED, 190 + (int32_t)slam * 2, FLOOR_Y, slam / 5u);
@@ -555,7 +561,7 @@ static void middle_room(const view_t *w)
             fur_flip = 0;
         }
     } else if (zed_up) {                                 /* she goes up, and puts it back where it was */
-        int32_t t = (int32_t)fixed, x = STEP_X(m->fix), y = DEG_Y(m->hook[m->fix].deg);
+        int32_t t = (int32_t)fixed, x = STEP_X(m->fix), y = DEG_Y(music_stitch(m, m->fix).deg);
         int32_t foot = FLOOR_Y - (FLOOR_Y - y - 26) * 4 * t / 40 * (40 - t) / 40;
         run(ZED, x - 40 < 0 ? 0 : x - 40, foot, 0);
         if (t < 24)

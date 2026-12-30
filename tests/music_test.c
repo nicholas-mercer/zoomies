@@ -12,6 +12,7 @@ static const int ZOOM[6] = {0, 20, 40, 60, 80, 100};
 #define CYCLE (128u * MUS_TICKS)         /* eight bars: the loop under all four chords */
 static uint8_t tape[2][CYCLE][4];
 
+static uint8_t ways;                     /* what set() makes tunes with */
 static void set(music_t *m, uint32_t seed, uint32_t mood, uint32_t feel, uint32_t zoom)
 {
     music_init(m, seed);
@@ -22,6 +23,7 @@ static void set(music_t *m, uint32_t seed, uint32_t mood, uint32_t feel, uint32_
     m->zoom = m->stir = (uint8_t)zoom;
     m->chaos[CH_LEAP] = (uint8_t)(seed * 13u % 101u);
     m->chaos[CH_TRIP] = (uint8_t)(seed * 29u % 101u);
+    m->ways = ways;
     music_seed(m, seed);
 }
 
@@ -327,6 +329,52 @@ static void before(void)
     printf("  %u times round caught afterwards: %u not as heard, %u but for the tail of one stutter; %u had already changed by their end\n", turns, odd, tails, differs);
 }
 
+/* WAY_THEME, against the same tune without it. The boys and Zed do the same in both, only two parts of the song differ, never in more than
+ * a quarter of the loop (in a tune with few notes that can be half of them), and each ends on the tune as it is */
+static void theme(void)
+{
+    static music_t a, b;
+    uint32_t seed, r, s, k, passes = 0, other = 0, tunes = 0, most = 0;
+    for (seed = 1; seed <= 200; seed++) {
+        uint32_t heard = 0, whole = 0;
+        ways = 0;
+        set(&a, seed, seed % NMOODS, seed % NFEELS, 40);
+        ways = WAY_THEME;
+        set(&b, seed, seed % NMOODS, seed % NFEELS, 40);
+        a.song = b.song = 1;
+        music_top(&a);
+        music_top(&b);
+        for (r = 0; r < 44u; r++) {
+            uint32_t on = 0, off = 0, part = 0, turn = 0;
+            for (s = 0; s < MUS_STEPS * MUS_TICKS; s++) {
+                a.nev = b.nev = 0;
+                music_tick(&a);
+                music_tick(&b);
+                if (s == MUS_STEPS * MUS_TICKS / 2u)     /* in the middle of it: which it is, and how it goes */
+                    for (part = b.section, turn = b.now / (32u * MUS_TICKS) - b.part_bar / 2u, k = 0; k < MUS_STEPS; k++) {
+                        stitch_t x = music_stitch(&a, k), y = music_stitch(&b, k);
+                        uint32_t p = (uint32_t)music_plays(&a, &x), q = (uint32_t)music_plays(&b, &y);
+                        on += p | q;
+                        off += p != q || (p && x.deg != y.deg);
+                    }
+                NEED(b.section == 4u || b.section == 5u || (a.nev == b.nev && !memcmp(a.ev, b.ev, a.nev * sizeof a.ev[0])), "tune %u: something else changed, part %u", seed, b.section);
+            }
+            NEED(!memcmp(a.hook, b.hook, sizeof a.hook) && !memcmp(a.home, b.home, sizeof a.home) && a.rng == b.rng, "tune %u: it got at the tune itself", seed);
+            NEED(off <= MUS_STEPS / 4u && off * 2u <= on, "tune %u: %u of %u stitches differ", seed, off, on);
+            NEED(!off || (part == 4u && turn % 2u == 0u) || (part == 5u && (turn == 1u || turn == 2u)), "tune %u: part %u, time round %u is not as it should be", seed, part, turn);
+            most = off * 100u / (on ? on : 1u) > most ? off * 100u / (on ? on : 1u) : most;
+            passes++;
+            other += off != 0u;
+            heard += off;
+            whole += part == 5u && !off;
+        }
+        tunes += heard != 0u;
+        NEED(whole >= 2u, "tune %u: it never comes home", seed);
+    }
+    NEED(tunes > 195u, "only %u of 200 tunes go anywhere", tunes);
+    printf("  the theme: %u of 200 tunes go somewhere, in %u of 100 times round, by %u%% of the stitches at most, and all come home\n", tunes, other * 100u / passes, most);
+}
+
 int main(int argc, char **argv)
 {
     static music_t m;
@@ -393,8 +441,11 @@ int main(int argc, char **argv)
             }
             games++;
         }
-    for (seed = 1; seed <= 200; seed++)
-        song(seed);
+    for (seed = 1; seed <= 400; seed++) {        /* as it was, and as it is now */
+        ways = seed & 1u ? 0 : WAYS_NOW;
+        song((seed + 1u) / 2u);
+    }
+    ways = 0;
     for (seed = 1; seed <= 20; seed++) {
         uint32_t before, after;
         outdone(seed, &before, &after);
@@ -408,6 +459,10 @@ int main(int argc, char **argv)
     }
     answers();
     before();
+    ways = WAYS_NOW;
+    before();
+    theme();
+    ways = 0;
     for (z = 40; z <= 100; z += 60) {
         long up = 0, abed = 0;
         for (seed = 1; seed <= 60; seed++) {
