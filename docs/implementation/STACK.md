@@ -52,7 +52,7 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 | 6 | 1.2.1-beta1 | `stack/06-bass` | [15](https://github.com/nicholas-mercer/zoomies/pull/15) | 5 |
 | 7 | 1.2.2-beta1 | `stack/07-breath` | [16](https://github.com/nicholas-mercer/zoomies/pull/16) | 6 |
 | 8 | 1.2.3-beta1 | `stack/08-chords` | [17](https://github.com/nicholas-mercer/zoomies/pull/17) | 7 |
-| 9 | 1.2.4-beta1 | `stack/09-night` | PR9 | 8 |
+| 9 | 1.2.4-beta1 | `stack/09-night` | [18](https://github.com/nicholas-mercer/zoomies/pull/18) | 8 |
 | — | none | none | none | Waits for [the measuring](FM1-MEASURING.md) |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
@@ -139,6 +139,30 @@ Each pull request has the commits it was tested at. The number is a proposal unt
 
 Nobody knows yet how much of a block an FM-1 has left. [An evening of measuring](FM1-MEASURING.md) says so, with the builds from candidate 1's pull request. No branch, no version, and nothing in any build, until then. If the longest
 block in the worst case leaves a clear margin, the next step is an effect behind a compile-time switch like `ZOOMIES_MEASURE`, measured the same way before anybody gets it.
+
+## Your checks, in an order that saves flashing
+
+**Without an FM-1.** Every pull request has a preview in its checks (Vercel). Go down the table: play the preview, do its "Left for you", merge or stop. For 5 to 9 press ARP first: only new tunes have the new ways.
+
+**One evening, two installs: the measuring.** With the measuring builds of candidate 1's pull request: [FM1-MEASURING.md](FM1-MEASURING.md). Any time. Only the effect waits for it.
+
+**One install: the last candidate you mean to release.** Not one each: every build has all those before it. Take `zoomies-fm1-test-build` from "Test and build" on that pull request, write down its commit and SHA-256, save every box first. Then:
+
+1. It starts, your boxes are there, and they sound as they did.
+2. Throw three notes and stop: he answers (3). Hold SEQ through a song: it goes back (4).
+3. ARP, then a whole night in RUST CLAWS and in LASER POINTER with ALGORITHM up. No clicks, no late notes (5 to 9).
+4. Follow a clock from outside through the end of a night.
+5. Pack a new tune, switch off and on: it's there. Copy a link from its box on the Play page, over the cable (2, 5).
+6. Back to v1.1.0-beta1: it says "A LATER ZOOMIES" and leaves the boxes alone. Forward again: they're all there (5). **Save every box to your computer before this one.**
+
+If something is wrong, the build of the pull request in the middle tells you which half it's in.
+
+## Releasing, later, by you
+
+Nothing here has been tagged or released. When a candidate is merged and its checks are done: tag it as [PUBLISHING.md](../PUBLISHING.md) says. A tag starts the release workflow, which ends in a draft only you can see. After you publish it, put its
+version and checksum in `site/site.toml`. Until then the installer offers v1.1.0-beta1. When a release with ways is the one people install, change `WAYS` in `site/make_examples.py` and make the examples again if you want them to have the new ways.
+
+You don't have to release each one. Two good places to stop: after 4 (nothing new in the saved format), and after 9.
 
 ## If somebody carries on from here
 
