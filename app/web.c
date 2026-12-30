@@ -15,4 +15,5 @@ __attribute__((used, visibility("default"))) const char *zoomies_look_name(void)
 __attribute__((used, visibility("default"))) const char *zoomies_look_vibe(void) { return VIBES[look.vibe % NVIBES].name; }
 __attribute__((used, visibility("default"))) const char *zoomies_look_key(void) { return KEY_NAME[look.key % 12u]; }
 __attribute__((used, visibility("default"))) const char *zoomies_look_mood(void) { return MOOD_NAME[look.mood % NMOODS]; }
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_caught(void) { return look.ph.caught; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_bpm(void) { return (look.bpm10 + 5u) / 10u; }

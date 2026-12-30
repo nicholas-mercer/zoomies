@@ -173,6 +173,9 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 #card { --line: var(--yarn); --drop: #000; margin-block: 1rem 2rem; padding: 1.25rem 1.5rem 1.5rem; }
 #card h3 { font-size: var(--mid); margin-bottom: .25rem; }
 #card-warn { min-height: 3.2em; }
+#by-hand { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; margin-top: .75rem; max-width: 44rem; }
+#by-hand[hidden] { display: none; }
+#link { flex: 1 1 18rem; min-width: 0; font: inherit; font-size: 1rem; padding: .5rem .7rem; border: 3px solid var(--line); border-radius: 0; background: var(--panel); color: var(--white); }
 summary { cursor: pointer; font: 400 var(--small)/1.25rem var(--pixel); color: var(--yarn); padding-block: .75rem; }
 summary { list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -185,6 +188,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 #list .full { background: var(--card); border-color: var(--fold); color: var(--ink); font-weight: 600; }
 #list .full span { display: block; min-height: 2.6em; margin-bottom: .4rem; }
 #list button { --px: 2px; }
+#list button + button { margin-top: .5rem; }
 
 /* ---- creations: a shelf of boxes, cardboard as the instrument draws it */
 .crates { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 33rem), 1fr)); gap: 2rem 2rem; }

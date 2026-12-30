@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
 const root = new URL("..", import.meta.url).pathname, site = `${root}app/build/site`;
-const { look, looker, fileName, WHY, TOO_BIG } = await import(`${site}/js/look.js`);
+const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes } = await import(`${site}/js/look.js`);
 const { Zoomies, notOurs } = await import(`${site}/js/carry.js`);
 const { crc32 } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
@@ -63,6 +63,30 @@ for (const [what, data, why] of [["damaged", flip, WHY[4]], ["cut short", b.slic
   const x = await look(data);
   check(`${what}: not opened, and says why`, !x.ok && x.why && (!why || x.why === why), x.why);
 }
+
+// in a link
+const PAGE = "https://ifitfitsitsits.cc/play/";
+const hash = (l) => new URL(l).hash, link = toLink(b, PAGE);
+check("a link has the whole file in it, and nothing else", link.startsWith(PAGE + "#z=") && /^[\w-]+$/.test(link.slice(PAGE.length + 3))
+  && same((await lookInLink(hash(link))).bytes, b), link);
+check("whatever else the page's address had is left out", toLink(b, PAGE + "?try=calm#keep") === link);
+const old = readFileSync(`${root}tests/fixtures/v1/links.txt`, "utf8").trim().split("\n").map((l) => l.split(" "));
+const opened = await Promise.all(old.map(([, l]) => lookInLink(hash(l))));
+check("the links of v1.1.0-beta1's creations open, byte for byte", old.length === 12
+  && old.every(([name, l], i) => opened[i].ok && same(opened[i].bytes, read(`${root}tests/fixtures/v1/${name}.zoomies`)) && toLink(opened[i].bytes, PAGE) === l));
+check("a card says which are caught", old.every(([name], i) => !/^vibe/.test(name) || opened[i].caught === name.endsWith("caught"))
+  && howItGoes({ caught: true }) !== howItGoes({ caught: false }));
+check("another # is no link of ours", !inLink("#keep") && !inLink("") && inLink(hash(link)));
+const z = (bytes) => hash(toLink(bytes, PAGE)), h = hash(link);
+for (const [what, l, why] of [["cut short", h.slice(0, 200), WHY_LINK[1]], ["cut by one", h.slice(0, -1), null], ["cut to a stump", h.slice(0, 8), null], ["nothing in it", "#z=", WHY_LINK[2]],
+  ["one letter changed", h.slice(0, 90) + (h[90] === "A" ? "B" : "A") + h.slice(91), WHY_LINK[4]], ["words in it", "#z=hello there", WHY_LINK[2]],
+  ["other letters", "#z=%F0%9F%90%88", WHY_LINK[2]], ["another file", z(new TextEncoder().encode("MThd".padEnd(196, "x"))), WHY_LINK[2]],
+  ["from a later version", z(sealed(later)), WHY_LINK[3]], ["nonsense, well sealed", z(sealed(Uint8Array.from([...b.slice(0, 8), ...new Array(184).fill(255)]))), WHY_LINK[5]],
+  ["something behind it", h + "AAAA", null], ["far too long", "#z=" + "A".repeat(5e6), null]]) {
+  const x = await lookInLink(l);
+  check(`a link, ${what}: not opened, and says why`, !x.ok && x.why && !/undefined/.test(x.why) && (!why || x.why === why), x.why);
+}
+check("one with = at the end, as other tools write it, does", (await lookInLink(h + "==")).ok);
 
 // there and back
 const a = fm1("a");

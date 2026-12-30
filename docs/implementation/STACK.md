@@ -44,7 +44,8 @@ The branch after that then starts from the new `NEXT`: the same three steps, wit
 
 | | Version | Branch | Pull request | Builds on |
 | --- | --- | --- | --- | --- |
-| 1 | 1.1.1-beta1 | `stack/01-measure` | see GitHub | `main` |
+| 1 | 1.1.1-beta1 | `stack/01-measure` | [10](https://github.com/nicholas-mercer/zoomies/pull/10) | `main` |
+| 2 | 1.1.2-beta1, website only | `stack/02-link` | [11](https://github.com/nicholas-mercer/zoomies/pull/11) | 1 |
 
 Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
 
@@ -53,6 +54,14 @@ Each pull request has the commits it was tested at. The number is a proposal unt
 - **Changes for a player:** nothing. The ordinary build's code is the same.
 - **Checked:** `./tests/run_tests.sh`. The compiler's output for the sound and the music is identical to `main`'s, on this Mac.
 - **Left for you:** [an evening of measuring](FM1-MEASURING.md), about 50 minutes. Only item 10 waits for it.
+
+### 2. Copy a link
+
+- **Changes for a player:** the Play page only. The firmware's code is candidate 1's.
+- **Checked:** `./tests/run_site.sh`: twelve links of v1.1.0-beta1's creations open byte for byte, and are kept for good in `tests/fixtures/v1/links.txt`. Links cut, changed, foreign, too long or from a later
+  version are refused. By hand in one desktop browser, at computer and phone width: open a link, play it, copy it, a broken link, and a browser that won't copy.
+- **Left for you:** a real phone (iPhone and Android), opening a link from inside the chat apps your friends use, a screen reader, and copying from an FM-1's box over a real cable.
+- **Merging it publishes it.** Links go on the site's own address, so any made on a preview point at the preview.
 
 ## If somebody carries on from here
 

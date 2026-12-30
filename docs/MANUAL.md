@@ -77,15 +77,22 @@ still in the air, keys you were holding, or a drop that was already under way.
 
 ## Share a creation
 
-The website's Play page saves creations as small files, which you can send to anyone. It works with the Zoomies in your browser, or with one on
+The website's Play page turns a creation into a link or a small file, which you can send to anyone. It works with the Zoomies in your browser, or with one on
 an FM-1 that's plugged in over USB.
 
+- **Copy a link** copies an address with the whole creation inside it. Whoever opens it sees what it is first. Nothing plays, and nothing of theirs is
+  replaced, until they choose.
 - **Save to this computer** downloads what's playing. The music doesn't stop, and nothing on the instrument changes.
 - **Open a creation** shows you what's in a file first. Then you decide whether to play it now or put it in a box.
 - **Play it now** replaces what's playing. You can save that first if you'd miss it. Holding HOME also brings it back, but only until your next big change.
 - **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved.
 
-If a file is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes.
+If a file or a link is damaged, incomplete, or from a newer version of Zoomies, it won't open and nothing changes.
+
+The card says **Caught** if the loop was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
+
+A link isn't stored anywhere, not even by us: the creation is in the part of the address that browsers don't send. It's public to anyone who has the link, and you can't take
+it back. Some chat apps cut long links short. If that happens, send the file.
 
 **To back up everything,** use "Save every box" on the same page. You get one zip with all your boxes and whatever's playing. How well the pets
 know you isn't included.
