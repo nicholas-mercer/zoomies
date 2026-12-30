@@ -1,0 +1,61 @@
+# The stack
+
+What is built, in the order to merge it. The why is in [PLAN.md](PLAN.md). **Read the copy on the last branch of the stack**: each candidate adds its own part.
+
+Base: `main` at `72fdbaf`. Latest release: `v1.1.0-beta1`, and nothing here changes it, its installer page or its checksum. The research is [pull request 9](https://github.com/nicholas-mercer/zoomies/pull/9): separate,
+and it can go in before, after or never.
+
+## Before you merge anything
+
+**A merge to `main` publishes the website, and with it the browser version of whatever engine is on `main`.** So a merge is a release for everybody who plays in a browser. The FM-1 changes only when you tag.
+Vercel's preview on each pull request is the same thing, privately: play it there first.
+
+## How to merge
+
+Use **Create a merge commit**, as for pull requests 1 to 8. It keeps the commits, so the next pull request stays clean.
+
+For each, from the top of the table:
+
+1. Read it, play its preview, do its checks. "Ready for review", then merge.
+2. Open the next one. If GitHub hasn't changed its base to `main` by itself, do: Edit, next to the title, base `main`. (Or `gh pr edit NUMBER --base main`.)
+3. "Files changed" should show only that candidate. Wait for "Test and build" to be green against the new base. Then it's that one's turn.
+
+Don't delete a branch until the pull request after it points at `main`: GitHub may close it.
+
+**If you squash** instead, the next branch still has the old commits, and would show them again. Then, for the next branch (here `NEXT`, whose parent was `PARENT`):
+
+```bash
+git status --short
+```
+
+Nothing may be listed. Then:
+
+```bash
+git fetch origin && git switch NEXT && git branch backup/NEXT && git rebase --onto origin/main origin/PARENT NEXT
+```
+
+```bash
+./tests/run_tests.sh && ./tests/run_site.sh && git push --force-with-lease origin NEXT
+```
+
+The branch after that then starts from the new `NEXT`: the same three steps, with `backup/NEXT` in the place of `origin/PARENT`. Never force-push `main`.
+
+## Candidates
+
+| | Version | Branch | Pull request | Builds on |
+| --- | --- | --- | --- | --- |
+| 1 | 1.1.1-beta1 | `stack/01-measure` | see GitHub | `main` |
+
+Each pull request has the commits it was tested at. The number is a proposal until somebody tags it.
+
+### 1. Measurement
+
+- **Changes for a player:** nothing. The ordinary build's code is the same.
+- **Checked:** `./tests/run_tests.sh`. The compiler's output for the sound and the music is identical to `main`'s, on this Mac.
+- **Left for you:** [an evening of measuring](FM1-MEASURING.md), about 50 minutes. Only item 10 waits for it.
+
+## If somebody carries on from here
+
+1. `git fetch && git switch` to the last branch in the table, then `git submodule update --init --recursive`.
+2. `./tests/run_tests.sh` and `./tests/run_site.sh`: both should pass before anything is changed. They share a build folder, so one after the other, or in two worktrees.
+3. The next candidate is a new branch from there. `tests/fixtures/v1/events.txt` is never edited to make a test pass.
