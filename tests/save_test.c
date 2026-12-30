@@ -378,8 +378,37 @@ static void flash(void)
     printf("  in flash: your place %u bytes, the boxes %u, the household %u, of %u each\n", PLACE_BYTES, BOXES_BYTES, PETS_BYTES, PLAT_STORE_MAX);
 }
 
+/* Version 5's own: four creations kept from the build that began it, and what they play for 64 bars (a number for every event). A build that opens them otherwise,
+ * or plays them otherwise, has changed what people keep: then it is another SAVE_ENGINE, or it is put right. The numbers are never just written anew */
+static void kept(void)
+{
+    static const struct { const char *name; uint32_t plays; } KEPT[4] = {{"calm", 0xDB4C0ADDu}, {"playful", 0xDD535B1Du}, {"warm", 0xB78C8F0Cu}, {"wild", 0x17C103A3u}};
+    static music_t m;
+    uint32_t i, t;
+    for (i = 0; i < 4u; i++) {
+        uint8_t f[FILE_BYTES + 1u], again[FILE_BYTES];
+        char name[40];
+        creation_t c;
+        uint32_t n, h = 2166136261u;
+        snprintf(name, sizeof name, "v5/%s.zoomies", KEPT[i].name);
+        n = slurp(name, f, sizeof f);
+        NEED(file_read(f, n, &c) == SAVE_OK, "%s does not open", name);
+        file_write(&c, again);
+        NEED(!memcmp(f, again, FILE_BYTES), "%s is written otherwise than it was", name);
+        music_init(&m, 1);
+        load(&m, &c);
+        music_top(&m);
+        n = tape(&m, 64u * 16u, a);
+        for (t = 0; t < n * sizeof a[0]; t++)
+            h = (h ^ ((const uint8_t *)a)[t]) * 16777619u;
+        NEED(h == KEPT[i].plays, "%s plays otherwise: 0x%08Xu", name, h);
+    }
+    printf("  the four kept from this version's beginning open, and play as they did\n");
+}
+
 int main(void)
 {
+    kept();
     round_trips();
     held_parts();
     bad_files();

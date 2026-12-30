@@ -1,21 +1,55 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* To hear it: the real play.h and the real sound.c, as the FM-1 has them, into a WAV. No limiter, no makeup: what differs between two of them is the music.
- *   render out=NAME.wav [engine=1] [seed=1] [vibe=0] [secs=30] [from=0]
- *     from=0,600,1200 out=x-%u.wav: several in one go, seconds in, named by the minute. What comes before is played and not written
- *     look=0: the vibes as they were to 1.2.4-beta1, and in the first living band. sound=VIBE: that one's sound and knobs under this one's music. key= bpm= mood= swing= zoom=: instead of the vibe's own, to compare two at the same
- *     p12=40: a knob. trim=60: the vibe's trim, in % of what it is. dive=1: under water. up=1: everything G plays an octave higher, which is not in the instrument (line.sh). forge=0 first | 1 best | 2 bank: where its two tunes come from (forge.h) */
-#include "forge.h"
-#define snd_bass(note, vel, secs) snd_bass((note) + 12u * g_up, vel, secs)
-static unsigned g_up;
-#include "../../app/play.h"
-#undef snd_bass
+ *   render out=NAME.wav [seed=1] [vibe=0] [secs=30] [from=0] [zoom= key= mood= bpm= swing= pN=] [song=0] [flat=1] [plain=1] [do=BAR:WHAT:N[:N],...]
+ *     from=0,600 out=x-%u.wav: several in one go, seconds in, named by the minute. What comes before is played and not written
+ *     plain=1: not our sound, but a plain voice that hears only the MIDI that goes out: what somebody else's synth would be told. It is the same for every build
+ *     flat=1: nobody has a place or an accent of their own (music.h). sound=VIBE: that one's sound under this one's music
+ *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N */
+#include "tune.h"
+#include "play.h"
 #include <math.h>
 
+/* the plain voice: rounded, a little decay, as loud as the velocity says */
+#define VOICES 24u
+static struct { double at, step, amp, env, let; uint8_t on, ch, note; } voice[VOICES];
+static uint32_t oldest;
 uint32_t plat_lock(void) { return 0; }
 void plat_unlock(uint32_t f) { (void)f; }
 uint32_t plat_midi_out_link(void) { return 1; }
 uint32_t plat_midi_out_room(uint32_t to) { (void)to; return 64; }
-void plat_midi_send(uint32_t p, uint32_t to) { (void)p, (void)to; }
+void plat_midi_send(uint32_t p, uint32_t to)
+{
+    uint32_t st = p >> 8 & 0xF0u, ch = p >> 8 & 15u, note = p >> 16 & 127u, vel = p >> 24 & 127u, i;
+    (void)to;
+    if ((p >> 8 & 0xFFu) >= 0xF0u)
+        return;
+    if (st == 0x90u && vel) {
+        for (i = 0; i < VOICES && voice[(oldest + i) % VOICES].env > 1e-4; i++)
+            ;
+        oldest += i % VOICES;
+        i = oldest++ % VOICES;
+        voice[i].at = 0, voice[i].step = 440.0 * pow(2, ((double)note - 69) / 12) / 44100, voice[i].amp = pow(vel / 127.0, 1.6) * (ch == 3u ? 0.07 : ch == 1u ? 0.10 : 0.17);
+        voice[i].env = 1, voice[i].let = 0, voice[i].on = 1, voice[i].ch = (uint8_t)ch, voice[i].note = (uint8_t)note;
+    } else if (st == 0x80u || st == 0x90u)
+        for (i = 0; i < VOICES; i++)
+            if (voice[i].on && voice[i].ch == ch && voice[i].note == note)
+                voice[i].on = 0;
+}
+static double plainly(void)
+{
+    double s = 0;
+    uint32_t i;
+    for (i = 0; i < VOICES; i++)
+        if (voice[i].env > 1e-4) {
+            double w = 2 * M_PI * voice[i].at;
+            s += voice[i].amp * voice[i].env * (sin(w) + 0.25 * sin(2 * w) + 0.11 * sin(3 * w)) * (voice[i].let < 1 ? voice[i].let : 1);
+            voice[i].let += 1 / 130.0;
+            voice[i].at += voice[i].step;
+            voice[i].at -= voice[i].at >= 1;
+            voice[i].env *= voice[i].on ? 0.99998 : 0.9994;
+        }
+    return s;
+}
 
 static void le(FILE *f, uint32_t v, uint32_t n) { while (n--) { fputc((int)(v & 255u), f); v >>= 8; } }
 static int argn;
@@ -31,57 +65,81 @@ static const char *arg(const char *name, const char *none)
 }
 static int num(const char *name, int none) { const char *a = arg(name, 0); return a ? atoi(a) : none; }
 
+static const char *next_do;
+static void gestures(void)
+{
+    char what[12];
+    double bar;
+    int a, b, got;
+    while (next_do && *next_do && (got = sscanf(next_do, "%lf:%11[a-z]:%d:%d", &bar, what, &a, &b)) >= 2 && (double)mus.now >= bar * BAR) {
+        if (got < 3)
+            a = 0;
+        if (!strcmp(what, "catch")) play_ask(CMD_CATCH, (uint32_t)a);
+        if (!strcmp(what, "key")) play_ask(CMD_DROP, (uint32_t)a);
+        if (!strcmp(what, "call")) play_ask(CMD_CALL, (uint32_t)a);
+        if (!strcmp(what, "drop")) play_ask(CMD_CHARGE, 0);
+        if (!strcmp(what, "zoom")) play_ask(CMD_ZOOM, (uint32_t)a);
+#ifndef BASELINE
+        if (!strcmp(what, "tangle")) play_ask(CMD_TANGLE, (uint32_t)a << 8 | (uint32_t)b);
+        if (!strcmp(what, "leash")) play_ask(CMD_LEASH, (uint32_t)a << 8 | (uint32_t)b);
+        if (!strcmp(what, "note")) play_visit(9u | 0x90u << 8 | (uint32_t)a << 16 | 100u << 24, 0);
+#endif
+        next_do = strchr(next_do, ',');
+        next_do = next_do ? next_do + 1 : 0;
+    }
+}
+
+static int plain;
+static void block(int32_t *lr)
+{
+    uint32_t i;
+    gestures();
+    play_render(lr, 256, 1.0f);
+    for (i = 0; plain && i < 256u; i++)
+        lr[2u * i] = lr[2u * i + 1u] = (int32_t)(plainly() * 8388607.0);
+}
+
 int main(int argc, char **argv)
 {
     static int32_t lr[512];
     creation_t c;
-    snd_vibe_t snd;
-    uint32_t i, blocks, skip, b = 0, vibe, sound, look;
+    uint32_t i, blocks, skip, b = 0, vibe, sound;
     char *from, froms[200], knob[8];
     argn = argc, args = argv;
     if (!arg("out", 0))
         return 2;
     vibe = (uint32_t)num("vibe", 0) % NVIBES;
-    look = num("engine", 1) ? (uint32_t)num("look", LOOK_NOW) % NLOOKS : LOOK_FIRST;
     sound = (uint32_t)num("sound", (int)vibe) % NVIBES;
-    tune_creation(&c, (uint32_t)num("seed", 1), vibe, (uint32_t)num("engine", 1) % NENGINES, look);
+    tune_creation(&c, (uint32_t)num("seed", 1), vibe);
     c.zoom = (uint8_t)num("zoom", c.zoom);
     c.key = (uint8_t)num("key", c.key);
     c.mood = (uint8_t)num("mood", c.mood);
     c.bpm10 = (uint16_t)num("bpm", c.bpm10);
     c.swing = (uint8_t)num("swing", c.swing);
-    memcpy(c.p, profile(look, sound)->p, P_TANGLE);
+    memcpy(c.p, THE_PROFILE(sound)->p, P_TANGLE);
     for (i = 0; i < NPARAM; i++) {
         snprintf(knob, sizeof knob, "p%u", (unsigned)i);
         c.p[i] = (uint8_t)num(knob, c.p[i]);
     }
-    creation_fresh(&c, profile(look, vibe)->feel);
-    if (arg("forge", 0)) {
-        mind_t mind;
-        uint32_t how = (uint32_t)num("forge", 1) % 3u;
-        if (how == 2u)
-            bank_make(profile(look, vibe)->feel);
-        band_unpack(c.ph.mind, &mind);
-        forged(&mind.subj[SUBJ_HOME], c.ph.seed, profile(look, vibe)->feel, how);
-        forged(&mind.subj[SUBJ_OTHER], c.ph.seed + 5000u, profile(look, vibe)->feel, how);
-        band_pack(&mind, c.ph.mind);
-    }
-    g_up = num("up", 0) != 0;
+    plain = num("plain", 0);
+    next_do = arg("do", 0);
     blocks = (uint32_t)num("secs", 30) * 44100u / 256u;
     play_init(c.ph.seed, c.vibe);
     play_become(&c);
     for (i = 0; i < NPARAM; i++)
         snd_set(i, (float)c.p[i] / 100.0f);
     play_cmds();
-    snd = profile(look, sound)->snd;
-    snd.trim *= (float)num("trim", 100) / 100.0f;
-    snd_vibe(&snd);
-    snd_dive(num("dive", 0));
+    snd_vibe(&THE_PROFILE(sound)->snd);
+    if (!num("song", 1))
+        music_song(&mus, 0);
+#ifndef BASELINE
+    mus.flat = (uint8_t)num("flat", 0);
+#endif
     music_top(&mus);
     snprintf(froms, sizeof froms, "%s", arg("from", "0"));
     for (from = strtok(froms, ","); from; from = strtok(0, ",")) {
         char name[300];
-        double sum = 0, peak = 0, held = 0, least = 1;
+        double sum = 0, peak = 0, held = 0;
         uint32_t n = 0, end;
         FILE *f;
         snprintf(name, sizeof name, arg("out", ""), (unsigned)atoi(from) / 60u);
@@ -90,13 +148,12 @@ int main(int argc, char **argv)
             return 2;
         skip = (uint32_t)atoi(from) * 44100u / 256u;
         for (end = skip + blocks; b < skip; b++)
-            play_render(lr, 256, 1.0f);
+            block(lr);
         fwrite("RIFF", 1, 4, f), le(f, 36u + blocks * 1024u, 4), fwrite("WAVEfmt ", 1, 8, f), le(f, 16, 4), le(f, 1, 2), le(f, 2, 2), le(f, 44100, 4), le(f, 176400, 4), le(f, 4, 2), le(f, 16, 2);
         fwrite("data", 1, 4, f), le(f, blocks * 1024u, 4);
         for (; b < end; b++) {
-            play_render(lr, 256, 1.0f);
+            block(lr);
             held += snd_limiting() < 0.89f;          /* a decibel or more */
-            least = snd_limiting() < least ? snd_limiting() : least;
             for (i = 0; i < 512u; i++) {
                 double x = lr[i] / 256.0;            /* 24 bits to 16 */
                 sum += x * x, n++;
@@ -106,7 +163,7 @@ int main(int argc, char **argv)
             }
         }
         fclose(f);
-        printf("%s: rms %.1f dB, peak %.1f dB, limiter at work %.0f%% of the time, %.1f dB at most\n", name, 10 * log10(sum / n / 32768 / 32768 + 1e-12), 20 * log10(peak / 32768 + 1e-9), 100 * held / blocks, 20 * log10(least));
+        printf("%s: rms %.1f dB, peak %.1f dB, limiter at work %.0f%% of the time\n", name, 10 * log10(sum / n / 32768 / 32768 + 1e-12), 20 * log10(peak / 32768 + 1e-9), plain ? 0 : 100 * held / blocks);
     }
     return 0;
 }

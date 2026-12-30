@@ -244,6 +244,14 @@ static void onsets(uint8_t *to, uint32_t n, uint32_t kind, uint32_t busy, uint32
         }
         break;
     }
+    if ((kind == ON_EVEN || kind == ON_THREES || kind == ON_PULSE) && (q >> 16) % 5u < 3u) {     /* and what goes round evenly may begin anywhere: often not on the one */
+        uint8_t was[16];
+        uint32_t by = 1u + (q >> 20) % 5u;
+        for (i = 0; i < n; i++)
+            was[i] = to[i];
+        for (i = 0; i < n; i++)
+            to[(i + by) % n] = was[i];
+    }
 }
 
 static int32_t line(uint32_t kind, uint32_t j, uint32_t n, uint32_t h)   /* how far from the middle the j-th of n notes is */
@@ -289,7 +297,7 @@ static void make_tune(phrase_t *h, const world_t *w)
     int32_t mid = w->low + (int32_t)(luck(h->seed, what + L_MID, 0) % (uint32_t)(w->high - w->low + 1));
     uint8_t on[16];
     cell_t *to = h->home;
-    onsets(on, unit, kind, w->busy + luck(h->seed, what + L_BUSY, 0) % 15u, h->seed, what);
+    onsets(on, unit, kind, w->busy - 8u + luck(h->seed, what + L_BUSY, 0) % 28u, h->seed, what);
     for (i = 0; i < unit; i++)
         n += on[i] != 0;
     for (i = 0; i < unit; i++) {

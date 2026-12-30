@@ -46,7 +46,7 @@ export class Zoomies {
   /** why it can't have this one, only where what it says of itself proves it. "": nothing against it, which is no promise */
   cannot(it) {
     if (!this.can) return "";
-    if (it.engine >= this.can.engines) return `The new band plays this one, and the Zoomies on ${this.what} doesn't have that band yet.`;
+    if (it.engine >= this.can.engines) return `This one needs a newer Zoomies than the one on ${this.what}.`;
     return this.can.vibes.includes(it.vibe) ? "" : `The Zoomies on ${this.what} doesn't have ${it.vibe}.`;
   }
 

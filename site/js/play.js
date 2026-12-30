@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Play page: the instrument in its frame, and carrying creations to and from it or an FM-1. Nothing sounds, asks for MIDI or
 // changes a creation until something is pressed that says so.
-import { look, looker, fileName, inWords, howItGoes, whoPlays, toLink, inLink, lookInLink } from "./look.js";
+import { look, looker, fileName, inWords, howItGoes, toLink, inLink, lookInLink } from "./look.js";
 import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
@@ -253,7 +253,6 @@ function drawCard() {
   $("card-name").textContent = card.name;
   $("card-what").textContent = inWords(card);
   $("card-how").textContent = howItGoes(card);
-  $("card-band").textContent = whoPlays(card);
   $("to-legend").textContent = usb ? "On your FM-1" : "In this browser";
   $("box-pick").hidden = !box || !seen;
   $("first").hidden = box || !at;

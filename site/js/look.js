@@ -8,6 +8,7 @@ export const WHY = [
   "It was made by a newer version of Zoomies than this one.",
   "The file is damaged. If you have another copy, try that one.",
   "The file is intact, but what's inside doesn't add up to a creation.",
+  "It was made by an earlier Zoomies. The pets make music another way now, so this one can't open it.",
 ];
 // the same, of a creation that came in a link
 export const WHY_LINK = [
@@ -17,8 +18,9 @@ export const WHY_LINK = [
   "It was made by a newer version of Zoomies than this one.",
   "The link got changed on its way here. Ask for it again, or for the file.",
   "The link is intact, but what's inside doesn't add up to a creation.",
+  "It was made by an earlier Zoomies. The pets make music another way now, so this one can't open it.",
 ];
-export const TOO_BIG = "It's too big to be a Zoomies creation. Those are only 196 bytes.";
+export const TOO_BIG = "It's too big to be a Zoomies creation. Those are only 250 bytes.";
 
 let ready = null;
 async function start(source) {
@@ -46,7 +48,7 @@ export function looker(source) {
   return ready;
 }
 
-/** bytes -> { ok: true, bytes, name, vibe, bpm, key, mood, caught, song, engine, earlier } or { ok: false, why } */
+/** bytes -> { ok: true, bytes, name, vibe, bpm, key, mood, caught, song, engine } or { ok: false, why } */
 export async function look(bytes, WHY_NOT = WHY) {
   const x = await looker();
   if (bytes.length > x.zoomies_look_room()) return { ok: false, why: TOO_BIG };
@@ -60,7 +62,7 @@ export async function look(bytes, WHY_NOT = WHY) {
   };
   return { ok: true, bytes, name: text(x.zoomies_look_name()), vibe: text(x.zoomies_look_vibe()), bpm: x.zoomies_look_bpm(),
     key: text(x.zoomies_look_key()), mood: text(x.zoomies_look_mood()), caught: !!x.zoomies_look_caught(),
-    song: !!x.zoomies_look_song(), engine: x.zoomies_look_engine(), earlier: !!x.zoomies_look_earlier() };
+    song: !!x.zoomies_look_song(), engine: x.zoomies_look_engine() };
 }
 
 // ------------------------------------------------------------------------------------------------------- in a link ---
@@ -87,6 +89,3 @@ export const fileName = (it) => it.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"
 export const inWords = (it) => `${it.vibe}, ${it.bpm} bpm, ${it.key} ${it.mood.toLowerCase()}`;
 export const howItGoes = (it) => (!it.caught ? "Still wandering: it starts here, then goes its own way."
   : it.song ? "Caught: the notes stay as they were kept, and the song decides who plays them." : "Caught: it plays just as it was kept.");
-/** which band, and whether its vibe sounds otherwise in a new tune: two tunes can both say BIG ROOM and not be alike */
-export const whoPlays = (it) => (!it.engine ? "Played by the earlier band, with the notes and sound it was made with."
-  : it.earlier ? `Played by the new band, in an earlier sound of ${it.vibe}. It keeps that.` : "Played by the new band.");

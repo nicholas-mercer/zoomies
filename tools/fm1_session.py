@@ -62,12 +62,11 @@ def new_folder(where, name):
 
 def creation(data, vibes=()):
     """what a .zoomies says of itself (app/save/creation.h), or None: not one, or damaged"""
-    if len(data) != 196 or data[:4] != b"ZOOM" or zlib.crc32(data[:-4]) != int.from_bytes(data[-4:], "little"):
+    if len(data) != 250 or data[:4] != b"ZOOM" or data[4] != 5 or zlib.crc32(data[:-4]) != int.from_bytes(data[-4:], "little"):
         return None
     c = data[8:]
-    return {"version": data[4], "vibe": vibes[c[10]] if c[10] < len(vibes) else c[10], "engine": ("the loop", "the living band")[c[21]] if c[21] < 2 else c[21],
-            "look": c[22], "bpm": int.from_bytes(c[8:10], "little") / 10, "key": KEYS[c[12] % 12], "mood": MOODS[c[13]] if c[13] < len(MOODS) else c[13], "caught": bool(c[16] & 2),
-            "asleep": [who for i, who in enumerate(("Pancake", "Zed", "G", "Mr. Pickles")) if c[17] >> i & 1]}
+    return {"version": data[4], "vibe": vibes[c[10]] if c[10] < len(vibes) else c[10], "bpm": int.from_bytes(c[8:10], "little") / 10, "key": KEYS[(c[12] & 15) % 12], "mood": MOODS[c[12] >> 4] if c[12] >> 4 < len(MOODS) else c[12] >> 4, "caught": bool(c[14] & 16),
+            "asleep": [who for i, who in enumerate(("Pancake", "Zed", "G", "Mr. Pickles")) if c[15] >> i & 1]}
 
 
 def connector(a):
@@ -156,7 +155,7 @@ class Session:
         (self.at / name).write_bytes(data)
         what = creation(data, vibe_names(self.about))
         self.write("copy", file=name, creation=what)
-        print(f"  copied: {name}" + (f"  ({what['vibe']}, {what['engine']}, look {what['look']})" if what else "  (which this can't read)"))
+        print(f"  copied: {name}" + (f"  ({what['vibe']})" if what else "  (which this can't read)"))
 
     def take(self, line):
         """something typed -> False: the end"""
@@ -251,7 +250,7 @@ LINES = {"device": {"device": dict, "params": list}, "sample": {"v": dict}, "not
          "crash report": {"lines": list}, "restart": {"ids": list}, "gap": {"why": str}, "no copy": {"why": str}, "back": {}, "end": {"how": str}}
 DEVICE = ("name", "app_version", "identity", "version", "services", "params", "files")
 PARAM = ("id", "type", "group", "flags", "min", "max", "def", "name", "unit", "labels", "index")
-COPY = ("version", "vibe", "engine", "look", "bpm", "key", "mood", "caught", "asleep")
+COPY = ("version", "vibe", "bpm", "key", "mood", "caught", "asleep")
 
 
 def understood(e):
@@ -301,7 +300,7 @@ def summary_of(given, log):
     d, ps = about["device"], about["params"]
     names = {p["id"]: p for p in ps}
     out += [f"- It says: {d['name']} {d['app_version']} ({d['identity']}), {d['params']} numbers",
-            "- " + ("It names what plays, and UNDER THE SOFA: a build with the four worlds" if PLAYS in names and "UNDER THE SOFA" in vibe_names(about) else "It has no number for the living band's third look: **another build**")
+            "- " + ("It says what plays is four patterns: a build with the engine this one reads" if PLAYS in names and "four patterns" in (names[PLAYS]["labels"] or []) else "It doesn't say that four patterns play: **another build**, and this can't read its copies")
             + (", a measuring one" if any(p["id"] >= 100 for p in ps) else ", the ordinary one"),
             "", "| Vibe | Highest load, % | Blocks too late: before, after |", "| --- | --- | --- |"]
     first, last = samples[0]["v"], samples[-1]["v"]
@@ -326,7 +325,7 @@ def summary_of(given, log):
             tell.append((e, f"**{e['text'] or '(a mark)'}**"))
         elif k == "copy":
             c = e["creation"]
-            tell.append((e, f"copy: `{e['file']}`" + (f", {c['vibe']}, {c['engine']}, look {c['look']}, {c['bpm']:g} bpm, {c['key']} {c['mood']}" + (", caught" if c["caught"] else "") if c else "")))
+            tell.append((e, f"copy: `{e['file']}`" + (f", {c['vibe']}, {c['bpm']:g} bpm, {c['key']} {c['mood']}" + (", caught" if c["caught"] else "") if c else "")))
         elif k in ("gap", "no copy"):
             tell.append((e, f"{'nothing from here on' if k == 'gap' else 'no copy'}: {e['why']}"))
         elif k in ("back", "restart"):
@@ -556,7 +555,7 @@ def backup(a):
             sums.append(f"{hashlib.sha256(data).hexdigest()}  {f['name']}\n")
             what = creation(data, vibes)
             bad += what is None
-            print(f"  {f['name']:22} " + (f"{what['vibe']}, {what['engine']}, {what['bpm']:g} bpm in {what['key']}" if what else "NOT A CREATION THIS CAN READ"))
+            print(f"  {f['name']:22} " + (f"{what['vibe']}, {what['bpm']:g} bpm in {what['key']}" if what else "NOT A CREATION THIS CAN READ"))
         (at / "SHA256SUMS").write_text("".join(sums))
         print(f"{len(sums)} files, {sum(1 for x in sums if 'box-' in x)} of them boxes: {at}")
         return 1 if bad else 0

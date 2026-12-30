@@ -17,13 +17,13 @@ let fails = 0;
 const check = (what, ok, got = "") => { console.log(`  ${ok ? "ok  " : "FAIL"} ${what}${ok || got === "" ? "" : `: ${JSON.stringify(got)}`}`); fails += !ok; };
 
 // the FM-1: base/docs/COMPANION.md's answers, from a list of files. window.fm says what it has and how it misbehaves; fm.wrote is what it kept
-const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 2, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, many: 1, deny: "", later: false };
+const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 4, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, many: 1, deny: "", later: false };
 navigator.requestMIDIAccess = async () => {
   if (fm.deny) throw new DOMException("no", fm.deny);
   const C = await import("/companion/companion.js"), enc = (s) => [...new TextEncoder().encode(s), 0], p16 = (v) => [v & 255, v >> 8 & 255], p32 = (v) => [...p16(v), ...p16(v >>> 16)];
   const access = new EventTarget(); access.inputs = new Map(); access.outputs = new Map();
   const VIBES = ["BIG ROOM, SMALL CAT", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", ...(fm.sofa ? ["UNDER THE SOFA"] : [])];
-  const params = [...(fm.engines > 1 ? [{ id: 6, g: 0, name: "What plays", labels: ["the loop", "the living band"] }] : []), ...VIBES.map((name, i) => ({ id: 20 + i, g: 1, name, labels: [] }))];
+  const params = [...(fm.engines > 1 ? [{ id: 6, g: 0, name: "What plays", labels: ["the loop", "the living band", "nothing", "four patterns"].slice(0, fm.engines) }] : []), ...VIBES.map((name, i) => ({ id: 20 + i, g: 1, name, labels: [] }))];
   for (let n = 0; n < fm.many; n++) {
     const input = new EventTarget(), output = new EventTarget();
     Object.assign(input, { id: "i" + n, name: "FM-1 " + n, state: "connected", open: async () => 0 });
@@ -63,7 +63,7 @@ navigator.requestMIDIAccess = async () => {
 };`;
 const server = await serve(`${root}app/build/site`), base = `http://127.0.0.1:${server.address().port}`, c = await chrome();
 const file = (f) => readFileSync(`${root}${f}`), link = (b) => "#z=" + Buffer.from(b).toString("base64url");
-const TOY = file("tests/fixtures/v1/vibe5-caught.zoomies"), CALM = file("site/examples/calm.zoomies");
+const TOY = file("site/examples/playful.zoomies"), CALM = file("site/examples/calm.zoomies");
 const loaded = [];
 async function page(hash = "", before = "") {
   const t = await c.tab();
@@ -83,7 +83,7 @@ async function page(hash = "", before = "") {
 }
 try {
   let t = await page(link(TOY));
-  check("a link shows what's in it, the band and that it's caught", /TOY BOX/.test(await t.text("card-what")) && /earlier band/.test(await t.text("card-band")) && /^Caught/.test(await t.text("card-how")));
+  check("a link shows what's in it, and that it's caught", /UNDER THE SOFA/.test(await t.text("card-what")) && /^Caught/.test(await t.text("card-how")));
   check("and nothing can be done with it before something is on", await t.run(`document.getElementById("do").disabled`));
   await t.give("fm.files[0]", CALM);
   await t.usb();
@@ -144,10 +144,9 @@ try {
   check("copying allowed: said aloud, and the other way is gone", await t.until(`/^Link copied/.test(document.getElementById("said").innerText) && document.getElementById("by-hand").hidden && /#z=/.test(window.got)`));
   await t.run(`location.hash = ${JSON.stringify(mine)}; 0`);
   await t.until(`!document.getElementById("card").hidden`);
-  check("the browser's own tune: the new band's", /new band/.test(await t.text("card-band")));
   check("opening it saved and replaced nothing", /This replaces/.test(await t.text("card-warn")));
   await t.press('input[value="fm1"]');
-  check("an FM-1 without that band is not sent it, whatever its version number", await t.run(`document.getElementById("do").disabled && fm.wrote.length === 0`) && /doesn't have that band/.test(await t.text("card-warn")), await t.text("card-warn"));
+  check("an FM-1 from before these patterns is not sent it, whatever its version number", await t.run(`document.getElementById("do").disabled && fm.wrote.length === 0`) && /newer Zoomies/.test(await t.text("card-warn")), await t.text("card-warn"));
   await t.press("#never");
   check("cancelled: the keyboard has somewhere to be", await t.run(`document.activeElement !== document.body`) && /Nothing changed/.test(await t.text("said")));
   await t.run(`fm.later = true; 0`);

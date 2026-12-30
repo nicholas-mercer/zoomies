@@ -659,6 +659,15 @@ static void clean_slate(void)
     app_say("CLEAN SLATE", "hold HOME if you want it back");
 }
 
+static uint32_t title_of(const creation_t *s)
+{
+    uint32_t h = s->ph.seed ^ s->vibe * 0x9E3779B1u ^ s->bpm10 * 0x85EBCA6Bu, i;
+    for (i = 0; i < NPARAM; i++)
+        h = (h ^ s->p[i]) * 0x01000193u;
+    for (i = 0; i < 32u; i++)            /* and how the tune goes at home: catching it, or a tune of yours, makes it another one. Wandering doesn't */
+        h = (h ^ s->ph.home[i]) * 0x01000193u;
+    return h ^ h >> 15;
+}
 static const char *title(const creation_t *s)    /* a name from what is in it: the same song, the same name */
 {
     static const char *const A[16] = {"SLEEPY", "FUZZY", "HUNGRY", "SNEAKY", "GRUMPY", "TINY", "CHONKY", "DIZZY", "COZY", "FERAL",
@@ -666,12 +675,7 @@ static const char *title(const creation_t *s)    /* a name from what is in it: t
     static const char *const B[16] = {"MITTENS", "BISCUIT", "WHISKERS", "SOCKS", "NOODLE", "PICKLE", "TOEBEANS", "LOAF", "GOBLIN",
         "DUMPLING", "WAFFLE", "BLANKET", "SARDINE", "MUFFIN", "THUNDER", "PUDDLE"};
     static char t[20];
-    uint32_t h = s->ph.seed ^ s->vibe * 0x9E3779B1u ^ s->bpm10 * 0x85EBCA6Bu, i;
-    for (i = 0; i < NPARAM; i++)
-        h = (h ^ s->p[i]) * 0x01000193u;
-    for (i = 0; i < 32u; i++)            /* and how the tune goes at home: catching it, or a tune of yours, makes it another one. Wandering doesn't */
-        h = (h ^ s->ph.home[i]) * 0x01000193u;
-    h ^= h >> 15;
+    uint32_t h = title_of(s), i;
     put(t, sizeof t, A[h & 15u]);
     for (i = 0; t[i]; i++)
         ;
@@ -1813,6 +1817,10 @@ int app_expect(const char *what, int *got)
         snap(&c);
         file_write(&c, t);
         *got = (int)(save_crc(t, sizeof t) & 0xFFFFFFu);
+    } else if (!strcmp(what, "name")) {  /* what a box would call it: sixteen first words, sixteen second ones */
+        creation_t c;
+        snap(&c);
+        *got = (int)(title_of(&c) & 255u);
     } else if (!strcmp(what, "song"))
         *got = mus.song;
     else if (!strcmp(what, "part"))
