@@ -33,7 +33,7 @@ int main(void)
     for (e = 0; e < NENGINES; e++) {
         uint64_t worst[33] = {0}, put = 0, fresh = ~0ull;
         for (v = 0; v < NVIBES; v++) {
-            tune_creation(&c, 77u + v, v, e);
+            tune_creation(&c, 77u + v, v, e, e == ENGINE_LOOP ? LOOK_FIRST : LOOK_NOW);
             tune_begin(&m, &c);
             m.log = &log;
             for (t = 0; t < 400u * BAR; t++) {
@@ -70,7 +70,7 @@ int main(void)
             }
             for (k = 0; k < 50u; k++) {
                 uint64_t a = ns();
-                creation_fresh(&c, VIBES[v].feel);
+                creation_fresh(&c, PROFILE[LOOK_FIRST][v].feel);
                 a = ns() - a;
                 fresh = a < fresh ? a : fresh;
             }

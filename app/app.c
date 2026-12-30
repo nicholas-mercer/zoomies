@@ -179,28 +179,57 @@ static int keep_write(uint32_t k)        /* 0: it is in flash */
     return plat_store_save(OBJ_PETS, keep_buf, PETS_BYTES);
 }
 
-static uint32_t vibe_feel(uint32_t v) { return VIBES[v % NVIBES].feel; }
+static const profile_t *as_made(void) { return profile(set.look, set.vibe); }    /* the vibe it is in, as it was when the tune was made */
 
 static int is_edited(void)               /* the sound is not the vibe's own any more. (Turned back, it is) */
 {
-    return memcmp(set.p, VIBES[set.vibe].p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
+    return memcmp(set.p, as_made()->p, set.ph.caught ? P_TANGLE : NPARAM) != 0;
 }
 
-static void new_ways(phrase_t *h)        /* what a new tune is made with. (The band's has no ways) */
+static void new_ways(void)               /* what a new tune is made with. (The band's has no ways) */
 {
+    phrase_t *h = &set.ph;
+    set.look = LOOK_NOW;
     h->engine = ENGINE_NOW;
     h->ways = ENGINE_NOW == ENGINE_LOOP ? WAYS_NOW : 0u;
 #ifdef PLAT_HOST                         /* (the website's examples are for the release that is out: site/make_examples.py) */
     if (getenv("ZOOMIES_WAYS")) {
         h->engine = ENGINE_LOOP;
+        set.look = LOOK_FIRST;
         h->ways = (uint8_t)(atoi(getenv("ZOOMIES_WAYS")) & WAYS_KNOWN);
     }
 #endif
 }
 
+static void new_look(void)               /* a new tune, in the same sound. If that is the vibe's own, it is as the vibe has it now; if it is yours, it stays yours */
+{
+    const profile_t *was = as_made(), *t;
+    uint32_t look = set.look, yours = memcmp(set.p, was->p, P_TANGLE) != 0;
+    new_ways();
+    if (yours)
+        set.look = (uint8_t)look;        /* (what is behind the knobs belongs to them: PRESETS or a clean slate bring the new one) */
+    if (set.look == look)
+        return;
+    t = as_made();
+    memcpy(set.p, t->p, P_TANGLE);
+    if (!memcmp(set.p + P_TANGLE, was->p + P_TANGLE, NPARAM - P_TANGLE))
+        memcpy(set.p + P_TANGLE, t->p + P_TANGLE, NPARAM - P_TANGLE);
+    if (set.zoom == was->zoom)
+        set.zoom = t->zoom;
+    if (!set.own) {
+        set.bpm10 = t->bpm10;
+        set.key = t->key;
+        set.mood = t->mood;
+        set.swing = t->swing;
+    }
+}
+
 static void take_vibe(uint32_t v)        /* its sound and its feel; the tune's seed stays, and so does what is yours */
 {
-    const vibe_t *t = &VIBES[v];
+    const profile_t *t;
+    if (!set.ph.caught && set.ph.engine == ENGINE_BAND)
+        set.look = LOOK_NOW;             /* (it is all made afresh. A loop from before the band stays one, look and all) */
+    t = profile(set.look, v);
     set.vibe = (uint8_t)v;
     if (!set.own) {
         set.bpm10 = t->bpm10;
@@ -247,7 +276,7 @@ void app_init(void)
     (void)plat_cpu2_set(1);              /* it can only start now. If it doesn't, one core does it all */
 #endif
     for (i = 0; i < NVIBES; i++)
-        feels[i] = VIBES[i].feel;
+        feels[i] = profile(LOOK_FIRST, i)->feel;
     n = plat_store_load(OBJ_SETTINGS, keep_buf, sizeof keep_buf);
     got = n > 0 ? place_read(keep_buf, (uint32_t)n, &set, &pref, feels) : SAVE_FOREIGN;
     if (got != SAVE_OK) {
@@ -255,8 +284,8 @@ void app_init(void)
         memset(&pref, 0, sizeof pref);
         set.ph.seed = 7;
         set.ph.song = 1;
-        new_ways(&set.ph);
-        take_vibe(0);
+        new_ways();
+        take_vibe(SHELF[0]);
     }
     keep[KEEP_PLACE].newer = got == SAVE_NEWER;
     memset(box_full, 0, sizeof box_full);
@@ -613,7 +642,7 @@ static void clean_slate(void)
     set.own = set.ph.caught = set.ph.held = set.ph.bed = 0;
     set.ph.song = 1;
     set.ph.cheer = 0;
-    new_ways(&set.ph);
+    new_ways();
     set.octave = 0;
     take_vibe(set.vibe);
     apply();
@@ -759,7 +788,7 @@ static void tap(uint32_t now)            /* a white key at THE BAND, in time: tw
 
 static void change_vibe(int32_t d)
 {
-    uint32_t now = plat_ms();
+    uint32_t now = plat_ms(), at;
     if (ui.edited && now >= ui.warn_until) {     /* your sound is not thrown away by a bump */
         ui.warn_until = now + 2500u;
         app_say("TURN AGAIN", "leaving drops your sound changes");
@@ -768,7 +797,9 @@ static void change_vibe(int32_t d)
     keep_for_undo();
     if (set.ph.caught)
         snap(&set);
-    take_vibe((set.vibe + NVIBES + (d > 0 ? 1u : NVIBES - 1u)) % NVIBES);
+    for (at = 0; at < NVIBES - 1u && SHELF[at] != set.vibe; at++)
+        ;
+    take_vibe(SHELF[(at + (d > 0 ? 1u : NVIBES - 1u)) % NVIBES]);
     apply();
     pets_did(&pets, &pets_now, PET_NEW);
     touched();
@@ -794,10 +825,9 @@ static void surprise_notes(void)
 {
     keep_for_undo();
     set.ph.seed = chance();
-    new_ways(&set.ph);
-    creation_fresh(&set, vibe_feel(set.vibe));   /* (and a loop you had caught goes) */
-    play_become(&set);
-    play_look(&seen);
+    new_look();
+    creation_fresh(&set, as_made()->feel);   /* (and a loop you had caught goes) */
+    apply();
     pets_did(&pets, &pets_now, PET_NEW);
     touched();
     ui.huff_t = plat_ms() | 1u;
@@ -814,9 +844,9 @@ static void surprise_sound(void)         /* a stretch of the vibe, not a leap ou
         else if (i == P_WHERE || i == P_GAP)
             set.p[i] = (uint8_t)(chance() % 101u);
         else if (i == P_PUMP)
-            set.p[i] = VIBES[set.vibe].p[i];
+            set.p[i] = as_made()->p[i];
         else
-            set.p[i] = (uint8_t)clamp(VIBES[set.vibe].p[i] + (int32_t)(chance() % 61u) - 30, 0, 100);
+            set.p[i] = (uint8_t)clamp(as_made()->p[i] + (int32_t)(chance() % 61u) - 30, 0, 100);
     for (i = 0; i < P_PANCAKE; i++)
         snd_set(i, (float)set.p[i] / 100.0f);
     ui.edited = 1;
@@ -1049,7 +1079,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
 
 static void as_the_vibe(void)            /* THE BAND: its own tempo, key, mood and swing again. Undo takes it back */
 {
-    const vibe_t *t = &VIBES[set.vibe];
+    const profile_t *t = as_made();
     keep_for_undo();
     set.own = 0;
     set.bpm10 = t->bpm10;
@@ -1747,6 +1777,8 @@ int app_expect(const char *what, int *got)
         *got = set.octave;
     else if (!strcmp(what, "vibe"))
         *got = set.vibe;
+    else if (!strcmp(what, "look"))
+        *got = set.look;
     else if (!strcmp(what, "zoom"))
         *got = mus.zoom;
     else if (!strcmp(what, "seed"))

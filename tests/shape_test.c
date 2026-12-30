@@ -27,8 +27,8 @@ static uint8_t ways;                     /* what fresh() makes tunes with: none,
 static void controls(music_t *m, const creation_t *c)    /* as play_take does, without the sound */
 {
     uint32_t i;
-    m->feel = VIBES[c->vibe].feel;
-    m->bass = VIBES[c->vibe].bass;
+    m->feel = PROFILE[LOOK_FIRST][c->vibe].feel;
+    m->bass = PROFILE[LOOK_FIRST][c->vibe].bass;
     m->zoom = c->zoom;
     m->octave = c->octave;
     m->root = (uint8_t)(c->key > 6u ? 36u + c->key : 48u + c->key);
@@ -40,7 +40,7 @@ static void controls(music_t *m, const creation_t *c)    /* as play_take does, w
 
 static void fresh(creation_t *c, uint32_t seed, uint32_t vibe)   /* a tune as the vibe has it */
 {
-    const vibe_t *v = &VIBES[vibe];
+    const profile_t *v = &PROFILE[LOOK_FIRST][vibe];
     memset(c, 0, sizeof *c);
     c->vibe = (uint8_t)vibe;
     c->zoom = v->zoom;

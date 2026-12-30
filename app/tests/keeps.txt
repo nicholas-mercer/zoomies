@@ -23,7 +23,7 @@ expect vibe 2
 expect p1 60
 expect zoom 42
 expect octave 2
-expect bpm 105
+expect bpm 109
 expect caught 1
 expect playing 1
 press PLAY

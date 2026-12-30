@@ -289,7 +289,7 @@ static void unlog(music_t *m, uint32_t other)            /* this time round is n
 /* ------------------------------------------------------------ the band --- */
 static asked_t asked(const music_t *m)
 {
-    asked_t a = {m->zoom, m->chaos[CH_TANGLE], m->cheer_next, m->bed, m->song, m->feel == FEEL_SLOW, (uint8_t)(m->feel % NFEELS)};
+    asked_t a = {m->zoom, m->chaos[CH_TANGLE], m->cheer_next, m->bed, m->song, (uint8_t)(m->feel % MANNERS)};
     return a;
 }
 
@@ -425,15 +425,18 @@ void music_init(music_t *m, uint32_t seed)
     music_seed(m, seed);
 }
 
-static void lasting(music_t *m, uint32_t was, uint32_t len)      /* how long what was just listed is meant to last */
+static void lasting(music_t *m, uint32_t was, uint32_t ticks)    /* how long what was just listed is meant to last */
 {
     for (; was < m->nev; was++)
-        m->ev_len[was] = (uint8_t)len;
+        m->ev_len[was] = (uint16_t)ticks;
 }
 
 static void sound(music_t *m, uint32_t kind, int32_t deg, uint32_t vel, uint32_t step)
 {
+    uint32_t was = m->nev;
     emit(m, kind, music_note(m, deg), vel > 127u ? 127u : vel, 24u + step % MUS_STEPS * 80u / MUS_STEPS);
+    if (m->engine == ENGINE_BAND && m->bass >= NBASSES)  /* (yours, and what trips: two steps, in the manner of the vibe) */
+        lasting(m, was, band_ticks(m->bass, kind == EV_SPARK ? WHO_ZED : WHO_PANCAKE, 2));
     m->lit = (uint8_t)deg;
     m->lit_t = m->now;
 }
@@ -1115,7 +1118,7 @@ static void band_down(music_t *m, uint32_t step, uint32_t at)            /* writ
 
 static void band_step(music_t *m, uint32_t step)
 {
-    uint32_t at = step - m->from, bar, k, s, building, used = 0, notes = 0, was, trip;
+    uint32_t at = step - m->from, bar, k, s, building, used = 0, notes = 0, was, trip, comp, comp_len;
     stitch_t it;
     int32_t deg;
     if (at >= BAND_PHRASE) {
@@ -1135,6 +1138,7 @@ static void band_step(music_t *m, uint32_t step)
         m->nx.ready = 0;
         show(m, at / MUS_STEPS);
     }
+    comp = band_comp(m->bass, m->mind.now[DIM_DOG], &comp_len);
     if (at % 16u == 0u) {
         dog_runs(m, step);
         if (m->mind.drop && !m->caught && bar == BAND_BARS - 1u && m->song)
@@ -1147,6 +1151,8 @@ static void band_step(music_t *m, uint32_t step)
             if (m->pad)
                 emit(m, EV_LIFT, 0, 0, 0);
             m->pad = 0;
+        } else if (comp) {
+            m->stab = m->stab ? m->stab : 1; /* (one from before, held or not, is let go now) */
         } else if (k == 0u || !m->pad || m->plan.chord[bar] != m->plan.chord[bar - 1u] || (m->charge == CHARGE_RUN && step == m->charge_step)) {
             band_chord(m, bar);
         }
@@ -1155,6 +1161,14 @@ static void band_step(music_t *m, uint32_t step)
         m->surge--;
     stirred(m);
     building = m->charge == CHARGE_BUILD;
+    if (comp && m->stab && !--m->stab && m->pad) {
+        emit(m, EV_LIFT, 0, 0, 0);
+        m->pad = 0;
+    }
+    if (comp >> (15u - at % 16u) & 1u && music_awake(m, WHO_PICKLES) && !building && !(m->plan.fin && bar == BAND_BARS - 1u && at % 16u)) {
+        band_chord(m, bar);
+        m->stab = (uint8_t)comp_len;
+    }
     if (m->page.lift == k && m->pad && !building) {
         emit(m, EV_LIFT, 0, 0, 0);
         m->pad = 0;
@@ -1169,10 +1183,12 @@ static void band_step(music_t *m, uint32_t step)
     if (music_awake(m, WHO_G) && !building) {
         const low_t *b = &m->page.bass[k];
         uint32_t s16 = k % 16u;
-        if (b->len)
+        if (b->len) {
+            was = m->nev;
             emit(m, EV_BASS, low((uint32_t)(m->root - 12 + b->semi)), b->vel, b->len);
-        else if (m->charge == CHARGE_RUN && (m->bass == BASS_HOLD ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u))
-            emit(m, EV_BASS, low(music_bass(m)) + 12u, 98, m->bass == BASS_HOLD ? 7 : 1);
+            lasting(m, was, band_ticks(m->bass, WHO_G, b->len));
+        } else if (m->charge == CHARGE_RUN && (band_held(m->bass) ? s16 == 8u : s16 == 3u || s16 == 11u || s16 == 14u))
+            emit(m, EV_BASS, low(music_bass(m)) + 12u, 98, band_held(m->bass) ? 7 : 1);
     }
     trip = trips(m, s);
     if (building) {
@@ -1181,7 +1197,7 @@ static void band_step(music_t *m, uint32_t step)
     } else if (music_awake(m, WHO_PANCAKE) && music_plays(m, &it) && (trip != 9u || it.rank < 12u)) {    /* (what holds the tune together is never missed) */
         was = m->nev;
         sound(m, EV_NOTE, deg, it.vel, s);
-        lasting(m, was, m->page.len[s]);
+        lasting(m, was, band_ticks(m->bass, WHO_PANCAKE, m->page.len[s]));
         m->hit_t[s] = m->now;
         used |= 1u << deg;
         notes++;
@@ -1194,11 +1210,8 @@ static void band_step(music_t *m, uint32_t step)
         }
     }
     notes = yarn(m, step, s, used, notes, building, time_round(m));
-    if (music_awake(m, WHO_ZED) && !building && music_plays(m, &m->spark[s]) && notes < 3u) {
-        was = m->nev;
+    if (music_awake(m, WHO_ZED) && !building && music_plays(m, &m->spark[s]) && notes < 3u)
         sound(m, EV_SPARK, m->spark[s].deg, m->spark[s].vel, 31u - s);
-        lasting(m, was, 1);
-    }
     ahead(m, at);
 }
 

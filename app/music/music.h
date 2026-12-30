@@ -85,7 +85,7 @@ typedef struct {
     uint8_t cheer, cheer_next;           /* how they feel, 0..3 each, two bits a WHO_*; the next waits for a new round of chords */
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
     uint8_t nev;
-    uint8_t ev_len[MUS_EVENTS];          /* how many steps a note is meant to last, 0: as long as it does */
+    uint16_t ev_len[MUS_EVENTS];         /* how many ticks a note is meant to last. 0: as they always did (play.h) */
     /* the band's (ENGINE_BAND). hook, spark, home are then the two bars it is in; round counts phrases */
     uint8_t engine;
     uint32_t from;                       /* the step this phrase began */
@@ -95,7 +95,7 @@ typedef struct {
     page_t page;
     struct { mind_t mind; plan_t plan; page_t page; uint8_t ready; } nx;         /* thought out ahead, a piece at a time. ready: how many of those three */
     tune_t yours;                        /* what you threw, until the next phrase is planned */
-    uint8_t shown, pad;                  /* which two bars are in page; the pad is sounding */
+    uint8_t shown, pad, stab;            /* which two bars are in page; the pad is sounding; steps until a short chord is let go */
 } music_t;
 
 /* what it takes to play a phrase again as it goes: kept in saves, boxes and undo. Not in it: what passes by itself (yarn still

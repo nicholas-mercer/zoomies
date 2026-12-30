@@ -39,7 +39,7 @@ static void to_phrase(music_t *m) { while ((m->now / MUS_TICKS - m->from) % BAND
 
 static void some(creation_t *c, uint32_t n)      /* any tune, with the knobs anywhere */
 {
-    tune_creation(c, n * 2654435761u + 5u, n % NVIBES, ENGINE_BAND);
+    tune_creation(c, n * 2654435761u + 5u, n % NVIBES, ENGINE_BAND, n / NVIBES % NLOOKS);
     c->zoom = (uint8_t)(n % 3u ? rnd(101) : c->zoom);
     c->mood = (uint8_t)rnd(NMOODS);
     c->swing = (uint8_t)rnd(101);
@@ -51,7 +51,7 @@ static void some(creation_t *c, uint32_t n)      /* any tune, with the knobs any
         c->p[P_LEASH] = (uint8_t)rnd(101);
     c->ph.song = n % 5u != 4u;
     c->ph.bed = (uint8_t)(n % 3u ? 0u : rnd(15));
-    creation_fresh(c, VIBES[c->vibe].feel);
+    creation_fresh(c, profile(c->look, c->vibe)->feel);
 }
 
 static void caught(void)
@@ -108,7 +108,7 @@ static void caught(void)
         }
         c.ph.bed = m.bed;
         music_take(&m, &c.ph);
-        NEED(file_write(&c, f) == FILE_BYTES && f[4] == 3u && file_read(f, FILE_BYTES, &got) == SAVE_OK, "tune %u: does not come back", n);
+        NEED(file_write(&c, f) == FILE_BYTES && f[4] == (c.look ? 4u : 3u) && file_read(f, FILE_BYTES, &got) == SAVE_OK, "tune %u: does not come back", n);
         music_init(&other, n + 3u);              /* somewhere else entirely */
         other.bed = 5;
         tape(&other, 777, b);
@@ -175,7 +175,7 @@ static void manners(void)
         c.p[P_TRIP] = 0;
         c.p[P_LEASH] = 100;                      /* (pulled short, it may cut off all there is. That is what it is for) */
         c.ph.bed = (uint8_t)bed;
-        creation_fresh(&c, VIBES[c.vibe].feel);
+        creation_fresh(&c, profile(c.look, c.vibe)->feel);
         tune_begin(&m, &c);
         for (t = 0; t < 40u * PHRASE; t++) {
             m.nev = 0;
@@ -334,7 +334,7 @@ static void listens(void)
     for (n = 0; n < 120u; n++)
         for (who = 0; who < 2u; who++) {         /* 1: somebody plays */
             uint32_t in = 0, after = 0;
-            tune_creation(&c, n * 7717u + 1u, n % NVIBES, ENGINE_BAND);
+            tune_creation(&c, n * 7717u + 1u, n % NVIBES, ENGINE_BAND, n / NVIBES % NLOOKS);
             tune_begin(&m, &c);
             for (t = 0; t < 40u * PHRASE; t++) {
                 for (k = 0; k < 4u; k++)
@@ -364,7 +364,7 @@ static void newcomers(void)              /* an older Zoomies says "later", never
     prefs_t p = {0, 0, 0}, q;
     uint32_t n, i;
     for (i = 0; i < NVIBES; i++)
-        feels[i] = VIBES[i].feel;
+        feels[i] = PROFILE[LOOK_FIRST][i].feel;
     rs = 4;
     some(&c, 8);
     n = file_write(&c, f);
@@ -373,10 +373,10 @@ static void newcomers(void)              /* an older Zoomies says "later", never
     f[n - 4u] = (uint8_t)i, f[n - 3u] = (uint8_t)(i >> 8), f[n - 2u] = (uint8_t)(i >> 16), f[n - 1u] = (uint8_t)(i >> 24);
     NEED(file_read(f, n, &d) == SAVE_NEWER, "an engine from a later build is not told apart");
     n = place_write(&c, &p, f);
-    NEED(f[4] == 3u && place_read(f, n, &d, &q, feels) == SAVE_OK && !memcmp(d.ph.mind, c.ph.mind, MIND_BYTES), "your place does not come back");
+    NEED(f[4] == (c.look ? 4u : 3u) && place_read(f, n, &d, &q, feels) == SAVE_OK && !memcmp(d.ph.mind, c.ph.mind, MIND_BYTES), "your place does not come back");
     f[12u + 20u] = 1;
     NEED(place_read(f, n, &d, &q, feels) == SAVE_NEWER, "the band with ways is from later, and is not told apart");
-    tune_creation(&box[2], 9, 2, ENGINE_LOOP);
+    tune_creation(&box[2], 9, 2, ENGINE_LOOP, LOOK_FIRST);
     full[2] = 1;
     boxes_write(box, full, f);
     NEED(f[4] == 2u, "only a loop with ways, and the boxes say %u", f[4]);
@@ -387,11 +387,137 @@ static void newcomers(void)              /* an older Zoomies says "later", never
          && !memcmp(got[2].ph.hook, box[2].ph.hook, MIND_BYTES) && got[5].ph.engine == ENGINE_BAND, "a loop and the band do not lie side by side");
     f[8u + 5u * (1u + CREATION_BYTES) + 1u + 21u] = NENGINES;
     NEED(boxes_read(f, n, got, back, feels) == SAVE_NEWER && !back[2], "a box from a later build is not told apart");
-    printf("  version 3: a loop and the band side by side, later ones told apart, old ones written as they were\n");
+    /* a look that came after the first: version 4, and the first stays version 3, as the build that made it wrote it */
+    tune_creation(&c, 77, VIBE_3AM, ENGINE_BAND, LOOK_FIRST);
+    file_write(&c, f);
+    NEED(f[4] == 3u && !f[8u + 22u], "the band's first look is not written as it was");
+    tune_creation(&c, 77, VIBE_3AM, ENGINE_BAND, LOOK_OWN);
+    n = file_write(&c, f);
+    NEED(f[4] == 4u && f[8u + 22u] == LOOK_OWN && file_read(f, n, &d) == SAVE_OK && d.look == LOOK_OWN && d.vibe == VIBE_3AM && !memcmp(d.ph.mind, c.ph.mind, MIND_BYTES), "a look does not come back");
+    for (i = 0; i < 3u; i++) {
+        uint32_t at = i == 1u ? 10u : 22u, crc;          /* a look, a vibe we don't have; version 4 without a look */
+        file_write(&c, f);
+        f[8u + at] = (uint8_t)(i == 0u ? NLOOKS : i == 1u ? NVIBES : 0u);
+        crc = save_crc(f, 8u + CREATION_BYTES);
+        f[n - 4u] = (uint8_t)crc, f[n - 3u] = (uint8_t)(crc >> 8), f[n - 2u] = (uint8_t)(crc >> 16), f[n - 1u] = (uint8_t)(crc >> 24);
+        NEED(file_read(f, n, &d) == (i < 2u ? SAVE_NEWER : SAVE_BOUNDS), "look and vibe, %u: taken for something else", i);
+    }
+    c.ph.engine = ENGINE_LOOP;
+    NEED(!creation_good(&c), "a loop with a look");
+    c.ph.engine = ENGINE_BAND;
+    box[7] = c;
+    full[7] = 1;
+    n = boxes_write(box, full, f);
+    NEED(f[4] == 4u && boxes_read(f, n, got, back, feels) == SAVE_OK && back[2] && back[5] && back[7] && got[7].look == LOOK_OWN && got[2].ph.engine == ENGINE_LOOP && got[2].look == LOOK_FIRST
+         && got[5].look == box[5].look && got[2].ph.ways == WAYS_NOW, "looks do not lie side by side");
+    printf("  versions 3 and 4: a loop and the band side by side, later ones told apart, old ones written as they were\n");
+}
+
+/* What was made with the first look plays as it did. The numbers are from the build that had only that one (5435f35), made with its own code: if one is
+ * wrong, a tune somebody kept has changed. Put it back and make another look */
+static void first_look(void)
+{
+    static const uint32_t MUSIC[NVIBES] = {0x0CC2D712u, 0xAFA8DAB4u, 0x0E5FBA41u, 0xFCADCA72u,
+                                           0xDDB688C2u, 0xF64DA1C5u, 0xBC68757Bu, 0x3A0B51C3u},
+                          SOUND[NVIBES] = {0xC67168DAu, 0x769F6E54u, 0x8291005Au, 0x88CA0D47u,
+                                           0xC95E8756u, 0x8EBC88B2u, 0xDAE1A7B4u, 0x59CDE91Cu};
+    static const snd_vibe_t WAS = {1.0f, 1.0f, 1.0f, SND_AS_BEFORE};
+    static music_t m;
+    uint32_t v, t, i, h;
+#define IN(x) (h = (h ^ (uint32_t)(x)) * 16777619u)
+    for (v = 0; v < NVIBES; v++) {
+        const profile_t *p = profile(LOOK_FIRST, v);
+        snd_vibe_t s = p->snd;
+        creation_t c;
+        tune_creation(&c, v * 7919u + 3u, v, ENGINE_BAND, LOOK_FIRST);
+        tune_begin(&m, &c);
+        for (h = 2166136261u, t = 0; t < 64u * BAR; t++) {
+            m.nev = 0;
+            music_tick(&m);
+            for (i = 0; i < m.nev; i++)
+                if (m.ev[i].kind != EV_BEAT)
+                    IN(t), IN(m.ev[i].kind), IN(m.ev[i].note), IN(m.ev[i].vel);
+        }
+        NEED(h == MUSIC[v], "%s, as it first was, plays something else: 0x%08X", VIBES[v].name, h);
+        h = 2166136261u;
+        IN(p->bpm10), IN(p->mood), IN(p->key), IN(p->zoom), IN(p->swing), IN(p->feel), IN(p->bass), IN(s.cutoff + 0.5f), IN(s.trim * 1000 + 0.5f), IN(s.bass_saw * 1000 + 0.5f);
+        for (i = 0; i < NPARAM; i++)
+            IN(p->p[i]);
+        s.cutoff = s.trim = s.bass_saw = 1.0f;
+        NEED(h == SOUND[v] && !memcmp(&s, &WAS, sizeof s), "%s, as it first was, is set another way: 0x%08X", VIBES[v].name, h);
+    }
+    printf("  the first look: all eight play what they did, set as they were\n");
+}
+
+/* The tables of vibes.h and manners.h: whole, in bounds, and no two the same thing under another name */
+static void profiles(void)
+{
+    uint32_t v, w, i, l, on = 0, same_tune = 0, tunes = 0;
+    NEED(band_manner_wrong() < 0, "manners.h, row %d", (int)band_manner_wrong());
+    for (i = 0; i < NVIBES; i++)
+        on |= 1u << SHELF[i];
+    NEED(on == (1u << NVIBES) - 1u, "SHELF does not have every vibe once");
+    for (l = 0; l < NLOOKS; l++)
+        for (v = 0; v < NVIBES; v++) {
+            const profile_t *p = profile(l, v);
+            creation_t c;
+            tune_creation(&c, 5, v, ENGINE_BAND, l);
+            NEED(creation_good(&c), "%s, look %u: not a creation", VIBES[v].name, l);
+            NEED(l == LOOK_FIRST ? p->feel < NFEELS && p->bass < 4u : p->feel >= NFEELS && p->feel < MANNERS && p->bass == p->feel, "%s, look %u: its manner", VIBES[v].name, l);
+            NEED(p->snd.cutoff >= 100 && p->snd.cutoff <= 6000 && p->snd.trim >= 0.3f && p->snd.trim <= 2 && p->snd.lead.hold >= 0 && p->snd.lead.hold <= 1 && p->snd.lead.cut >= 0 && p->snd.lead.cut <= 1
+                 && p->snd.chord.cut >= 100 && p->snd.chord.reso > 0 && p->snd.dark > 0 && p->snd.dark <= 1, "%s, look %u: its sound", VIBES[v].name, l);
+            NEED(p->p[0] == 50 && p->p[1] == 50 && p->p[2] == 50 && p->p[3] == 50, "%s, look %u: BRIGHT, FUZZY, BOUNCY, DREAMY begin in the middle, with room both ways", VIBES[v].name, l);
+        }
+    for (v = 0; v < NVIBES; v++)
+        for (w = v + 1u; w < NVIBES; w++) {
+            NEED(profile(LOOK_NOW, v)->feel != profile(LOOK_NOW, w)->feel, "%s and %s have one manner", VIBES[v].name, VIBES[w].name);
+            for (i = 0; i < 50u; i++, tunes++) {         /* PRESETS keeps the seed: it must not be the same tune in other clothes */
+                creation_t c, d;
+                mind_t x, y;
+                tune_creation(&c, i * 7919u + 1u, v, ENGINE_BAND, LOOK_NOW);
+                tune_creation(&d, i * 7919u + 1u, w, ENGINE_BAND, LOOK_NOW);
+                band_unpack(c.ph.mind, &x);
+                band_unpack(d.ph.mind, &y);
+                same_tune += !memcmp(&x.subj[SUBJ_HOME], &y.subj[SUBJ_HOME], sizeof x.subj[0]);
+            }
+        }
+    NEED(same_tune * 100u <= tunes, "%u of %u seeds give two vibes one tune", same_tune, tunes);
+    printf("  the vibes: whole and in bounds, each with its own manner; of %u pairs with one seed %u have one tune\n", tunes, same_tune);
+}
+
+/* What somebody chose a vibe for has to be there still after ten minutes: the calm ones stay calm, the quick ones quick, and nobody leaves the room empty */
+static void stays_itself(void)
+{
+    static const struct { uint8_t vibe, least, most; } IS[] = {{VIBE_RAINY_WINDOW, 1, 3}, {VIBE_BLACK_FUR, 1, 3}, {VIBE_3AM, 1, 4}, {VIBE_TOY_BOX, 5, 9}, {VIBE_LASER, 8, 14}, {VIBE_RUST_CLAWS, 5, 11}};
+    static music_t m;
+    uint32_t k, s, t, i;
+    for (k = 0; k < sizeof IS / sizeof IS[0]; k++)
+        for (s = 1; s <= 8u; s++) {
+            creation_t c;
+            uint32_t notes = 0, spell = 0, odd = 0, spells = 0;
+            tune_creation(&c, s * 104729u, IS[k].vibe, ENGINE_BAND, LOOK_NOW);
+            tune_begin(&m, &c);
+            for (t = 1; t <= 10u * c.bpm10 / 40u * BAR; t++) {
+                m.nev = 0;
+                music_tick(&m);
+                for (i = 0; i < m.nev; i++)
+                    spell += m.ev[i].kind == EV_NOTE;
+                if (t % (16u * BAR) == 0u) {
+                    odd += spell < 16u * IS[k].least / 2u || spell > 16u * IS[k].most * 3u / 2u;
+                    notes += spell, spell = 0, spells++;
+                }
+            }
+            notes = notes * 2u / (spells * 16u);         /* (halves) */
+            NEED(notes >= 2u * IS[k].least && notes <= 2u * IS[k].most && odd * 5u <= spells, "%s, seed %u: %u.%u notes a bar over ten minutes, and %u of %u spells unlike it", VIBES[IS[k].vibe].name, s, notes / 2u, notes % 2u * 5u, odd, spells);
+        }
+    printf("  ten minutes of eight tunes: the calm ones stay calm, the quick ones quick\n");
 }
 
 int main(void)
 {
+    first_look();
+    profiles();
+    stays_itself();
     caught();
     goes_on();
     manners();

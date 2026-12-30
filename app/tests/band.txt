@@ -36,5 +36,5 @@ wait 1400
 key w0 up
 wait 50
 shot own.png
-expect bpm 84
+expect bpm 78
 expect root 50

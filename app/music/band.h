@@ -23,10 +23,12 @@ enum { SUBJ_HOME, SUBJ_OTHER, SUBJ_NEW, SUBJ_YOURS, NSUBJ };     /* the tune's o
 /* what can change, one or two at a time, while the rest goes on: how the tune is told, the chords, G, Zed, Mr. Pickles, how high */
 enum { DIM_FORM, DIM_CHORDS, DIM_BASS, DIM_ZED, DIM_DOG, DIM_REG, NDIM };
 enum { G_PLAIN, G_TALK, G_LOCK, G_PEDAL, G_WALK, G_FEW, NG };
-enum { ZED_BELL, ZED_ECHO, ZED_LACE, ZED_COUNTER, ZED_TWIN, ZED_HUSH, NZED };
+enum { ZED_BELL, ZED_ECHO, ZED_LACE, ZED_COUNTER, ZED_TWIN, ZED_HUSH, ZED_TICK, ZED_RUN, ZED_DRIP, NZED };
 enum { DOG_FULL, DOG_SEVEN, DOG_OPEN, DOG_BREATHE, NDOG };
 enum { CH_HOME, CH_AWAY, CH_TURNED, CH_WIDE, CH_CHAPTER, NCHORDS };
 #define NFORMS 12u
+/* how they play, by number: manners.h. The first four are FEEL_*. Never moved; a new one goes at the end */
+enum { MANNER_BIG_ROOM = NFEELS, MANNER_BLACK_FUR, MANNER_RUST_CLAWS, MANNER_SUNBEAM, MANNER_3AM, MANNER_TOY_BOX, MANNER_RAINY_WINDOW, MANNER_LASER, MANNERS };
 
 typedef struct {
     tune_t subj[NSUBJ];
@@ -39,7 +41,7 @@ typedef struct {
     uint8_t told, drop, back, boost, song, fresh;        /* told: phrases since the lead was last heard plain; drop: he comes at the end of this one; back: the home tune
                                           * has just returned; boost: he has been; fresh: phrases for which yours is still news */
     int8_t voice[3];                     /* the pad's three notes when it began, from the key */
-    uint8_t feel;                        /* the vibe's it was made in. Caught and taken to another, it is still this tune */
+    uint8_t feel;                        /* the manner it was made in (manners.h). Caught and taken to another vibe, it is still this tune */
     uint16_t chapter;
 } mind_t;
 
@@ -62,15 +64,22 @@ typedef struct {
     uint8_t mood, style;                 /* what it was worked out for */
 } page_t;
 
-typedef struct { uint8_t zoom, tangle, cheer, bed, song, slow, feel; } asked_t;          /* the player's side of it, when a phrase is planned */
+typedef struct { uint8_t zoom, tangle, cheer, bed, song, feel; } asked_t;          /* the player's side of it, when a phrase is planned */
 
 void band_new(mind_t *m, uint32_t seed, const asked_t *a);       /* a tune nobody has heard before, and its first phrase */
 void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a);     /* the one after. phrase: counted from 0, the new one's */
 void band_part(mind_t *m, uint32_t seed, const asked_t *a);      /* only the part of the song moves on: for a loop you caught and gave to it */
 void band_plan(const mind_t *m, uint32_t seed, uint32_t phrase, uint32_t mood, plan_t *p);
 void band_page(const mind_t *m, const plan_t *p, uint32_t seed, uint32_t phrase, uint32_t page, uint32_t mood, uint32_t bass, page_t *g);
+#ifdef PLAT_HOST
+int32_t band_manner_wrong(void);         /* the first row of manners.h that makes no sense, or -1 */
+#endif
 uint32_t band_out(const mind_t *m, uint32_t bed);        /* who rests in this part, a bit a WHO_*. Never so many that nobody is left */
 int32_t band_lift(const mind_t *m);
+/* how it is played, by style: a vibe's BASS_* with the first living band, a manner since. style is what band_page is given as bass */
+uint32_t band_held(uint32_t style);      /* G's notes are long ones */
+uint32_t band_comp(uint32_t style, uint32_t dog, uint32_t *len);         /* where in the bar Mr. Pickles plays his chord, for how many steps. 0: he holds it */
+uint32_t band_ticks(uint32_t style, uint32_t who, uint32_t len);         /* how long a note of theirs is, that has so many steps to itself. 0: as it says */
 int32_t band_root(uint32_t mood, uint32_t chord);        /* semitones above the key */
 int band_in_scale(uint32_t mood, int32_t semi);          /* the seven notes the bass and the chords have: the mood's five among them */
 int band_yours(tune_t *t, const uint32_t *step, const uint8_t *key, uint32_t n);         /* what you threw, as a tune. 0: it isn't one */

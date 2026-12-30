@@ -9,11 +9,12 @@
 #include "../../app/save/creation.h"
 #define BAR (16u * MUS_TICKS)
 
-static void tune_creation(creation_t *c, uint32_t seed, uint32_t vibe, uint32_t engine)
+static void tune_creation(creation_t *c, uint32_t seed, uint32_t vibe, uint32_t engine, uint32_t look)
 {
-    const vibe_t *v = &VIBES[vibe];
+    const profile_t *v = profile(look, vibe);
     memset(c, 0, sizeof *c);
     c->vibe = (uint8_t)vibe;
+    c->look = (uint8_t)look;
     c->zoom = v->zoom;
     c->bpm10 = v->bpm10;
     c->key = v->key;
@@ -30,8 +31,8 @@ static void tune_creation(creation_t *c, uint32_t seed, uint32_t vibe, uint32_t 
 static void tune_controls(music_t *m, const creation_t *c)       /* as play_take does, without the sound */
 {
     uint32_t i;
-    m->feel = VIBES[c->vibe].feel;
-    m->bass = VIBES[c->vibe].bass;
+    m->feel = profile(c->look, c->vibe)->feel;
+    m->bass = profile(c->look, c->vibe)->bass;
     m->zoom = c->zoom;
     m->octave = c->octave;
     m->root = (uint8_t)(c->key > 6u ? 36u + c->key : 48u + c->key);

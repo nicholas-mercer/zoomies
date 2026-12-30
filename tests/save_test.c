@@ -70,8 +70,8 @@ static uint32_t tape(music_t *m, uint32_t steps, heard_t *to)
 static void controls(music_t *m, const creation_t *c)    /* as play_take does, without the sound */
 {
     uint32_t i;
-    m->feel = VIBES[c->vibe].feel;
-    m->bass = VIBES[c->vibe].bass;
+    m->feel = PROFILE[LOOK_FIRST][c->vibe].feel;
+    m->bass = PROFILE[LOOK_FIRST][c->vibe].bass;
     m->zoom = c->zoom;
     m->octave = c->octave;
     m->root = (uint8_t)(c->key > 6u ? 36u + c->key : 48u + c->key);
@@ -105,7 +105,7 @@ static void some(creation_t *c, uint32_t n)      /* any creation at all */
         c->p[P_LEASH] = 100;
     c->ph.seed = n * 7919u + 1u;
     c->ph.song = n % 4u != 3u;
-    creation_fresh(c, VIBES[c->vibe].feel);
+    creation_fresh(c, PROFILE[LOOK_FIRST][c->vibe].feel);
 }
 
 /* play for a while with everybody at it, catch it, and compare what is heard with what comes back */
@@ -120,7 +120,7 @@ static void round_trips(void)
         rs = n * 2654435761u | 1u;
         some(&c, n);
         c.ph.ways = n % 3u ? WAYS_NOW : 0;       /* old ones and new ones */
-        creation_fresh(&c, VIBES[c.vibe].feel);
+        creation_fresh(&c, PROFILE[LOOK_FIRST][c.vibe].feel);
         music_init(&m, 99);
         load(&m, &c);
         m.cheer_next = (uint8_t)rnd(256);
@@ -178,7 +178,7 @@ static void round_trips(void)
         for (i = 0; i < MUS_STEPS; i++)
             yarn += c.ph.keep[i] != 0;
         bare = c;                                /* a seed is not a creation: from the seed alone it is another tune */
-        creation_fresh(&bare, VIBES[c.vibe].feel);
+        creation_fresh(&bare, PROFILE[LOOK_FIRST][c.vibe].feel);
         bare.ph.caught = bare.ph.held = 1;
         bare.ph.out = c.ph.out;
         bare.ph.section = c.ph.section;
@@ -477,7 +477,7 @@ int main(void)
     uint8_t feels[NVIBES];
     uint32_t i;
     for (i = 0; i < NVIBES; i++)
-        feels[i] = VIBES[i].feel;
+        feels[i] = PROFILE[LOOK_FIRST][i].feel;
     round_trips();
     held_parts();
     golden();

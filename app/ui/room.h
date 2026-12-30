@@ -319,7 +319,7 @@ static int32_t backdrop(const view_t *w)
     float t = (float)(ms % 64000u) / 64000.0f;
     int32_t x, y;
     switch ((uint32_t)(v - VIBES)) {
-    case 0:                                              /* a big room: beams, sweeping */
+    case VIBE_BIG_ROOM:                                              /* a big room: beams, sweeping */
         for (i = 0; i < 5u; i++) {
             x = 24 + (int32_t)i * 48;
             y = x + swing_of(t * 5.0f + (float)i * 0.17f, 60);
@@ -327,13 +327,13 @@ static int32_t backdrop(const view_t *w)
             strand(x + 2, KNOBS_H + 2, y + 9, FLOOR_Y, dim);
         }
         break;
-    case 1:                                              /* a moon, and not much else */
+    case VIBE_BLACK_FUR:                                              /* a moon, and not much else */
         dot(188, 82, 27, dim);
         dot(179, 75, 5, v->ground);
         dot(196, 90, 7, v->ground);
         dot(193, 69, 3, v->ground);
         break;
-    case 2:                                              /* two wheels that turn each other */
+    case VIBE_RUST_CLAWS:                                              /* two wheels that turn each other */
         for (i = 0; i < 9u; i++) {
             float a = (float)i / 9.0f;
             x = 62 + swing_of(a + t * 4.0f, 28);
@@ -348,20 +348,20 @@ static int32_t backdrop(const view_t *w)
         dot(121, 116, 25, dim);
         dot(121, 116, 9, v->ground);
         break;
-    case 3:                                              /* the sun */
+    case VIBE_SUNBEAM:                                              /* the sun */
         dot(54, 86, 18, dim);
         for (i = 0; i < 12u; i++) {
             float a = (float)i / 12.0f + t;
             strand(54 + swing_of(a, 24), 86 + swing_of(a + 0.25f, 24), 54 + swing_of(a, i & 1u ? 32 : 38), 86 + swing_of(a + 0.25f, i & 1u ? 32 : 38), dim);
         }
         break;
-    case 4:                                              /* the clock, and stars */
+    case VIBE_3AM:                                              /* the clock, and stars */
         for (i = 0; i < 26u; i++)
             if ((ms / 260u + i * 7u) % 23u)
                 cv_rect(8 + (int32_t)(i * 89u % 226u), 44 + (int32_t)(i * 53u % 92u), 1 + (i % 3u == 0u), 1 + (i % 3u == 0u), low);
         cv_text(152, 58, &FONT_L, ms / 1000u & 1u ? "3:00" : "3 00", low);
         break;
-    case 5:                                              /* balloons */
+    case VIBE_TOY_BOX:                                              /* balloons */
         for (i = 0; i < 4u; i++) {
             x = 36 + (int32_t)i * 56 + swing_of(t * 6.0f + (float)i * 0.3f, 5);
             y = 78 + (int32_t)(i * 37u % 30u) + swing_of(t * 9.0f + (float)i * 0.21f, 7);
@@ -371,7 +371,7 @@ static int32_t backdrop(const view_t *w)
             cv_line(x, y + 18, 36 + (int32_t)i * 56, y + 52, dim);
         }
         break;
-    case 6:                                              /* the window, and rain down it */
+    case VIBE_RAINY_WINDOW:                                              /* the window, and rain down it */
         cv_rect(119, KNOBS_H + 2, 3, 128, dim);
         cv_rect(0, 104, 240, 3, dim);
         for (i = 0; i < 34u; i++) {
@@ -394,7 +394,7 @@ static int32_t backdrop(const view_t *w)
 /* the shelf: a cardboard box for each white key, eight and eight. If there is a song in it, somebody is in it */
 static void middle_boxes(const view_t *w)
 {
-    static const uint8_t WHO[NVIBES] = {PANCAKE, G, ZED, PANCAKE, ZED, PANCAKE, G, ZED};
+    static const uint8_t WHO[NVIBES] = {PANCAKE, G, ZED, PANCAKE, ZED, PANCAKE, G, ZED};    /* by VIBE_* */
     const vibe_t *v = w->v;
     uint32_t i;
     for (i = 0; i < NBOXES; i++) {

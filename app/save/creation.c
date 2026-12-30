@@ -32,7 +32,7 @@ int creation_good(const creation_t *c)
     if (c->vibe >= SAVE_VIBES || c->zoom > 100u || c->bpm10 < 400u || c->bpm10 > 2200u || c->key > 11u || c->mood >= NMOODS
         || c->swing > 100u || c->own > 1u || c->octave < -2 || c->octave > 2 || h->caught > 1u || h->held > 1u || h->song > 1u
         || h->bed > 15u || h->out > 15u || h->section >= MUS_SECTIONS || (h->held && !h->caught) || (h->ways & ~WAYS_KNOWN)
-        || h->engine >= NENGINES || (h->engine != ENGINE_LOOP && h->ways))
+        || c->look >= SAVE_LOOKS || (c->look && h->engine == ENGINE_LOOP) || h->engine >= NENGINES || (h->engine != ENGINE_LOOP && h->ways))
         return 0;
     for (i = 0; i < NPARAM; i++)
         if (c->p[i] > 100u)
@@ -91,8 +91,8 @@ static void put(uint8_t **p, const creation_t *c)
     w8(p, h->cheer);
     w8(p, h->ways);                      /* WAYS_AT. Never 0 in a file that says version 2, always in one that says 1 */
     w8(p, h->engine);                    /* ENGINE_AT. Never 0 in a file that says version 3 */
-    for (i = 0; i < 2u; i++)             /* room for two things nobody has thought of yet: 0 */
-        w8(p, 0);
+    w8(p, c->look);                      /* LOOK_AT. Never 0 in a file that says version 4 */
+    w8(p, 0);                            /* room for something nobody has thought of yet */
     for (i = 0; i < MUS_STEPS; i++) {    /* a loop's three bytes a step, or a mind's 96 as they come */
         w8(p, h->engine == ENGINE_LOOP ? (uint32_t)h->hook[i].deg : h->mind[3u * i]);
         w8(p, h->engine == ENGINE_LOOP ? h->hook[i].rank : h->mind[3u * i + 1u]);
@@ -129,8 +129,8 @@ static int get(const uint8_t **p, creation_t *c)         /* 0: out of bounds, or
     h->cheer = r8(p);
     h->ways = r8(p);
     h->engine = r8(p);
-    for (i = 0; i < 2u; i++)
-        odd |= r8(p);
+    c->look = r8(p);
+    odd |= r8(p);
     for (i = 0; i < MUS_STEPS; i++) {
         uint8_t a = r8(p), rank = r8(p), vel = r8(p);
         if (h->engine == ENGINE_LOOP) {
@@ -153,12 +153,16 @@ static int get(const uint8_t **p, creation_t *c)         /* 0: out of bounds, or
 
 #define WAYS_AT 20u                      /* where in a creation */
 #define ENGINE_AT 21u
+#define LOOK_AT 22u
+#define VIBE_AT 10u
 /* as old as it can be, so an older Zoomies opens what it can play, and says of the rest that it is from a later one */
-static uint32_t version_of(const phrase_t *h) { return h->engine ? 3u : h->ways ? 2u : 1u; }
-/* p: a creation, in something of that version. The band has no ways yet: with one, it is from a build after this */
+static uint32_t version_of(const creation_t *c) { return c->look ? 4u : c->ph.engine ? 3u : c->ph.ways ? 2u : 1u; }
+/* p: a creation, in something of that version. The band has no ways yet: with one, it is from a build after this.
+ * A vibe or a look we don't have is too, from when there could be more of them */
 static int newer(const uint8_t *p, uint32_t version)
 {
-    return (version >= 2u && (p[WAYS_AT] & ~WAYS_KNOWN)) || (version >= 3u && (p[ENGINE_AT] >= NENGINES || (p[ENGINE_AT] && p[WAYS_AT])));
+    return (version >= 2u && (p[WAYS_AT] & ~WAYS_KNOWN)) || (version >= 3u && (p[ENGINE_AT] >= NENGINES || (p[ENGINE_AT] && p[WAYS_AT])))
+        || (version >= 4u && (p[LOOK_AT] >= SAVE_LOOKS || p[VIBE_AT] >= SAVE_VIBES));
 }
 
 /* "ZM06": the struct as the compiler laid it out. It kept no velocities, no yarn and no round, so those come from the seed;
@@ -180,6 +184,7 @@ static int dev_get(const uint8_t *p, creation_t *c, prefs_t *pr, const uint8_t *
     c->ph.cheer = 0;
     c->ph.ways = 0;
     c->ph.engine = ENGINE_LOOP;
+    c->look = 0;
     c->ph.song = p[18];
     c->ph.bed = p[19];
     if (c->vibe >= SAVE_VIBES || p[12] > 1u || p[17] > 1u)
@@ -206,7 +211,7 @@ uint32_t file_write(const creation_t *c, uint8_t *to)
 {
     uint8_t *p = to;
     w32(&p, TAG_FILE);
-    w8(&p, version_of(&c->ph));
+    w8(&p, version_of(c));
     w8(&p, 0);
     w16(&p, CREATION_BYTES);
     put(&p, c);
@@ -238,7 +243,7 @@ int file_read(const uint8_t *from, uint32_t n, creation_t *c)
     p = from + 8;
     if (newer(p, version))
         return SAVE_NEWER;
-    if (!get(&p, &t) || version != version_of(&t.ph))
+    if (!get(&p, &t) || version != version_of(&t))
         return SAVE_BOUNDS;
     *c = t;
     return SAVE_OK;
@@ -249,8 +254,8 @@ uint32_t boxes_write(const creation_t *box, const uint8_t *full, uint8_t *to)
     uint8_t *p = to;
     uint32_t i, k, version = 1;
     for (i = 0; i < NBOXES; i++)
-        if (full[i] && version_of(&box[i].ph) > version)
-            version = version_of(&box[i].ph);
+        if (full[i] && version_of(&box[i]) > version)
+            version = version_of(&box[i]);
     w32(&p, TAG_BOXES);
     w8(&p, version);                     /* (the latest of them: an older one would take a box it cannot play for an empty one, and lose it) */
     w8(&p, NBOXES);
@@ -294,7 +299,7 @@ int boxes_read(const uint8_t *from, uint32_t n, creation_t *box, uint8_t *full, 
     }
     for (i = 0; i < NBOXES; i++) {
         p = from + 8u + i * (1u + CREATION_BYTES);
-        full[i] = r8(&p) == 1u && get(&p, &box[i]) && version_of(&box[i].ph) <= from[4];      /* (one bad box does not cost the others) */
+        full[i] = r8(&p) == 1u && get(&p, &box[i]) && version_of(&box[i]) <= from[4];      /* (one bad box does not cost the others) */
     }
     return SAVE_OK;
 }
@@ -303,7 +308,7 @@ uint32_t place_write(const creation_t *c, const prefs_t *pr, uint8_t *to)
 {
     uint8_t *p = to;
     w32(&p, TAG_PLACE);
-    w8(&p, version_of(&c->ph));
+    w8(&p, version_of(c));
     w8(&p, pr->asleep);
     w16(&p, pr->tried);
     w8(&p, pr->moods_off);
@@ -337,7 +342,7 @@ int place_read(const uint8_t *from, uint32_t n, creation_t *c, prefs_t *pr, cons
         p = from + 12;
         if (newer(p, from[4]))
             return SAVE_NEWER;
-        if (q.asleep > 1u || q.moods_off > 1u || !get(&p, &t) || version_of(&t.ph) != from[4])
+        if (q.asleep > 1u || q.moods_off > 1u || !get(&p, &t) || version_of(&t) != from[4])
             return SAVE_BOUNDS;
     }
     *c = t;

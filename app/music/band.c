@@ -19,6 +19,20 @@ static uint32_t hash(uint32_t seed, uint32_t what, uint32_t a, uint32_t b)
     return h ^ (h >> 15);
 }
 
+static uint32_t pick(uint32_t mask, uint32_t h, uint32_t not)            /* one of the bits, and not that one, unless there is no other */
+{
+    uint32_t left = mask & ~(1u << not), n = 0, i;
+    if (!left)
+        return not;
+    for (i = left; i; i &= i - 1u)
+        n++;
+    for (n = h % n; n; n--)
+        left &= left - 1u;
+    for (i = 0; !(left >> i & 1u); i++)
+        ;
+    return i;
+}
+
 static uint32_t roll(uint32_t *l, uint32_t n)            /* 0 .. n - 1, and on */
 {
     *l ^= *l << 13;
@@ -27,6 +41,9 @@ static uint32_t roll(uint32_t *l, uint32_t n)            /* 0 .. n - 1, and on *
     return (*l >> 8) % n;
 }
 static uint32_t luck(uint32_t h) { return h | 1u; }
+
+/* PRESETS keeps the seed. Until every vibe had a manner of its own, those with the same feel then played the same tune, and all of them had the same evening */
+static uint32_t of_its_own(uint32_t seed, uint32_t which) { return which < NFEELS ? seed : seed ^ which * 0x9E3779B1u; }
 
 static int32_t within(int32_t d, int32_t lo, int32_t hi)
 {
@@ -39,9 +56,20 @@ static int32_t within(int32_t d, int32_t lo, int32_t hi)
 static int32_t size(int32_t x) { return x < 0 ? -x : x; }
 
 /* --------------------------------------------------------------- tunes --- */
-/* how far apart notes start, by feel: a bar is filled with these, so a rhythm is made of a few lengths that belong together */
-static const uint8_t GROUP[NFEELS][8] = {{3, 3, 2, 4, 3, 6, 2, 3}, {4, 6, 4, 8, 2, 6, 4, 3}, {1, 3, 2, 5, 3, 1, 4, 2}, {2, 4, 2, 4, 3, 6, 2, 4}};
-enum { SHAPE_ARCH, SHAPE_DIP, SHAPE_RISE, SHAPE_FALL, SHAPE_PIVOT, SHAPE_STAIR, NSHAPES };
+enum { SHAPE_ARCH, SHAPE_DIP, SHAPE_RISE, SHAPE_FALL, SHAPE_PIVOT, SHAPE_STAIR };
+#include "manners.h"
+
+static const manner_t *manner(uint32_t which) { return &MANNER[which < MANNERS ? which : 0u]; }
+static uint32_t plainly(const manner_t *how, uint32_t *l)                /* one of the first three ways to tell it: those it has */
+{
+    static const uint8_t MANY[8] = {3, 1, 1, 2, 1, 2, 2, 3};
+    uint32_t k = roll(l, MANY[how->tell & 7u]), i;
+    for (i = 0; i < 3u; i++)
+        if ((!(how->tell & 7u) || how->tell >> i & 1u) && !k--)
+            break;
+    return i < 3u ? i : 0u;
+}
+
 
 static int32_t shape_at(uint32_t shape, uint32_t i, uint32_t n, uint32_t at16, int32_t wide)
 {
@@ -55,10 +83,10 @@ static int32_t shape_at(uint32_t shape, uint32_t i, uint32_t n, uint32_t at16, i
     }
 }
 
-static void pitches(tune_t *t, uint32_t *l)
+static void pitches(tune_t *t, uint32_t *l, const manner_t *how)
 {
-    uint32_t shape = roll(l, NSHAPES), i, top = 0;
-    int32_t wide = 2 + (int32_t)roll(l, 4), was = 0, before = 0;
+    uint32_t shape = how->shape[roll(l, 6)], i, top = 0;
+    int32_t wide = how->wide[0] + (int32_t)roll(l, how->wide[1]), was = 0, before = 0;
     for (i = 0; i < t->n; i++) {
         int32_t d = shape_at(shape, i, t->n, t->note[i].at * 16u / t->span, wide), by;
         if (shape != SHAPE_PIVOT && roll(l, 3) == 0u)
@@ -72,6 +100,8 @@ static void pitches(tune_t *t, uint32_t *l)
             if (i > 1u && d == was && was == before)
                 d += roll(l, 2) ? 1 : -1;
         }
+        if (i && how->stuck && roll(l, 100) < how->stuck)
+            d = was;                     /* that one again */
         d = within(d, -4, 7);
         t->note[i].deg = (int8_t)d;
         before = was;
@@ -90,16 +120,16 @@ static void pitches(tune_t *t, uint32_t *l)
     }
 }
 
-static void rhythm(tune_t *t, uint32_t *l, uint32_t feel)
+static void rhythm(tune_t *t, uint32_t *l, const manner_t *how)
 {
-    static const uint8_t START[8] = {0, 0, 0, 0, 0, 2, 4, 3}, LONG[NFEELS] = {35, 65, 35, 50};
-    uint32_t at = START[roll(l, 8)], n = 0, two = roll(l, 100) < LONG[feel], half, again;
+    static const uint8_t START[8] = {0, 0, 0, 0, 0, 2, 4, 3};
+    uint32_t at = START[roll(l, 8)], n = 0, two = roll(l, 100) < how->two, half, again;
     t->span = two ? 32u : 16u;
     again = two && roll(l, 100) < 60u;                   /* the second bar in the first one's rhythm, until it ends */
-    half = t->span - (two ? 6u + roll(l, 5) : 3u + roll(l, 3));                  /* and then a breath */
+    half = t->span - (two ? how->rest[0] + roll(l, how->rest[1]) : how->rest[2] + roll(l, how->rest[3]));                  /* and then a breath */
     while (at < half && n < TUNE_NOTES && !(again && at >= 16u)) {
         t->note[n++].at = (uint8_t)at;
-        at += GROUP[feel][roll(l, 8)];
+        at += how->gap[roll(l, 8)];
     }
     if (again) {
         uint32_t k = n > 4u ? 4u : n, i;
@@ -154,16 +184,29 @@ int band_score(const tune_t *t)
     return s;
 }
 
+static int taste(const tune_t *t, const manner_t *how)   /* the score, but where a manner means something it isn't held against it */
+{
+    uint32_t i, seen = 0, n = 0;
+    if (how->stuck) {
+        for (i = 0; i < t->n; i++)
+            seen |= 1u << (t->note[i].deg + 8);
+        for (; seen; seen &= seen - 1u)
+            n++;
+    }
+    return band_score(t) + (n == 2u ? 7 : 0);            /* two notes are enough for a thought that won't go away. One isn't */
+}
+
 void band_make(tune_t *t, uint32_t l, uint32_t feel, uint32_t tries)     /* a few, and the one with most to hold on to */
 {
+    const manner_t *how = manner(feel);
     int best = -99;
     l = luck(l);
     while (tries--) {
         tune_t it = {0};
         int s;
-        rhythm(&it, &l, feel);
-        pitches(&it, &l);
-        s = band_score(&it);
+        rhythm(&it, &l, how);
+        pitches(&it, &l, how);
+        s = taste(&it, how);
         if (s > best) {
             best = s;
             *t = it;
@@ -187,6 +230,7 @@ static uint32_t apart(const tune_t *a, const tune_t *b)  /* notes of a that b do
  * new in a chapter has something you have heard */
 static void child(tune_t *t, const tune_t *of, uint32_t l, uint32_t feel)
 {
+    const manner_t *mine = manner(feel);
     tune_t it, best = {0};
     int most = -99;
     uint32_t i, k;
@@ -196,11 +240,11 @@ static void child(tune_t *t, const tune_t *of, uint32_t l, uint32_t feel)
         int s;
         it = *of;
         if (how == 0u) {
-            pitches(&it, &l);
+            pitches(&it, &l, mine);
         } else if (how == 1u) {
-            rhythm(&it, &l, feel);
+            rhythm(&it, &l, mine);
             n = it.n;
-            pitches(&it, &l);
+            pitches(&it, &l, mine);
             for (i = 0; i < n; i++)
                 it.note[i].deg = of->note[i % of->n].deg;
         } else if (how == 2u) {          /* from its middle, and round */
@@ -214,7 +258,7 @@ static void child(tune_t *t, const tune_t *of, uint32_t l, uint32_t feel)
             for (i = 0; i < of->n; i++)
                 it.note[i].deg = (int8_t)within(2 * of->note[0].deg - of->note[i].deg, -4, 7);
         }
-        s = band_score(&it) + (apart(&it, of) >= 2u ? 0 : -20);
+        s = taste(&it, mine) + (apart(&it, of) >= 2u ? 0 : -20);
         if (s > most) {
             most = s;
             best = it;
@@ -305,7 +349,6 @@ static void changes(const mind_t *m, uint32_t seed, uint8_t *chord)
     static const uint8_t FIRST[8] = {0, 0, 0, 0, 0, 0, 2, 1}, OUT[8] = {2, 3, 1, 2, 3, 5, 4, 1}, ON[8] = {3, 2, 4, 1, 3, 5, 2, 4}, BACK[8] = {4, 5, 4, 2, 3, 4, 5, 0};
     static const uint8_t STAY[6][BAND_BARS] = {{0, 0, 1, 1, 2, 2, 3, 3}, {0, 0, 0, 0, 1, 1, 1, 3}, {0, 1, 2, 3, 0, 1, 2, 3}, {0, 0, 0, 0, 1, 1, 2, 3}, {0, 0, 0, 1, 2, 2, 2, 3},
                                                {0, 0, 0, 0, 1, 1, 1, 1}};
-    static const uint8_t HOW[NFEELS][8] = {{0, 0, 3, 4, 2, 0, 1, 3}, {0, 1, 5, 0, 3, 4, 1, 0}, {1, 5, 0, 3, 5, 4, 1, 2}, {0, 2, 0, 4, 3, 2, 0, 3}};
     uint32_t how = m->now[DIM_CHORDS], which = how == CH_AWAY ? 1u : how == CH_CHAPTER ? 2u + m->chapter : 0u, l = luck(hash(seed, FOR_CHORDS, which, 0)), b, stay;
     uint8_t c[4];
     c[0] = FIRST[which ? roll(&l, 8) : roll(&l, 7)];
@@ -318,7 +361,7 @@ static void changes(const mind_t *m, uint32_t seed, uint8_t *chord)
         c[2] = c[1] == 3u ? 0u : 3u;
     if (c[3] == c[2])
         c[3] = c[2] == 4u ? 5u : 4u;
-    stay = HOW[m->feel][roll(&l, 8)];
+    stay = manner(m->feel)->stay[roll(&l, 8)];
     if (how == CH_TURNED)                /* the same, but the third goes somewhere else */
         c[2] = (uint8_t)(c[2] == 1u ? 5u : c[1] == 1u ? 2u : 1u);
     if (how == CH_WIDE)                  /* the same, with all the time in the world */
@@ -348,27 +391,30 @@ uint32_t band_out(const mind_t *m, uint32_t bed)
         out = 0;
     return out;
 }
-int32_t band_lift(const mind_t *m) { return m->song ? PART[m->scene].lift : 0; }
+int32_t band_lift(const mind_t *m) { return m->song ? PART[m->scene].lift * (int32_t)manner(m->feel)->lift / 100 : 0; }
 
-static void next_scene(mind_t *m, uint32_t seed, uint32_t slow)
+static void next_scene(mind_t *m, uint32_t seed)
 {
+    const manner_t *how = manner(m->feel);
     uint32_t h = hash(seed, FOR_SCENE, m->chapter, m->sc), s, best = 2, least = 999;
     uint32_t want = ARC[m->arc][m->sc * 4u / m->scenes], last = m->sc + 1u == m->scenes;
+    want = want < how->calm ? how->calm : want > how->lively ? how->lively : want;
     for (s = 0; s < MUS_SECTIONS; s++) {
         uint32_t far = (uint32_t)size((int32_t)PART[s].live - (int32_t)want) * 4u + (h >> (3u * s) & 7u);
         far += s == m->scene ? 9u : s == m->was ? 3u : 0u;
         far += s == 0u ? 5u : s == 6u && !last ? 9u : 0u;                       /* waking up is for beginnings, mostly; settling down for ends */
+        far += PART[s].live < how->calm || PART[s].live > how->lively ? 40u : 0u;       /* a calm vibe has no such part, and a lively one never settles */
         if (far < least) {
             least = far;
             best = s;
         }
     }
     if (m->boost)
-        best = 4;                        /* he has just been through */
+        best = how->lively > 3u ? 4 : how->lively > 2u ? 2 : 1;          /* he has just been through */
     m->boost = 0;
     m->was = m->scene;
     m->scene = (uint8_t)best;
-    m->left = (uint8_t)(best == 0u || best == 3u || best == 6u ? 1u : 1u + (h >> 24) % (slow ? 2u : 3u) / 2u + (best == 2u || best == 4u ? h >> 27 & 1u : 0u));
+    m->left = (uint8_t)(best == 0u || best == 3u || best == 6u ? 1u : 1u + (h >> 24) % (how->slow ? 2u : 3u) / 2u + (best == 2u || best == 4u ? h >> 27 & 1u : 0u));
 }
 
 static uint32_t new_chapter(mind_t *m, uint32_t seed)
@@ -382,6 +428,7 @@ static uint32_t new_chapter(mind_t *m, uint32_t seed)
 
 void band_part(mind_t *m, uint32_t seed, const asked_t *a)
 {
+    seed = of_its_own(seed, m->feel);
     m->song = a->song;
     m->crew = a->bed;
     m->boost |= m->drop;
@@ -393,8 +440,8 @@ void band_part(mind_t *m, uint32_t seed, const asked_t *a)
         m->chapter++;
         new_chapter(m, seed);
     }
-    next_scene(m, seed, a->slow);
-    m->drop = m->scene == 3u && (hash(seed, FOR_SCENE, m->chapter, m->sc + 50u) & 1u);
+    next_scene(m, seed);
+    m->drop = m->scene == 3u && manner(m->feel)->drops && (hash(seed, FOR_SCENE, m->chapter, m->sc + 50u) & 1u);
 }
 
 static uint32_t another(uint32_t h, uint32_t n, uint32_t not)            /* one of n, and not that one */
@@ -405,15 +452,15 @@ static uint32_t another(uint32_t h, uint32_t n, uint32_t not)            /* one 
 
 static void turn(mind_t *m, uint32_t dim, uint32_t h)    /* one of them does something else. What, leans on the part of the song */
 {
-    static const uint8_t BASS[5][4] = {{G_FEW, G_PEDAL, G_PLAIN, G_FEW}, {G_PLAIN, G_FEW, G_TALK, G_PEDAL}, {G_PLAIN, G_TALK, G_WALK, G_LOCK}, {G_TALK, G_LOCK, G_WALK, G_PLAIN}, {G_LOCK, G_PLAIN, G_TALK, G_PEDAL}};
-    static const uint8_t ZED[5][4] = {{ZED_BELL, ZED_HUSH, ZED_ECHO, ZED_BELL}, {ZED_ECHO, ZED_BELL, ZED_COUNTER, ZED_HUSH}, {ZED_ECHO, ZED_COUNTER, ZED_BELL, ZED_TWIN}, {ZED_LACE, ZED_ECHO, ZED_TWIN, ZED_COUNTER}, {ZED_LACE, ZED_TWIN, ZED_ECHO, ZED_LACE}};
-    uint32_t live = PART[m->scene].live, was = m->now[dim], to = was;
+    const manner_t *how = manner(m->feel);
+    const uint8_t *g = how->g[PART[m->scene].live], *z = how->z[PART[m->scene].live];
+    uint32_t was = m->now[dim], to = was;
     switch (dim) {
-    case DIM_FORM: to = was < 3u ? 3u + h % (NFORMS - 3u) : another(h, NFORMS, was); break;     /* (known by now: play with it) */
+    case DIM_FORM: to = pick(was < 3u ? how->tell & ~7u : how->tell, h, was); break;     /* (known by now: play with it) */
     case DIM_CHORDS: to = m->lead == SUBJ_HOME && was != CH_HOME ? CH_HOME : another(h, NCHORDS, was); break;
-    case DIM_BASS: to = BASS[live][h & 3u] == was ? BASS[live][(h + 1u) & 3u] : BASS[live][h & 3u]; break;
-    case DIM_ZED: to = ZED[live][h & 3u] == was ? ZED[live][(h + 1u) & 3u] : ZED[live][h & 3u]; break;
-    case DIM_DOG: to = another(h, NDOG, was); break;
+    case DIM_BASS: to = g[h & 3u] == was ? g[(h + 1u) & 3u] : g[h & 3u]; break;
+    case DIM_ZED: to = z[h & 3u] == was ? z[(h + 1u) & 3u] : z[h & 3u]; break;
+    case DIM_DOG: to = pick(how->dog, h, was); break;
     default: to = was ? 0u : 1u + h % 2u; break;         /* up, or down, and back */
     }
     m->now[dim] = (uint8_t)to;
@@ -447,7 +494,7 @@ static void asleep(mind_t *m, const asked_t *a)          /* what a phrase needs 
 
 void band_new(mind_t *m, uint32_t seed, const asked_t *a)
 {
-    uint32_t h = hash(seed, FOR_CHAPTER, 0, 1), i;
+    uint32_t h = hash(seed = of_its_own(seed, a->feel), FOR_CHAPTER, 0, 1), i;
     uint8_t *p = (uint8_t *)m;
     for (i = 0; i < sizeof *m; i++)
         p[i] = 0;
@@ -471,12 +518,20 @@ void band_new(mind_t *m, uint32_t seed, const asked_t *a)
     m->voice[0] = 0;
     m->voice[1] = 7;
     m->voice[2] = 12;
+    if (m->feel >= NFEELS) {             /* the first four began the same way whoever they were. A vibe has its own people from the first bar */
+        const manner_t *how = manner(m->feel);
+        m->now[DIM_BASS] = how->g[2][0];       /* (the first of each row is what it is known by) */
+        m->now[DIM_ZED] = how->z[2][0];
+        m->now[DIM_DOG] = (uint8_t)pick(how->dog, h >> 12, 31);
+        m->now[DIM_FORM] = how->tell & T_ROUND ? 0u : 1u;                /* and no holes before anybody knows it */
+        m->scene = how->opens;
+    }
 }
 
 void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
 {
     static const uint8_t WEIGH[NDIM] = {5, 3, 4, 4, 2, 2};
-    uint32_t h = hash(seed, FOR_DIMS, phrase, 0), l = luck(h), i, n = 1, scene = m->scene, lead = m->lead;
+    uint32_t h = hash(seed = of_its_own(seed, m->feel), FOR_DIMS, phrase, 0), l = luck(h), i, n = 1, scene = m->scene, lead = m->lead;
     asleep(m, a);
     m->back = 0;
     m->boost |= m->drop;                 /* he came at the end of the last one: this is where they run */
@@ -489,7 +544,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
         m->left--;
     } else if (m->sc + 1u < m->scenes) {
         m->sc++;
-        next_scene(m, seed, a->slow);
+        next_scene(m, seed);
         n = 2;
     } else {                             /* another chapter: whose is it? */
         static const uint8_t HOMING[2][4] = {{0, 50, 80, 100}, {0, 25, 40, 60}};         /* Zed minds how long it has been; without her it may be a while */
@@ -518,8 +573,8 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
         }
         m->away = (uint8_t)(m->lead == SUBJ_HOME ? 0u : m->away < 15u ? m->away + 1u : 15u);
         m->second = (uint8_t)(m->lead == SUBJ_HOME ? (m->subj[SUBJ_NEW].n && (h >> 12 & 1u) ? SUBJ_NEW : SUBJ_OTHER) : (h >> 13) % 3u ? SUBJ_HOME : m->lead == SUBJ_OTHER ? SUBJ_HOME : SUBJ_OTHER);
-        next_scene(m, seed, a->slow);
-        m->now[DIM_FORM] = (uint8_t)(roll(&l, 3));       /* told plainly first: it has to be known before it can be played with */
+        next_scene(m, seed);
+        m->now[DIM_FORM] = (uint8_t)plainly(manner(m->feel), &l);     /* told plainly first: it has to be known before it can be played with */
         m->age[DIM_FORM] = 2;                /* (but not for long) */
         if (m->lead == SUBJ_HOME && lead != SUBJ_HOME) {
             m->back = 1;                 /* and with its own chords, so there is no mistaking it */
@@ -536,7 +591,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
     }
     if (m->subj[SUBJ_YOURS].n && m->fresh)
         m->second = m->lead == SUBJ_YOURS ? m->second : SUBJ_YOURS;     /* he has been wanting to try it */
-    if (n == 1u && (a->zoom < 10u || a->slow) && phrase % 2u && m->scene == scene)
+    if (n == 1u && (a->zoom < 10u || manner(m->feel)->slow) && phrase % 2u && m->scene == scene)
         n = 0;                           /* unhurried: every other phrase something changes, and it is still one thing */
     /* what has gone on longest is the likeliest to change; what has just changed won't. The rest stays, so there is always something to hold on to */
     while (n--) {
@@ -551,7 +606,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
         turn(m, i, hash(seed, FOR_DIMS, phrase, 1u + i));
     }
     if (m->told >= 4u) {                 /* turned this way and that for four phrases: time to hear it as it is */
-        m->now[DIM_FORM] = (uint8_t)roll(&l, 3);
+        m->now[DIM_FORM] = (uint8_t)plainly(manner(m->feel), &l);
         m->age[DIM_FORM] = 4;                /* once, and on */
     }
     if (m->fresh == 3u && m->lead != SUBJ_YOURS) {       /* he has only just heard it: a way of telling that leaves the other one room */
@@ -560,7 +615,7 @@ void band_next(mind_t *m, uint32_t seed, uint32_t phrase, const asked_t *a)
     }
     if (m->now[DIM_FORM] < 3u)
         m->told = 0;
-    m->drop = m->scene == 3u && !(a->bed >> WHO_PICKLES & 1u) && (hash(seed, FOR_SCENE, m->chapter, m->sc + 50u) & 1u);
+    m->drop = m->scene == 3u && manner(m->feel)->drops && !(a->bed >> WHO_PICKLES & 1u) && (hash(seed, FOR_SCENE, m->chapter, m->sc + 50u) & 1u);
 }
 
 /* ------------------------------------------------------------ a phrase --- */
@@ -602,7 +657,7 @@ static const uint8_t BY_TWO[NFORMS][4] = {       /* a tune of two */
 static void voices(const mind_t *m, uint32_t mood, uint8_t *chord, plan_t *p)     /* three notes a chord, each to the nearest */
 {
     static const uint8_t WHICH[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
-    int32_t v[3] = {m->voice[0], m->voice[1], m->voice[2]};
+    int32_t v[3] = {m->voice[0], m->voice[1], m->voice[2]}, mid = manner(m->feel)->mid;
     uint32_t b, i, k;
     for (b = 0; b < BAND_BARS; b++) {
         if (!b || chord[b] != chord[b - 1u]) {
@@ -622,8 +677,8 @@ static void voices(const mind_t *m, uint32_t mood, uint8_t *chord, plan_t *p)   
                         go[i] -= 12;
                     while (go[i] < v[i] - 6)
                         go[i] += 12;
-                    go[i] += go[i] > 16 ? -12 : go[i] < -4 ? 12 : 0;     /* (always near the middle, however far they walk) */
-                    far += size(go[i] - v[i]) * 2 + size(go[i] - 6) / 2;
+                    go[i] += go[i] > mid + 10 ? -12 : go[i] < mid - 10 ? 12 : 0;     /* (always near the middle, however far they walk) */
+                    far += size(go[i] - v[i]) * 2 + size(go[i] - mid) / 2;
                 }
                 if (go[0] == go[1] || go[0] == go[2] || go[1] == go[2])
                     far += 40;
@@ -644,7 +699,7 @@ static void voices(const mind_t *m, uint32_t mood, uint8_t *chord, plan_t *p)   
 void band_plan(const mind_t *m, uint32_t seed, uint32_t phrase, uint32_t mood, plan_t *p)
 {
     const tune_t *lead = &m->subj[m->lead];
-    uint32_t i, l = luck(hash(seed, FOR_SLOT, phrase, 0)), slots;
+    uint32_t i, l = luck(hash(seed = of_its_own(seed, m->feel), FOR_SLOT, phrase, 0)), slots;
     p->unit = lead->span;
     slots = BAND_PHRASE / p->unit;
     for (i = 0; i < slots; i++) {
@@ -667,8 +722,9 @@ void band_plan(const mind_t *m, uint32_t seed, uint32_t phrase, uint32_t mood, p
     for (i = 0; i < 4u; i++)
         p->in[i] = 0;
     if (!phrase) {                       /* the very first: he begins, then one by one they are in, before it has gone round */
-        p->in[WHO_G] = 1;
-        p->in[WHO_ZED] = 2;
+        p->in[WHO_G] = manner(m->feel)->in[0];
+        p->in[WHO_ZED] = manner(m->feel)->in[1];
+        p->in[WHO_PICKLES] = manner(m->feel)->in[2];
     } else if (m->sc == 0u || m->was == 3u || m->was == 5u || m->was == 0u) {
         uint32_t h = hash(seed, FOR_IN, phrase, 0);
         p->in[WHO_ZED] = (uint8_t)(h % 3u);
@@ -680,13 +736,14 @@ void band_plan(const mind_t *m, uint32_t seed, uint32_t phrase, uint32_t mood, p
 }
 
 /* ------------------------------------------------------------ two bars --- */
-typedef struct { const mind_t *m; const plan_t *p; page_t *g; uint32_t seed, phrase, page, mood; int32_t high, reg; } on_t;       /* high: as asked. reg: as it is */
+typedef struct { const mind_t *m; const plan_t *p; page_t *g; uint32_t seed, phrase, page, mood; int32_t high, reg; const manner_t *how; uint32_t style; } on_t;  /* high: as asked. reg: as it is. how: the manner it is played in */
 
 static void put(const on_t *o, uint32_t at, uint32_t step0, const tnote_t *n, int32_t deg, uint32_t len, uint32_t acc)
 {
     static const uint8_t SWELL[BAND_BARS] = {0, 2, 3, 5, 4, 6, 8, 2}, VEL[4] = {74, 86, 98, 110};
     uint32_t bar = at / 16u, h = hash(o->seed, FOR_GHOST, o->phrase, at);
     stitch_t *t;
+    int32_t v;
     if (at < step0 || at >= step0 + 32u)
         return;
     t = &o->g->tune[at - step0];
@@ -696,7 +753,8 @@ static void put(const on_t *o, uint32_t at, uint32_t step0, const tnote_t *n, in
         deg = fit(o->mood, o->p->chord[bar], deg, (o->m->crew >> WHO_PICKLES & 1u) && acc >= 2u ? 0u : 1u);
     t->deg = (int8_t)deg;
     t->rank = (uint8_t)(acc == 3u ? h % 4u : acc == 2u ? 6u + h % 4u : acc == 1u ? 13u + h % 5u : 20u + h % 8u);
-    t->vel = (uint8_t)(VEL[acc] + SWELL[bar] + (h >> 8) % 6u);
+    v = 92 + ((int32_t)(VEL[acc] + SWELL[bar]) - 92) * (int32_t)o->how->accent / 100 + (int32_t)((h >> 8) % 6u);
+    t->vel = (uint8_t)(v < 40 ? 40 : v > 127 ? 127 : v);
     o->g->len[at - step0] = (uint8_t)len;
     (void)n;
 }
@@ -757,7 +815,7 @@ static void tell(on_t *o, uint32_t slot, uint32_t step0)                 /* one 
                 break;
             case OP_TURN: deg = 2 * first - n->deg + up; break;
             case OP_BONES: if (acc < 2u) continue; break;
-            case OP_LATE: at += o->m->feel == FEEL_DRIVE || o->m->feel == FEEL_JAGGED ? 1u : 2u; if (at >= unit) continue; break;
+            case OP_LATE: at += manner(o->m->feel)->late; if (at >= unit) continue; break;
             case OP_SLOW:
                 if (n->at >= 16u || j)
                     continue;
@@ -820,7 +878,8 @@ static void ghosts(const on_t *o)        /* what comes in between when it gets l
         if (s % 4u == 0u)
             t[s].deg = (int8_t)fit(o->mood, o->p->chord[o->page * 2u + s / 16u], t[s].deg, 1);
         h = 46u + (h >> 4) % 70u + (gap >= 8u ? 40u : 0u) + (s % 2u ? 6u : 0u);
-        t[s].rank = (uint8_t)(o->p->fin && o->page == 3u && s >= 16u ? 254u : h);
+        h += o->how->ghost;
+        t[s].rank = (uint8_t)(o->p->fin && o->page == 3u && s >= 16u ? 254u : h > 254u ? 254u : h);
         t[s].vel = (uint8_t)(46u + (hash(o->seed, FOR_GHOST, 1, s) & 15u));
         o->g->len[s] = 1;
     }
@@ -829,13 +888,29 @@ static void ghosts(const on_t *o)        /* what comes in between when it gets l
 
 static int sounding(const page_t *g, uint32_t s) { return g->tune[s].rank < 46u; }
 
+static uint32_t kind(uint32_t style) { return style < NBASSES ? style : manner(style)->kind; }
+uint32_t band_held(uint32_t style) { return kind(style) == BASS_HOLD; }
+uint32_t band_comp(uint32_t style, uint32_t dog, uint32_t *len)
+{
+    const manner_t *how = manner(style);
+    *len = how->comp_len;
+    return style < NBASSES ? 0u : how->comp[dog & 1u];
+}
+uint32_t band_ticks(uint32_t style, uint32_t who, uint32_t len)
+{
+    const manner_t *how = manner(style);
+    if (style < NBASSES)
+        return who == WHO_PANCAKE ? len * 21u : 0u;
+    return who == WHO_ZED ? how->touch_z : len * 24u * (who == WHO_G ? how->touch_g : how->touch) / 100u;
+}
+
 /* G. A figure of his own for this tune, and six ways to have a conversation with it */
 static uint32_t figure(const on_t *o, uint32_t bass)
 {
     static const uint16_t F[NBASSES][4] = {{R(8, 0, 0, 0), R(8, 0, 2, 0), R(8, 0, 8, 0), R(8, 2, 0, 0)}, {R(2, 2, 2, 2), R(2, 2, 2, 6), R(2, 3, 2, 2), R(2, 2, 0, A)},
         {R(A, A, A, A), R(A, A, 8, A), R(B, 2, A, A), R(8, A, A, 6)}, {R(8, 1, 2, 0), R(9, 1, 2, 0), R(8, 2, 9, 0), R(8, 9, 0, 2)}};
-    uint32_t own = o->m->lead == SUBJ_HOME || o->m->lead == SUBJ_OTHER ? 0u : o->m->chapter, h = hash(o->seed, FOR_FIGURE, own, bass), f = F[bass][h & 3u];
-    if (bass != BASS_HOLD && h >> 4 & 1u) {              /* and one of them a sixteenth away */
+    uint32_t own = o->m->lead == SUBJ_HOME || o->m->lead == SUBJ_OTHER ? 0u : o->m->chapter, h = hash(o->seed, FOR_FIGURE, own, bass), f = bass < NBASSES ? F[bass][h & 3u] : o->how->fig[h & 3u];
+    if (kind(bass) != BASS_HOLD && !(bass >= NBASSES && o->how->oom) && h >> 4 & 1u) {              /* and one of them a sixteenth away */
         uint32_t s = 3u + (h >> 5) % 12u;
         if (AT(f, s) && !AT(f, s + 1u))
             f = (f & ~(1u << (15u - s))) | 1u << (14u - s);
@@ -853,7 +928,7 @@ static void low(const on_t *o, uint32_t s, int32_t semi, uint32_t vel, uint32_t 
 
 static void bass_part(const on_t *o, uint32_t bass)
 {
-    uint32_t how = o->m->now[DIM_BASS], bar, s, fig = figure(o, bass), few = R(8, 0, 0, 0);
+    uint32_t how = o->m->now[DIM_BASS], bar, s, first, fig = figure(o, bass), few = R(8, 0, 0, 0), is = kind(bass), oom = bass >= NBASSES && o->how->oom;
     for (bar = 0; bar < 2u; bar++) {
         uint32_t b = o->page * 2u + bar, c = o->p->chord[b], next = o->p->chord[(b + 1u) % BAND_BARS], h = hash(o->seed, FOR_BASS, o->phrase, b), mask = fig, base = bar * 16u, notes = 0;
         uint32_t own = hash(o->seed, FOR_FIGURE, o->m->lead == SUBJ_HOME ? 0u : o->m->chapter, 77u + bass), moves = c != next && b != 7u;
@@ -868,11 +943,11 @@ static void bass_part(const on_t *o, uint32_t bass)
         if (how == G_FEW) {
             mask = few;
         } else if (how == G_LOCK) {      /* with the tune: where it is strong, so is he */
-            for (mask = bass == BASS_OFFBEAT ? 0u : 1u << 15, s = 1; s < 16u; s++)
+            for (mask = is == BASS_OFFBEAT ? 0u : 1u << 15, s = 1; s < 16u; s++)
                 if (o->g->tune[base + s].rank < 14u && !(mask >> (16u - s) & 1u))
                     mask |= 1u << (15u - s);
-            if (bass == BASS_OFFBEAT || !(mask & 0x7FFFu))
-                mask |= bass == BASS_OFFBEAT ? fig : fig & 0x00FFu;
+            if (is == BASS_OFFBEAT || !(mask & 0x7FFFu))
+                mask |= is == BASS_OFFBEAT ? fig : fig & 0x00FFu;
         } else if (how == G_TALK && bar && notes < 4u) {         /* the tune has left room: his turn. In the rhythm of its beginning, if that fits */
             const tune_t *t = &o->m->subj[o->m->lead];
             for (mask = 1u << 15, s = 0; s < t->n && t->note[s].at < 10u; s++)
@@ -881,15 +956,18 @@ static void bass_part(const on_t *o, uint32_t bass)
         }
         if (o->p->fin && b == 7u)
             mask = few;
-        for (s = 0; s < 16u; s++) {
+        for (s = 0, first = bass >= NBASSES ? 99u : 0u; s < 16u; s++) {          /* (first: the one that has to say what the chord is) */
             uint32_t to = s + 1u, k = own >> (s / 2u * 3u % 24u) & 7u, len;
             int32_t semi = root;
             if (!AT(mask, s))
                 continue;
+            first = first == 99u ? s : first;
             while (to < 16u && !AT(mask, to))
                 to++;
             len = to - s;
-            if (s && how != G_PEDAL && how != G_FEW) {   /* the first of a bar is the chord's own; what comes after can move about in it */
+            if (oom && s >= 8u && how != G_PEDAL && how != G_TALK) {
+                semi += fifth - 12;      /* pah's on the fifth, below */
+            } else if (s != first && how != G_PEDAL && how != G_FEW) {   /* the first of a bar is the chord's own; what comes after can move about in it */
                 if (k == 1u || (k == 2u && how != G_PLAIN))
                     semi += fifth;
                 else if (k == 3u)
@@ -899,7 +977,7 @@ static void bass_part(const on_t *o, uint32_t bass)
             }
             if (how == G_PEDAL && s >= 8u && (own >> 20 & 1u))
                 semi += 12;
-            low(o, base + s, semi, s == 0u ? 110 : s % 4u == 0u ? 100 : 90, bass == BASS_HOLD || how == G_FEW ? len : bass == BASS_PULSE ? (len > 2u ? 2u : 1u) : len > 5u ? 5u : len > 2u ? len - 1u : len);
+            low(o, base + s, semi, s == 0u ? 110 : s % 4u == 0u ? 100 : 90, is == BASS_HOLD || how == G_FEW ? len : is == BASS_PULSE ? (len > 2u ? 2u : 1u) : len > 5u ? 5u : len > 2u ? len - 1u : len);
         }
         if (moves && how == G_WALK) {    /* he walks there: three quarters of the way by steps, and it is his bar */
             int32_t from = STANDS[o->mood][c], to = STANDS[o->mood][next], by;
@@ -913,7 +991,7 @@ static void bass_part(const on_t *o, uint32_t bass)
                     o->g->bass[base + s].len = (uint8_t)(8u - s);
             low(o, base + 8u, scale(o->mood, size(to - from) > 2 ? to - 2 * by : from + 4 - 7), 98, 3);
             low(o, base + 12u, scale(o->mood, to - by), 102, 3);
-        } else if (moves && how != G_FEW && bass != BASS_HOLD && h % 100u < (how == G_TALK ? 45u : 18u)) {
+        } else if (moves && how != G_FEW && is != BASS_HOLD && h % 100u < (how == G_TALK ? 45u : 18u)) {
             uint32_t near = 0;           /* now and then only a step towards it, if that doesn't rub against what is sung */
             int32_t by = there > root ? -1 : 1, want = 0, k;
             for (k = 0; k < 2 && !near; k++, by = -by) {
@@ -943,13 +1021,16 @@ static void zed_part(const on_t *o)
     static const uint8_t LATER[4] = {3, 4, 6, 2};
     uint32_t alone = o->m->crew >> WHO_PANCAKE & 1u;     /* he is in bed: she can't leave it all to him. What he would have played she still goes by */
     uint32_t how = alone && o->m->now[DIM_ZED] == ZED_HUSH ? (uint32_t)ZED_BELL : o->m->now[DIM_ZED], s, own = hash(o->seed, FOR_ZED, o->m->chapter, how), bar;
+    int32_t up = o->style < NBASSES ? 0 : o->how->up;
     page_t *g = o->g;
+    if (o->style >= NBASSES && how == ZED_HUSH && o->m->song && (PART[o->m->scene].out >> WHO_G & 1u))
+        how = o->how->z[2][0];           /* (G is out: with her quiet too it would only be a gap) */
     for (s = 0; s < 32u; s++) {
         g->spark[s].rank = 255;
         g->spark[s].deg = 11;
         g->spark[s].vel = 0;
     }
-#define SHE(at, d, r, v) do { uint32_t at_ = (at); if (at_ < 32u) { g->spark[at_].deg = (int8_t)within(fit(o->mood, o->p->chord[o->page * 2u + at_ / 16u], (d), 1), 8, 17); \
+#define SHE(at, d, r, v) do { uint32_t at_ = (at); if (at_ < 32u) { g->spark[at_].deg = (int8_t)within(fit(o->mood, o->p->chord[o->page * 2u + at_ / 16u], (d) + up, 1), 8 + (up < 0 ? up : 0), 17 + (up > 0 ? up : 0)); \
     g->spark[at_].rank = (uint8_t)(r); g->spark[at_].vel = (uint8_t)(v); } } while (0)
     if (o->p->fin && o->page == 3u) {    /* she turns the light out */
         SHE(20, 15, 4, 52);
@@ -993,6 +1074,32 @@ static void zed_part(const on_t *o)
             if (g->tune[s].rank < 10u)
                 SHE(s, g->tune[s].deg + (own & 1u ? 3 : 7), 14u + g->tune[s].rank, 54);
         break;
+    case ZED_TICK: {                     /* a clock on a shelf: one note, evenly, and it doesn't care what he does */
+        static const uint8_t EVERY[4] = {4, 4, 6, 8};
+        uint32_t every = EVERY[own & 3u];
+        for (s = own >> 2 & 2u; s < 32u; s += every)
+            SHE(s, 12 + (int32_t)(own >> 5 & 1u) - (int32_t)(s / every & 1u), 8u + (s / every & 1u) * 8u, s / every & 1u ? 48 : 60);
+        break;
+    }
+    case ZED_RUN:                        /* little ones, tumbling into the next bar */
+        for (bar = 0; bar < 2u; bar++) {
+            uint32_t many = 3u + (own >> (2u * bar) & 1u), k;
+            int32_t from = 10 + (int32_t)((own >> 6) % 3u), way = own >> (9u + bar) & 1u ? 1 : -1;
+            if (!bar && own >> 12 & 1u)
+                continue;
+            for (k = 0; k < many; k++)
+                if (!sounding(g, bar * 16u + 16u - many + k))
+                    SHE(bar * 16u + 16u - many + k, from + way * (int32_t)k + (way < 0 ? 3 : 0), 10u + 4u * k, 56u + 6u * k);
+        }
+        break;
+    case ZED_DRIP:                       /* drops, where they fall: never twice the same, never two close together */
+        for (s = 3u + hash(o->seed, FOR_ZED, o->phrase, 40u + o->page) % 9u; s < 32u; ) {
+            uint32_t h = hash(o->seed, FOR_ZED, o->phrase * 4u + o->page, 80u + s);
+            if (s % 4u || !sounding(g, s))
+                SHE(s, 10 + (int32_t)(h % 6u), 8u + (h >> 4) % 24u, 44u + (h >> 9) % 18u);
+            s += 7u + (h >> 14) % 9u;
+        }
+        break;
     default: break;
     }
     if (alone) {                         /* and one of hers in every two bars is there however calm it gets */
@@ -1008,9 +1115,9 @@ static void zed_part(const on_t *o)
 void band_page(const mind_t *m, const plan_t *p, uint32_t seed, uint32_t phrase, uint32_t page, uint32_t mood, uint32_t bass, page_t *g)
 {
     static const int8_t REG[3] = {0, 3, -3};
-    on_t o = {m, p, g, seed, phrase, page, mood, 0, 0};
+    on_t o = {m, p, g, seed = of_its_own(seed, m->feel), phrase, page, mood, 0, 0, manner(bass < NBASSES ? m->feel : bass), bass};           /* (a tune from one vibe, caught and taken to another, is played as they do there) */
     uint32_t s, slot, h = hash(seed, FOR_REG, m->lead == SUBJ_HOME || m->lead == SUBJ_OTHER ? 0u : m->chapter, 0);
-    o.high = 4 + (int32_t)(h % 4u) + REG[m->now[DIM_REG]];
+    o.high = manner(m->feel)->reg[0] + (int32_t)(h % manner(m->feel)->reg[1]) + REG[m->now[DIM_REG]];
     o.reg = room(&m->subj[m->lead], o.high);
     for (s = 0; s < 32u; s++) {
         g->tune[s].rank = 255;
@@ -1040,9 +1147,9 @@ void band_page(const mind_t *m, const plan_t *p, uint32_t seed, uint32_t phrase,
         if (sounding(g, s) && g->len[s] > k - s && k < 32u)
             g->len[s] = (uint8_t)(k - s);
     }
-    bass_part(&o, bass % NBASSES);
+    bass_part(&o, bass < MANNERS ? bass : 0u);
     zed_part(&o);
-    if (m->now[DIM_DOG] == DOG_BREATHE && page % 2u && !p->fin)
+    if (m->now[DIM_DOG] == DOG_BREATHE && !(bass >= NBASSES && o.how->comp[0]) && page % 2u && !p->fin)
         g->lift = 24;
 }
 
@@ -1135,10 +1242,35 @@ int band_unpack(const uint8_t *p, mind_t *m)             /* bounds, all of them:
     }
     m->chapter = (uint16_t)(p[85] | p[86] << 8);
     m->feel = p[87];
-    odd |= m->feel >= NFEELS;
+    odd |= m->feel >= MANNERS;
     for (i = 88; i < MIND_BYTES; i++)
         odd |= p[i];
     odd |= m->scene >= MUS_SECTIONS || m->was >= MUS_SECTIONS || !m->left || m->left > 4u || !m->scenes || m->scenes > 6u || m->sc >= m->scenes || m->arc >= NARCS || m->dep > 100u;
     odd |= m->subj[SUBJ_HOME].n < 3u || m->subj[SUBJ_OTHER].n < 3u || !m->subj[m->lead].n || !m->subj[m->second].n;
     return !odd;
 }
+
+#ifdef PLAT_HOST
+int32_t band_manner_wrong(void)
+{
+    uint32_t k, i, j;
+    for (k = 0; k < MANNERS; k++) {
+        const manner_t *h = &MANNER[k];
+        int ok = h->two <= 100u && h->wide[0] >= 1u && h->wide[1] >= 1u && h->rest[1] && h->rest[3] && h->stuck <= 60u && h->reg[0] + h->reg[1] <= 9u && h->reg[1] && h->late <= 4u
+              && (h->tell & 7u) && !(h->tell >> NFORMS) && h->opens < MUS_SECTIONS && h->in[0] <= 3u && h->in[1] <= 3u && h->in[2] <= 3u && h->calm < h->lively && h->lively <= 4u && h->lift <= 150u
+              && h->dog && !(h->dog >> NDOG) && h->touch && h->accent <= 200u && h->comp_len <= 16u && !h->comp[0] == !h->comp_len;
+        for (i = 0; i < 8u; i++)
+            ok = ok && h->gap[i] && h->gap[i] <= 16u && h->stay[i] < 6u;
+        for (i = 0; i < 6u; i++)
+            ok = ok && h->shape[i] <= SHAPE_STAIR;
+        for (i = 0; i < 5u; i++)
+            for (j = 0; j < 4u; j++)
+                ok = ok && h->g[i][j] < NG && h->z[i][j] < NZED;
+        for (i = 0; i < 4u && k >= NFEELS; i++)          /* (the first four have the vibe's BASS_*) */
+            ok = ok && h->fig[i] && h->touch_g && h->touch_z;
+        if (!ok)
+            return (int32_t)k;
+    }
+    return -1;
+}
+#endif

@@ -63,8 +63,10 @@ static void begin(uint32_t seed, uint32_t room)
     ons = twice = stray = lost = clocks = starts = stops = orphans = told = 0;
     link = links;
     play_init(seed, seed % NVIBES);
-    if (engine) {
-        mus.engine = (uint8_t)engine;
+    if (engine) {                        /* 1: the band in the first look; 2: in the one it has now */
+        mus.engine = ENGINE_BAND;
+        if (engine > 1u)
+            play_vibe(profile(LOOK_NOW, seed));
         music_seed(&mus, seed);
     }
     mus.zoom = 95;
@@ -251,7 +253,7 @@ static void asking(void)
     c.vibe = 2;
     c.zoom = 33;
     c.ph.seed = 4242;
-    creation_fresh(&c, VIBES[2].feel);
+    creation_fresh(&c, PROFILE[LOOK_FIRST][2].feel);
     play_missed = 0;
     for (i = 0; i < CMD_Q; i++)
         play_ask(CMD_ZOOM, i);
@@ -261,7 +263,7 @@ static void asking(void)
     play_look(&seen);
     NEED(seen.seed == 4242u && mus.seed != 4242u, "what was asked for is not seen until it plays");
     block();
-    NEED(mus.seed == 4242u && mus.zoom == 33u && play_bpm10 == 900u && mus.feel == VIBES[2].feel && !coming_new, "a creation did not arrive whole");
+    NEED(mus.seed == 4242u && mus.zoom == 33u && play_bpm10 == 900u && mus.feel == PROFILE[LOOK_FIRST][2].feel && !coming_new, "a creation did not arrive whole");
 }
 
 /* midi_test           all of it

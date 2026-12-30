@@ -21,10 +21,10 @@ static void play(score_t *o, uint32_t engine, uint32_t seed, uint32_t vibe)
     static music_t m;
     creation_t c;
     uint32_t t, i, k;
-    tune_creation(&c, seed, vibe, engine == E_LOOP ? ENGINE_LOOP : ENGINE_BAND);
+    tune_creation(&c, seed, vibe, engine == E_LOOP ? ENGINE_LOOP : ENGINE_BAND, engine == E_LOOP ? LOOK_FIRST : LOOK_NOW);
     if (zoom >= 0) {
         c.zoom = (uint8_t)zoom;
-        creation_fresh(&c, VIBES[c.vibe].feel);
+        creation_fresh(&c, profile(c.look, c.vibe)->feel);
     }
     tune_begin(&m, &c);
     memset(o, 0, sizeof *o);
@@ -263,12 +263,12 @@ static void hour(uint32_t engine, uint32_t seed, uint32_t vibe)
 {
     static const char *const FORM[NFORMS] = {"goes round", "asks, answers", "left hanging", "climbs", "stretched", "bare bones", "mirrored", "three against four", "waits", "late, dressed up", "drummed", "partner first"};
     static const char *const CH[NCHORDS] = {"home", "away", "turned", "wide", "chapter's"}, *const GG[NG] = {"plain", "talks", "with the tune", "pedal", "walks", "few"};
-    static const char *const ZZ[NZED] = {"bell", "echo", "lace", "counter", "twin", "hush"}, *const SU[NSUBJ] = {"HOME", "partner", "new", "yours"};
+    static const char *const ZZ[NZED] = {"bell", "echo", "lace", "counter", "twin", "hush", "clock", "runs", "drips"}, *const SU[NSUBJ] = {"HOME", "partner", "new", "yours"};
     static const char *const PA[MUS_SECTIONS] = {"waking up", "finding their feet", "everybody", "a breather", "zoomies", "just the cats", "settling down"};
     static music_t m;
     creation_t c;
     uint32_t t = 0, i, bars, notes[3] = {0};
-    tune_creation(&c, seed, vibe, engine);
+    tune_creation(&c, seed, vibe, engine, engine == ENGINE_LOOP ? LOOK_FIRST : LOOK_NOW);
     tune_begin(&m, &c);
     bars = 60u * c.bpm10 / 40u;
     printf("| min | bar | part | tune | told | chords | G | Zed | notes a bar: Pancake, G, Zed |  |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n");
