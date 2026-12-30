@@ -62,7 +62,7 @@ def jobs(*group):
 
 OPEN, ROOM = {}, {}
 for v in (0, 3, 6):
-    OPEN[v] = differ(13001, 2, *((t, f"vibe={v}", "secs=24") for t in WHICH))
+    OPEN[v] = differ(13001, 2, *((t, f"vibe={v}", "secs=24", "plain=1") for t in WHICH))         # (plain: it is the notes that have to differ)
     for s in OPEN[v]:
         jobs(*((f"open-{v}-{s}-{n}", t, f"vibe={v}", f"seed={s}", "secs=24") for t, n in (("render_before", "released"), ("render_last", "last"), ("render", "now"))))
 for v in (1, 3, 6):
