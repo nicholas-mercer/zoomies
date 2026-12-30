@@ -97,7 +97,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             play_led(pkt >> 8 & 0xFFu, port);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
     load_look(set.vibe);
+#if ZOOMIES_MEASURE
+    {
+        uint32_t from = plat_ticks24();
+        play_render(lr, n, (float)master_q12 / 4096.0f * fade);
+        measured(set.vibe, plat_ticks24() - from);
+    }
+#else
     play_render(lr, n, (float)master_q12 / 4096.0f * fade);
+#endif
     if (dip || dip_now < 1.0f) {
         const float by = (dip ? -1.0f : 1.0f) / (float)DIP_FRAMES;
         uint32_t i;
@@ -1362,6 +1370,9 @@ static void resync(void)                 /* a request found no room: all of it a
     if (cmd_w != cmd_r)
         return;                          /* (once it has caught up) */
     play_missed = 0;
+#if ZOOMIES_MEASURE
+    meas.missed++;
+#endif
     snap(&t);
     play_become(&t);
     play_ask(CMD_TOY, ui.toys & 15u);

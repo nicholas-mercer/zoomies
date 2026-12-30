@@ -14,6 +14,7 @@ for t in app/tests/*.txt; do
 done
 python3 tests/share_test.py > app/build/share.log 2>&1 & pids="$pids share:$!"
 python3 tests/help_test.py > app/build/ask.log 2>&1 & pids="$pids ask:$!"
+python3 tests/measuring_test.py > app/build/measuring.log 2>&1 & pids="$pids measuring:$!"
 bad=0
 wait $sound || bad=1
 cat app/build/sound.log

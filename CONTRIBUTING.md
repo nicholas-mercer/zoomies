@@ -28,8 +28,9 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 | `python3 site/build.py` | The website with the browser version in it, `app/build/site` |
 | `./build.sh --rfm1` | A package for the RemoteFM1 app, `app/build/rfm1`. This is **not** for an FM-1 |
 | `./build.sh` | The real FM-1 package, `app/build/zoomies.fwsc` |
+| `python3 tools/measuring_build.py` | An FM-1 package that times itself, for [an evening of measuring](docs/implementation/FM1-MEASURING.md) |
 
-The last one needs the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after
+The last two need the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after
 `base/tools/setup_toolchain.sh --only jieli,ac79-sdk`. Or let GitHub do it: every push builds one, under "Test and build".
 
 To see how heavy the website is and how soon it shows: `node tools/measure_site.mjs` (Node 22 and Chrome; about a minute and a half). `--page /play/` measures one page.

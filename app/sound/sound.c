@@ -2,6 +2,7 @@
 #include "sound.h"
 #include "plat.h"
 #include "fastmath.h"
+#include "../measure.h"
 
 #define FS 44100.0f
 #define VOICES 6u
@@ -692,6 +693,10 @@ static inline int finite_(float x)       /* asked of the bits, so no compiler re
     return (v.u & 0x7F800000u) != 0x7F800000u;
 }
 
+#if ZOOMIES_MEASURE
+uint32_t snd_ticks[NMEAS];
+#endif
+
 void snd_render(int32_t *lr, uint32_t n, float gain)
 {
     static const float GAPS[6] = {0.25f, 1.0f / 3.0f, 0.5f, 0.75f, 1.0f, 1.5f};      /* beats */
@@ -699,6 +704,7 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     float grit, gpre, gpost, gmix, tone, swirl, len, fb, to_room, decay, pump, fall, m1, m2;
     uint32_t j;
     int shared = 0;
+    MEASURE_FROM(clock);
     controls();
     lfo_ph += 0.05f * fm_exp2f(eff[P_SPEED] * 7.3f) * (float)n / FS;                 /* 0.05 .. 8 Hz */
     if (lfo_ph >= 1.0f)
@@ -710,14 +716,17 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     shared = plat_cpu2_run(far_voices, n);
 #endif
     voices(l, r, n, 0, VOICES - FAR_VOICES, &air_noise[0]);
+    MEASURE(clock, MEAS_NEAR);
     pads(pad_x, pad_y, n);
     bass(low, n);
+    MEASURE(clock, MEAS_LOW);
 #if FM1B_CPU2
     if (shared && plat_cpu2_wait() != 0)
         shared = 0;                      /* it gave up (base/docs/SECOND-CORE.md): from now on this one does it all */
 #endif
     if (!shared)
         far_voices(n);
+    MEASURE(clock, MEAS_FAR);
     for (j = 0; j < n; j++) {
         l[j] += far_l[j];
         r[j] += far_r[j];
@@ -843,6 +852,7 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     low_r = fm_flush(low_r);
     tone_l = fm_flush(tone_l);
     tone_r = fm_flush(tone_r);
+    MEASURE(clock, MEAS_WET);
 }
 
 /* ---------------------------------------------------------- for the screen --- */

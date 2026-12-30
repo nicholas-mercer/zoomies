@@ -6,6 +6,7 @@
 #pragma once
 #include "plat.h"
 #include "vibes.h"
+#include "measure.h"
 
 #define NOTES_MOST 6u
 #define NOTES_LEAST 3u
@@ -57,6 +58,40 @@ static void load_look(uint32_t vibe)     /* once a block */
     snd_voices(load.notes);
 }
 
+#if ZOOMIES_MEASURE
+/* A measuring build's own: this vibe's longest block and each stage of it, since the vibe was turned to. A block, not an average, so one
+ * slow one can't hide */
+static struct { uint32_t vibe, wait, most[NMEAS], sum[NMEAS], longest[NVIBES], missed; } meas = {.vibe = NVIBES};
+static void measured(uint32_t vibe, uint32_t all)        /* once a block, after it */
+{
+    uint32_t i;
+    snd_ticks[MEAS_ALL] = all;
+    snd_ticks[MEAS_MUSIC] = all - snd_ticks[MEAS_NEAR] - snd_ticks[MEAS_LOW] - snd_ticks[MEAS_FAR] - snd_ticks[MEAS_WET];
+    if (vibe != meas.vibe) {
+        for (i = 0; i < NMEAS; i++)
+            meas.most[i] = meas.sum[i] = 0;
+        meas.vibe = vibe;
+        meas.wait = LOAD_SETTLE;
+    }
+    if (meas.wait)
+        meas.wait--;
+    else {
+        for (i = 0; i < NMEAS; i++) {
+            if (snd_ticks[i] > meas.most[i])
+                meas.most[i] = snd_ticks[i];
+            meas.sum[i] += (snd_ticks[i] - meas.sum[i] / 1024u);         /* an average over some 1024 blocks (6 s), kept times 1024 */
+        }
+        if (vibe < NVIBES && all > meas.longest[vibe])
+            meas.longest[vibe] = all;
+    }
+    for (i = 0; i < NMEAS; i++)
+        snd_ticks[i] = 0;
+}
+#define MEAS_PARAMS (2u * NMEAS + NVIBES + 4u)   /* after the ordinary ones: longest and average of each stage, each vibe's longest, stacks, misses */
+#else
+#define MEAS_PARAMS 0u
+#endif
+
 /* ------------------------------------------------------- for a computer --- */
 enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ONES };
 
@@ -64,7 +99,7 @@ int app_param(uint32_t i, plat_param_t *p)
 {
     static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because"};
     static const char *const WHY[6] = {"it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"};
-    if (i >= LOAD_ONES + 2u * NVIBES)
+    if (i >= LOAD_ONES + 2u * NVIBES + MEAS_PARAMS)
         return -1;
     p->type = PLAT_PT_NUMBER;
     p->flags = PLAT_PA_READONLY;
@@ -85,6 +120,20 @@ int app_param(uint32_t i, plat_param_t *p)
         return 0;
     }
     i -= LOAD_ONES;
+#if ZOOMIES_MEASURE
+    if (i >= 2u * NVIBES) {
+        static const char *const STAGE[NMEAS] = {"Voices, this core", "Chords and bass", "Second core's voices", "Effects and the rest", "Music and MIDI", "All of it"};
+        static const char *const ONE[4] = {"Main stack left", "Interrupt stack left", "Second core's stack left", "Requests missed"};
+        i -= 2u * NVIBES;
+        p->id = (uint16_t)(100u + i);
+        p->max = 99999;
+        p->group = (uint8_t)(i < NMEAS ? 3u : i < 2u * NMEAS ? 4u : i < 2u * NMEAS + NVIBES ? 5u : 6u);
+        p->name = i < 2u * NMEAS ? STAGE[i % NMEAS] : i < 2u * NMEAS + NVIBES ? VIBES[i - 2u * NMEAS].name : ONE[i - 2u * NMEAS - NVIBES];
+        p->unit = p->group < 6u ? "us" : 0;
+        p->min = p->group < 6u ? 0 : -1;
+        return 0;
+    }
+#endif
     p->group = (uint8_t)(1u + i / NVIBES);
     p->id = (uint16_t)(20u * p->group + i % NVIBES);
     p->name = VIBES[i % NVIBES].name;
@@ -94,8 +143,13 @@ int app_param(uint32_t i, plat_param_t *p)
 
 const char *app_param_group(uint32_t g)
 {
+#if ZOOMIES_MEASURE
+    static const char *const G[7] = {"The FM-1", "Highest load", "Blocks too late", "This vibe, longest block", "This vibe, on average",
+        "Longest block (5805 us is late)", "Room"};
+#else
     static const char *const G[3] = {"The FM-1", "Highest load", "Blocks too late"};
-    return g < 3u ? G[g] : 0;
+#endif
+    return g < sizeof G / sizeof G[0] ? G[g] : 0;
 }
 
 int32_t app_param_get(uint32_t i)
@@ -114,6 +168,19 @@ int32_t app_param_get(uint32_t i)
     default: break;
     }
     i -= LOAD_ONES;
+#if ZOOMIES_MEASURE
+    if (i >= 2u * NVIBES) {
+        i -= 2u * NVIBES;
+        if (i < NMEAS)
+            return (int32_t)(meas.most[i] / PLAT_TICKS_PER_US);
+        if (i < 2u * NMEAS)
+            return (int32_t)(meas.sum[i - NMEAS] / 1024u / PLAT_TICKS_PER_US);
+        if (i < 2u * NMEAS + NVIBES)
+            return (int32_t)(meas.longest[i - 2u * NMEAS] / PLAT_TICKS_PER_US);
+        i -= 2u * NMEAS + NVIBES;
+        return i < 3u ? plat_stack_left((int)i) : (int32_t)meas.missed;
+    }
+#endif
     return i < NVIBES ? load.most[i] : i < 2u * NVIBES ? load.lates[i - NVIBES] : 0;
 }
 
