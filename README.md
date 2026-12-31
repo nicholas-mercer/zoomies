@@ -31,8 +31,8 @@ It runs in your browser, with nothing to install, no account, and no sound until
 
 <table>
 <tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
-<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.6.0-beta1</b>, the sixth beta: the screen says whose knobs, what is held and what just happened. <b>It empties the boxes of 1.3.0-beta1 or older, once.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.0-beta1">What's in it, and what hasn't been tried</a></td></tr>
-<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). 1.6.0-beta1 hasn't been tried on it yet. 1.5.0-beta1, with the same sound, had one session, in three of its nine places, as a test build. The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.6.1-beta1</b>, the seventh beta: on an FM-1 it plays as 1.6.0-beta1 does, whose screen says whose knobs, what is held and what just happened. <b>It empties the boxes of 1.3.0-beta1 or older, once.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.1-beta1">What's in it, and what hasn't been tried</a></td></tr>
+<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). 1.6.1-beta1 itself hasn't been tried on it yet. A test build with the same sound, music and saving had one short session, in three of its nine places. The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
 </table>
 
 GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test.

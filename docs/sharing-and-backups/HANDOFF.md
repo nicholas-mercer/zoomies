@@ -1,5 +1,7 @@
 # Sharing, backups and first-time testing
 
+**Merged and out with 1.6.1-beta1** on 30 December 2026, on the owner's word. No result from the five-minute check had been reported by then. What follows was written before that.
+
 Branch `feat/sharing-and-backups`, from `main` at `2a4a00c`, 30 December 2026. The website's own scripts, tests and words only. **`app/` and `base/` have no change:** the instrument, its sound, its saves and the released package are what they were.
 Nothing here was tried on a real FM-1, a phone, Safari, Firefox or a screen reader, and no tester has seen the exercise.
 
