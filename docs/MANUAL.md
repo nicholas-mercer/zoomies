@@ -31,11 +31,17 @@ and everything here works the same on an FM-1 and in your browser.
 > **Pancake:** That was YOUR yarn? I love your yarn.
 
 He needs two notes or more, and a pause of half a bar. He doesn't answer from bed, while he rests in a quiet part of the song, or into a tune you've caught. His answer is yarn like yours: it
-fades after a few rounds, SEQ catches it, and a box keeps it.
+fades after a few rounds, and a box keeps it for as long as it still hangs there. SEQ doesn't make it stay: what you throw *after* pressing SEQ does.
+
+**Which notes are mine?** The ones with a ring. A hollow ring is loose yarn of yours, and it shrinks as it fades. A ring around a dot is a note you threw into a caught tune, and that one stays.
+A small ring with ears is Pancake's answer. Everything else is theirs. The corner counts yours, and the line at the bottom says whether they fade or stay.
+
+**Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and nothing happens. The last ones you threw go first, and only yours: hold it again for the ones before.
+Changed your mind? Within ten seconds of the last one, hold it once more and they're back in.
 
 **Throw the same three or more again, and it's more than an answer:** it becomes the tune. [Try it](#hear-them-listen).
 
-**Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It says what it took away, and holding HOME again brings that back. It remembers one step. Keep holding
+**Gone too far?** With no notes of yours to take out, holding HOME undoes the last big change: a new tune or sound, a new vibe, a tune they learned from you, or a creation you opened. It says what it took away, and holding HOME again brings that back. It remembers one step. Keep holding
 and you get a clean slate, with the vibe back the way it came. You can undo that too.
 
 **Want a change of scene?** Turn PRESETS to pick one of eight vibes. If you've been shaping the sound, it asks for a second turn before it lets
@@ -45,7 +51,7 @@ go of your changes.
 
 A minute, and only your ears to check it with.
 
-1. Hold HOME until it says CLEAN SLATE, then turn PRESETS to **SUNBEAM**. Let it play a little.
+1. Hold HOME until it says CLEAN SLATE (if notes of yours are still about, the first hold takes those out: then hold it again), then turn PRESETS to **SUNBEAM**. Let it play a little.
 2. Count the white keys from the left. Press **3, 5, 4, 7**, unevenly: *daaa, da-daa, daaaa*. Then hands off.
 3. **Within a bar or so, Pancake throws it back.** That's the answer, and it's only yarn. It fades, and nothing has changed.
 4. **Press the same four again,** in the same rhythm. That's how you say "that one". The screen says it's their tune now, and from there it goes round, and wanders if you let it.
@@ -251,7 +257,7 @@ you'd rather keep their moods out of the music, hold SEL.
 
 | What's happening | What to try |
 | --- | --- |
-| It's all a mess | Hold HOME and keep holding for a clean slate. Your boxes stay as they are |
+| It's all a mess | Hold HOME and keep holding for a clean slate. If it only takes out your notes, let go and hold again. Your boxes stay as they are |
 | There's no sound | Turn MASTER up. Then press PLAY, in case they're napping. Then press SEL, in case someone's turned down |
 | Someone's missing | Check who's in bed. Black keys 1 to 4 get them up. If the song keeps sending them back, press black key 5 so everyone plays all the time |
 | TEMPO does nothing | Zoomies is following a clock from other gear. Stop that clock and wait a second |
@@ -285,9 +291,9 @@ You don't need to memorize any of this. Hold GLO and ask.
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
-| HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
+| HOME | Goes back to the room, and from there to MISCHIEF. Hold it to take out the notes you threw last or, if there are none, to undo; then keep holding for a clean slate. The screen says which before it happens |
 | EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. Hold FX to choose whose notes from outside count |
-| SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD. Hold it to keep their moods in or out of the music |
+| SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD, and once more for HOUSE RULES. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |
 
@@ -303,8 +309,13 @@ You don't need to memorize any of this. Hold GLO and ask.
 | SPACE | ECHO | GAP | ROOMY | PUMP |
 | THE CREW | PANCAKE | ZED | G | PICKLES |
 | PAWS ON | BRIGHT | FUZZY | BOUNCY | DREAMY |
+| HOUSE RULES | NOTES IN | MOODS | START | |
 | MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
 | THE BAND | TEMPO | KEY | MOOD | SWING |
+
+**One button, several pages?** The screen says what the same button does next, to the right of the page's name: *EDIT: CLAWS*, *FX: PAWS ON*. Press it again to go there. There's no quick double press to get right.
+
+**HOUSE RULES** has the three things that used to be only behind holding a button: whose notes from outside count (hold FX), whether moods touch the music (hold SEL), and whether Zoomies starts asleep (hold PLAY). The holds still work.
 
 **MISCHIEF, a little closer:**
 
