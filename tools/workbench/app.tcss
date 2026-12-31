@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#tabs { height: 1fr; }
+#top { height: 2; background: $panel; }
+TabPane { padding: 0 1; }
+.title { text-style: bold; color: $primary; margin-bottom: 1; width: 100%; }
+.panel { border: round $primary-darken-2; border-title-color: $primary; border-title-style: bold; padding: 0 1; height: auto; }
+#panels { height: auto; grid-gutter: 0 1; }
+.row { height: auto; margin-bottom: 1; }
+.row Label, .row Static { width: 1fr; padding: 0 1; }
+.row Button { margin-right: 1; }
+Button { height: 1; border: none; min-width: 8; padding: 0 1; }
+Button:focus { text-style: bold reverse; }
+Button:hover { border: none; }
+.-tall .marks Button, .-tall #steprow Button, .-tall #start { height: 3; border: tall $surface-lighten-2; }
+.-tall .marks Button:focus, .-tall #steprow Button:focus, .-tall #start:focus { border: tall $accent; }
+.-short .title { margin-bottom: 0; }
+.-short .row { margin-bottom: 0; }
+Switch { height: 1; border: none; padding: 0; }
+Switch:focus { background: $accent; }
+.-short Input { height: 1; border: none; padding: 0 1; background: $panel; margin-bottom: 1; }
+.-short Input:focus { background: $primary-darken-3; }
+#idle, #recording { height: auto; overflow: hidden; }
+#before, #task, #detail { margin: 1 0; height: auto; color: $text-muted; }
+#step { height: 5; /* (always, so that the buttons under it stay where they are) */ background: $panel; padding: 0 1; margin-bottom: 1; }
+#numbers { height: 12; }
+.-tall #numbers { height: 18; }
+#outcome { color: $warning; }
+#sessions { height: 9; }
+.-tall #sessions { height: 18; }
+#tasks { height: auto; border: none; }
+#t-state { margin-bottom: 1; }
+Dialog { align: center middle; background: $background 60%; }
+.box { width: 90%; max-width: 110; height: auto; max-height: 90%; background: $surface; border: round $primary; padding: 0 1; }
+.-tall .box { padding: 1 2; }
+.small { max-width: 64; }
+.tall { height: 90%; }
+#choices { height: auto; max-height: 12; border: none; }
+#about { height: 3; color: $text-muted; }
+#copies { height: auto; max-height: 6; }
+.-ascii .panel, .-ascii .box { border: ascii $primary; }

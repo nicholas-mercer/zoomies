@@ -25,6 +25,21 @@ jobs:
             app/build/lab/quick/report.json
             app/build/lab/quick/index.html
 
+  # The Workbench (docs/workbench/README.md): its backend with nothing installed, then its screen with the pinned Textual, against the demo and the simulator. No FM-1, no
+  # MIDI port and no desktop here, so this says nothing about real ones
+  workbench:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev
+      - run: pip install --user --break-system-packages pillow
+      - run: ./build.sh --host
+      - run: python3 tests/workbench_test.py
+      - run: ./tools/workbench.sh --setup
+      - run: ./tools/workbench.sh --python tests/workbench_ui_test.py
+
   # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/VERCEL-LAUNCH.md).
   site:
     runs-on: ubuntu-24.04

@@ -15,6 +15,7 @@ done
 python3 tests/share_test.py > app/build/share.log 2>&1 & pids="$pids share:$!"
 python3 tests/help_test.py > app/build/ask.log 2>&1 & pids="$pids ask:$!"
 python3 tests/session_test.py > app/build/session.log 2>&1 & pids="$pids session:$!"
+python3 tests/workbench_test.py > app/build/workbench.log 2>&1 & pids="$pids workbench:$!"
 python3 tests/bundle_test.py > app/build/bundle.log 2>&1 & pids="$pids bundle:$!"
 python3 tests/measuring_test.py > app/build/measuring.log 2>&1 & pids="$pids measuring:$!"
 bad=0

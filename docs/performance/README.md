@@ -20,6 +20,8 @@ The 1.6.0-beta1 release says `FM-1_6369010600`. `DEV` and `FM-1_636900` is a tes
 cd ~/Development/zoomies-performance-evidence && ./tools/session.sh first-session
 ```
 
+(Or with buttons, and the steps below one at a time: `./tools/workbench.sh`, [the Workbench](../workbench/README.md). It writes the same folder.)
+
 It writes a new folder, `sessions/first-session-DATE-TIME/`, and prints where. Leave the window open and play. It asks for numbers every five seconds and does nothing else: no note, no knob, no save, no counter started over.
 
 | When | Do | Type, then Enter |
@@ -206,6 +208,7 @@ The trial: two measuring builds that differ in that alone, ten boxes packed on e
 | | |
 | --- | --- |
 | `tools/session.sh NAME` | A session. `summary last` writes the summary again; `--help` for the rest |
+| `tools/workbench.sh` | The same recorder with a screen: [the Workbench](../workbench/README.md) |
 | `tests/late_test.c` | The model of the interrupts. `late_test odds` prints the table above |
 | `python3 tools/lab/steady.py A B` | Are two builds the same instrument? Load held still |
 | `sh tools/lab/turns.sh` | What starting, changing place and a dropped block cost on this computer. By itself |

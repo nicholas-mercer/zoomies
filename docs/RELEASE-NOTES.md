@@ -1,23 +1,19 @@
-# Zoomies 1.6.1-beta1
+# Zoomies 1.6.2-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.1-beta1), below this box. Published 30 December 2026.
-> What 1.6.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.2-beta1), below this box.
+> What 1.6.1-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.1-beta1).
 
-**This is a beta, and this exact version hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. It plays, sounds and saves as 1.6.0-beta1 does. A test build with that same music, sound and saving had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and this exact package hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. It plays, sounds and saves as 1.6.0-beta1 and 1.6.1-beta1 do, and its maker reports that Zoomies works fine on their own FM-1. A test build with that same music, sound and saving had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.6.0-beta1
+## New since 1.6.1-beta1
 
-**On the FM-1, nothing you'd see or hear.** If you have 1.6.0-beta1 and are happy, you can stay on it. What's new is around it, on [the Play page](https://ifitfitsitsits.cc/play/):
+**On the FM-1, nothing you'd see or hear.** If you have 1.6.0-beta1 or 1.6.1-beta1 and are happy, you can stay on it. The website is the same too. What's new is for people who help to test:
 
-- **It tells the truth about saving.** If your browser can't keep your boxes, or stops being able to while you play, the page says so
-- **"Save every box" says whose boxes** it saved: the browser's, or your FM-1's
-- **A link opened while the page is busy** is no longer lost
-- **The browser's Zoomies and an FM-1** can no longer get stuck answering each other for ever over MIDI
-- **The backup steps were wrong, and are right now.** Before, they saved the browser's boxes, not the FM-1's
+- **[The Workbench](https://github.com/nicholas-mercer/zoomies/blob/main/docs/workbench/README.md),** a terminal app for a Mac or Linux computer that watches an FM-1 while you play, takes you through a test session, and reads old ones. It comes with the source, not with the firmware, and has a demo for when there's no FM-1 about
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -61,9 +57,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.6.1-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.6.1-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.6.1-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.6.2-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.6.2-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.6.2-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
