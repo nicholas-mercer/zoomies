@@ -271,7 +271,7 @@ These wait until you do. They aren't part of tonight's yes or no, except the sec
 ## Another build
 
 Only if the firmware changed, or that run is gone. The chip maker's compiler doesn't run on this Mac, and there is no Docker or podman here, so `./build.sh` stops: that's expected. GitHub builds one
-for every push to any branch.
+for every pull request, and for `main`.
 
 1. Commit, push the branch, wait for "Test and build" to go green.
 2. Find **the run for that exact commit**:
