@@ -18,8 +18,8 @@ expect past 0
 wait 2000
 shot mine.png
 press HOME
-wait 250
-expect foot:undoes_the_learned_tune 1
+wait 300
+expect foot:back_to_before_the_learned_tune 1
 wait 450
 release HOME
 wait 100

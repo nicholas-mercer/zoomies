@@ -4,12 +4,14 @@ wait 1200
 key b10 down
 wait 100
 expect page 13
-expect foot:white_keys_bend 1
+expect foot:PAWS_ON 1
+expect foot:hold_a_white_key 1
 key w3 down
 wait 900
 expect lean0 >95
 expect yarn 0
-expect foot:WOBBLE 1
+expect foot:PAWS_ON 1
+expect foot:WOBBLE._Release_to_return 1
 shot wobble.png
 # further left is less, and of two the further counts
 key w1 down
@@ -23,7 +25,8 @@ expect lean0 <70
 key w7 down
 wait 900
 expect lean1 >95
-expect foot:TOGETHER 1
+expect foot:PAWS_ON 1
+expect foot:2_at_once 1
 shot together.png
 turn K1 5
 wait 100
@@ -234,3 +237,54 @@ wait 400
 expect p0 50
 expect lean0 0
 expect toowide 0
+# which way out is said, and is right: HOME when it stays, black key 11 when that holds it
+tap HOME
+wait 60
+tap FX
+wait 60
+tap FX
+wait 60
+shot exit-home.png
+expect page 13
+key b10 down
+wait 60
+key b10 up
+wait 60
+# all four at once, let go in another order, one of them twice, a knob in between: each goes home by itself, and nothing is undone, thrown or learned
+expect seed 7
+tap FX
+wait 60
+tap FX
+wait 60
+key w3 down
+wait 80
+key w7 down
+wait 80
+key w11 down
+wait 80
+key w15 down
+wait 900
+expect foot:4_at_once 1
+expect lean0 >95
+expect lean3 >95
+key w7 up
+wait 60
+key w7 down
+wait 60
+key w3 up
+key w15 up
+turn K2 5
+wait 1500
+expect lean0 <5
+expect lean1 >90
+key w7 up
+key w11 up
+wait 5000
+expect lean0 0
+expect lean1 0
+expect lean2 0
+expect lean3 0
+expect p1 60
+expect yarn 0
+expect mine 0
+expect seed 7

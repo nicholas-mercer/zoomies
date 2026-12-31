@@ -12,7 +12,7 @@ Branch `feat/understandable-play`, from `main` at `43a84d8` (1.6.2-beta1, the re
 
 `git revert 15c2c45` takes the second away and leaves the first. The sound, voices, tune-making and save format are 1.6.2's: a box or link from either opens in the other.
 
-What other firmwares do, with dates and sources: [RESEARCH.md](RESEARCH.md).
+What other firmwares do, with dates and sources: [RESEARCH.md](RESEARCH.md). What came after 1.7.0-beta1, and the words and marks as they are now: [CONSOLIDATION.md](CONSOLIDATION.md).
 
 ## What was wrong
 

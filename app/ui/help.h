@@ -67,7 +67,7 @@ static const ask_t ASK[NASK] = {
     BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
     BTN(B_EDIT) = {ZED, "EDIT: TONE, CLAWS", {"Once: TONE, what the sound", "is made of. Again: CLAWS,", "how rough it is. I sharpen", "mine daily."}},
     BTN(B_GLO) = {G, "GLO: BAND, ASK", {"Tap: speed, key and mood,", "to fit in with a band.", "Hold it, touch something:", "we explain. Hi."}},
-    BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: your notes", "out, or undo. The screen", "says which, before it does."}},
+    BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: your notes", "out, or undo: it says which.", "Let go early: nothing."}},
     BTN(B_SAVE) = {G, "SAVE: BOXES", {"Shows 16 boxes, one for", "each white key. Nothing is", "packed until you press one.", "An empty one is safest."}},
     BTN(B_ARP) = {ZED, "ARP: SURPRISE", {"Tap: a new tune. Hold: a", "new sound, same tune.", "Miss the old one? I do.", "Hold HOME: it's back."}},
     BTN(B_SEQ) = {ZED, "SEQ: CATCH", {"Holds our patterns still,", "just so. Again: free. Too", "late? Hold: 4 bars back,", "then further. I remember."}},
@@ -87,15 +87,15 @@ static const ask_t ASK[NASK] = {
     BLACK(8) = {PANCAKE, "BLACK 8: ZOOMIES!", {"Hold: the tune runs twice", "as fast. Let go: normal.", "Just speed: the ALGORITHM", "knob is for chaos."}},
     BLACK(9) = {PANCAKE, "BLACK 9: UP", {"Hold: the tune climbs an", "octave. Let go: back down.", "I can see the top", "of the fridge!"}},
     BLACK(10) = {G, "BLACK 10: DIVE", {"Hold: everything goes", "under water, dark and", "echoey. Let go: up for air.", "It's not a bath. I checked."}},
-    BLACK(11) = {PANCAKE, "BLACK 11: PAWS ON", {"Hold it: the white keys bend", "the sound and throw nothing.", "Let go: yarn again. To stay:", "FX twice. The drop is REC."}},
+    BLACK(11) = {PANCAKE, "BLACK 11: PAWS ON", {"Hold it: the white keys bend", "the sound and throw nothing.", "Let go: yarn again. To stay:", "FX twice, and HOME to leave."}},
 #undef BLACK
-    [ASK_PAW] = {PANCAKE, "WHITE 1 TO 4: WOBBLE", {"Hold: the sound sways, in", "and out of the dark. Further", "right: further. Let go, and", "it's as it was. Wheee!"}},
+    [ASK_PAW] = {PANCAKE, "WHITE 1 TO 4: WOBBLE", {"Hold: the sound sways, in", "and out of the dark. Further", "right: further. Let go: back", "to the knobs. Wheee!"}},
     [ASK_PAW + 1] = {ZED, "WHITE 5 TO 8: SHINE", {"Hold: it opens up, bright.", "Further right: brighter.", "Let go: back to where the", "knobs are. As it should be."}},
     [ASK_PAW + 2] = {G, "WHITE 9 TO 12: BLOOM", {"Hold: echoes, and a bigger", "room. Further right: more.", "Let go: it drifts home,", "slowly. No hurry."}},
     [ASK_PAW + 3] = {PICKLES, "WHITE 13 TO 16: PUMP", {"Hold: everything ducks on", "each beat, and springs back!", "Further right: deeper. Let", "go: steady again. Phew."}},
-    [ASK_RULE] = {PANCAKE, "KNOB 1: NOTES IN", {"Who else may throw yarn: a", "keyboard in the MIDI jack,", "a computer on USB too, or", "nobody. Holding FX does it."}},
+    [ASK_RULE] = {PANCAKE, "KNOB 1: NOTES IN", {"Who else may throw yarn: a", "keyboard in the MIDI JACK,", "BOTH that and USB, or NONE.", "Holding FX does the same."}},
     [ASK_RULE + 1] = {G, "KNOB 2: MOODS", {"Whether how we feel nudges", "the music a little, or is", "just for show. Holding SEL", "does the same. I feel fine."}},
-    [ASK_RULE + 2] = {PICKLES, "KNOB 3: START", {"Whether we play as soon as", "you switch on, or wait for", "PLAY. Holding PLAY does the", "same. I'm always ready!"}},
+    [ASK_RULE + 2] = {PICKLES, "KNOB 3: POWER ON", {"Whether we play as soon as", "you switch on, or wait for", "PLAY. Holding PLAY does the", "same. I'm always ready!"}},
 };
 
 /* Where the tune is G's a few of these are otherwise: the last that fits is the one shown */

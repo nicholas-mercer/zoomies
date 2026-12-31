@@ -194,7 +194,7 @@ press FX
 wait 1300
 release FX
 expect notes 1
-expect foot:NOTES_IN:_ALL 1
+expect foot:NOTES_IN:_BOTH 1
 shot notes.png
 # a clock leads: tapping doesn't claim another tempo
 tap GLO

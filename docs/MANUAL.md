@@ -34,14 +34,14 @@ He needs two notes or more, and a pause of half a bar. He doesn't answer from be
 fades after a few rounds, and a box keeps it for as long as it still hangs there. SEQ doesn't make it stay: what you throw *after* pressing SEQ does.
 
 **Which notes are mine?** The ones with a ring. A hollow ring is loose yarn of yours, and it shrinks as it fades. A ring around a dot is a note you threw into a caught tune, and that one stays.
-A small ring with ears is Pancake's answer. Everything else is theirs. The corner counts yours, and the line at the bottom says whether they fade or stay.
+A small ring with ears is Pancake's answer. Everything else is theirs. A mark that turns solid white is sounding right now. The corner counts yours: with two numbers, the first ring stays and the second one fades. Catching a tune with SEQ doesn't make fading yarn stay, so you can see *caught* and *fading* together.
 
-**Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and nothing happens. The last ones you threw go first, and only yours: hold it again for the ones before.
-Changed your mind? Within ten seconds of the last one, hold it once more and they're back in.
+**Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and it says CANCELLED: nothing changed. The last ones you threw go first: hold it again for the ones before. Loose yarn goes all at once, and Pancake's answer with it.
+Changed your mind? For ten seconds after the last ones are out, the line at the bottom says *Hold HOME: put back*. Only the ones you took out last come back. Your knobs stay where they are.
 
 **Throw the same three or more again, and it's more than an answer:** it becomes the tune. [Try it](#hear-them-listen).
 
-**Gone too far?** With no notes of yours to take out, holding HOME undoes the last big change: a new tune or sound, a new vibe, a tune they learned from you, or a creation you opened. It says what it took away, and holding HOME again brings that back. It remembers one step. Keep holding
+**Gone too far?** With no notes of yours to take out, holding HOME undoes the last big change: a new tune or sound, a new vibe, a tune they learned from you, or a creation you opened. It goes back to how things were just before that change, so knobs you turned since go back too. Holding HOME again brings it all back. It remembers one step. Keep holding
 and you get a clean slate, with the vibe back the way it came. You can undo that too.
 
 **Want a change of scene?** Turn PRESETS to pick one of eight vibes. If you've been shaping the sound, it asks for a second turn before it lets
@@ -74,9 +74,11 @@ While a tune is caught, nobody learns anything: a white key puts that one note i
 
 Further right in each four goes further. Hold two or more and they work together; of two in the same four, the one further right counts.
 
-**Let go, and it glides back to wherever your knobs are.** If you turned a knob meanwhile, that stays: it's a knob. Nothing you do with PAWS ON is in a box, a link or undo.
+The mark over a key, and the key turning white, show which ones you're holding. How full a key is drawn is how far it goes. PAWS ON itself ends another way: let go of black key 11, and the corner says so.
 
-**Only one hand, or a mouse?** Press FX twice instead. PAWS ON stays until you press HOME, or any other page's button. The keys still bend only while you hold them.
+**Let go of the white keys, and it glides back to wherever your knobs are.** If you turned a knob meanwhile, that stays: it's a knob. Nothing you do with PAWS ON is in a box, a link or undo.
+
+**Only one hand, or a mouse?** Press FX twice instead. PAWS ON stays until you press HOME, or any other page's button. The corner says *HOME: exit*. The keys still bend only while you hold them.
 
 If a knob is already as far as a key would take it, that key has nothing to add. PUMP needs the band to be playing.
 
@@ -285,7 +287,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. Let go, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
@@ -309,13 +311,13 @@ You don't need to memorize any of this. Hold GLO and ask.
 | SPACE | ECHO | GAP | ROOMY | PUMP |
 | THE CREW | PANCAKE | ZED | G | PICKLES |
 | PAWS ON | BRIGHT | FUZZY | BOUNCY | DREAMY |
-| HOUSE RULES | NOTES IN | MOODS | START | |
+| HOUSE RULES | NOTES IN | MOODS | POWER ON | |
 | MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
 | THE BAND | TEMPO | KEY | MOOD | SWING |
 
 **One button, several pages?** The screen says what the same button does next, to the right of the page's name: *EDIT: CLAWS*, *FX: PAWS ON*. Press it again to go there. There's no quick double press to get right.
 
-**HOUSE RULES** has the three things that used to be only behind holding a button: whose notes from outside count (hold FX), whether moods touch the music (hold SEL), and whether Zoomies starts asleep (hold PLAY). The holds still work.
+**HOUSE RULES** has the three things that used to be only behind holding a button: whose notes from outside count (hold FX), whether moods touch the music (hold SEL), and whether they are asleep or playing after you switch on (POWER ON, or hold PLAY). POWER ON changes nothing now: the PLAY button still starts and stops them. The holds still work.
 
 **MISCHIEF, a little closer:**
 

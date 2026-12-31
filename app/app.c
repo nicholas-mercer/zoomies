@@ -7,6 +7,8 @@
 #include "ui/help.h"
 
 #define HOLD_MS 550u
+#define TAP_MS 180u
+#define TAP_HOME 250u                    /* shorter is a tap. Longer, and let go before HOLD_MS: never mind */
 #define SLATE_MS 1400u                   /* HOME, held on after undo: everything afresh */
 #define FOOT_MAX 40u                     /* the longest line at the foot of a card, and its end */
 #define SAYS_BLACK "counted from the left. Tap GLO: back"
@@ -35,15 +37,16 @@ static const struct { const char *name, *what; } PAGE[ALL_PAGES] = {
     {0, 0}, {"TONE", "what the sound is made of"}, {"CLAWS", "how rough it gets"}, {"TOUCH", "how each note starts and ends"},
     {"WIGGLE", "how the sound moves by itself"}, {"SPACE", "echoes, and the room they are in"}, {"THE CREW", "who is playing, and how loud"}, {"MISCHIEF", "hold a pet's key: just that one's"},
     {"THE BAND", "to fit in with yours. GLO: ask a cat"}, {"BOXES", "if it fits, it sits"}, {"ASK A CAT", 0},
-    {"THE HOUSEHOLD", "how they feel, and how well they know you"}, {"HOUSE RULES", "how Zoomies behaves, whatever is playing"},
-    {"PAWS ON", "white keys bend the sound, no notes"},
+    {"THE HOUSEHOLD", "how they feel, and how well they know you"}, {"HOUSE RULES", "turn KNOBS 1 to 3. They stay that way"},
+    {"PAWS ON", "hold a white key: right bends more"},
 };
 /* where the same button goes next: said beside the page's name, so that nobody has to guess that there is more */
 static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_CLAWS] = "EDIT: TONE", [PAGE_CREW] = "SEL: HEARTS", [PAGE_PETS] = "SEL: RULES",
-    [PAGE_RULES] = "SEL: CREW", [PAGE_BAND] = "GLO: ASK", [PAGE_SPACE] = "FX: PAWS ON", [PAGE_PAWS] = "HOME: BACK"};
+    [PAGE_RULES] = "SEL: CREW", [PAGE_BAND] = "GLO: ASK", [PAGE_SPACE] = "FX: PAWS ON", [PAGE_PAWS] = "HOME: exit"};
 /* HOUSE RULES: what holding a button has always changed, where it can be seen and turned */
+#define PAWS_HELD "release black 11"
 enum { RULE_NOTES, RULE_MOODS, RULE_START, NRULES };
-static const char *const RULE[4] = {"NOTES IN", "MOODS", "START", ""};
+static const char *const RULE[4] = {"NOTES IN", "MOODS", "POWER ON", ""};
 
 /* everything that is kept: where you were, whole */
 static creation_t set;                   /* what is playing, as the player has it. Its phrase is only as of the last snap() */
@@ -85,6 +88,7 @@ static struct {
     uint32_t guard_until;                /* a page just went by itself: the knobs wait a moment */
     uint16_t lean_keys;                  /* PAWS ON: the white keys that went down there and still are, a bit each */
     uint8_t paws_back;                   /* it is there for as long as black key 11 is held, and then back to this page, + 1. 0: it stays */
+    uint8_t out_n;                       /* .. how many */
     uint32_t out_t;                      /* what is yours was taken out, just now: it can go back in */
     uint8_t out;                         /* .. and what that was: MINE_* */
     uint8_t page, turned, edited, playing, led;
@@ -417,12 +421,12 @@ static uint32_t whose_knob(void)         /* at MISCHIEF: the pattern TANGLE and 
 static uint32_t rule_at(uint32_t k) { return k == RULE_NOTES ? (pref.notes + 1u) % NNOTES_IN : k == RULE_MOODS ? !pref.moods_off : !pref.asleep; }     /* left to right: less, to more */
 static const char *rule_is(uint32_t k)
 {
-    static const char *const IS[NRULES][3] = {{"NONE", "JACK", "ALL"}, {"FOR SHOW", "IN"}, {"ASLEEP", "PLAYING"}};
+    static const char *const IS[NRULES][3] = {{"NONE", "JACK", "BOTH"}, {"NO", "YES"}, {"ASLEEP", "PLAYING"}};
     return k < NRULES ? IS[k][rule_at(k)] : "";
 }
 static const char *rule_says(uint32_t k)
 {
-    static const char *const SAYS[NRULES][3] = {{"a clock may still lead", "a keyboard in the MIDI jack plays too", "computer too. Not our own, please!"},
+    static const char *const SAYS[NRULES][3] = {{"a clock may still lead", "a keyboard in the MIDI jack plays too", "USB too. Not our own notes, please!"},
         {"hearts stay out of the music", "hearts nudge the music a little"}, {"PLAY wakes them, after you switch on", "they play as soon as you switch on"}};
     return k < NRULES ? SAYS[k][rule_at(k)] : "";
 }
@@ -774,15 +778,15 @@ static void remember(void)               /* once a frame. While SEQ is held it a
     }
 }
 
-/* HOME, held: what it would do now. The screen says it before it happens (draw), a cat says it when asked, and then it happens.
+/* HOME, held: what it would do now (for TAP_HOME on the screen says so, and letting go from then on is changing your mind: nothing happens). The screen says it before it happens (draw), a cat says it when asked, and then it happens.
  *   the last thing you did goes first. Notes you threw, if that is what it was: out of the air, or the last handful in a caught tune, and then the one before that
- *   straight afterwards, once none are left: all back in
+ *   for ten seconds afterwards, once none are left: back in. The room's foot says so for as long as that is what it would do
  *   otherwise the last big change, there and back, for as long as you like */
 enum { STEP_NONE, STEP_AIR_OUT, STEP_OUT, STEP_BACK, STEP_SONG, STEP_BOX };
 #define PUT_BACK_MS 10000u
 static uint32_t next_step(void)
 {
-    uint32_t now = plat_ms(), air = music_aloft(&seen, 0) + music_aloft(&seen, 1), recent = ui.out_t && now - ui.out_t < PUT_BACK_MS;
+    uint32_t now = plat_ms(), air = music_aloft(&seen, 0) + music_aloft(&seen, 1), recent = ui.out_t && now - ui.out_t < PUT_BACK_MS && (ui.out == MINE_OUT ? seen.puts.out != 0u : seen.aired.any != 0u);
     uint32_t slot = back.what == UNDO_SONG ? STEP_SONG : back.what == UNDO_BOX ? STEP_BOX : STEP_NONE;
     if (slot && back.newer && !(back.undone && now - back.at >= PUT_BACK_MS && (air || seen.puts.in)))
         return slot;
@@ -804,18 +808,23 @@ static const char *step_says(void)       /* in one line */
     switch (step) {
     case STEP_AIR_OUT:
         if (!yours)
-            return "takes out his answer";
-        count(t, join(t, 0, sizeof t, "takes out your "), sizeof t, yours);
+            return "removes his answer";
+        n = count(t, join(t, 0, sizeof t, "removes your "), sizeof t, yours);
+        if (music_aloft(&seen, 1))
+            join(t, n, sizeof t, ", and his answer");
         return t;
     case STEP_OUT:
-        count(t, join(t, 0, sizeof t, "takes out your last "), sizeof t, music_handful(&seen));
+        n = music_rings(&seen, music_handful(&seen));
+        if (n == 1u)
+            return "removes your last note";
+        count(t, join(t, 0, sizeof t, "removes your last "), sizeof t, n);
         return t;
     case STEP_BACK: return "puts your notes back in";
     case STEP_SONG:
-        n = join(t, 0, sizeof t, back.undone ? "brings back " : "undoes ");
+        n = join(t, 0, sizeof t, back.undone ? "brings back " : "back to before ");
         join(t, n, sizeof t, back.of);
         return t;
-    case STEP_BOX: return back.undone ? "changes the box again" : "undoes that box";
+    case STEP_BOX: return back.undone ? "changes the box again" : "puts the box back as it was";
     default: return "nothing to undo";
     }
 }
@@ -827,33 +836,34 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
     uint32_t step = next_step(), n, left, i;
     if (step == STEP_AIR_OUT || step == STEP_OUT || step == STEP_BACK) {
         uint32_t what = step == STEP_AIR_OUT ? MINE_AIR_OUT : step == STEP_OUT ? MINE_OUT : ui.out == MINE_AIR_OUT ? MINE_AIR_BACK : MINE_BACK;
-        n = step == STEP_AIR_OUT ? music_aloft(&seen, 0) : music_handful(&seen);
+        n = step == STEP_AIR_OUT ? music_aloft(&seen, 0) : music_rings(&seen, music_handful(&seen));
         play_ask(CMD_MINE, what);
         mine(&seen, what);
-        left = seen.puts.in + music_aloft(&seen, 0);
+        left = music_rings(&seen, seen.puts.in) + music_aloft(&seen, 0);
         ui.yarn_t = 0;
         touched();
         if (step == STEP_BACK) {
             ui.out_t = 0;
-            app_say("BACK IN", what == MINE_BACK ? "your notes are in the tune again" : "your notes go round again");
+            app_say(ui.out_n ? "NOTES RESTORED" : "ANSWER RESTORED", what == MINE_BACK ? "in the tune again, and they stay" : "round again, until they fade");
             return 0;
         }
         ui.out_t = plat_ms() | 1u;
         ui.out = (uint8_t)what;
-        i = join(t, 0, sizeof t, n ? "OUT: " : "OUT: HIS ANSWER");
+        ui.out_n = (uint8_t)n;
+        i = join(t, 0, sizeof t, n ? "REMOVED: " : "ANSWER REMOVED");
         if (n)
-            join(t, join(t, i, sizeof t, num(n)), sizeof t, " OF YOURS");
+            join(t, join(t, i, sizeof t, num(n)), sizeof t, n == 1u ? " NOTE" : " NOTES");
         if (left) {
             char more[sizeof ui.sub];
-            join(more, join(more, 0, sizeof more, num(left)), sizeof more, " more of yours. Hold HOME again");
+            join(more, join(more, 0, sizeof more, num(left)), sizeof more, " more of yours. Hold HOME: remove");
             app_say(t, more);
         } else {
-            app_say(t, what == MINE_OUT ? "as you caught it. Hold HOME: back in" : "hold HOME again: back in");
+            app_say(t, "hold HOME again: put back");
         }
         return 0;
     }
     if (step == STEP_NONE) {
-        app_say("NOTHING TO UNDO", "keep holding to start afresh");
+        app_say("NOTHING TO UNDO", "keep holding: clean slate");
         return 1;
     }
     ui.undid = 1;
@@ -863,7 +873,7 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
         ui.box_at = back.k;
         app_say(box_full[back.k] ? title(&box[back.k]) : "UNDONE", box_full[back.k] ? "is back in its box" : "that box is empty again");
     } else {
-        join(t, join(t, 0, sizeof t, back.of), sizeof t, ". Keep holding: afresh");
+        join(t, join(t, 0, sizeof t, back.of), sizeof t, ". Hold on: clean slate");
         app_say(back.undone ? "UNDONE" : "BACK AGAIN", t);
     }
     return 1;
@@ -1033,7 +1043,7 @@ static void drop(uint32_t k, uint32_t now)       /* a white key: yarn. In a caug
     if (!ui.playing)
         play(1);
     if (set.ph.caught && (!ui.yarn_t || now - ui.yarn_t > 4000u))
-        app_say("INTO THE TUNE", "caught, so it stays. Hold HOME: out");
+        app_say("INTO THE TUNE", "caught, so it stays. HOME, held: remove");
     back.newer = 0;                      /* (this is the last thing you did now) */
     ui.out_t = 0;
     ui.yarn_t = now | 1u;
@@ -1203,7 +1213,7 @@ static const struct { uint8_t bit; const char *say, *first; } HINT[NHINTS] = {{0
     {4, "tap ARP: a new tune", "Next, tap ARP."}, {9, "hold HOME to undo", "Next, hold HOME: undo."},
     {13, "HOME, then hold a pet's key and turn", "Next, tap HOME: MISCHIEF."}, {3, "PRESETS: go somewhere else", "Next, try PRESETS."},
     {6, "REC: call the big drop", "Next, REC. Brace yourself."}, {5, "hold a black key on the right", "Next, hold black key 8."},
-    {14, "hold the last black key: paws on", "Next, hold black key 11."}};
+    {14, "last black key, held: bend the sound", "Next, hold black key 11."}};
 
 /* one card, looked up when it is asked for and left alone after that. white: which of them, for the boxes */
 static void explain(uint32_t about, uint32_t white)
@@ -1591,7 +1601,7 @@ static void input(void)
     if (ui.fx_t && !(btn >> B_FX & 1u))
         ui.fx_t = 0;
     if (ui.fx_t && held(now, ui.fx_t, 1200u)) {
-        static const char *const SAY[NNOTES_IN] = {"NOTES IN: THE JACK", "NOTES IN: ALL", "NOTES IN: NONE"};
+        static const char *const SAY[NNOTES_IN] = {"NOTES IN: THE JACK", "NOTES IN: BOTH", "NOTES IN: NONE"};
         ui.fx_t = 0;
         go_page(PAGE_SPACE);             /* (it says which it is) */
         rule_set(RULE_NOTES, (rule_at(RULE_NOTES) + 1u) % NNOTES_IN);
@@ -1632,9 +1642,11 @@ static void input(void)
             go_page(PAGE_ROOM);
     }
     if (ui.home_t && !(btn >> B_HOME & 1u)) {
-        ui.home_t = 0;
-        if (ui.was_home)
+        if (held(now, ui.home_t, TAP_HOME))
+            app_say("CANCELLED", "nothing changed. Tap HOME: MISCHIEF");
+        else if (ui.was_home)
             go_page(PAGE_MISCHIEF);
+        ui.home_t = 0;
     }
     if (ui.home_t && held(now, ui.home_t, HOLD_MS)) {
         ui.home_t = 0;
@@ -1728,25 +1740,26 @@ static const char *turned_says(uint32_t k)
 static const char *yours_says(void)
 {
     static char t[sizeof ui.sub];
-    uint32_t step = next_step(), air = step == STEP_OUT ? 0 : music_aloft(&seen, 0), n = air ? air : seen.puts.in;
+    uint32_t step = next_step(), air = step == STEP_OUT ? 0 : music_aloft(&seen, 0), n = air ? air : music_rings(&seen, seen.puts.in);
     if (!ui.playing)
         return 0;
     if (!n && step == STEP_AIR_OUT)
-        return "his answer, fading. Hold HOME: out";
+        return "his answer, fading. Hold HOME: remove";
+    if (step == STEP_BACK)
+        return !ui.out_n ? "answer removed. Hold HOME: put back" : ui.out_n == 1u ? "note removed. Hold HOME: put back" : "notes removed. Hold HOME: put back";
     if (!n)
         return seen.mine && step == STEP_SONG && !back.undone && back.of == LEARNED ? "your tune. Hold HOME: the old one" : 0;
     n = join(t, join(t, 0, sizeof t, "yours: "), sizeof t, num(n));
     n = join(t, n, sizeof t, air ? ", fading" : ", staying");
     if (step == STEP_AIR_OUT || step == STEP_OUT)
-        join(t, n, sizeof t, ". Hold HOME: out");
+        join(t, n, sizeof t, ". Hold HOME: remove");
     return t;
 }
 
 /* A button is down that means something else when it stays down: 0..100, how near that is, and what it will be. Not for the first moment: a tap flashes nothing */
-#define TAP_MS 180u
 static uint32_t holding(uint32_t now, const char **big, const char **small)
 {
-    if (ui.home_t && held(now, ui.home_t, TAP_MS)) {
+    if (ui.home_t && held(now, ui.home_t, TAP_HOME)) {
         *big = "KEEP HOLDING";
         *small = step_says();
         return least((now - ui.home_t) * 100u / HOLD_MS, 100u);
@@ -1811,12 +1824,12 @@ static void draw(uint32_t now)
     view.notes = NOTES_SAY[pref.notes % NNOTES_IN];
     view.zooming = now < ui.zoom_until;
     view.help = &ui.card;
-    view.next = now < ui.select_until ? 0 : ui.paws_back ? "let go: back" : NEXT[ui.page];
+    view.next = now < ui.select_until ? 0 : ui.paws_back ? PAWS_HELD : NEXT[ui.page];
     for (i = 0; i < NLEANS; i++) {
         view.lean[i] = (uint8_t)lean_at(i);
-        view.leaning[i] = (uint8_t)(snd_leaning(i) * 100.0f + 0.5f);
     }
-    view.yours = (uint8_t)(next_step() == STEP_OUT ? 0 : music_aloft(&seen, 0));
+    view.yours = (uint8_t)music_aloft(&seen, 0);
+    view.woven = (uint8_t)music_rings(&seen, seen.puts.in);
     view.hold = holding(now, &says_big, &says_small);
     if (says_big) {                      /* a hold is being counted, and this is what it is going to do */
         view.big = says_big;
@@ -1845,13 +1858,15 @@ static void draw(uint32_t now)
         view.big = ui.say;
         view.small = ui.sub;
     } else if (ui.page == PAGE_PAWS && ui.lean_keys) {
-        static const char *const DOES[NLEANS] = {"it sways. Let go: as it was", "it opens up. Let go: as it was", "echoes, and a big room. Let go: home", "it ducks on the beat. Let go: steady"};
+        static char t[FOOT_MAX];         /* the name stays what the page is, and how to leave it beside that: this line is the white keys' */
         uint32_t n = 0, k = 0;
         for (i = 0; i < NLEANS; i++)
             if (lean_at(i))
                 n++, k = i;
-        view.big = n > 1u ? "TOGETHER" : LEAN[k];
-        view.small = n > 1u ? "let go, and it is as the knobs say" : DOES[k];
+        view.big = PAGE[PAGE_PAWS].name;
+        n = join(t, join(t, 0, sizeof t, n > 1u ? num(n) : LEAN[k]), sizeof t, n > 1u ? " at once" : "");
+        join(t, n, sizeof t, ". Release to return");
+        view.small = t;
     } else if (held_pet()) {
         view.big = THEIR_NAME[ui.pet - 1u];
         view.small = pet_has();
@@ -1866,7 +1881,7 @@ static void draw(uint32_t now)
             view.small = yours_says();
         if (now < ui.vibe_until)
             view.small = set.ph.caught ? "and the tune you caught came along" : VIBES[set.vibe].what;
-        if (hint(now))
+        if (hint(now) && next_step() != STEP_BACK)       /* (that one is over in ten seconds) */
             view.small = hint(now);
     } else {
         view.big = PAGE[ui.page].name;
@@ -2240,17 +2255,23 @@ int app_expect(const char *what, int *got)
         for (i = 0; i < ALL_PAGES; i++)                  /* a name, and where its button goes next */
             if (NEXT[i])
                 FITS(&UI_TEXT, NEXT[i], 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, PAGE[i].name));
-        FITS(&UI_TEXT, "let go: back", 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, "PAWS ON"));
+        FITS(&UI_TEXT, PAWS_HELD, 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, "PAWS ON"));
         for (i = 0; i < 4u; i++)
+            {
             FITS(&UI_LABEL, LEAN[i], COLUMN_W - 2 * NEAR);
+            FITS(&UI_TEXT, LEAN_KEY[i], COLUMN_W - NEAR);
+        }
         FITS(&UI_TEXT, "yours 24", LED_X - NEAR - INSET - 2 * NEAR - 11);
-        FITS(&UI_TEXT, "yours: 24, staying. Hold HOME: out", 240 - 2 * INSET);
-        FITS(&UI_TEXT, "24 more of yours. Hold HOME again", 240 - 2 * INSET);
-        FITS(&UI_BODY, "Takes out your last 24 notes", HELP_WIDE);
-        FITS(&UI_BODY, "Brings back the learned tune", HELP_WIDE);
+        FITS(&UI_TEXT, "yours: 24, staying. Hold HOME: remove", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "removes your 24 notes, and his answer", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "the learned tune. Hold on: clean slate", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "24 more of yours. Hold HOME: remove", 240 - 2 * INSET);
+        FITS(&UI_BODY, "Removes your last 24 notes", HELP_WIDE);
+        FITS(&UI_BODY, "Back to before the learned tune", HELP_WIDE);
         FITS(&UI_BODY, "Puts your notes back in", HELP_WIDE);
         for (i = 0; i < NRULES; i++)
-            FITS(&UI_LABEL, RULE[i], 2 * (COLUMN(0) - NEAR));
+            FITS(&UI_LABEL, RULE[i], i ? 2 * (COLUMN_W - NEAR) - text_w(&UI_LABEL, RULE[i - 1u]) : 2 * (COLUMN(0) - NEAR));
+        *got += sizeof "the learned tune. Hold on: clean slate" > sizeof ui.sub || sizeof "yours: 24, staying. Hold HOME: remove" > sizeof ui.sub;    /* (cut short is not a fit) */
         for (i = '0'; i <= '9'; i++)                     /* and a value that counts up stands still */
             *got += UI_TITLE.adv[i - 32u] != UI_TITLE.adv['0' - 32];
 #undef FITS
