@@ -127,7 +127,7 @@ instruments, not for finding.
 A browser keeps boxes for each address separately. What you made at `localhost` or on a preview doesn't turn up at `ifitfitsitsits.cc`, and nothing moves or erases it. Before you make the real address
 your main one:
 
-1. At the old address, open Play and switch it on. **Save every box**, and **Save to this computer** for what's playing.
+1. At the old address, open Play and switch it on. **Save every box**: what's playing is in the same zip.
 2. Unzip that.
 3. At `https://ifitfitsitsits.cc/play/`, open each file and put it in a box.
 4. Check them there before you clear anything at the old address.

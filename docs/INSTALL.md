@@ -21,7 +21,8 @@ Installing replaces the firmware on your FM-1. It can also overwrite sounds and 
 1. **Get a copy of your current firmware.** M-VAVE's own is on [their download page](https://www.m-vave.com/download). For anything else, get the installer
    or package from whoever makes it.
 2. **Back up your sounds and songs** using that firmware's own tool, if it has one. Open the backup and check your work is really in there.
-3. **Updating Zoomies?** Use "Save every box" on the Play page first. **Coming from 1.3.0-beta1 or older, the sixteen boxes are emptied, once,** and the new version can't open those tunes.
+3. **Updating Zoomies?** Save the FM-1's boxes first. On the Play page, under "Working with", choose **An FM-1 over USB** and press Connect. Then press "Save every box", and check that it says "on your FM-1".
+   Without that step you'd be saving the boxes in your browser. [Backing up and putting back](MANUAL.md#back-up-your-boxes). **Coming from 1.3.0-beta1 or older, the sixteen boxes are emptied, once,** and the new version can't open those tunes.
 
 > **You need both kinds of backup.** A zip of your boxes holds your creations, but can't bring back a firmware. A firmware package does the opposite.
 
@@ -40,12 +41,12 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 
 ## Update
 
-Save every box to your computer, then install the new version the same way.
+[Save the FM-1's boxes](MANUAL.md#back-up-your-boxes) to your computer, then install the new version the same way.
 
 **From 1.5.0-beta1, your boxes should still be there,** and sound the same. From 1.4.0-beta1 too, a little different.
 
-**From 1.3.0-beta1 or older, it empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. The copies
-only open in the older version.
+**From 1.3.0-beta1 or older, it empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. A copy
+of them is a keepsake: the Play page can't open those files or put them back, even into the older version.
 
 Going back to an older version? It won't open creations made by a newer one, and it won't write over them either. **So it plays, but can't save your place or any box** until you update again.
 
