@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """tools/fm1_session.py against the simulator, and against an FM-1 that stops answering: it only asks, it keeps what it has, and it gives up."""
 import argparse
+import concurrent.futures
 import json
 import shutil
 import signal
@@ -272,6 +273,83 @@ p.send_signal(signal.SIGINT)
 p.wait(20)
 fm1.check("Ctrl-C ends it well", p.returncode == 0 and kinds(at)[-1] == "end" and (at / "summary.md").exists() and "Ctrl-C" in (at / "summary.md").read_text(), (p.returncode, kinds(at)))
 fm1.check("the note and the copy are in it", "note" in kinds(at) and len(list(at.glob("now-*.zoomies"))) == 1, kinds(at))
+
+# a port that never lets go, and keeps Python to itself meanwhile, as python-rtmidi's did once: then no signal and no thread of ours is heard any more
+STUCK = """
+import ctypes, os, runpy, sys
+tool, flag, sys.argv = sys.argv[1], sys.argv[2], sys.argv[1:2] + sys.argv[3:]
+sys.path.insert(0, os.path.join(os.path.dirname(tool), "..", "base", "tools"))
+import fm1_companion as C
+send = C.ServeLink.send
+def cut(self, pkt):
+    if os.path.exists(flag):
+        self.p.kill()
+        self.p.wait()
+        raise OSError("the cable, in a test")
+    return send(self, pkt)
+def close(self):
+    while True:
+        ctypes.PyDLL(None).sleep(1000)
+C.ServeLink.send, C.ServeLink.close = cut, close
+runpy.run_path(tool, run_name="__main__")
+"""
+
+
+def stuck(name, end):
+    """a session whose port never closes, ended by end(process, flag) -> (its exit code or None: it never ended, its folder, what it said)"""
+    box, flag = OUT / name, OUT / (name + ".flag")
+    flag.with_suffix(".sim").mkdir()
+    p = subprocess.Popen([sys.executable, "-u", "-c", STUCK, TOOL[-1], str(flag), "start", name, "--every", "1", "--to", str(box), "--serve-cmd", f"{fm1.HOST} --serve {flag.with_suffix('.sim')}"],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    at = Path(p.stdout.readline().strip())
+    end_by = time.monotonic() + 20
+    while time.monotonic() < end_by and (not (at / "log.jsonl").exists() or "sample" not in kinds(at)):
+        time.sleep(0.05)
+    end(p, flag)
+    try:
+        said = p.communicate(timeout=15)[0]
+        return p.returncode, at, said
+    except subprocess.TimeoutExpired:
+        p.kill()
+        return None, at, p.communicate()[0]
+
+
+def typed_q(p, flag):
+    p.stdin.write("q\n")
+    p.stdin.flush()
+
+
+with concurrent.futures.ThreadPoolExecutor() as both:
+    q, cable = both.submit(stuck, "stuck-end", typed_q), both.submit(stuck, "stuck-lost", lambda p, flag: flag.touch())
+code, at, said = q.result()
+fm1.check("a port that never closes: q still ends it", code == 0 and kinds(at)[-1] == "end", (code, said))
+fm1.check("with its summary, and what to paste", (at / "summary.md").exists() and "you ended it" in (at / "summary.md").read_text() and f"Read the FM-1 session in {at}" in said, said)
+code, at, said = cable.result()
+fm1.check("nor when the cable was out: it ends by itself", code == 1 and kinds(at)[-1] == "gap", (code, kinds(at), said))
+fm1.check("and there is a summary then, too, and it said where", (at / "summary.md").exists() and f"Read the FM-1 session in {at}" in said, said)
+
+# and how a real one is closed, so that it does let go: the callback first, and what it uses is kept until the port is shut
+class Port:
+    """python-rtmidi's MidiIn, as far as closing goes"""
+    __slots__ = "did", "used"
+
+    def __init__(self):
+        self.did, self.used = [], ["what the callback uses"]
+
+    def cancel_callback(self):
+        used, self.used = self.used, None
+        self.did.append("off" if sys.getrefcount(used) > 2 else "off, and what it uses is gone")          # (more than here: somebody still has it)
+
+    def close_port(self):
+        self.did.append("shut")
+
+    def delete(self):
+        self.did.append("gone")
+
+
+port = Port()
+S.close_input(argparse.Namespace(_rt=port))
+fm1.check("a real port: its callback is off before it is shut, and what that uses is kept", port.did == ["off", "shut", "gone"], port.did)
 
 # every box out, and in again
 link = sim()
