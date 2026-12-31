@@ -54,7 +54,7 @@ static void begin(uint32_t vibe, uint32_t seed)
         c.ph.seed = seed;
         c.ph.song = 1;
         creation_fresh(&c, vibe);
-        play_become(&c);
+        play_become(&c, 0);
         play_cmds();
     }
     mus.zoom = v->zoom;

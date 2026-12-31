@@ -46,7 +46,7 @@ _Static_assert(TRACK_Y - 4 - (LABEL_Y + UI_LABEL_CAP) >= NEAR && KNOBS_H > TRACK
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (148 - (int32_t)(d) * 11 / 2)   /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice) */
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, PAGE_RULES, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice; the rules: three times) */
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
@@ -69,6 +69,9 @@ typedef struct {
     uint32_t page;
     const char *knob[4];                 /* the page's four */
     uint8_t value[4], lit;               /* 0..100; which one is being turned, 4 none */
+    const char *word[4];                 /* .. in words, where a number says nothing */
+    const char *next;                    /* the button that goes on from here, and to what. 0: the page dots */
+    uint8_t yours, hold;                 /* notes of yours in the air; a hold being counted, 0..100 */
     const char *big, *right, *small;     /* the foot: a name, its value, and what it is in other words */
     const uint8_t *p;                    /* every control, 0..100 */
     uint32_t bpm;
@@ -270,6 +273,12 @@ static void strand(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c)  
 static void centred(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
 {
     cv_text(x - text_w(f, s) / 2, y, f, s, c);
+}
+
+static void hoop(int32_t x, int32_t y, int32_t r, uint16_t c, uint16_t in)
+{
+    dot(x, y, r, c);
+    dot(x, y, r - 2, in);
 }
 
 /* ---------------------------------------------------------- the middles --- */
@@ -578,6 +587,12 @@ static void middle_room(const view_t *w)
     int zed_up = up && !flee && music_awake(m, WHO_ZED) && fixed < 40u;
     int32_t look = backdrop(w);
     uint16_t note = music_awake(m, WHO_PANCAKE) ? v->yarn : mix(v->ground, v->soft, 8);
+    if (up && len) {                                     /* now: left to right is time, and this is how far it has got */
+        int32_t x = STEP_X(tune_step(m));
+        cv_rect(x, KNOBS_H + 20, 1, 154 - KNOBS_H - 20, faint);
+        for (s = 0; s < 5u; s++)
+            cv_rect(x - (int32_t)s, 154 + (int32_t)s, 2 * (int32_t)s + 1, 1, ink_of(v));
+    }
     for (s = 0; s <= MUS_STEPS; s += 4u)                 /* the beats, and the bar */
         cv_rect(STEP_X(s) - 4, 154, s % 16u ? 2 : 3, s % 16u ? 2 : 5, faint);
     if (!len)
@@ -627,10 +642,24 @@ static void middle_room(const view_t *w)
             dot(x, y, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : note);
         else if (s < len && !m->led)
             cv_rect(x, y, 2, 2, faint);                  /* a ghost: ZOOMIES brings it in */
-        if (m->keep[s]) {                                /* yours: a ring that wears thin */
+        for (i = 0; i < m->puts.in; i++)                 /* yours, in a caught tune: a dot like the others, in a ring. It stays */
+            if (m->puts.put[i].step == s && s < len && !m->led) {
+                hoop(x, y, 7, C_WHITE, v->ground);
+                dot(x, y, 3, ago < 12u ? C_WHITE : note);
+                break;
+            }
+        if (m->keep[s]) {                                /* in the air: a ring with nothing in it, smaller every time round. His answer has ears */
+            int his = (int)(m->reply >> s & 1u);
+            int32_t big = m->keep[s] > 3u ? 5 : m->keep[s] > 1u ? 4 : 3;
             y = DEG_Y(m->drop[s]);
-            dot(x, y, 4, m->keep[s] > 2u ? C_WHITE : v->soft);
-            dot(x, y, 2, v->ground);
+            if (his)
+                for (i = 0; i < 3u; i++) {
+                    cv_rect(x - big, y - big - 2 + (int32_t)i, 1 + (int32_t)i, 1, v->yarn);
+                    cv_rect(x + big - (int32_t)i, y - big - 2 + (int32_t)i, 1 + (int32_t)i, 1, v->yarn);
+                }
+            hoop(x, y, big, his ? v->yarn : C_WHITE, v->ground);
+            if (!his && m->keep[s] > MUS_KEEP && m->now - m->treat_t < 144u)
+                centred(x < 14 ? 14 : x, AT(y > 66 ? y - 16 : y + 10, UI_TEXT), &UI_TEXT, "you", C_WHITE);
         }
     }
     if (up) {
@@ -868,6 +897,18 @@ static void middle_pets(const view_t *w)
     centred(120, AT(118, UI_TEXT), &UI_TEXT, t, ink_of(v));
 }
 
+static void middle_rules(const view_t *w)        /* each under its knob, in words; and Zed, whose rules they are */
+{
+    static const char *const WHAT[4][3] = {{"who else", "may throw", "yarn"}, {"do hearts", "nudge", "the music"}, {"when you", "switch on", ""}, {"", "", ""}};
+    uint32_t i, k;
+    for (i = 0; i < 4u && w->word[i]; i++) {
+        for (k = 0; k < 3u; k++)
+            centred(COLUMN(i), AT(62 + (int32_t)k * 14, UI_TEXT), &UI_TEXT, WHAT[i][k], ink_of(w->v));
+        centred(COLUMN(i), AT(112, UI_LABEL), &UI_LABEL, w->word[i], w->lit == i ? C_WHITE : w->v->yarn);
+    }
+    sit(ZED, 184, FLOOR_Y, !w->m->playing, w->v->soft);
+}
+
 static void middle_band(const view_t *w)
 {
     const vibe_t *v = w->v;
@@ -901,7 +942,7 @@ static void knobs(const view_t *w)
         yarn(at, TRACK_Y, 6, C_WHITE, w->v->yarn, (uint32_t)at / 5u);
         return;
     }
-    for (i = 0; i < 4u; i++) {
+    for (i = 0; i < 4u && w->knob[i][0]; i++) {
         int32_t x = COLUMN(i), at = x - 22 + (int32_t)w->value[i] * 44 / 100;
         int lit = w->lit == i;
         int on = lit || (w->only >> i & 1);              /* (a pet's key is held, and this one isn't theirs: fainter) */
@@ -929,6 +970,8 @@ static void foot(const view_t *w)
 {
     const vibe_t *v = w->v;
     uint32_t i;
+    if (w->hold)                         /* the ledge fills up as a hold is counted: let go before it is full, and it doesn't happen */
+        cv_rect(0, FLOOR_Y, 240 * (int32_t)w->hold / 100, FLOOR_H + 1, C_WHITE);
     cv_text(INSET, AT(NAME_Y, UI_TITLE), &UI_TITLE, w->big, w->lit < 4u ? C_WHITE : v->yarn);
     cv_text(INSET, AT(SMALL_Y, UI_TEXT), &UI_TEXT, w->small, ink_of(v));
     if (w->right)
@@ -936,6 +979,8 @@ static void foot(const view_t *w)
     else if (w->page == PAGE_ROOM && text_w(&UI_TEXT, w->small) <= PAWS_X - INSET - 2 * NEAR)
         for (i = 0; i < 5u; i++)                         /* ZOOMIES */
             paw(PAWS_X + (int32_t)i * 13, SMALL_Y, w->m->zoom >= 10u + i * 20u ? v->yarn : mix(v->ground, v->soft, 6));
+    else if (w->next && w->lit > 3u)     /* there is more behind the same button */
+        cv_text(240 - INSET - text_w(&UI_TEXT, w->next), AT(NAME_Y + 2, UI_TEXT), &UI_TEXT, w->next, ink_of(v));
     else if (w->page != PAGE_ROOM && w->page < NPAGES && text_w(&UI_TITLE, w->big) <= PAGES_X - INSET - 2 * NEAR)
         for (i = 0; i < NPAGES; i++)                     /* which page: beside its name, where no words reach */
             dot(PAGES_X + 3 + (int32_t)i * 7, NAME_Y + UI_TITLE_CAP / 2, i == w->page ? 3 : 1, i == w->page ? v->yarn : v->soft);
@@ -948,6 +993,16 @@ static void chip(int32_t x, int32_t y, int32_t wide, uint16_t paper)
     cv_rect(x + 1, y, wide - 2, STATUS_H, paper);
 }
 
+static void says_yours(char *t, uint32_t n)      /* "yours 3" */
+{
+    const char *a = "yours ", *d = digits(n);
+    while (*a)
+        *t++ = *a++;
+    while (*d)
+        *t++ = *d++;
+    *t = 0;
+}
+
 static void status(const view_t *w)
 {
     const vibe_t *v = w->v;
@@ -957,6 +1012,17 @@ static void status(const view_t *w)
         wide = text_w(&UI_TEXT, SAYS_UNSAVED) + 2 * NEAR;
         chip(help ? 240 - INSET - wide : INSET, help ? high : y, wide, RGB(184, 32, 44));
         cv_text((help ? 240 - INSET - wide : INSET) + NEAR, AT((help ? high : y) + 3, UI_TEXT), &UI_TEXT, SAYS_UNSAVED, C_WHITE);
+    }
+    if (!w->unsaved && (w->page == PAGE_ROOM || w->page == PAGE_MISCHIEF) && w->m->playing && (w->yours || w->m->puts.in)) {   /* what the rings are, beside one */
+        char t[12];
+        int32_t x = INSET + 8;
+        says_yours(t, w->yours ? w->yours : w->m->puts.in);
+        wide = text_w(&UI_TEXT, t) + 2 * NEAR + 11;
+        chip(INSET, y, wide, mix(v->ground, v->soft, 4));
+        hoop(x, y + STATUS_H / 2, 4, C_WHITE, mix(v->ground, v->soft, 4));
+        if (!w->yours)
+            dot(x, y + STATUS_H / 2, 1, v->yarn);
+        cv_text(INSET + NEAR + 11, AT(y + 3, UI_TEXT), &UI_TEXT, t, C_WHITE);
     }
     if (w->led && w->page != PAGE_BAND) {
         wide = text_w(&UI_TEXT, SAYS_LED) + 2 * NEAR;
@@ -1023,6 +1089,7 @@ static void screen_draw(const view_t *w)
         case PAGE_CREW: middle_crew(w); break;
         case PAGE_BOXES: middle_boxes(w); break;
         case PAGE_PETS: middle_pets(w); break;
+        case PAGE_RULES: middle_rules(w); break;
         case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }

@@ -12,7 +12,7 @@ typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /
 /* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
  * buttons (B_*); the black keys, left to right */
 enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
-       ASK_BTN, ASK_BLACK = ASK_BTN + NB, NASK = ASK_BLACK + 11 };
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, NASK = ASK_RULE + 3 };
 static const ask_t ASK[NASK] = {
     [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
 #define KNOB(p) [ASK_KNOB + (p)]
@@ -56,18 +56,18 @@ static const ask_t ASK[NASK] = {
     [ASK_SELECT] = {G, "SELECT: PAGES", {"Turns the page. The screen", "names the new jobs of", "KNOBS 1 to 4. No sound", "changes. Now pet me."}},
     [ASK_ALGO] = {ZED, "ALGORITHM: ZOOMIES", {"How busy we are. Right:", "more notes, and more leaps", "and trips. Left: only what", "holds it up. Lovely."}},
     [ASK_PRESETS] = {PANCAKE, "PRESETS: PLACES", {"Eight places, each with its", "own sound, speed and mood.", "Your own songs are in the", "boxes: press SAVE."}},
-    [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"Throw a few notes, then", "stop: I throw them back!", "The same again? Then it's", "our tune, and it stays."}},
+    [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"A ring is one of yours: it", "fades in a while. Throw a", "few, stop: I throw them back.", "Twice the same: our tune!"}},
     [ASK_TAP] = {ZED, "WHITE KEYS: TAP TEMPO", {"Tap any of them in time:", "that's our speed. Hold one", "a second: speed, key, mood", "and swing go back to normal."}},
     [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
     [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
 #define BTN(b) [ASK_BTN + (b)]
     BTN(B_FX) = {PANCAKE, "FX: SPACE", {"ECHO, GAP (its timing),", "ROOMY, and PUMP, breathing", "with the beat. Hold: whose", "notes from outside we play."}},
-    BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel.", "Hold: our moods in the", "music, or out of it. Hmph."}},
+    BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel. A", "third time: house rules.", "Hold: moods in, or out."}},
     BTN(B_ENV) = {G, "ENV: TOUCH", {"Knobs for how each note", "starts and ends (envelope):", "soft or sharp, short or", "long. Be gentle."}},
     BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
     BTN(B_EDIT) = {ZED, "EDIT: TONE, CLAWS", {"Once: TONE, what the sound", "is made of. Again: CLAWS,", "how rough it is. I sharpen", "mine daily."}},
     BTN(B_GLO) = {G, "GLO: BAND, ASK", {"Tap: speed, key and mood,", "to fit in with a band.", "Hold it, touch something:", "we explain. Hi."}},
-    BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: undo a new", "tune, place or box. Keep", "holding: a clean slate."}},
+    BTN(B_HOME) = {ZED, "HOME: ROOM, UNDO", {"Tap: our room. There, tap:", "MISCHIEF. Hold: your notes", "out, or undo. The screen", "says which, before it does."}},
     BTN(B_SAVE) = {G, "SAVE: BOXES", {"Shows 16 boxes, one for", "each white key. Nothing is", "packed until you press one.", "An empty one is safest."}},
     BTN(B_ARP) = {ZED, "ARP: SURPRISE", {"Tap: a new tune. Hold: a", "new sound, same tune.", "Miss the old one? I do.", "Hold HOME: it's back."}},
     BTN(B_SEQ) = {ZED, "SEQ: CATCH", {"Holds our patterns still,", "just so. Again: free. Too", "late? Hold: 4 bars back,", "then further. I remember."}},
@@ -89,12 +89,15 @@ static const ask_t ASK[NASK] = {
     BLACK(10) = {G, "BLACK 10: DIVE", {"Hold: everything goes", "under water, dark and", "echoey. Let go: up for air.", "It's not a bath. I checked."}},
     BLACK(11) = {PICKLES, "BLACK 11: BIG DROP", {"Me again! Same as REC: it", "builds, a tiny quiet, then", "laps of the whole room!", "Pancake comes too."}},
 #undef BLACK
+    [ASK_RULE] = {PANCAKE, "KNOB 1: NOTES IN", {"Who else may throw yarn: a", "keyboard in the MIDI jack,", "a computer on USB too, or", "nobody. Holding FX does it."}},
+    [ASK_RULE + 1] = {G, "KNOB 2: MOODS", {"Whether how we feel nudges", "the music a little, or is", "just for show. Holding SEL", "does the same. I feel fine."}},
+    [ASK_RULE + 2] = {PICKLES, "KNOB 3: START", {"Whether we play as soon as", "you switch on, or wait for", "PLAY. Holding PLAY does the", "same. I'm always ready!"}},
 };
 
 /* Where the tune is G's a few of these are otherwise: the last that fits is the one shown */
 enum { OF_ALL, OF_G };
 static const struct { uint8_t about, whose; ask_t card; } ASK_ELSE[] = {
-    {ASK_YARN, OF_G, {PANCAKE, "WHITE KEYS: YARN", {"Throw a few notes, then", "stop: I throw them back!", "The same again? Then G", "makes it his tune. Wow."}}},
+    {ASK_YARN, OF_G, {PANCAKE, "WHITE KEYS: YARN", {"A ring is one of yours: it", "fades in a while. Throw a", "few, stop: I throw them back.", "Twice the same: G's tune."}}},
     {ASK_KNOB + P_PANCAKE, OF_G, {PANCAKE, 0, {"How loud I am: your yarn,", "and what I say back to G.", "The tune's his, down here.", "I'm being very good."}}},
     {ASK_KNOB + P_G, OF_G, {G, 0, {"How loud I am. Here the", "tune is mine, so all the", "way left there isn't much", "of one. Think about it."}}},
     {ASK_BLACK, OF_G, {G, "BLACK 1: G, THE TUNE", {"Sends me to bed, or gets", "me up. The tune is mine", "here. Without me there", "isn't one. Just saying."}}},
@@ -114,7 +117,7 @@ static const ask_t *ask_card(uint32_t about, uint32_t whose)    /* whose: OF_ALL
 /* how it is right now */
 enum { NOTE_NONE, NOTE_IN_BED, NOTE_RESTING, NOTE_DOG_UP, NOTE_DOG_ASLEEP, NOTE_AWAKE, NOTE_CLOCK, NOTE_CLOCK_TAP, NOTE_CAUGHT, NOTE_WANDERS,
        NOTE_CAUGHT_STAYS, NOTE_CAUGHT_STILL, NOTE_CAUGHT_ALONG, NOTE_CAUGHT_GOES, NOTE_TOO_CALM, NOTE_STILL, NOTE_NO_ECHO, NOTE_NO_UNDO, NOTE_UNSAVED,
-       NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
+       NOTE_NEWER, NOTE_NAPPING, NOTE_STARTS_ASLEEP, NOTE_STARTS_UP, NOTE_SONG, NOTE_LOOP, NOTE_MOODS_IN, NOTE_MOODS_OUT, NOTE_W0, NOTE_W1, NOTE_W2, NOTE_W3,
        NOTE_G0, NOTE_G1, NOTE_G2, NOTE_G3, NOTE_G4, NOTE_G5, NOTE_LOCKED, NOTE_MINE, NOTE_NOBODY, NOTE_HIS, NOTE_NOTES_JACK, NOTE_NOTES_ALL, NOTE_NOTES_NONE, NOTE_FREE_STILL, NNOTES };
 static const char *const NOTE[NNOTES] = {
     [NOTE_IN_BED] = "Now: in bed, so silent.", [NOTE_RESTING] = "Now: resting, in this part.", [NOTE_DOG_UP] = "Now: awake, so no chords.",
@@ -126,7 +129,7 @@ static const char *const NOTE[NNOTES] = {
     [NOTE_STILL] = "Now: AMOUNT is at nothing.", [NOTE_NO_ECHO] = "Now: ECHO is all the way down.",
     [NOTE_NO_UNDO] = "Now: nothing to undo yet.", [NOTE_UNSAVED] = "Not saved yet! Leave it on.",
     [NOTE_NEWER] = "Locked: update Zoomies first.", [NOTE_NAPPING] = "Now: napping. PLAY wakes us.",
-    [NOTE_STARTS_ASLEEP] = "Now: starts asleep.", [NOTE_SONG] = "Now: a song.", [NOTE_LOOP] = "Now: a loop.",
+    [NOTE_STARTS_ASLEEP] = "Now: starts asleep.", [NOTE_STARTS_UP] = "Now: starts playing.", [NOTE_SONG] = "Now: a song.", [NOTE_LOOP] = "Now: a loop.",
     [NOTE_MOODS_IN] = "Now: moods in the music.", [NOTE_MOODS_OUT] = "Now: moods just for show.",
     [NOTE_W0] = "Now: brightness.", [NOTE_W1] = "Now: pitch.", [NOTE_W2] = "Now: growl.", [NOTE_W3] = "Now: wave shape.",
     [NOTE_G0] = "Now: 1/4 of a beat.", [NOTE_G1] = "Now: 1/3 of a beat.", [NOTE_G2] = "Now: 1/2 a beat.", [NOTE_G3] = "Now: 3/4 of a beat.",

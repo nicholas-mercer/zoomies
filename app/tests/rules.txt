@@ -1,0 +1,83 @@
+# The same button goes on to its next page, and says to what. HOUSE RULES: what the holds have always changed, to see and to turn.
+wait 1200
+tap EDIT
+wait 60
+expect page 1
+shot tone.png
+tap EDIT
+wait 60
+expect page 2
+# slowly or quickly: there is no double tap, so no wrong speed
+tap EDIT
+tap EDIT
+tap EDIT
+wait 60
+expect page 1
+tap SEL
+wait 60
+expect page 6
+shot crew.png
+tap SEL
+wait 60
+expect page 11
+shot hearts.png
+listen
+tap SEL
+wait 60
+expect page 12
+said HOUSE RULES
+shot rules.png
+expect notes 0
+turn K1 1
+wait 60
+expect notes 1
+expect foot:NOTES_IN_ALL 1
+shot rule.png
+turn K1 5
+wait 60
+expect notes 1
+turn K1 -1
+turn K1 -1
+wait 60
+expect notes 2
+turn K1 1
+wait 60
+expect notes 0
+expect moodsoff 0
+turn K2 -1
+wait 60
+expect moodsoff 1
+turn K2 1
+turn K2 1
+wait 60
+expect moodsoff 0
+turn K3 -1
+wait 60
+expect asleep 1
+turn K3 1
+wait 60
+expect asleep 0
+tap HOME
+wait 60
+# the fourth does nothing, and no sound was touched on the way
+expect p27 52
+tap SEL
+tap SEL
+tap SEL
+wait 60
+expect page 12
+turn K4 5
+wait 60
+expect p27 52
+tap SEL
+wait 60
+expect page 6
+# a hold still does the same
+press FX
+wait 1400
+release FX
+wait 60
+expect notes 1
+tap HOME
+wait 60
+expect page 0

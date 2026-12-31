@@ -155,9 +155,9 @@ back = stay + ["tap HOME", W]
 crew = lambda *w: CREW + ask + cards(("turn K1 3", w[0]), ("turn K3 3", w[1])) + back
 mischief = MIS + ask + cards(("turn K1 3", "Far left: never"), ("turn K4 3", "Then they drift")) + back
 untouched = ["expect yarn 0", "expect caught 0", "expect mine 0", "expect seed 7", "expect p0 50"]
-add("the pets' own words", "wait 1200", "listen", ask, cards(("tapkey w3", "The same again? Then it's our tune, and it stays"), ("tap SEQ", "Holds our patterns still"),
+add("the pets' own words", "wait 1200", "listen", ask, cards(("tapkey w3", "Twice the same: our tune"), ("tap SEQ", "Holds our patterns still"),
     ("tapkey b0", "No me, no bass"), ("tapkey b1", "I'm the tune!")), stay, mischief, crew("the tune, and your yarn", "the bass."), untouched)
-add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "Then G makes it his tune"), ("tapkey b0", "The tune is mine here"),
+add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "Twice the same: G's tune"), ("tapkey b0", "The tune is mine here"),
     ("tapkey b1", "G has the tune here")), stay, crew("your yarn, and what I say back", "Here the tune is mine"), mischief,
     "expect bed 0", "expect yarn 0", "expect mine 0", "expect toy 0")
 

@@ -405,6 +405,56 @@ static void caught_and_yarn(void)        /* in what you caught a white key goes 
     NEED(!memcmp(&was, &m.ph, sizeof was) && !m.nheard, "napping, and it was listening");
 }
 
+static void yours_out(void)              /* what you put into a caught tune comes out a handful at a time, and what was there is back to the bit; and in again. Yarn in the air, too */
+{
+    uint32_t s, i, r;
+    for (s = 1; s <= 40u; s++) {
+        static music_t m;
+        phrase_t was, with;
+        uint32_t many, hands = 0, total;
+        start(&m, s, s % WORLDS, 50);
+        to_bar(&m, 4);
+        music_catch(&m, 1);
+        run(&m, s * 7u, -1);
+        music_take(&m, &was);
+        for (r = s, i = 0; i < 4u; i++) {
+            for (many = 1u + (s + i) % 5u; many--; run(&m, 30, -1)) {
+                r = r * 1664525u + 1013904223u;
+                music_drop(&m, r >> 28, 100);
+            }
+            run(&m, 24u * 18u, -1);
+        }
+        total = m.puts.in;
+        music_take(&m, &with);
+        for (; m.puts.in; hands++) {
+            many = music_handful(&m), i = m.puts.in;
+            music_take_out(&m);
+            NEED(many && m.puts.in == i - many, "yours, seed %u: a handful of %u, and %u of %u left", s, many, m.puts.in, i);
+        }
+        NEED(hands == 4u && m.puts.out == total, "yours, seed %u: %u handfuls of 4, %u of %u out", s, hands, m.puts.out, total);
+        NEED(!memcmp(was.cur, m.cur, sizeof was.cur) && !memcmp(was.home, m.home, sizeof was.home), "yours, seed %u: out, and it isn't as it was caught", s);
+        music_put_back(&m);
+        NEED(!memcmp(with.cur, m.cur, sizeof with.cur) && !memcmp(with.home, m.home, sizeof with.home) && m.puts.in == total, "yours, seed %u: in again, and not as it was", s);
+        /* the air: as if never thrown, whoever else is waiting to play */
+        start(&m, s, s % WORLDS, 60);
+        to_bar(&m, 3);
+        music_drop(&m, s % 16u, 100);
+        run(&m, 24u * 3u + s, -1);
+        i = music_aloft(&m, 0);
+        music_clear_air(&m);
+        NEED(i == 1u && !music_aloft(&m, 0) && !music_aloft(&m, 1) && !m.nheard, "yours, seed %u: still in the air", s);
+        run(&m, 24u * 40u, -1);
+        NEED(!m.reply, "yours, seed %u: he answered what was taken back", s);
+        music_drop(&m, 4, 100);
+        run(&m, 24u * 5u, -1);
+        music_clear_air(&m);
+        music_air_back(&m);
+        NEED(music_aloft(&m, 0) == 1u, "yours, seed %u: it didn't come back", s);
+        run(&m, 24u * 32u * 24u, -1);
+        NEED(!music_aloft(&m, 0), "yours, seed %u: back, and it never fades", s);
+    }
+}
+
 static void keys_and_notes(void)         /* a note from outside lands on the nearest key, whatever the mood and the key */
 {
     static music_t m;
@@ -470,6 +520,14 @@ static void rough_hands(void)            /* anything, at any moment, for hours *
             r = r * 1664525u + 1013904223u;
             if (r >> 26 == 0u) {
                 uint32_t v = r >> 8 & 0xFFu;
+                if ((r >> 16 & 15u) < 2u)
+                    switch (v & 3u) {
+                    case 0: music_take_out(&m); break;
+                    case 1: music_put_back(&m); break;
+                    case 2: music_clear_air(&m); break;
+                    default: music_air_back(&m);
+                    }
+                NEED(m.puts.in + m.puts.out <= MUS_PUTS, "rough hands %u: %u and %u of yours", s, m.puts.in, m.puts.out);
                 switch (r >> 20 & 15u) {
                 case 0: music_drop(&m, v, v / 2u); break;
                 case 1: music_visit(&m, v, v / 2u); break;
@@ -692,6 +750,7 @@ int main(void)
     a_time_round();
     learns();
     caught_and_yarn();
+    yours_out();
     keys_and_notes();
     different_ideas();
     nobody_there();

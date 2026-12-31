@@ -56,7 +56,7 @@ static uint32_t reading(const uint32_t *from, uint32_t n)        /* the highest 
 static void sounds(const creation_t *c)  /* app.c apply() */
 {
     uint32_t i;
-    play_become(c);
+    play_become(c, 0);
     for (i = 0; i < NPARAM; i++)
         snd_set(i, (float)c->p[i] / 100.0f);
 }

@@ -247,7 +247,7 @@ int main(int argc, char **argv)
     next_do = arg("do", 0);
     blocks = (uint32_t)num("secs", 30) * 44100u / 256u;
     play_init(c.ph.seed, c.vibe);
-    play_become(&c);
+    play_become(&c, 0);
     for (i = 0; i < NPARAM; i++)
         snd_set(i, (float)c.p[i] / 100.0f);
     play_cmds();

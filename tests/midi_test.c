@@ -257,7 +257,7 @@ static void asking(void)
         play_ask(CMD_ZOOM, i);
     NEED(!play_missed && !play_ask(CMD_ZOOM, 1) && play_missed, "a full queue does not say so");
     block();
-    play_become(&c);
+    play_become(&c, 0);
     play_look(&seen);
     NEED(seen.seed == 4242u && mus.seed != 4242u, "what was asked for is not seen until it plays");
     block();
