@@ -785,6 +785,8 @@ static uint32_t next_step(void)
     uint32_t slot = back.what == UNDO_SONG ? STEP_SONG : back.what == UNDO_BOX ? STEP_BOX : STEP_NONE;
     if (slot && back.newer && !(back.undone && now - back.at >= PUT_BACK_MS && (air || seen.puts.in)))
         return slot;
+    if (seen.puts.in && seen.puts.latest)     /* (some may hang in the air from before it was caught: the last thrown goes first) */
+        return STEP_OUT;
     return air ? STEP_AIR_OUT : seen.puts.in ? STEP_OUT : recent ? STEP_BACK : slot;
 }
 
@@ -827,7 +829,7 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
         n = step == STEP_AIR_OUT ? music_aloft(&seen, 0) : music_handful(&seen);
         play_ask(CMD_MINE, what);
         mine(&seen, what);
-        left = seen.puts.in;
+        left = seen.puts.in + music_aloft(&seen, 0);
         ui.yarn_t = 0;
         touched();
         if (step == STEP_BACK) {
@@ -840,7 +842,7 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
         i = join(t, 0, sizeof t, n ? "OUT: " : "OUT: HIS ANSWER");
         if (n)
             join(t, join(t, i, sizeof t, num(n)), sizeof t, " OF YOURS");
-        if (what == MINE_OUT && left) {
+        if (left) {
             char more[sizeof ui.sub];
             join(more, join(more, 0, sizeof more, num(left)), sizeof more, " more of yours. Hold HOME again");
             app_say(t, more);
@@ -1725,7 +1727,7 @@ static const char *turned_says(uint32_t k)
 static const char *yours_says(void)
 {
     static char t[sizeof ui.sub];
-    uint32_t step = next_step(), air = music_aloft(&seen, 0), n = air ? air : seen.puts.in;
+    uint32_t step = next_step(), air = step == STEP_OUT ? 0 : music_aloft(&seen, 0), n = air ? air : seen.puts.in;
     if (!ui.playing)
         return 0;
     if (!n && step == STEP_AIR_OUT)
@@ -1813,7 +1815,7 @@ static void draw(uint32_t now)
         view.lean[i] = (uint8_t)lean_at(i);
         view.leaning[i] = (uint8_t)(snd_leaning(i) * 100.0f + 0.5f);
     }
-    view.yours = (uint8_t)music_aloft(&seen, 0);
+    view.yours = (uint8_t)(next_step() == STEP_OUT ? 0 : music_aloft(&seen, 0));
     view.hold = holding(now, &says_big, &says_small);
     if (says_big) {                      /* a hold is being counted, and this is what it is going to do */
         view.big = says_big;

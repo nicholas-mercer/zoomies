@@ -1105,6 +1105,7 @@ static void put_down(music_t *m, uint32_t s, uint32_t step, cell_t is)   /* your
     if (!p->in || step - p->last > 16u)  /* a bar without any: another handful */
         p->first |= BIT(p->in);
     p->last = step;
+    p->latest = 1;
     p->put[p->in++] = (put_t){(uint8_t)s, m->cur[s], m->home[s], is};
 }
 
@@ -1195,6 +1196,8 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
         m->hit_t[s] = m->now;
         return;
     }
+    if (yours)
+        m->puts.latest = 0;
     for (i = 0; i < MUS_BOUNCES && !b; i++)
         if (!m->bounce[i].live)
             b = &m->bounce[i];

@@ -76,7 +76,7 @@ typedef struct { uint32_t due; uint16_t len; int8_t n, up; uint8_t kind, who, ve
 /* What you added, so that it can be shown and taken out again. Not in a save: a box keeps the notes, not whose they were.
  * put[0 .. in): in the tune, oldest first, with what was there before; the next `out` of them: taken out, and can go back */
 typedef struct { uint8_t step, was, home, is; } put_t;   /* cells */
-typedef struct { put_t put[MUS_PUTS]; uint8_t in, out; uint32_t first, last; } puts_t;  /* first: which of them begin a handful, a bit each; last: the step of the latest */
+typedef struct { put_t put[MUS_PUTS]; uint8_t in, out, latest; uint32_t first, last; } puts_t;  /* latest: 1, nothing loose was thrown since; first: which of them begin a handful, a bit each; last: the step of the latest */
 typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply; } aired_t;      /* yarn that was taken out of the air */
 
 typedef struct {
