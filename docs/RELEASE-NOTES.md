@@ -1,27 +1,23 @@
-# Zoomies 1.6.0-beta1
+# Zoomies 1.6.1-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.0-beta1), below this box. Published 30 December 2026.
-> What 1.5.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.1-beta1), below this box.
+> What 1.6.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.0-beta1).
 
-**This is a beta, hours old, and it hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. 1.5.0-beta1, whose sound and music it keeps, had one session on one FM-1: BIG ROOM, BLACK FUR and RUST CLAWS. The hardest it worked was 79%, and five blocks of sound came too late, two, two and one. We don't know why yet: you may hear a tick. **The other six places haven't been measured,** and 3 AM is the one that asks the most. A long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and this exact version hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. It plays, sounds and saves as 1.6.0-beta1 does. A test build with that same music, sound and saving had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
-**Your boxes from 1.4.0-beta1 and 1.5.0-beta1 should stay.** They are saved the same way. Save every box to your computer first anyway: nobody has checked this on an FM-1 yet.
+**Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.5.0-beta1
+## New since 1.6.0-beta1
 
-**The screen tells you more, and what it tells you is so.** The sound and the music are the same, and there is no new page, knob or gesture.
+**On the FM-1, nothing you'd see or hear.** If you have 1.6.0-beta1 and are happy, you can stay on it. What's new is around it, on [the Play page](https://ifitfitsitsits.cc/play/):
 
-- **Hold a pet's key at MISCHIEF** and it says whose knobs they are for as long as you hold it. Let go, and their name goes too
-- **HOME, held, says what it took away:** "UNDONE: the new tune". Hold it again: BACK AGAIN
-- **SEQ says CAUGHT IT** while a drop builds, too, and says when what you caught still slides
-- **A knob you can't hear says why:** AMOUNT is at nothing, there is no echo, or that pet is in bed
-- **Boxes** say whether what's in them is caught or will carry on
-- **Yarn into a caught tune** stays there, and now it says so
-- **Tapping a tempo** while another box's clock leads says FOLLOWING
-- **SPACE** always shows which notes from outside count
-- **In the browser,** Zoomies no longer stops if a page asks it for its tune before its first sound
+- **It tells the truth about saving.** If your browser can't keep your boxes, or stops being able to while you play, the page says so
+- **"Save every box" says whose boxes** it saved: the browser's, or your FM-1's
+- **A link opened while the page is busy** is no longer lost
+- **The browser's Zoomies and an FM-1** can no longer get stuck answering each other for ever over MIDI
+- **The backup steps were wrong, and are right now.** Before, they saved the browser's boxes, not the FM-1's
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -65,9 +61,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.6.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.6.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.6.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.6.1-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.6.1-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.6.1-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
