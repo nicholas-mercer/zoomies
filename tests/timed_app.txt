@@ -1,0 +1,148 @@
+# The experiment (tools/timed): PULSE on white 1-4, SWELL on 5-8, in the simulator built from its copy. Every way out of PAWS ON lets go of them, and nothing comes of it later:
+# lean1 is SWELL's level, which would climb if a bar line still meant something. After each, longer than a bar at the slowest place
+wait 1200
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+key w3 down
+key w7 down
+wait 700
+expect lean0 >90
+expect lean1 >20
+expect foot:2_at_once 1
+shot held.png
+wait 5000
+expect lean1 >95
+# just let go
+key w3 up
+key w7 up
+wait 4000
+expect lean0 0
+expect lean1 0
+expect yarn 0
+# HOME leaves the page
+key w3 down
+key w7 down
+wait 500
+expect lean1 >15
+tap HOME
+wait 6000
+expect page 0
+expect lean0 0
+expect lean1 0
+key w3 up
+key w7 up
+# black key 11 let go of first
+key b10 down
+wait 100
+key w7 down
+wait 500
+expect lean1 >15
+key b10 up
+wait 6000
+expect page 0
+expect lean1 0
+key w7 up
+# PLAY, and PLAY again with the key still down
+tap FX
+wait 60
+tap FX
+wait 60
+key w7 down
+wait 500
+expect lean1 >15
+tap PLAY
+wait 3000
+expect playing 0
+expect lean1 0
+tap PLAY
+wait 5000
+expect lean1 0
+key w7 up
+# another vibe
+key w7 down
+wait 500
+expect lean1 >15
+turn PRESET 1
+wait 200
+turn PRESET 1
+wait 6000
+expect lean1 0
+key w7 up
+wait 100
+turn PRESET -1
+wait 300
+# undo
+tap FX
+wait 60
+tap FX
+wait 60
+key w3 down
+key w7 down
+wait 500
+expect lean1 >15
+press HOME
+wait 1000
+release HOME
+wait 6000
+expect lean0 0
+expect lean1 0
+key w3 up
+key w7 up
+# a box packed with both on it, and opened again
+tap FX
+wait 60
+tap FX
+wait 60
+key w3 down
+key w7 down
+wait 500
+tap SAVE
+wait 60
+expect page 9
+key w3 up
+key w7 up
+wait 100
+tapkey w0
+wait 400
+expect boxes 1
+expect p0 50
+tap SAVE
+wait 60
+tapkey w0
+wait 6000
+expect p0 50
+expect lean0 0
+expect lean1 0
+# a drum machine: its Stop lets go. Its Start in the middle of one does too, and it doesn't come back by itself
+tap HOME
+wait 60
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+midi USB FA 00 00
+clock 200 25
+expect led 1
+key w7 down
+clock 24 25
+expect lean1 >15
+midi USB FA 00 00
+clock 300 25
+expect lean1 0
+key w7 up
+clock 8 25
+key w7 down
+clock 24 25
+expect lean1 >15
+midi USB FC 00 00
+wait 3000
+expect playing 0
+expect lean1 0
+key w7 up
+wait 100
+expect yarn 0
+expect mine 0

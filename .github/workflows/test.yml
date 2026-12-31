@@ -17,6 +17,8 @@ jobs:
       # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
       - run: python3 tools/lab/lab.py quick --no-pictures
+      # an experiment that isn't in Zoomies (docs/paws-in-time/README.md): built from a copy of app/
+      - run: python3 tests/timed_test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -93,4 +95,12 @@ jobs:
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
+          if-no-files-found: error
+      # the experiment (docs/paws-in-time/README.md), ordinary and timing itself. On its page two gestures have other names, and it says build=in-time to a computer
+      - run: python3 tools/timed/build.py && python3 tools/timed/build.py --measuring
+      - run: sha256sum app/build/timed/*.fwsc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-fm1-in-time-experiment
+          path: app/build/timed/*.fwsc
           if-no-files-found: error

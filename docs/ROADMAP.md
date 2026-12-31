@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1 | It does what it says, in real hands | [Built and tested in the simulator](acceptance/README.md). In 1.7.2-beta1. "Working on device", and no details yet |
 | 2 | What you kept is there, or you're told | [Built and tested in the simulator](box-integrity/README.md). In 1.7.2-beta1 |
-| 3 | PAWS ON in time with the music | A proposal |
+| 3 | PAWS ON in time with the music | [Two experiments to listen to](paws-in-time/README.md). Not in Zoomies |
 | 4 | It gets on with your other gear | A proposal |
 | 5 | Every place worth the visit | A proposal |
 
@@ -28,7 +28,7 @@
 
 ## 3. PAWS ON in time
 
-- **There is:** four gestures over effects that exist, each easing in and out by itself (`snd_lean` in `app/sound/sound.c`). None knows where the beat is.
+- **There is:** four gestures over effects that exist, each easing in and out by itself (`snd_lean` in `app/sound/sound.c`). PUMP already ducks on the beat; the other three don't know where it is.
 - **Try:** two at most, such as a swell that arrives on the next bar and an echo thrown on the beat, as `lean_test wav` files first, beside the four there are.
 - **Needs:** 1, so that we know the four are understood and what they cost on an FM-1.
 - **Done when:** the owner, listening without knowing which is which, picks a timed one over a free one. If not, nothing is added. Letting go is still always safe, and nothing waits for a beat unless asked to.
