@@ -1,13 +1,13 @@
 # I did that, and I can get back
 
-Branch `feat/understandable-play`, from `main` at `43a84d8` (1.6.2-beta1, the released version, and what everything here is compared with). Not merged, released or put on any FM-1.
+Branch `feat/understandable-play`, from `main` at `43a84d8` (1.6.2-beta1, the released version, and what everything here is compared with). Released as 1.7.0-beta1 on 31 December 2026, on the owner's word, before any FM-1 had run it. The rest was written before that.
 **Nobody has tried this on an FM-1, and no beginner has tried it at all.** Everything below marked as checked was checked in the simulator or in a browser on a computer.
 
 ![1.6.2-beta1 above, this branch below](../img/understandable-play/before-after.png)
 
 | | What | Commits |
 | --- | --- | --- |
-| **Checkpoint 1** | What is yours can be seen, and taken out again. Pages say where their button goes next. No new way to change the sound | `22c8113`, `9d476e2` which puts one thing right, and the commit after this file was first written, without which it does not build for an FM-1 |
+| **Checkpoint 1** | What is yours can be seen, and taken out again. Pages say where their button goes next. No new way to change the sound | `22c8113`, `9d476e2` which puts one thing right, and `860d2d2`, without which none of these builds for an FM-1 |
 | **Checkpoint 2** | PAWS ON: white keys that bend the sound for as long as you hold them | `15c2c45` |
 
 `git revert 15c2c45` takes the second away and leaves the first. The sound, voices, tune-making and save format are 1.6.2's: a box or link from either opens in the other.
