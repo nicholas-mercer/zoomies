@@ -1,0 +1,56 @@
+# The first session of docs/performance/README.md. The owner does every step: the Workbench turns nothing, saves nothing and plays nothing.
+# title, note: words. before: what to do before the recording. step: minutes it takes, title, do (what), mark (a letter of fm1_session.py MARKS, offered at
+# this step), and ask = "log" where the FM-1's own log belongs.
+title = "The first session"
+note = "About 12 minutes: 3 AM, RUST CLAWS and BIG ROOM, with a save at the end. The times are only a guide."
+before = [
+    "Close the Play page, the DAW and anything else that talks to the FM-1.",
+    "PRESETS to 3 AM. Wait a minute, so that it's saved.",
+    "Switch off, wait five seconds, switch on: its counters start at nothing. Then connect again.",
+]
+
+[[step]]
+title = "3 AM, keys only"
+minutes = 2
+do = "Play as you like in 3 AM. Keys only, no knobs."
+
+[[step]]
+title = "3 AM, long notes"
+minutes = 2
+do = "ENV, then KNOB 2 and KNOB 3 up (LENGTH and TAIL). Long held chords."
+mark = "k"
+
+[[step]]
+title = "RUST CLAWS, keys only"
+minutes = 2
+do = "PRESETS back two places to RUST CLAWS. It asks TURN AGAIN? after a knob was moved: turn again. Keys only. Leave SEQ alone."
+mark = "w"
+
+[[step]]
+title = "RUST CLAWS, long notes"
+minutes = 1
+do = "LENGTH and TAIL up. Long notes."
+mark = "k"
+
+[[step]]
+title = "BIG ROOM, keys only"
+minutes = 3
+do = "PRESETS back two more places to BIG ROOM. Keys only."
+mark = "w"
+
+[[step]]
+title = "Pack an empty box"
+minutes = 1
+do = "Pack an EMPTY box. Never hold a full one: that writes over it. No empty one? Skip this step."
+mark = "s"
+
+[[step]]
+title = "Hands off"
+minutes = 1
+do = "Nobody touches it for a minute."
+
+[[step]]
+title = "Its own log"
+minutes = 0
+do = "Ask for the FM-1's own log. That sets back the longest gap it remembers, so it comes last. Skipping it costs nothing else."
+ask = "log"

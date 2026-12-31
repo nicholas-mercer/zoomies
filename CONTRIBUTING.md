@@ -32,6 +32,7 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 | `./build.sh` | The real FM-1 package, `app/build/zoomies.fwsc` |
 | `./tools/session.sh NAME` | Writes down an FM-1's counters and your notes while you play it. It only reads. [How, and what the numbers mean](docs/performance/README.md) |
 | `python3 tools/lab/steady.py v1.6.0-beta1 now` | Are two builds the same instrument, sample for sample? Under a minute |
+| `./tools/workbench.sh` | [The Workbench](docs/workbench/README.md): all of this in one window of your terminal. An FM-1, the simulator, or a demo that needs neither |
 | `./tools/session.sh bundle DIR --to FILE.zip` | Makes a small zip of a recorded session to show somebody. It needs no FM-1 and sends nothing. Without `--to` it only says what would be in it |
 | `python3 tools/measuring_build.py` | An FM-1 package that times itself, for [an evening of measuring](docs/implementation/FM1-MEASURING.md), and says [when a block was late](docs/performance/README.md#what-the-numbers-mean) |
 
@@ -57,6 +58,7 @@ To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/bui
 | `app/web.c` | The one thing only the website asks: what is in this file? |
 | `app/tests/`, `tests/` | Simulator scripts, and the rest |
 | `site/` | The website |
+| `tools/workbench/` | The Workbench. [How it is put together](docs/workbench/ARCHITECTURE.md) |
 | `base/` | fm1-base, which does the hardware. A pinned submodule: please don't change it here |
 
 [ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one key press through all of it.

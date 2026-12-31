@@ -1,0 +1,4 @@
+# Real FM-1s only. The same two as tools/session.sh. python-rtmidi 1.5.8 comes ready made up to Python 3.12; later ones have to compile it
+mido==1.3.3
+packaging==26.4
+python-rtmidi==1.5.8

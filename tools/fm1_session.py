@@ -164,16 +164,31 @@ def crash_report(link):
     return out
 
 
-class Session:
-    def __init__(self, at, connect, every, waits=WAITS, log=False):
-        self.at, self.connect, self.every, self.waits, self.log, self.now, self.looks = Path(at), connect, every, waits, log, None, True
-        self.typed, self.link, self.c, self.about, self.last = queue.Queue(), None, None, None, {}
+class Log:
+    """a session's log.jsonl, a line at a time"""
+    def __init__(self, at):
         self.t0 = time.monotonic()
-        self.f = open(self.at / "log.jsonl", "a", encoding="utf-8")
+        self.f = open(Path(at) / "log.jsonl", "a", encoding="utf-8")
 
     def write(self, kind, **what):
-        self.f.write(json.dumps({"t": what.pop("t", None) or now(), "s": round(time.monotonic() - self.t0, 2), "kind": kind, **what}, ensure_ascii=False) + "\n")
+        """-> the line, as anybody who reads the log will have it"""
+        line = json.dumps({"t": what.pop("t", None) or now(), "s": round(time.monotonic() - self.t0, 2), "kind": kind, **what}, ensure_ascii=False)
+        self.f.write(line + "\n")
         self.f.flush()                   # (what is written stays, however this ends)
+        return json.loads(line)
+
+    def full(self):
+        return self.f.tell() > LONGEST_LOG
+
+    def close(self):
+        self.f.close()
+
+
+class Watch:
+    """asks an FM-1, and hands on what it hears: write(kind, **what) gets each thing, in the words of LINES. One thread's: one question at a time"""
+    def __init__(self, connect, write, log=False, say=print):
+        self.connect, self.write, self.log, self.say = connect, write, log, say
+        self.link, self.c, self.about, self.last, self.now, self.looks = None, None, None, {}, None, True
 
     def open(self):
         """finds it. What its numbers are called is asked once, and again only if it came back as something else"""
@@ -186,7 +201,7 @@ class Session:
             self.about = {"device": who, "params": self.c.params()}
             self.write("device", **self.about)
             if again:
-                print("  it came back as another build")
+                self.say("  it came back as another build")
         self.looks, self.now = bool(who["files"]), None
         if self.log:
             self.write("crash report", lines=crash_report(self.link))
@@ -205,7 +220,7 @@ class Session:
         gone = [p["id"] for p in self.about["params"] if counts_up(p) and v.get(p["id"], 0) < self.last.get(p["id"], 0)]
         if gone:
             self.write("restart", ids=gone)      # they only go back when it starts again
-            print("  its counters started over: it restarted, or was switched off and on")
+            self.say("  its counters started over: it restarted, or was switched off and on")
         self.last = v
         took = time.monotonic() - t
         try:
@@ -229,7 +244,7 @@ class Session:
             self.write("no world", why=f"it plays something this can't read (answer {st}, {max(len(b) - 4, 0)} bytes)")
         return got
 
-    def snapshot(self):
+    def snapshot(self, at):
         for k in range(5):               # (the tune may move on between its checksum and its bytes: then once more)
             try:
                 data = self.c.read(0)
@@ -238,10 +253,17 @@ class Session:
                 if e.code != "failed" or k == 4:
                     raise
         name = datetime.datetime.now().strftime("now-%H%M%S-%f")[:-3] + ".zoomies"
-        (self.at / name).write_bytes(data)
+        (Path(at) / name).write_bytes(data)
         what = creation(data, vibe_names(self.about))
         self.write("copy", file=name, creation=what)
-        print(f"  copied: {name}" + (f"  ({what['vibe']})" if what else "  (which this can't read)"))
+        self.say(f"  copied: {name}" + (f"  ({what['vibe']})" if what else "  (which this can't read)"))
+
+
+class Session(Watch):
+    """a recording from the command line: what it hears goes into the log, and so does what is typed"""
+    def __init__(self, at, connect, every, waits=WAITS, log=False):
+        self.at, self.every, self.waits, self.typed, self.out = Path(at), every, waits, queue.Queue(), Log(at)
+        super().__init__(connect, self.out.write, log)
 
     def take(self, line):
         """something typed -> False: the end"""
@@ -263,7 +285,7 @@ class Session:
         self.write("note", t=t, text=s.lstrip("+").strip())
         print("  noted" + ("" if self.c else " (it isn't answering)"))
         if copy and self.c:
-            self.snapshot()
+            self.snapshot(self.at)
         elif copy:
             self.write("no copy", why="it wasn't answering")
         return True
@@ -306,13 +328,13 @@ class Session:
                 self.close()
                 return f"never found: {e}"
             due = time.monotonic()
-            while minutes is None or time.monotonic() - self.t0 < minutes * 60:
+            while minutes is None or time.monotonic() - self.out.t0 < minutes * 60:
                 try:
                     self.sample()
                     due = max(due + self.every, time.monotonic())        # (late is late: never two at once to catch up)
                     if not self.wait(due - time.monotonic()):
                         return "you ended it"
-                    if self.f.tell() > LONGEST_LOG:
+                    if self.out.full():
                         return "the log is full"
                 except LOST as e:
                     back = self.lost(e)
@@ -333,7 +355,7 @@ class Session:
                 pass
         self.write("end", how=how)
         self.close()
-        self.f.close()
+        self.out.close()
 
 
 def counts_up(p):
@@ -425,7 +447,9 @@ def summary_of(given, log):
     samples = [e for e in log if e["kind"] == "sample"]
     every = given["every"] if isinstance(given["every"], (int, float)) else 5.0
     out = ["# A session with an FM-1" + (f": {given['name']}" if given.get("name") else ""), ""]
-    if given.get("simulator"):
+    if given.get("made_up"):
+        out += ["**Every number here was made up by the Workbench's demo.** No FM-1 and no simulator said any of it.", ""]
+    elif given.get("simulator"):
         out += ["**This was the simulator, not an FM-1. It says nothing about how an FM-1 keeps up,** and its clock stands still between questions, so what it says was left out means nothing.", ""]
     out += [f"- Began {given['began']}. Lasted {log[-1]['s'] / 60:.1f} minutes, {len(samples)} readings, one every {given['every']} s" if log else "- Nothing was written",
             f"- Ended: {log[-1]['how'] if log and log[-1]['kind'] == 'end' else 'without an end: it was cut off'}",
@@ -454,7 +478,7 @@ def summary_of(given, log):
     runs, places = stretches(log), vibe_names(about)
     out += ["", "## Where it was, and how hard it worked", ""]
     if len(runs) > 1:
-        out += [f"**{len(runs)} stretches.** It was gone or started over in between, so their counters aren't added up.", ""]
+        out += [f"**{len(runs)} stretches.** It was gone, not asked, or started over in between, so their counters aren't added up.", ""]
     for n, run in enumerate(runs):
         first, last, seen = run[0]["v"], run[-1]["v"], been(run, every)
         sees = any(e.get("world") is not None for e in run)
@@ -547,7 +571,7 @@ def longest_hold(lines):
 
 
 # ------------------------------------------------------------------------------------------------- to show somebody ---
-GIVEN = {"began": "", "commit": "not written down", "package": None, "package_sha256": "not written down", "every": "?", "recorder_commit": "", "name": "", "chip": "", "simulator": False}
+GIVEN = {"began": "", "commit": "not written down", "package": None, "package_sha256": "not written down", "every": "?", "recorder_commit": "", "name": "", "chip": "", "simulator": False, "made_up": False}
 WORKED = ("tag", "commit", "package_sha256")
 MOST = 64 << 20                                          # (a day of readings is a few MB)
 
@@ -663,7 +687,7 @@ def bundle_of(at, wanted=()):
         "session": {"folder": same if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}-\d{8}-\d{6}", same) else "(another name)", "sha256_of_the_original": sums,
                     "began": given["began"], "first_line": clean[0]["t"] if clean else None, "last_line": clean[-1]["t"] if clean else None,
                     "seconds": clean[-1]["s"] if clean else 0, "every_seconds": given["every"], "ended": clean[-1]["how"] if clean and clean[-1]["kind"] == "end" else None},
-        "a_simulator": given["simulator"],
+        "a_simulator": given["simulator"], "made_up_by_the_demo": given["made_up"],
         "the_owner_says": {"commit": given["commit"], "package": given["package"], "package_sha256": given["package_sha256"], "memory_chip": given["chip"] or "not written down"},
         "worked_out_from_its_version": given.get("worked_out"),
         "the_fm1_says": [unnamed({k: d[k] for k in ("name", "app_version", "identity")}) for d in devices],
@@ -701,7 +725,14 @@ def bundle(a):
     if not a.to:
         print("Nothing was made. To make it, add --to FILE.zip")
         return 0
-    to, home = Path(a.to).expanduser(), Path(a.dir).expanduser().resolve()
+    to = make_zip(files, a.to, a.dir)
+    print(f"Made {to}. It hasn't been sent anywhere. Unzip it and read it before you attach it to a public issue or give it to an agent.")
+    return 0
+
+
+def make_zip(files, to, at):
+    """bundle_of's files, in a new zip. It is never put into the session's own folder, or over anything"""
+    to, home = Path(to).expanduser(), Path(at).expanduser().resolve()
     if to.parent.resolve().is_relative_to(home):
         raise SystemExit("--to: somewhere outside the session's folder, which stays as it is")
     made = io.BytesIO()
@@ -715,8 +746,7 @@ def bundle(a):
         raise SystemExit(f"--to: {to} is there already, and nothing is written over") from None
     except OSError as e:
         raise SystemExit(f"--to: {to}: {e.strerror}") from None
-    print(f"Made {to}. It hasn't been sent anywhere. Unzip it and read it before you attach it to a public issue or give it to an agent.")
-    return 0
+    return to
 
 
 def which(d):
@@ -743,6 +773,17 @@ def release_of(version):
     return {"tag": tag, "commit": commit or None, "package_sha256": sha} if commit or sha else {}
 
 
+def given_for(name, every, simulator, commit=None, package=None, sha=None, chip=None):
+    """session.json: what is known before the FM-1 has said anything"""
+    here = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    return {"name": name, "began": now(), "commit": commit or GIVEN["commit"], "package": package, "package_sha256": sha or GIVEN["package_sha256"], "chip": chip or "", "every": every,
+            "recorder_commit": here, "simulator": simulator, "computer": {"system": platform.system(), "release": platform.release(), "machine": platform.machine(), "python": platform.python_version()}}
+
+
+def keep(at, given):
+    (Path(at) / "session.json").write_text(json.dumps(given, indent=1) + "\n")
+
+
 def record(a):
     if not a.package:
         sha, name = GIVEN["package_sha256"], None
@@ -766,13 +807,8 @@ def record(a):
             raise C.CompanionError("silent", f"something answers, but not as Zoomies does ({e}). Another firmware, or an old one? base/tools/fm1_install.py --info "
                                    "says what it is") from None
     at = new_folder(a.to, a.name)
-    here = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    given = {"name": a.name if a.what == "start" else "", "began": now(), "commit": a.commit or GIVEN["commit"], "package": name, "package_sha256": sha, "chip": a.chip or "", "every": a.every, "recorder_commit": here,
-             "simulator": bool(a.serve_cmd), "computer": {"system": platform.system(), "release": platform.release(), "machine": platform.machine(), "python": platform.python_version()}}
-
-    def keep():
-        (at / "session.json").write_text(json.dumps(given, indent=1) + "\n")
-    keep()
+    given = given_for(a.name if a.what == "start" else "", a.every, bool(a.serve_cmd), a.commit, name, sha, a.chip)
+    keep(at, given)
 
     def found():
         nonlocal first
@@ -794,7 +830,7 @@ def record(a):
     s.end(how)
     if s.about:
         given["worked_out"] = release_of(s.about["device"]["app_version"])
-        keep()
+        keep(at, given)
     summary(at)
     try:
         print(f"{how}. {at / 'summary.md'}", flush=True)

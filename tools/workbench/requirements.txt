@@ -1,0 +1,11 @@
+# tools/workbench.sh puts these into app/build/workbench/venv, and again only when this file changes. All of it is pinned, what they need too.
+# To update: change them here, then python3 tests/workbench_ui_test.py with the new ones.
+textual==8.2.8
+rich==15.0.0
+Pygments==2.21.1
+markdown-it-py==4.4.0
+mdit-py-plugins==0.8.0
+mdurl==0.1.2
+linkify-it-py==2.2.3
+platformdirs==4.16.0
+typing_extensions==4.16.0
