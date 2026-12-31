@@ -7,13 +7,14 @@ import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 
 const $ = (id) => document.getElementById(id);
-const STORE = "zoomies-emu-store";                       // where the instrument's page keeps its flash
 let here = null, fm1 = null;                             // the two places, when they can be reached
 let card = null;                                         // the creation that was chosen, not yet put anywhere
 let seen = null;                                         // the boxes, as last looked at in the place chosen
 let last = "";                                           // what the last FM-1 said it was running: worth knowing when it stopped answering
 const running = (v) => (v === "DEV" ? "a test build of Zoomies. Those all call themselves DEV, so it can't say which" : `Zoomies ${v}`);
 let busy = false, opener = null;                         // opener: what was pressed to open a creation, to go back to
+let saves = 0, keeps = true;                             // how often the browser's Zoomies has saved, and whether the last one is really in the browser
+let missed = false;                                      // a link came in while something else was going on
 
 const place = () => (picked("where") === "fm1" ? fm1 : here);
 const picked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
@@ -36,6 +37,7 @@ function putFrame() {
   f.allow = "autoplay; midi";
   f.addEventListener("load", () => {
     const body = f.contentDocument && f.contentDocument.body;
+    if (here && here.gone) { wentOff(); tell("Zoomies is off."); }     // (Factory reset loads the instrument's page again, by itself)
     if (body) new ResizeObserver(() => { f.style.height = `${Math.ceil(body.getBoundingClientRect().height) + 8}px`; }).observe(body);
   });
   $("frame").replaceChildren(f);
@@ -53,6 +55,7 @@ function start() {
 $("retry").addEventListener("click", start);
 addEventListener("zoomies-on", (e) => {
   if (here) here.close();
+  tryKeeping();
   here = new Zoomies(e.detail.input, e.detail.output, "Zoomies in this browser");
   $("off").disabled = false;
   if (picked("where") === "here") { unsee(); tell(card ? "" : "Zoomies is on."); }
@@ -60,19 +63,29 @@ addEventListener("zoomies-on", (e) => {
   show();
   if (card) toCard();
 });
-$("off").addEventListener("click", () => {
+function wentOff() {
   if (here) here.close();
   here = null;
   if (picked("where") === "here") unsee();
-  $("off").disabled = true;
-  putFrame();                                            // (the old frame goes, and its sound with it)
-  tell("Zoomies is off. Your boxes are still here, and so is your sound as it was last saved.");
   show();
+}
+$("off").addEventListener("click", () => {
+  wentOff();
+  putFrame();                                            // (the old frame goes, and its sound with it)
+  if (keeps) tell("Zoomies is off. Your boxes are still here, and so is your sound as it was last saved.");
+  else sorry("Zoomies is off. This browser couldn't save the last changes, so they're gone. Anything it saved before that is still here.");
 });
-try {
-  localStorage.setItem("zoomies-try", "1");
-  localStorage.removeItem("zoomies-try");
-} catch { $("forgetful").hidden = false; }
+// Can it keep anything? Tried now and at each Switch on, and told by the instrument's frame after every save
+function forgetful(yes) { keeps = !yes; $("forgetful").hidden = keeps; }
+addEventListener("zoomies-kept", (e) => { saves++; forgetful(!e.detail.ok); });
+function tryKeeping() {
+  try {
+    localStorage.setItem("zoomies-try", "1");
+    localStorage.removeItem("zoomies-try");
+    forgetful(false);
+  } catch { forgetful(true); }
+}
+tryKeeping();
 
 // --------------------------------------------------------------------------------------------- what can be pressed ---
 function show() {
@@ -106,6 +119,7 @@ async function job(doing, f) {
     busy = false;
     if (fm1 && fm1.gone) { fm1.close(); fm1 = null; if (picked("where") === "fm1") unsee(); }
     show();
+    if (missed) { missed = false; fromMissed().catch((e) => sorry(why(e))); }
     // (a button that was off for a moment, or has gone, takes the keyboard's place on the page with it)
     if (from !== document.body && document.activeElement === document.body) {
       from.focus();
@@ -167,7 +181,7 @@ $("all").addEventListener("click", () => job("Reading everything…", async () =
   const d = new Date();
   download(zip(files, d), `zoomies-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.zip`, "application/zip");
   const n = files.length - 1;
-  tell(`Downloading ${n === 0 ? "what's playing" : `what's playing and ${n === 1 ? "one box" : `${n} boxes`}`} in one zip.`);
+  tell(`Downloading ${n === 0 ? "what's playing" : `what's playing and ${n === 1 ? "one box" : `${n} boxes`}`} ${spot()}, in one zip.`);
 }));
 
 async function lookInBoxes() {
@@ -279,14 +293,14 @@ for (const r of document.querySelectorAll('input[name="to"]')) r.addEventListene
   show();
 });
 $("box").addEventListener("change", show);
-$("never").addEventListener("click", () => { card = null; forget(); $("waiting").hidden = true; tell("Cancelled. Nothing changed."); show(); (opener || $("file")).focus(); });
+$("never").addEventListener("click", () => { done(); tell("Cancelled. Nothing changed."); show(); (opener || $("file")).focus(); });
 $("do").addEventListener("click", async () => {
   const it = card, at = place(), k = +$("box").value;
   if (picked("to") === "play") {
-    await job(`Sending ${it.name}…`, async () => { await at.play(it); card = null; forget(); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); done(); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
   } else {
     await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
-      const before = at === here ? stored() : null, same = seen[k] && String(seen[k].bytes) === String(it.bytes);
+      const before = saves;
       try {
         await at.pack(k, it, seen[k]);
       } catch (e) {
@@ -294,23 +308,19 @@ $("do").addEventListener("click", async () => {
         if (e.code === "unsure") unsee();
         throw e;
       }
-      const kept = at !== here || same || await changed(before);
-      card = null;
-      forget();
+      const kept = at !== here || await saved(before);
+      done();
       await lookInBoxes().catch(() => {});             // (it is in there, whether or not the list can be had again)
       if (kept) tell(`${it.name} is in box ${k + 1} ${spot()}.`);
       else sorry(`${it.name} is in box ${k + 1}, but this browser couldn't save it. It'll be gone when you close the page, so save it to your computer now.`);
     });
   }
 });
-// the browser's half of keeping: the instrument's page writes its flash to localStorage, and says nothing if it can't
-function stored() { try { return localStorage.getItem(STORE); } catch { return null; } }
-async function changed(before) {
-  for (let t = 0; t < 30; t++) {
-    if (stored() !== before) return true;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  return false;
+function done() { card = null; forget(); $("waiting").hidden = true; }
+// the browser's half of keeping: the instrument has it, and a moment later its page has put it in the browser, or couldn't
+async function saved(before) {
+  for (let t = 0; saves === before && t < 30; t++) await new Promise((r) => setTimeout(r, 100));
+  return saves !== before && keeps;
 }
 
 // ------------------------------------------------------------------------------------------------------- an FM-1 ---
@@ -362,7 +372,7 @@ $("connect").addEventListener("click", () => job("Looking for your FM-1…", asy
 // a link with a creation in it: shown, like a file that was chosen, and nothing more. Dealt with, it leaves the address, or loading the page
 // again would bring it back
 async function fromLink() {
-  if (busy) return;
+  if (busy) { missed = true; return; }
   card = null;
   opener = $("file");
   $("waiting").hidden = true;
@@ -375,12 +385,24 @@ async function fromLink() {
     } else if (here) {
       sorry(`This link didn't open. ${it.why}`);
     } else {                                             // (the top of the page is where they are)
-      ready(`This link didn't open. ${it.why} Nothing changed, and Zoomies plays as it always does.`);
+      notThis(it);
     }
   });
   if (card && here) toCard();
 }
-function forget() { if (inLink(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
+function notThis(it) { ready(`This link didn't open. ${it.why} Nothing changed, and Zoomies plays as it always does.`); }
+// the one that came while something else was going on: shown now, and what that had to say stays where it is
+async function fromMissed() {
+  const it = await lookInLink(location.hash);
+  if (busy) { missed = true; return; }
+  if (!it.ok) { notThis(it); return; }
+  card = it;
+  opener = $("file");
+  document.querySelector('input[name="to"][value="play"]').checked = true;
+  show();
+  sayReady();
+}
+function forget() { if (!missed && inLink(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
 function ready(text) { $("waiting").textContent = text; $("waiting").hidden = false; }
 addEventListener("hashchange", () => { if (inLink(location.hash)) fromLink().then(sayReady); });
 
