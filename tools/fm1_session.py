@@ -53,7 +53,7 @@ import fm1_companion as C  # noqa: E402
 LOST = (C.CompanionError, OSError, ValueError)   # (ValueError: a pipe that is closed)
 WAITS = (1, 2, 4, 8, 15, 30, 30, 30, 30, 30)     # seconds before each try to find it again: three minutes, then it is the end
 LOG = b"\xF0\x7D\x4C\x47"                        # asks for the log (base/device/main_fm1.c log_frame). It clears "gap", "late", "tick" and "lock" there, so only when told to
-FEWER, CORES, PLAYS, HIGHEST, LATE, MISSED = 3, 4, 6, "Highest load", "Blocks too late", "Requests missed"
+FEWER, CORES, PLAYS, BOXES, HIGHEST, LATE, MISSED = 3, 4, 6, 7, "Highest load", "Blocks too late", "Requests missed"
 WHEN, LEFT_OUT, SAVES = "Too late, by when", "Left out, by when", "Saves"        # a measuring build's (app/load.h)
 MARKS = {"c": "a click", "w": "another world", "k": "knobs", "s": "a save", "m": "a clock or notes from outside", "x": "the cable"}
 LONGEST_LOG = 64 << 20                           # bytes: weeks of readings. Then it stops, and says so
@@ -841,36 +841,77 @@ def record(a):
     return 0 if how in ("you ended it", "Ctrl-C", "the time was up") else 1
 
 
+def whole(c, i):
+    """a file, read again if the tune moved on between its checksum and its bytes"""
+    for k in range(5):
+        try:
+            return c.read(i)
+        except C.CompanionError as e:
+            if e.code != "failed" or k == 4:
+                raise
+
+
+def boxes_state(c, params):
+    """how the FM-1 says it found its boxes (app/load.h "Saved boxes"): a label, or None from a Zoomies that doesn't say"""
+    p = next((p for p in params if p["id"] == BOXES and p["name"] == "Saved boxes"), None)
+    v = c.get([BOXES]).get(BOXES) if p else None
+    return p["labels"][v] if v is not None and 0 <= v < len(p["labels"]) else None
+
+
 def backup(a):
+    """everything is read before anything is written, so what stops halfway leaves no folder"""
     link = connector(a)()
     try:
         c = C.Client(link)
         h, files = c.hello(), c.files()
-        print(f"{h['name']} {h['app_version']} ({h['identity']})")
-        vibes = vibe_names({"params": c.params()})
-        if any(f["index"] and not f["flags"] & C.F_WRITE for f in files):
-            print("Its boxes are from a later Zoomies than the one on it, so it can't hand them over. They are still there. Update it first.")
-        at, bad, sums = new_folder(a.to, "boxes"), 0, []
-        for f in files:
-            if not f["size"]:
-                continue
-            for k in range(5):
-                try:
-                    data = c.read(f["index"])
-                    break
-                except C.CompanionError as e:
-                    if e.code != "failed" or k == 4:
-                        raise
-            (at / f["name"]).write_bytes(data)
-            sums.append(f"{hashlib.sha256(data).hexdigest()}  {f['name']}\n")
-            what = creation(data, vibes)
-            bad += what is None
-            print(f"  {f['name']:22} " + (f"{what['vibe']}, {what['bpm']:g} bpm in {what['key']}" if what else "NOT A CREATION THIS CAN READ"))
-        (at / "SHA256SUMS").write_text("".join(sums))
-        print(f"{len(sums)} files, {sum(1 for x in sums if 'box-' in x)} of them boxes: {at}")
-        return 1 if bad else 0
+        params = c.params()
+        vibes, state = vibe_names({"params": params}), boxes_state(c, params)
+        boxes, shut = [f for f in files if f["index"]], [f for f in files if f["index"] and not f["flags"] & C.F_WRITE]
+        good = [(f, whole(c, f["index"])) for f in files if f["size"] and f not in shut]
+        odd = [(f, whole(c, f["index"])) for f in shut if f["size"]]
+        after = boxes_state(c, params)
+        seen = [(f["name"], f["size"], f["flags"]) for f in c.files()]
     finally:
         link.close()
+    unread = getattr(a, "unread", False)
+    out, bad = [f"{h['name']} {h['app_version']} ({h['identity']})"], []
+    names = ", ".join(f["name"] for f, _ in odd)
+    if len(boxes) != 16:
+        bad.append(f"It has {len(boxes)} boxes, not 16. This can't say what is missing.")
+    if odd:
+        bad.append(f"Something is in {names}, and the FM-1 can't read it. It isn't in this backup" + (" as a creation: only its bytes are, for somebody to look into." if unread else ". --unread keeps its bytes, for somebody to look into."))
+    if state == "can't be read":
+        bad.append("Boxes were packed on this FM-1, and it can't read any of them. NONE is in this backup. Don't hold a key in SAVE: that begins sixteen new ones.")
+    elif len(shut) > len(odd):
+        bad.append("Its boxes are from a later Zoomies than the one on it, so it can't hand them over. They are still there. Update it first.")
+    if seen != [(f["name"], f["size"], f["flags"]) for f in files] or after != state:
+        bad.append("Its boxes changed while they were read. Do it again, and leave the FM-1 alone meanwhile.")
+    at, sums = new_folder(a.to, "boxes"), []
+    for f, data in good + (odd if unread else []):
+        (at / f["name"]).write_bytes(data)
+        sums.append(f"{hashlib.sha256(data).hexdigest()}  {f['name']}\n")
+        if f in shut:
+            out.append(f"  {f['name']:22} NOT A CREATION: the bytes, as they were found")
+            continue
+        what = creation(data, vibes)
+        if what is None:
+            bad.append(f"{f['name']} came whole, and isn't a creation this can read.")
+        out.append(f"  {f['name']:22} " + (f"{what['vibe']}, {what['bpm']:g} bpm in {what['key']}" if what else "NOT A CREATION THIS CAN READ"))
+    n = sum(1 for f, _ in good if f["index"])
+    out.append(f"{len(good)} creations, {n} of them boxes")
+    if bad:
+        out += ["", "NOT A COMPLETE BACKUP", *bad]
+    elif state == "all read":
+        out += ["", f"Complete: the FM-1 could read all sixteen boxes. {n} full, {16 - n} empty."]
+    elif state is None:
+        out += ["", "All it offered is here. This Zoomies calls a box it can't read empty, so it can't be told whether one is missing. Count them against what you packed."]
+    else:
+        out += ["", "It found no boxes, and can't tell whether there ever were any. If you packed some, this isn't a backup of them."]
+    text = "\n".join(out) + "\n"
+    (at / "SHA256SUMS").write_text("".join(sums))
+    (at / "REPORT.txt").write_text(text)
+    print(text + str(at))
+    return 1 if bad else 0
 
 
 def check(a):
@@ -894,6 +935,9 @@ def check(a):
             print(f"  {'opens ' if ok else 'FAILED'} {f.name}")
         link.close()
     print(f"{len(files) - bad} of {len(files)} open")
+    report = Path(a.dir) / "REPORT.txt"
+    if report.exists() and "NOT A COMPLETE BACKUP" in report.read_text():
+        print("They are not all there was: REPORT.txt says what is missing")
     return 1 if bad else 0
 
 
@@ -912,6 +956,7 @@ def main():
         p.add_argument("--log", action="store_true", help="ask for the FM-1's own log at the start and the end. That starts its longest gap over")
         p.add_argument("--to", default=ROOT / "sessions", help="where the session's folder goes (sessions/, which git ignores)")
     b.add_argument("--to", required=True, help="where the new folder goes")
+    b.add_argument("--unread", action="store_true", help="keep the bytes of a box the FM-1 can't read, too: box-05.unread. They may hold your music")
     for p in (r, n, b):
         p.add_argument("--port", help="part of its MIDI port's name")
         p.add_argument("--serve-cmd", help="a simulator instead")

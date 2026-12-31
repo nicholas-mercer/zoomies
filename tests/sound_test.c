@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/play.h"
+/* what load.h asks of app.c about the boxes: nothing to do with the sound */
+enum { NBOXES_ARE = 5 };
+static uint32_t boxes_are(void) { return 0; }
+static uint32_t boxes_odd(void) { return 0; }
 #include "../app/load.h"
 
 static const char *const NAME[NPARAM] = {"BRIGHT", "FUZZY", "BOUNCY", "DREAMY", "SHAPE", "WIDE", "METAL", "CHONK", "GROWL",

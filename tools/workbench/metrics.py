@@ -18,6 +18,8 @@ KNOWN = {
     ("The FM-1", "Cores"): (STATE, "", "2, or 1 when the second one is off. One that failed once stays off until the FM-1 is switched off."),
     ("The FM-1", "Second core off because"): (STATE, "", "Why the second core is off, if it is."),
     ("The FM-1", "What plays"): (STATE, "", "Which engine this build has."),
+    ("The FM-1", "Saved boxes"): (STATE, "", "How it found its sixteen boxes. \"None found\": it can't tell whether there ever were any. \"Can't be read\": the household remembers that some were packed. It doesn't notice when it had to fall back on the save before the last."),
+    ("The FM-1", "Boxes that can't be read"): (STATE, "", "Boxes with something in them that this Zoomies can't open. They are left as they are, and aren't in a backup as creations."),
     (S.HIGHEST, ANY): (PEAK, SINCE, "The highest the smoothed load has been in this place, without the place's first second. Over 88% the guard acts: that is this firmware's own line, not a mark for good or bad."),
     (S.LATE, ANY): (TOTAL, SINCE, "Blocks still being worked out when they should have been playing, without the first second. One is counted however many were lost. Not every late block is heard, and not every click is one."),
     ("This vibe, longest block", ANY): (PEAK, HERE, "Each stage's worst is from its own worst block, so they don't add up."),

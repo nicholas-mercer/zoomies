@@ -46,6 +46,7 @@ _Static_assert(TRACK_Y - 4 - (LABEL_Y + UI_LABEL_CAP) >= NEAR && KNOBS_H > TRACK
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (148 - (int32_t)(d) * 11 / 2)   /* a note's height: 0..17 */
 
+#define BOX_SHUT 255u
 enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, PAGE_RULES, PAGE_PAWS, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice; the rules: three times; paws on: FX, twice, or for as long as black key 11 is held) */
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
@@ -78,7 +79,8 @@ typedef struct {
     const uint8_t *p;                    /* every control, 0..100 */
     uint32_t bpm;
     const char *key, *mood;
-    const uint8_t *box;                  /* NBOXES: the vibe in each cardboard box + 1, 0 an empty one */
+    const uint8_t *box;                  /* NBOXES: the vibe in each cardboard box + 1, 0 an empty one, BOX_SHUT one that can't be read */
+    const char *boxes, *boxes_do;        /* what is the matter with them, 0 nothing; and what to do about it */
     uint32_t box_at, love;               /* the one last opened or packed; ms since something was kept */
     int zooming;                         /* ALGORITHM is being turned */
     uint8_t pat;                         /* whose pattern is looked at: PAT_TUNE, but while a pet's key is held at MISCHIEF */
@@ -499,6 +501,17 @@ static void middle_boxes(const view_t *w)
             cv_rect(x + 25, y + 1, 1, 16, mix(v->ground, v->soft, 5));
             continue;
         }
+        if (w->box[i] == BOX_SHUT) {                     /* shut, nobody looks out, and crossed out */
+            cv_rect(x - 2, y, 30, 3, edge);
+            cv_rect(x, y + 2, 26, 16, card);
+            for (c = 0; c < 10; c++) {
+                cv_rect(x + 8 + c, y + 5 + c, 2, 1, C_WHITE);
+                cv_rect(x + 17 - c, y + 5 + c, 2, 1, C_WHITE);
+            }
+            if (at)
+                cv_rect(x, y + 21, 26, 2, C_WHITE);
+            continue;
+        }
         if (at && w->m->playing)
             y += groove;
         for (r = 0; r < 12; r++)                         /* a head, small, with a rim round it */
@@ -517,8 +530,8 @@ static void middle_boxes(const view_t *w)
         if (at)
             cv_rect(x, y + 21, 26, 2, C_WHITE);
     }
-    centred(120, AT(59, UI_TEXT), &UI_TEXT, "white keys: tap to pack or open", ink_of(v));
-    centred(120, AT(177, UI_TEXT), &UI_TEXT, "hold one to pack over it", ink_of(v));
+    centred(120, AT(59, UI_TEXT), &UI_TEXT, w->boxes ? w->boxes : "white keys: tap to pack or open", ink_of(v));
+    centred(120, AT(177, UI_TEXT), &UI_TEXT, w->boxes ? w->boxes_do : "hold one to pack over it", ink_of(v));
 }
 
 /* left alone too long: G comes right up to the glass. Then you touch something, and that was all he wanted */

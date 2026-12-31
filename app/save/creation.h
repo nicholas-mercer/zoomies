@@ -3,7 +3,7 @@
  *
  *   a creation  CREATION_BYTES of controls and patterns: all of music/music.h's phrase_t. What that leaves out, this leaves out
  *   a file      "ZOOM", version, engine, u16 length, a creation, CRC-32 of all before it. What the companion sends and takes
- *   the boxes   "ZBOX", version, 16, u16 CREATION_BYTES, then for each box a byte (1: something in it) and a creation
+ *   the boxes   "ZBOX", version, 16, u16 CREATION_BYTES, then for each box a byte (1: something in it) and a creation. An empty one is all zeros
  *   your place  "ZSET", version, starts asleep, u16 tried, moods off, engine, 0 0, a creation
  *
  * Flash keeps the last two, each in two copies with a CRC-32 of the platform's (base/device/storage.c). Everything read is checked whole, bounds too,
@@ -41,6 +41,10 @@ void creation_fresh(creation_t *c, uint32_t world);      /* the tune its seed gi
 uint32_t file_write(const creation_t *c, uint8_t *to);   /* FILE_BYTES */
 int file_read(const uint8_t *from, uint32_t n, creation_t *c);           /* c is untouched unless SAVE_OK */
 uint32_t boxes_write(const creation_t *box, const uint8_t *full, uint8_t *to);
+/* what is in a box. BOX_ODD: something, but no creation this one can read. Why isn't known (its checksum was good), so it is called neither damaged nor
+ * empty: box then holds its BOX_BYTES as they were found, to be written back so. Copy such a one with memcpy, as a whole creation_t */
+enum { BOX_EMPTY, BOX_FULL, BOX_ODD };
+#define BOX_BYTES (1u + CREATION_BYTES)
 int boxes_read(const uint8_t *from, uint32_t n, creation_t *box, uint8_t *full);
 uint32_t place_write(const creation_t *c, const prefs_t *pr, uint8_t *to);
 int place_read(const uint8_t *from, uint32_t n, creation_t *c, prefs_t *pr);

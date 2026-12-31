@@ -54,7 +54,11 @@ static prefs_t pref;                     /* the player's own, whatever is playin
 static pets_t pets;
 static pets_now_t pets_now;
 static creation_t box[NBOXES];           /* the cardboard boxes */
-static uint8_t box_full[NBOXES], box_vibe[NBOXES];       /* box_vibe: for the screen, 0 empty */
+static uint8_t box_full[NBOXES], box_vibe[NBOXES];       /* box_full: BOX_*. box_vibe: for the screen, 0 empty, BOX_SHUT one that can't be read */
+/* how the boxes were found, for the screen and for a computer (load.h). NONE: flash has none, and it can't be told whether there ever were any. LOST: the household
+ * remembers that some were packed, and none can be read. Nothing is written over LOST until a key is held for it */
+enum { BOXES_NONE, BOXES_READ, BOXES_SOME, BOXES_LATER, BOXES_LOST, NBOXES_ARE };
+static uint8_t boxes_found;              /* NONE, READ or LOST. The other two: boxes_are() */
 enum { UNDO_NOTHING, UNDO_SONG, UNDO_BOX };
 static struct { uint8_t what, k, full, undone, newer; uint32_t at; const char *of; creation_t was; puts_t puts; } back;   /* what undo goes back to: a song, or what was in box k. of: what it takes
                                                                                          * away; undone: it has, at `at`, so the next one brings that back. newer: nothing was thrown since. puts: which notes of was are yours */
@@ -108,6 +112,18 @@ static float fade;
 static volatile uint8_t dip;             /* main loop: quiet, please */
 static float dip_now = 1.0f;             /* audio interrupt */
 static uint32_t dip_t;
+static uint32_t boxes_odd(void)          /* how many can't be read */
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < NBOXES; i++)
+        n += box_full[i] == BOX_ODD;
+    return keep[KEEP_BOXES].newer || boxes_found == BOXES_LOST ? NBOXES : n;
+}
+static uint32_t boxes_are(void) { return keep[KEEP_BOXES].newer ? BOXES_LATER : boxes_found == BOXES_READ && boxes_odd() ? BOXES_SOME : boxes_found; }
+/* at the boxes, when something isn't as it should be: that, and what to do */
+static const char *const BOXES_SAY[NBOXES_ARE][2] = {[BOXES_SOME] = {"crossed out: can't be read", "hold one to pack over it"},
+    [BOXES_LATER] = {"a later Zoomies packed these", "update, and they open"}, [BOXES_LOST] = {"these can't be read", "hold one: 16 new boxes"}};
+static const char *boxes_say(uint32_t what) { return BOXES_SAY[boxes_are()][what]; }
 #include "load.h"
 
 /* PAWS ON: four white keys for each of the four, further right is further. Of two held for the same one the further counts. Worked out from the keys that are down, every time:
@@ -283,7 +299,12 @@ static void box_look(void)
 {
     uint32_t i;
     for (i = 0; i < NBOXES; i++)
-        box_vibe[i] = box_full[i] ? box[i].vibe + 1u : 0u;
+        box_vibe[i] = boxes_odd() == NBOXES ? BOX_SHUT : box_full[i] == BOX_FULL ? box[i].vibe + 1u : box_full[i] ? BOX_SHUT : 0u;
+}
+
+static int box_ours(uint32_t k)          /* may a computer write it, or empty it? Never what can't be read: that takes a key, held */
+{
+    return !keep[KEEP_BOXES].newer && boxes_found != BOXES_LOST && box_full[k] != BOX_ODD;
 }
 
 void app_init(void)
@@ -314,9 +335,12 @@ void app_init(void)
     got = n > 0 ? boxes_read(keep_buf, (uint32_t)n, box, box_full) : SAVE_FOREIGN;
     before |= got == SAVE_OLDER;
     keep[KEEP_BOXES].newer = got == SAVE_NEWER;
-    box_look();
+    boxes_found = got == SAVE_OK || got == SAVE_OLDER ? BOXES_READ : got == SAVE_SHORT ? BOXES_LOST : BOXES_NONE;
     n = plat_store_load(OBJ_PETS, keep_buf, sizeof keep_buf);
     keep[KEEP_PETS].newer = pets_read(keep_buf, n > 0 ? (uint32_t)n : 0u, &pets) < 0;
+    if (boxes_found == BOXES_NONE && pets.kept)          /* (flash says the same of nothing there and of nothing whole there: base/device/storage.c) */
+        boxes_found = BOXES_LOST;
+    box_look();
     pets_hello(&pets_now);
     ui.box_at = NBOXES;
     visit_from = pref.notes;
@@ -599,7 +623,7 @@ static void go_page(uint32_t p)
     ui.taps = 0;
     ui.box_t = ui.own_t = 0;             /* (a box you were pressing stays shut) */
     if (ann_on())
-        ann_say(PAGE[p].name ? PAGE[p].name : VIBES[set.vibe].name, 0, ANN_NOW);
+        ann_say(PAGE[p].name ? PAGE[p].name : VIBES[set.vibe].name, p == PAGE_BOXES ? boxes_say(0) : 0, ANN_NOW);
 }
 
 static void play(uint32_t on)
@@ -723,19 +747,18 @@ static void keep_for_undo(const char *of)
     back.puts = seen.puts;
 }
 
-static void box_put(uint32_t k, const creation_t *c, int undoable)       /* c 0: empties it */
+static void box_put(uint32_t k, const creation_t *c, uint32_t full)      /* full: BOX_*, of c. What was there can be put back */
 {
-    if (undoable) {
-        back.what = UNDO_BOX;
-        back.undone = 0;
-        back.newer = 1;
-        back.k = (uint8_t)k;
-        back.full = box_full[k];
-        back.was = box[k];
-    }
-    box_full[k] = c != 0;
-    if (c)
-        box[k] = *c;
+    back.what = UNDO_BOX;
+    back.undone = 0;
+    back.newer = 1;
+    back.k = (uint8_t)k;
+    back.full = box_full[k];
+    memcpy(&back.was, &box[k], sizeof back.was);
+    box_full[k] = (uint8_t)full;
+    if (full)
+        memcpy(&box[k], c, sizeof box[k]);
+    boxes_found = BOXES_READ;
     box_look();
     keep_by(KEEP_BOXES, 0, 0);
 }
@@ -753,8 +776,8 @@ static void undo_it(void)                /* and what it undid is what undo goes 
         back.puts = yours;
     } else if (back.what == UNDO_BOX) {
         uint32_t full = back.full;
-        t = back.was;
-        box_put(back.k, full ? &t : 0, 1);
+        memcpy(&t, &back.was, sizeof t);
+        box_put(back.k, &t, full);
     }
     back.undone = (uint8_t)undone;
     back.at = plat_ms();
@@ -871,7 +894,7 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
     ui.huff_t = 0;                       /* (just as it was: good) */
     if (back.what == UNDO_BOX) {
         ui.box_at = back.k;
-        app_say(box_full[back.k] ? title(&box[back.k]) : "UNDONE", box_full[back.k] ? "is back in its box" : "that box is empty again");
+        app_say(box_full[back.k] == BOX_FULL ? title(&box[back.k]) : "UNDONE", box_full[back.k] ? "is back in its box" : "that box is empty again");
     } else {
         join(t, join(t, 0, sizeof t, back.of), sizeof t, ". Hold on: clean slate");
         app_say(back.undone ? "UNDONE" : "BACK AGAIN", t);
@@ -935,7 +958,7 @@ static void pack(uint32_t k)
         return;
     }
     snap(&t);
-    box_put(k, &t, box_full[k]);         /* (over a full one: undo gets that back) */
+    box_put(k, &t, BOX_FULL);
     ui.box_at = k;
     ui.love_t = plat_ms() | 1u;
     pets_did(&pets, &pets_now, PET_KEEP);
@@ -1189,7 +1212,7 @@ static uint32_t note_of(uint32_t about)  /* how that is right now: NOTE_* */
     case ASK_PRESETS: return set.ph.caught ? NOTE_CAUGHT_ALONG : NOTE_NONE;
     case ASK_YARN: return set.ph.caught ? NOTE_CAUGHT_STAYS : seen.mine ? NOTE_MINE : !music_awake(&seen, WHO_PANCAKE) ? NOTE_NOBODY : NOTE_NONE;
     case ASK_TAP: return led ? NOTE_CLOCK_TAP : NOTE_NONE;
-    case ASK_EMPTY: case ASK_FULL: case ASK_BTN + B_SAVE:
+    case ASK_EMPTY: case ASK_FULL: case ASK_ODD: case ASK_BTN + B_SAVE:
         return keep[KEEP_BOXES].newer ? NOTE_NEWER : keep[KEEP_BOXES].failed ? NOTE_UNSAVED : NOTE_NONE;
     case ASK_RULE + RULE_START: return pref.asleep ? NOTE_STARTS_ASLEEP : NOTE_STARTS_UP;
     case ASK_RULE + RULE_NOTES: case ASK_BTN + B_FX: return NOTE_NOTES_JACK + pref.notes;
@@ -1332,7 +1355,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
         lit |= 1u << WHITE[i];
         if (hit >> WHITE[i] & 1u) {
             white = i;
-            about = ui.from == PAGE_BOXES ? (box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? ASK_PAW + i / LEAN_KEYS : ASK_YARN;
+            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? ASK_PAW + i / LEAN_KEYS : ASK_YARN;
             knob = 0;
         }
     }
@@ -1475,7 +1498,16 @@ static void input(void)
             if (!(hit >> WHITE[i] & 1u))
                 continue;
             tried(8);
-            if (box_vibe[i]) {
+            if (keep[KEEP_BOXES].newer) {
+                newer();
+            } else if (boxes_found == BOXES_LOST || box_full[i] == BOX_ODD) {
+                ui.box_k = i;
+                ui.box_t = now | 1u;
+                if (boxes_found == BOXES_LOST)
+                    app_say("CAN'T READ THE BOXES", "some were packed. Hold: 16 new ones");
+                else
+                    app_say("CAN'T READ THIS BOX", "it isn't empty. Hold: pack OVER it");
+            } else if (box_vibe[i]) {
                 ui.box_k = i;
                 ui.box_t = now | 1u;
                 app_say(title(&box[i]), "let go: open. Hold: pack OVER it");
@@ -1504,7 +1536,10 @@ static void input(void)
         pack(ui.box_k);
     } else if (ui.box_t && !(keys >> WHITE[ui.box_k] & 1u)) {
         ui.box_t = 0;
-        unpack(ui.box_k);
+        if (box_full[ui.box_k] == BOX_FULL)
+            unpack(ui.box_k);
+        else
+            app_say("LEFT ALONE", "nothing was written over");
     }
     for (i = 0; i < 11u; i++) {
         lit |= 1u << BLACK[i];
@@ -1793,6 +1828,8 @@ static void draw(uint32_t now)
     view.p = set.p;
     view.box = box_vibe;
     view.box_at = ui.box_at;
+    view.boxes = boxes_say(0);
+    view.boxes_do = boxes_say(1);
     view.love = ui.love_t ? now - ui.love_t : 0xFFFFu;
     view.huff = ui.huff_t ? now - ui.huff_t : 0xFFFFu;
     view.lap = ui.lap_t ? now - ui.lap_t : 0xFFFFu;
@@ -2030,11 +2067,13 @@ int app_file(uint32_t i, plat_file_info_t *f)
     if (i) {
         name[4] = (char)('0' + i / 10u);
         name[5] = (char)('0' + i % 10u);
+        if (box_full[i - 1u] == BOX_ODD)
+            put(name + 6, sizeof names[0] - 6u, ".unread");
     }
     f->name = name;
     f->kind = PLAT_FK_PRESET;
-    f->flags = PLAT_FF_READ | PLAT_FF_PLAYING | (i && keep[KEEP_BOXES].newer ? 0u : PLAT_FF_WRITE | (i ? PLAT_FF_DELETE : 0u));
-    f->size = !i || box_full[i - 1u] ? FILE_BYTES : 0u;
+    f->flags = PLAT_FF_READ | PLAT_FF_PLAYING | (i && !box_ours(i - 1u) ? 0u : PLAT_FF_WRITE | (i ? PLAT_FF_DELETE : 0u));
+    f->size = !i || box_full[i - 1u] == BOX_FULL ? FILE_BYTES : box_full[i - 1u] ? BOX_BYTES : 0u;
     f->room = sizeof file_buf;
     return 0;
 }
@@ -2043,9 +2082,12 @@ int app_file_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n)
 {
     static uint8_t t[FILE_BYTES];
     static creation_t c;
-    if (off > FILE_BYTES || n > FILE_BYTES - off || (i && !box_full[i - 1u]))
+    uint32_t size = i && box_full[i - 1u] == BOX_ODD ? BOX_BYTES : FILE_BYTES;
+    if (off > size || n > size - off || (i && !box_full[i - 1u]))
         return -1;
-    if (i) {
+    if (i && box_full[i - 1u] == BOX_ODD) {
+        memcpy(t, &box[i - 1u], BOX_BYTES);              /* as it was found: for somebody to look into */
+    } else if (i) {
         file_write(&box[i - 1u], t);
     } else if (!off) {                   /* (the rest of a read is of the same moment as its start) */
         snap(&c);
@@ -2075,7 +2117,7 @@ int app_file_write(uint32_t i, uint32_t off, const uint8_t *src, uint32_t n)
 static int box_now(uint32_t k, const creation_t *c)      /* a box from the computer: in flash at once, or as it was. 0: done */
 {
     uint32_t was = keep[KEEP_BOXES].at;
-    box_put(k, c, 1);
+    box_put(k, c, c ? BOX_FULL : BOX_EMPTY);
     keep[KEEP_BOXES].last = plat_ms() | 1u;
     if (keep_write(KEEP_BOXES)) {
         undo_it();
@@ -2107,7 +2149,7 @@ int app_file_commit(uint32_t i, uint32_t size, uint32_t crc)
         app_say(title(&t), "came from a computer");
         return 0;
     }
-    if (box_now(i - 1u, &t)) {           /* (it counts for the computer only once it is in flash) */
+    if (!box_ours(i - 1u) || box_now(i - 1u, &t)) {      /* (it counts for the computer only once it is in flash) */
         app_say("NOT PACKED", "could not save. Nothing changed");
         return -1;
     }
@@ -2118,7 +2160,7 @@ int app_file_commit(uint32_t i, uint32_t size, uint32_t crc)
 
 int app_file_delete(uint32_t i)
 {
-    if (!i || i > NBOXES)
+    if (!i || i > NBOXES || !box_ours(i - 1u))
         return -1;
     return box_now(i - 1u, 0);
 }
@@ -2151,6 +2193,10 @@ int app_expect(const char *what, int *got)
         *got = (int)ui.seq_back;
     else if (!strcmp(what, "past"))      /* times round it remembers */
         *got = (int)past.n;
+    else if (!strcmp(what, "boxesare"))  /* how they were found: BOXES_* */
+        *got = (int)boxes_are();
+    else if (!strcmp(what, "oddboxes"))  /* .. and how many can't be read */
+        *got = (int)boxes_odd();
     else if (!strcmp(what, "answer"))  /* Pancake's, still in the loop */
         *got = mus.reply != 0;
     else if (!strcmp(what, "bpm"))
@@ -2224,6 +2270,9 @@ int app_expect(const char *what, int *got)
             if (HINT[i].first)
                 FITS(&UI_BODY, HINT[i].first, HELP_WIDE);
         }
+        for (i = 0; i < NBOXES_ARE * 2u; i++)
+            if (BOXES_SAY[i / 2u][i % 2u])
+                FITS(&UI_TEXT, BOXES_SAY[i / 2u][i % 2u], 240 - 2 * INSET);
         FITS(&UI_TEXT, "tap GLO: back to THE HOUSEHOLD", 240 - 2 * INSET);
         FITS(&UI_TEXT, SAYS_BLACK, 240 - 2 * INSET);
         *got += sizeof SAYS_BLACK > FOOT_MAX || sizeof "tap GLO: back to THE HOUSEHOLD" > FOOT_MAX;     /* (cut short is not a fit) */
@@ -2277,7 +2326,7 @@ int app_expect(const char *what, int *got)
 #undef FITS
     } else if (!strcmp(what, "boxes")) {
         for (*got = 0, i = 0; i < NBOXES; i++)
-            *got += box_vibe[i] != 0;
+            *got += box_full[i] == BOX_FULL;
     } else if (!strcmp(what, "tried"))
         *got = pref.tried;
     else if (!strcmp(what, "held"))
