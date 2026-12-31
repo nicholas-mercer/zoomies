@@ -243,11 +243,15 @@ try {
     await t.switchOn(); await t.press("sound-start"); await t.until(`document.getElementById("sound-wrong").textContent`);
     check(`${what}: says so, the music goes on, and it can be tried again`, like.test(await t.text("sound-wrong")) && await playing() && await t.run(`!document.getElementById("sound-start").disabled`) && !await t.seen("sound-save"), await t.text("sound-wrong"));
   }
-  t = await page();
+  // (the recorder as it is served, but it can be made to throw where it works, on the audio thread: an event made up here isn't what a browser does)
+  t = await page("", `{ const add = AudioWorklet.prototype.addModule; AudioWorklet.prototype.addModule = async function (u) {
+    if (!/keep-worklet/.test(u)) return add.call(this, u);
+    const s = (await (await fetch(u)).text()).replace("if (m.stop)", "if (m.bust) this.bust = true; if (m.stop)").replace("if (!this.on) return false;", "if (this.bust) throw new Error('bust'); $&");
+    return add.call(this, URL.createObjectURL(new Blob([s], { type: "text/javascript" }))); }; }`);
   await t.switchOn(); await t.keep();
   await t.run(`URL.createObjectURL = () => { throw new Error("no room"); }; 0`); await t.press("sound-save");
   check("the file can't be made: what was kept is still there", await t.until(`/couldn't make the file/.test(document.getElementById("sound-wrong").textContent)`) && await t.run(`!document.getElementById("sound-save").disabled`) && await playing());
-  await t.inside(`w.wires[2][1].dispatchEvent(new w.Event("processorerror"))`);
+  await t.inside(`w.wires[2][1].port.postMessage({ bust: true })`); await t.until(`document.getElementById("sound-wrong").textContent.includes("stopped the recorder")`, 4000);
   check("the recorder breaks: stopped, said, and still there to save", /stopped the recorder/.test(await t.text("sound-wrong")) && /^Stopped/.test(await t.text("sound-state")) && await t.seen("sound-save") && await playing(), await t.text("sound-state"));
 
   // (It renders as fast as it can, so it's only begun once the listener has all its buffers: an answer to wav() says so)

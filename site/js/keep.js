@@ -98,7 +98,7 @@ export class Keeper {
     const Node = this.node.constructor;
     const tap = this.tap = new Node(this.ac, "zoomies-keep", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 2, channelCountMode: "explicit" });
     tap.port.onmessage = ({ data }) => this.heard(data);
-    tap.onprocessorerror = () => this.stop("error");
+    tap.onprocessorerror = () => this.stop("error");       // (not addEventListener: Chrome before 159 tells only this one)
     for (let i = 0; i < BUFFERS; i++) this.give(new ArrayBuffer(BLOCK * 4));
     this.going = true;
     try {

@@ -108,6 +108,7 @@ By hand on this Mac, 31 December 2026, muted, past two minutes, three real downl
 | | Engine | At |
 | --- | --- | --- |
 | Chrome 159 | the real one | 44,100 |
+| Chromium 139 | Playwright's build, with the tests only, not past two minutes | 44,100 |
 | Firefox 146 | Playwright's build | 44,100 |
 | WebKit 26.5 | Playwright's build. **Not Safari itself** | 44,100 |
 
