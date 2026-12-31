@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The measuring build (tools/measuring_build.py) in the simulator: it builds, plays the same creation as the ordinary one, and answers with
 every number docs/implementation/FM1-MEASURING.md asks for. The ordinary build has none of them. The times themselves are this computer's."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,9 +28,30 @@ for z in (plain, timed):
     names.append([p["name"] for p in z.c.params()])
 fm1.check("it plays the same, step for step", kept[0] == kept[1])
 fm1.check("the ordinary build has only the ordinary numbers", len(names[0]) == 6 + 18, len(names[0]))
-fm1.check("the measuring one has 25 more", names[1][:24] == names[0] and len(names[1]) == 24 + 25, len(names[1]))
+fm1.check("the measuring one has 36 more, and the companion has room for 64", names[1][:24] == names[0] and len(names[1]) == 24 + 36, len(names[1]))
 fm1.check("and each has a name", all(names[1]) and "Second core's voices" in names[1] and "Interrupt stack left" in names[1], names[1])
+was, now = plain.c.hello()["extras"], timed.c.hello()["extras"]
+fm1.check("only the measuring one says it is one, and whose", not was and now.get("build") == "measuring" and now.get("cores") == "2" and now.get("commit"), (was, now))
+
+
+def numbers(z):
+    ps = z.c.params()
+    v = z.c.get([p["id"] for p in ps])
+    return {(p["group"], p["name"]): v[p["id"]] for p in ps}
+
+
+one = numbers(timed)
+timed.c.write(3, kept[1])                # (a box: written at once)
+two = numbers(timed)
+fm1.check("a save is counted, and timed", two["Saving", "Saves"] == one["Saving", "Saves"] + 1, (one["Saving", "Saves"], two["Saving", "Saves"]))
+fm1.check("the simulator has no late blocks, and doesn't make any up", not any(v for (g, _), v in two.items() if g == "Too late, by when"))
 plain.link.close()
 timed.link.close()
+# what it says of late blocks, against a model of the FM-1's audio interrupt and its flash
+app, late = ROOT / "app/build/measuring/app", ROOT / "app/build/measuring/late_test"
+subprocess.run([os.environ.get("CC", "cc"), "-O2", "-std=gnu99", "-Wall", "-Wextra", "-Wno-unused-function", "-DPLAT_HOST", f"-I{ROOT}/base/include", f"-I{ROOT}/base/device", f"-I{app}",
+                "-o", late, ROOT / "tests/late_test.c"], check=True)
+r = subprocess.run([late], capture_output=True, text=True)
+fm1.check("late blocks are put down to the right time", r.returncode == 0, r.stdout)
 print(f"measuring: {fm1.fails} FAILED" if fm1.fails else "measuring: the ordinary build is left alone")
 sys.exit(fm1.fails != 0)

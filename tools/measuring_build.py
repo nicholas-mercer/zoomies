@@ -24,6 +24,14 @@ def swap(f, what, to):
     f.write_text(s.replace(what, to))
 
 
+def commit():
+    """the one this is built from, with a + behind it if app/ or base has changes of its own; "unknown" outside a checkout"""
+    def git(*a):
+        return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True)
+    head = git("rev-parse", "HEAD").stdout.strip()
+    return head + "+" * bool(git("status", "--porcelain", "--", "app", "base").stdout.strip()) if head else "unknown"
+
+
 def main():
     one, host = "--one-core" in sys.argv, "--host" in sys.argv
     if set(sys.argv[1:]) - {"--one-core", "--host"}:
@@ -33,6 +41,8 @@ def main():
     shutil.rmtree(app, ignore_errors=True)
     shutil.copytree(ROOT / "app", app, ignore=shutil.ignore_patterns("build", "tests"))
     swap(app / "measure.h", "#define ZOOMIES_MEASURE 0", "#define ZOOMIES_MEASURE 1")
+    # it says what it is, and which commit's, when a computer asks (base/docs/COMPANION.md, extras). The ordinary build says neither
+    swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_COMPANION_EXTRAS "build=measuring;cores={1 if one else 2};commit={commit()}"')
     toml = app / "fm1.toml"
     swap(toml, "companion = true", "crash_history = true               # (marks the stacks)\ncompanion = true")
     if one:
