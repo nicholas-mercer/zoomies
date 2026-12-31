@@ -295,7 +295,7 @@ int main(int argc, char **argv)
         mus.playing = 0;
     if (num("dry", 0))
         snd_set(P_ECHO, 0), snd_set(P_ROOMY, 0), snd_set(P_SWIRL, 0), snd_set(P_PUMP, 0), snd_set(P_AIR, 0), snd_set(P_AMOUNT, 0);
-    if (next_say)
+    if (next_say || num("settled", 0))
         snd_silence();                   /* (the knobs are where they were put, from the first frame) */
 #endif
     snprintf(froms, sizeof froms, "%s", arg("from", "0"));

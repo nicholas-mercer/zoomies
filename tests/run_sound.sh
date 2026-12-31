@@ -3,7 +3,7 @@
 # The music's rules, what is kept, the MIDI, the household and the sound's limits, without the simulator. Side by side.
 set -e
 cd "$(dirname "$0")/.."
-out=app/build/sound
+out=${SOUND_OUT:-app/build/sound}          # (an experiment of app/sound/feel.h, beside the ordinary one: CC="cc -DFEEL_MOVE=1 -DFEEL_TOUCH=1" SOUND_OUT=app/build/sound-11)
 mkdir -p "$out"
 rm -f "$out"/*.txt
 cc="${CC:-cc} -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device"

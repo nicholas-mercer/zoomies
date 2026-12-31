@@ -52,6 +52,9 @@ typedef struct {
     wire_t wire[2];                      /* a string's two */
     made_t made;                         /* as it was when it was struck: another place doesn't change what is ringing */
     uint8_t spark, fresh, begun, due;
+#if FEEL_TOUCH > 1
+    float shut;                          /* octaves its filter is still shut while it arrives */
+#endif
     struct { made_t made; float vel, pan, secs; uint8_t note, spark, wait; } next;          /* a note that has to wait for another kind to fade, or for a string to be still: `wait` blocks, 3 ms */
 } voice_t;
 
@@ -79,6 +82,9 @@ static coef_t rise_c;
 static int timed_is(uint32_t i);         /* timed.h */
 static float timed_level(uint32_t i);
 static void timed_reset(void);
+#if FEEL_ANY
+static void feels_fresh(void);
+#endif
 static uint32_t tuning = 0x1234567u;     /* how far out each note is: its own chance, so that no drop changes how the rest are tuned */
 static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
 static float swirl_1 = 420.0f, swirl_2 = 420.0f;         /* how far back each side of the double is */
@@ -200,6 +206,9 @@ void snd_silence(void)
     for (i = 0; i < NLEANS; i++)
         lean_want[i] = lean_[i] = 0.0f;
     timed_reset();
+#if FEEL_ANY
+    feels_fresh();
+#endif
     bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
     echo_len = 0.25f * FS;
     limit = 1.0f;
@@ -214,6 +223,9 @@ void snd_silence(void)
         unwind(&vo[i].wire[1], lines[i][1]);
         vo[i].panl = vo[i].panr = vo[i].loud = vo[i].bite = vo[i].age = vo[i].round_l = vo[i].round_r = 0.0f;
         vo[i].glide = 0;
+#if FEEL_TOUCH > 1
+        vo[i].shut = 0.0f;
+#endif
     }
     for (i = 0; i < 3u; i++)
         pad[i].want = 0.0f;
@@ -384,6 +396,57 @@ static void leans(void)
 
 #include "timed.h"
 
+#if FEEL_ANY                              /* ---- feel.h's: what is looked up once a block for all of them */
+static float cut_own;                    /* the filter as the knobs have it, without a hand on PAWS ON: what is moved to make room must not take back what a hand opens */
+#if FEEL_MOVE
+static float at_where[4];                /* how much of the wiggle each stop of WHERE has: one of them all of it, but while it goes over */
+static float lfo_2;                      /* a slower turn, for a wiggle that wanders */
+static feel_t feel;                      /* the place's, gliding there */
+#endif
+static void feels(void)
+{
+    cut_own = cutoff_oct;
+#if FEEL_MOVE
+    {
+        uint32_t i, where = (uint32_t)(eff[P_WHERE] * 3.999f);
+        for (i = 0; i < 4u; i++) {
+            float to = i == where ? 1.0f : 0.0f;
+            at_where[i] += (to - at_where[i]) * 0.02f;   /* as a knob goes: some 35 ms */
+            if (fm_fabsf(to - at_where[i]) < 0.0005f)
+                at_where[i] = to;
+        }
+        feel.apart += (vibe.feel.apart - feel.apart) * 0.004f;
+        feel.drift += (vibe.feel.drift - feel.drift) * 0.004f;
+        feel.lean += (vibe.feel.lean - feel.lean) * 0.004f;
+    }
+#endif
+}
+static void feels_fresh(void)            /* silence: everything is where it belongs */
+{
+#if FEEL_MOVE
+    uint32_t i, where = (uint32_t)(want[P_WHERE] * 3.999f);
+    for (i = 0; i < 4u; i++)
+        at_where[i] = i == where ? 1.0f : 0.0f;
+    lfo_2 = 0.0f;
+    feel = vibe.feel;
+#endif
+}
+#if FEEL_MOVE
+/* The filter opens as far as a note has anything to let through, and what would open it further is heard by nobody. So a wiggle that has no room above
+ * goes round a place lower down by what is missing: never by more than three times as far as it is deep, so with AMOUNT at nothing nothing is moved. from: where the filter is without them, octaves */
+static float room_for(float from, float note, const made_t *m, float deep)
+{
+    float top = fm_minf(13.0f, 8.7814f + (note - 69.0f) * (1.0f / 12.0f) + (m->kind == MADE_WAVE ? 4.1f : m->kind == MADE_THROAT ? 3.3f : 3.5f - 1.2f * m->dull));       /* 8 kHz; its 17th multiple; a throat's 10th; a string's 5th to 11th, by how dull it is: they have less up there */
+    return fm_clampf(0.85f * (from + 0.8f * deep - top), 0.0f, 3.0f * deep);
+}
+#endif
+#endif
+
+#if FEEL_TOUCH
+static float less(float at, float by) { return at - fm_minf(by, at > 0.0f ? at : 0.0f); }        /* (what is left after a big knob has taken all it can) */
+static float past(float x) { return x > 0.002f ? x - 0.002f : x < -0.002f ? x + 0.002f : 0.0f; }         /* (a knob glides to its place and never quite gets there) */
+#endif
+
 /* the macros, on top of where the detail controls were left */
 static void controls(void)
 {
@@ -407,17 +470,32 @@ static void controls(void)
     eff[P_GROWL] += 0.5f * f;
     eff[P_GRIT] += 0.65f * f;
     eff[P_AIR] += 0.2f * f;
+#if FEEL_TOUCH                            /* a place that has less than they take was at nothing half way round: now it gets there at the end */
+    eff[P_LENGTH] = o > 0.0f ? lerp(eff[P_LENGTH], less(eff[P_LENGTH], 0.45f), o) : eff[P_LENGTH] - 0.45f * o;
+    eff[P_TAIL] = d < 0.0f ? lerp(eff[P_TAIL], less(eff[P_TAIL], 0.35f), -d) : eff[P_TAIL] + 0.35f * d;
+    eff[P_TAIL] = o > 0.0f ? lerp(eff[P_TAIL], less(eff[P_TAIL], 0.45f), o) : eff[P_TAIL] - 0.45f * o;
+#else
     eff[P_LENGTH] -= 0.45f * o;
     eff[P_TAIL] -= 0.45f * o;
+#endif
     eff[P_SNAP] += 0.4f * o;
     eff[P_SOFT] += 0.4f * fm_maxf(d, 0.0f) - 0.3f * fm_maxf(o, 0.0f);
+#if FEEL_TOUCH
+    eff[P_SWIRL] = d < 0.0f ? lerp(eff[P_SWIRL], less(eff[P_SWIRL], 0.5f), -d) : eff[P_SWIRL] + 0.5f * d;
+    eff[P_ECHO] = d < 0.0f ? lerp(eff[P_ECHO], less(eff[P_ECHO], 0.4f), -d) : eff[P_ECHO] + 0.4f * d;
+    eff[P_ROOMY] = (d < 0.0f ? lerp(eff[P_ROOMY], less(eff[P_ROOMY], 0.55f), -d) : eff[P_ROOMY] + 0.55f * d) + 0.25f * dive;
+#else
     eff[P_TAIL] += 0.35f * d;
     eff[P_SWIRL] += 0.5f * d;
     eff[P_ECHO] += 0.4f * d;
     eff[P_ROOMY] += 0.55f * d + 0.25f * dive;
+#endif
     eff[P_SQUELCH] += 0.35f * dive;
     for (i = P_SHAPE; i < NPARAM; i++)
         eff[i] = sat01(eff[i]);
+#if FEEL_ANY
+    feels();
+#endif
     leans();
     timed_leans();
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
@@ -679,18 +757,58 @@ typedef struct {
     float level[2];
     float fuzz;                          /* octaves: rough lets its top out, smooth keeps it in */
     float ring[2], damp;                 /* a string: seconds it rings, and once it is let go */
+#if FEEL_ANY
+    float base2;                         /* the place's own filter, octaves */
+    float amt, late;                     /* AMOUNT; how much further on SOFT is than the place has it, 0 .. 1 */
+#endif
 } now_t;
 
 
+#if FEEL_MOVE
+static float moves(uint32_t i)           /* where note i is in the wiggle, -1 .. 1 */
+{
+#if FEEL_MOVE > 1
+    if (feel.apart != 0.0f || feel.drift != 0.0f || feel.lean != 0.0f) {
+        float at = lfo_ph + feel.apart * (float)i, y = fm_sin_turns(at);
+        y = (y + 0.5f * feel.lean * fm_sin_turns(2.0f * at)) / (1.0f + 0.3f * fm_fabsf(feel.lean));
+        return y + 0.4f * feel.drift * (fm_sin_turns(lfo_2 + 1.7f * feel.apart * (float)i) - y);
+    }
+#endif
+    (void)i;
+    return lfo_val;
+}
+static float sway(float at, float far, float by) { return sat01(fm_clampf(at, 0.8f * far, 1.0f - 0.8f * far) + by * far); }       /* (as below) */
+static void moved(now_t *w, const now_t *all, uint32_t i)        /* what one note reads, in place of what all of them did */
+{
+    float by = moves(i);
+    w->lfo_cut = by * w->amt * 2.2f * at_where[0];
+    w->growl = sway(all->growl, w->amt * 0.5f * at_where[2], by);
+    w->shape = sway(all->shape, w->amt * 0.5f * at_where[3], by);
+    w->mix = 0.62f * sat01(w->growl * 3.0f);             /* (look() says what these are) */
+    w->q = 0.25f + 2.1f * w->growl * w->growl;
+    w->per = 1.0f / (FM_TWO_PI * w->q);
+}
+#else
 /* round a knob's place, or as near it as there is room for: at 0 or full half of the wiggle used to be cut off, and stood still */
 static float sway(float at, float far) { return sat01(fm_clampf(at, 0.8f * far, 1.0f - 0.8f * far) + lfo_val * far); }
+#endif
 
 static void look(now_t *w, float n)
 {
     float amt = eff[P_AMOUNT], length, tail, q, away = 1.0f;
+#if FEEL_TOUCH
+    float hold = vibe.lead.hold;
+#else
+#define hold vibe.lead.hold
+#endif
+#if !FEEL_MOVE
     uint32_t where = (uint32_t)(eff[P_WHERE] * 3.999f);
+#endif
     w->shape = eff[P_SHAPE], w->metal = eff[P_METAL], w->growl = eff[P_GROWL], w->air = eff[P_AIR] * eff[P_AIR] * 0.5f;
     w->lfo_cut = w->vibrato = 0.0f;
+#if FEEL_MOVE                             /* (the rest of it is each note's: moved) */
+    w->vibrato = (0.35f * amt + 0.65f * amt * amt) * 0.7f * at_where[1];
+#else
     if (where == 0u)
         w->lfo_cut = lfo_val * amt * 2.2f;
     else if (where == 1u)
@@ -699,13 +817,28 @@ static void look(now_t *w, float n)
         w->growl = sway(w->growl, amt * 0.5f);
     else
         w->shape = sway(w->shape, amt * 0.5f);
+#endif
+#if FEEL_ANY
+    w->base2 = fm_log2f(fm_maxf(cut_base, 40.0f));
+    w->amt = amt;
+    w->late = 0.0f;
+#endif
+#if FEEL_TOUCH
+    {                                                    /* LENGTH was told apart from what stays only where nothing does. From where the place has it: less of it stays, down to a pluck; or more */
+        float home = vibe.feel.length, x = past(eff[P_LENGTH] - home);
+        hold = x < 0.0f ? hold * (1.0f + 0.9f * x / home) : fm_minf(hold * (1.0f + 0.5f * x / (1.0f - home)), 1.0f);
+    }
+#if FEEL_TOUCH > 1
+    w->late = sat01(past(eff[P_SOFT] - vibe.feel.soft) / (1.0f - vibe.feel.soft));
+#endif
+#endif
     w->up = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * SND_PARAM[P_SOFT].oct), 1.0f);      /* 2.5 ms .. 0.5 s */
     w->up_s = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * 4.0f), 1.0f);
     length = SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct);                   /* 45 ms .. 1.2 s */
     tail = SND_PARAM[P_TAIL].lo * fm_exp2f(eff[P_TAIL] * SND_PARAM[P_TAIL].oct);                           /* 0.15 .. 3 s */
     w->fast[0] = w->fast[1] = keeps(length, 1.0f);
     w->slow[1] = keeps(tail, 1.0f);
-    w->slow[0] = 1.0f - (1.0f - w->slow[1]) * (1.0f - 0.97f * vibe.lead.hold);
+    w->slow[0] = 1.0f - (1.0f - w->slow[1]) * (1.0f - 0.97f * hold);
     if (vibe.lead.cut > 0.0f) {
         q = keeps(0.02f * fm_exp2f(eff[P_TAIL] * 5.0f), 1.0f);                       /* 20 ms .. 0.6 s */
         w->slow[1] = lerp(w->slow[1], fm_minf(w->slow[1], q), vibe.lead.cut);
@@ -722,7 +855,8 @@ static void look(now_t *w, float n)
     w->ring[1] = w->ring[0] * fm_maxf(away, 0.6f);
     w->damp = 0.5f * fm_exp2f(5.0f * eff[P_TAIL]);
     w->tail[1] = 0.06f + 0.5f * eff[P_TAIL];
-    w->tail[0] = fm_minf(w->tail[1] + 0.38f * vibe.lead.hold, 0.92f);                /* what stays, has to be there to stay */
+    w->tail[0] = fm_minf(w->tail[1] + 0.38f * hold, 0.92f);                /* what stays, has to be there to stay */
+#undef hold
     w->fuzz = 1.1f * rough - 0.7f * smooth;
     w->snap = eff[P_SNAP] * eff[P_SNAP] * 4.5f;
     w->reso = 1.5f - 1.3f * eff[P_SQUELCH];
@@ -773,13 +907,22 @@ static void of_string(voice_t *v, const now_t *w, bench_t *o, uint32_t n, float 
     float ring = w->ring[v->spark] * fm_exp2f((60.0f - v->note) * (1.0f / 60.0f)), len, norm, hard, a, b;
     gut_t g;
     uint32_t j, two = side > 0.002f;
+#if FEEL_TOUCH > 1
+    float breath = fm_maxf(m->breath, 0.8f * w->late);   /* a slow start is a bow's: it goes on being played, and there is still a string there when it has arrived */
+    float dull = m->dull * (1.0f - 0.6f * w->late);
+#else
+#define breath m->breath
+#define dull m->dull
+#endif
     if (v->left <= 0.0f)
         ring = fm_minf(ring, w->damp);
     else
-        ring *= 1.0f + 30.0f * m->breath;                /* breath keeps it going: what it loses hardly shows, and there is wind in it */
-    len = gut(&g, pitch, m->dull, stiff * (2.0f - stiff), ring, 0.35f * fm_clampf(cutoff_oct, -3.0f, 3.0f));
+        ring *= 1.0f + 30.0f * breath;                /* breath keeps it going: what it loses hardly shows, and there is wind in it */
+    len = gut(&g, pitch, dull, stiff * (2.0f - stiff), ring, 0.35f * fm_clampf(cutoff_oct, -3.0f, 3.0f));
     g.spot = 0.15f + 0.75f * shape;
-    g.air = v->left > 0.0f ? (w->air + 0.06f * m->breath) * v->up * fm_sqrtf(1.0f - g.keep * g.keep + 0.02f) * 3.0f : 0.0f;
+    g.air = v->left > 0.0f ? (w->air + 0.06f * breath) * v->up * fm_sqrtf(1.0f - g.keep * g.keep + 0.02f) * 3.0f : 0.0f;
+#undef breath
+#undef dull
     hard = sat01(0.12f + 0.5f * shape + 0.4f * v->vel * v->vel + 0.2f * eff[P_SNAP]);
     if (v->begun == 0u) {
         v->begun = 1;
@@ -862,7 +1005,11 @@ static now_t block_;                      /* looked up by the first core before 
  * and r, its own bench and its own noise, and what both read (eff, the filter's place, the LFO) stays as it is until both are done */
 static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, uint32_t *hiss, bench_t *o)
 {
+#if FEEL_MOVE
+    now_t w = block_;                     /* (its own copy: the other core is reading too; and some of it is each note's) */
+#else
     const now_t w = block_;               /* (its own copy: the other core is reading too) */
+#endif
     uint32_t i, j;
     for (i = from; i < to_; i++) {
         voice_t *v = &vo[i];
@@ -891,6 +1038,9 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             clear(&v->r);
             continue;
         }
+#if FEEL_MOVE
+        moved(&w, &block_, i);
+#endif
         level = (0.35f + 0.65f * v->vel) * w.level[v->spark] * w.ringing;
         level *= v->made.loud > 0.0f ? v->made.loud : 1.0f;
         pl = v->panl, pr = v->panr;
@@ -900,7 +1050,27 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             dl = (v->to_l - pl) * s, dr = (v->to_r - pr) * s, dv = (level - v->loud) * s;
             level = v->loud;
         }
+#if FEEL_ANY
+        {
+            float open = cutoff_oct + w.fuzz + w.lfo_cut + w.snap * v->bite * v->vel + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f);
+#if FEEL_MOVE
+            open -= vibe.feel.room * room_for(w.base2 + cut_own + w.fuzz + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f), v->note, &v->made, w.amt * 2.2f * at_where[0]);
+#endif
+#if FEEL_TOUCH > 1
+            s = vibe.feel.bloom * w.late * (1.0f - v->up) * (1.0f - v->up);                           /* it opens as it arrives */
+            v->shut = v->fresh ? s : v->shut + (s - v->shut) * 0.15f;                /* (a note taken over doesn't shut at once) */
+            open -= v->shut;
+#endif
+            to = tune(cut_base * fm_exp2f(open), w.reso);
+        }
+#else
         to = tune(cut_base * fm_exp2f(cutoff_oct + w.fuzz + w.lfo_cut + w.snap * v->bite * v->vel + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f)), w.reso);
+#endif
+#if FEEL_TOUCH > 1
+        if (w.late > 0.0f)                               /* and the bite waits for it, as the loudness does */
+            v->bite *= 1.0f - (1.0f - (v->spark ? w.bite_z : w.bite)) * lerp(1.0f, v->up, w.late);
+        else
+#endif
         v->bite *= v->spark ? w.bite_z : w.bite;
         if (v->fresh) {
             v->c = to;
@@ -1260,6 +1430,10 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     if (lfo_ph >= 1.0f)
         lfo_ph -= 1.0f;
     lfo_val = fm_sin_turns(lfo_ph);
+#if FEEL_MOVE
+    lfo_2 += SND_PARAM[P_SPEED].lo * fm_exp2f(eff[P_SPEED] * SND_PARAM[P_SPEED].oct) * 0.381966f * (float)n / FS;
+    lfo_2 -= lfo_2 >= 1.0f ? 1.0f : 0.0f;
+#endif
     for (j = 0; j < n; j++)
         l[j] = r[j] = pad_x[j] = pad_y[j] = 0.0f;
     for (j = 0; j < VOICES; j++)
