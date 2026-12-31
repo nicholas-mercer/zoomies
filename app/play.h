@@ -15,7 +15,8 @@
 #include "save/creation.h"
 
 enum { CMD_DROP, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD, CMD_SWING, CMD_CATCH, CMD_CHAOS, CMD_TOY,
-       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_TANGLE, CMD_LEASH, CMD_BECOME };
+       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_TANGLE, CMD_LEASH, CMD_BECOME, CMD_MINE };
+enum { MINE_AIR_OUT, MINE_AIR_BACK, MINE_OUT, MINE_BACK };  /* CMD_MINE: what you threw, out of the air or a caught tune, and back */
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
 _Static_assert(NVIBES == SAVE_VIBES, "save/creation.h: SAVE_VIBES");
@@ -26,6 +27,7 @@ static volatile cmd_t cmd_q[CMD_Q];
 static volatile uint32_t cmd_w, cmd_r;
 static uint8_t play_missed;              /* main loop: a request found no room */
 static creation_t coming;                /* what CMD_BECOME brings: always the latest */
+static puts_t coming_puts;               /* .. and which notes in its tune are yours */
 static volatile uint8_t coming_new;      /* .. and it has not been taken yet */
 static uint32_t play_frac, play_bpm10 = 1200;
 static uint8_t chord_gone;
@@ -148,10 +150,12 @@ static int play_ask(uint32_t what, uint32_t v)           /* 0 when the queue is 
     return 1;
 }
 
-static void play_become(const creation_t *c)             /* all of it at once, or none of it yet */
+static void play_become(const creation_t *c, const puts_t *yours)        /* all of it at once, or none of it yet. yours 0: nobody knows whose notes are whose */
 {
+    static const puts_t NONE;
     uint32_t f = plat_lock();
     coming = *c;
+    coming_puts = yours ? *yours : NONE;
     coming_new = 1;
     plat_unlock(f);
     play_ask(CMD_BECOME, 0);
@@ -163,8 +167,20 @@ static void play_look(music_t *to)       /* the music as it is now, whole; or as
     memcpy(to, &mus, sizeof mus);
     plat_unlock(f);
     to->log = 0;                         /* (a copy writes nothing down) */
-    if (coming_new)                      /* (only the main loop writes coming, so it is still what was asked for) */
+    if (coming_new) {                    /* (only the main loop writes coming, so it is still what was asked for) */
         music_put(to, &coming.ph);
+        to->puts = coming_puts;
+    }
+}
+
+static void mine(music_t *m, uint32_t what)              /* CMD_MINE: the interrupt's on mus, the main loop's on its copy */
+{
+    switch (what) {
+    case MINE_AIR_OUT: music_clear_air(m); break;
+    case MINE_AIR_BACK: music_air_back(m); break;
+    case MINE_OUT: music_take_out(m); break;
+    default: music_put_back(m);
+    }
 }
 
 static uint32_t play_last(pass_t *to)    /* the last whole time round. -> how many there have been */
@@ -245,6 +261,7 @@ static void play_take(void)              /* CMD_BECOME */
     for (i = 0; i < NCHAOS; i++)
         mus.chaos[i] = c->p[P_TANGLE + i];
     music_put(&mus, &c->ph);
+    mus.puts = coming_puts;
     play_resting();
     coming_new = 0;
 }
@@ -281,6 +298,7 @@ static void play_cmds(void)
             break;
         case CMD_CHEER: mus.cheer_next = (uint8_t)v; break;
         case CMD_BECOME: play_take(); break;
+        case CMD_MINE: mine(&mus, v); break;
         case CMD_PLAY:
             if (mus.playing && !v && !led)
                 stop_due = 1;

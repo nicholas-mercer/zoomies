@@ -107,7 +107,7 @@ static void gates(void)
                 c.ph.bed = 15;
                 creation_fresh(&c, c.vibe);
                 c.ph.bed = 15;
-                play_become(&c);                                 /* another place, where nobody is up */
+                play_become(&c, 0);                                 /* another place, where nobody is up */
             } else
                 play_ask(CMD_PLAY, 0);
             for (i = 0; i < (k && k < 4u ? 172u * 4u : 2u); i++)

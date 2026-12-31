@@ -11,18 +11,19 @@ tapkey w3
 wait 300
 tapkey w7
 wait 1500
-expect woven >0
+expect woven 2
 expect yarn 0
 press HOME
 wait 700
 release HOME
 wait 100
-expect woven >0
+expect woven 0
 expect caught 1
 press HOME
 wait 700
 release HOME
 wait 100
+expect woven 2
 press HOME
 wait 700
 release HOME

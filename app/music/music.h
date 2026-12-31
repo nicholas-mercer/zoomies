@@ -19,6 +19,7 @@
 #define MUS_HEARD 8                      /* the most of what you threw that Pancake answers */
 #define MUS_PAUSE 8                      /* steps of nothing from you, and it is his turn */
 #define MUS_ROUND 4u                     /* bars: a time round, for catching it afterwards */
+#define MUS_PUTS 24u                     /* notes of yours in a caught tune that can still be told apart and taken out. More: the oldest is the tune's */
 #define MUS_WAYS 8u                      /* the most chords before they start over */
 
 enum { MOOD_MOODY, MOOD_MIDNIGHT, MOOD_SPOOKY, MOOD_SUNNY, MOOD_COZY, NMOODS };
@@ -72,6 +73,12 @@ typedef struct { uint8_t live, deg, vel, hop; uint32_t from, to; } bounce_t;    
 typedef struct { uint32_t step; uint8_t key, vel; } thrown_t;
 typedef struct { uint32_t due; uint16_t len; int8_t n, up; uint8_t kind, who, vel, arg, live; } wait_t;  /* n: a degree, or semitones from the key */
 
+/* What you added, so that it can be shown and taken out again. Not in a save: a box keeps the notes, not whose they were.
+ * put[0 .. in): in the tune, oldest first, with what was there before; the next `out` of them: taken out, and can go back */
+typedef struct { uint8_t step, was, home, is; } put_t;   /* cells */
+typedef struct { put_t put[MUS_PUTS]; uint8_t in, out, latest; uint32_t first, last; } puts_t;  /* latest: 1, nothing loose was thrown since; first: which of them begin a handful, a bit each; last: the step of the latest */
+typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply; } aired_t;      /* yarn that was taken out of the air */
+
 typedef struct {
     passes_t *log;                       /* 0: nobody writes it down */
     uint32_t now, step;                  /* ticks since the start; the next step to think about */
@@ -96,6 +103,8 @@ typedef struct {
     bounce_t bounce[MUS_BOUNCES];
     thrown_t heard[MUS_HEARD], before[MUS_HEARD];        /* what you threw since you last paused; and the phrase before that */
     uint8_t nheard, nbefore;
+    puts_t puts;
+    aired_t aired;
     uint32_t reply, reply_step, learn_t; /* the steps where his last answer hangs, a bit each; when it starts; when a tune of yours became his */
     uint32_t treat_t, fix_t, bat_t, chord_t, lit_t, slam_t, zed_t, g_t, g_for;   /* when: yarn; Zed put a step back; a step changed; a chord; the last note; .. */
     int8_t g_semi;
@@ -124,6 +133,12 @@ void music_tangle(music_t *m, uint32_t pat, uint32_t v);         /* pat NPATS: e
 void music_leash(music_t *m, uint32_t pat, uint32_t n);
 uint32_t music_most(uint32_t pat);               /* the longest it can be */
 void music_drop(music_t *m, uint32_t key, uint32_t vel);         /* a white key: sounds now, bounces, hangs in the air a while. Into what is caught it goes for good */
+uint32_t music_aloft(const music_t *m, uint32_t his);    /* yarn that still goes round, and will fade: yours, or his answer */
+void music_clear_air(music_t *m);                /* all of that, gone, as if never thrown: he forgets he heard it, too */
+void music_air_back(music_t *m);                 /* .. and back, where nothing else hangs by now */
+uint32_t music_handful(const music_t *m);        /* how many notes the last handful was that went into a caught tune */
+void music_take_out(music_t *m);                 /* that handful out again: what was there before is back */
+void music_put_back(music_t *m);                 /* all that was taken out, in again */
 void music_visit(music_t *m, uint32_t key, uint32_t vel);        /* a note from outside: the same, but what is caught is safe from it */
 uint32_t music_key(const music_t *m, uint32_t note);     /* the white key nearest to a MIDI note, in the mood */
 void music_tick(music_t *m);

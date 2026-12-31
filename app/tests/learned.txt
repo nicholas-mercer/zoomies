@@ -1,0 +1,32 @@
+# A tune he learned from you in the very first bars can be undone too. (1.6 could not: it had no whole round to go back to)
+wait 500
+expect mine 0
+tapkey w3
+wait 300
+tapkey w5
+wait 200
+tapkey w7
+wait 2600
+tapkey w3
+wait 300
+tapkey w5
+wait 200
+tapkey w7
+wait 2400
+expect mine 1
+expect past 0
+wait 2000
+shot mine.png
+press HOME
+wait 250
+expect foot:undoes_the_learned_tune 1
+wait 450
+release HOME
+wait 100
+expect mine 0
+expect foot:UNDONE_the_learned_tune 1
+press HOME
+wait 700
+release HOME
+wait 100
+expect mine 1

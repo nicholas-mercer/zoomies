@@ -6,6 +6,7 @@ const uint8_t MUS_MOOD[NMOODS][5] = {{0, 3, 5, 7, 10}, {0, 2, 3, 7, 8}, {0, 1, 5
 static const uint8_t SCALE[NMOODS][7] = {{0, 2, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 8, 10}, {0, 1, 3, 5, 7, 8, 10}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 4, 5, 7, 9, 11}};
 /* where each chord stands in it, by what it does: home, and five ways of not being there. The last two want to go back */
 static const uint8_t STANDS[NMOODS][6] = {{0, 2, 5, 3, 6, 4}, {0, 2, 5, 3, 4, 6}, {0, 5, 3, 2, 1, 6}, {0, 5, 3, 1, 4, 2}, {0, 5, 3, 2, 4, 1}};
+#define YARN_LEN (MUS_TICKS * 5u / 4u)   /* how long a ball's note is: nobody else's is this long */
 static const uint8_t HOPS[6] = {4, 3, 2, 2, 1, 1};       /* a dropped ball, coming to rest */
 static const uint8_t FIRST[NPATS] = {0, 32, 48, 64}, MOST[NPATS] = {32, 16, 16, MUS_WAYS};       /* where each pattern's steps are, and how long it can be */
 /* G's values, low to high, in steps of the scale from the chord's root: 2 is the root */
@@ -539,6 +540,8 @@ static void forget(music_t *m)           /* what is in the air, and what you wer
         m->wait[i].live = 0;
     m->nheard = m->nbefore = 0;
     m->reply = 0;
+    m->aired.any = 0;
+    m->puts.in = m->puts.out = 0;
 }
 
 void music_top(music_t *m)
@@ -909,6 +912,8 @@ static void night(music_t *m)
         m->gen[k] = (uint8_t)(m->chapter ? m->chapter : 1u);     /* (named by the night, so it is one that nobody has heard: counting on from the last, one that had gone home began again at its second) */
     }
     make(&m->ph, k);
+    if (k == PAT_TUNE)
+        m->puts.in = m->puts.out = 0;    /* (what they went into is gone) */
     m->strike |= k == PAT_CHORD;
 }
 
@@ -1085,6 +1090,94 @@ static void chords(music_t *m, uint32_t came)            /* came: the chord is a
 }
 
 /* ----------------------------------------------------------------- yarn --- */
+static void put_down(music_t *m, uint32_t s, uint32_t step, cell_t is)   /* yours, into step s of a caught tune: what it takes the place of is written down */
+{
+    puts_t *p = &m->puts;
+    uint32_t i;
+    p->out = 0;
+    if (p->in >= MUS_PUTS) {
+        for (i = 1; i < MUS_PUTS; i++)
+            p->put[i - 1u] = p->put[i];
+        p->first = p->first >> 1 | 1u;
+        p->in = MUS_PUTS - 1u;
+    }
+    p->first &= BIT(p->in) - 1u;
+    if (!p->in || step - p->last > 16u)  /* a bar without any: another handful */
+        p->first |= BIT(p->in);
+    p->last = step;
+    p->latest = 1;
+    p->put[p->in++] = (put_t){(uint8_t)s, m->cur[s], m->home[s], is};
+}
+
+uint32_t music_handful(const music_t *m)
+{
+    uint32_t i = m->puts.in, n = 0;
+    while (i && ++n && !(m->puts.first >> --i & 1u))
+        ;
+    return n;
+}
+
+void music_take_out(music_t *m)
+{
+    uint32_t n = music_handful(m);
+    while (n--) {
+        const put_t *p = &m->puts.put[--m->puts.in];
+        m->cur[p->step] = p->was;
+        m->home[p->step] = p->home;
+        m->puts.out++;
+    }
+    unlog(m, 0);
+}
+
+void music_put_back(music_t *m)
+{
+    while (m->puts.out) {
+        const put_t *p = &m->puts.put[m->puts.in++];
+        m->cur[p->step] = m->home[p->step] = p->is;
+        m->puts.out--;
+    }
+    unlog(m, 0);
+}
+
+uint32_t music_aloft(const music_t *m, uint32_t his)
+{
+    uint32_t s, n = 0;
+    for (s = 0; s < MUS_STEPS; s++)
+        n += m->keep[s] && (m->reply >> s & 1u) == his;
+    return n;
+}
+
+void music_clear_air(music_t *m)
+{
+    uint32_t i;
+    m->aired.any = 1;
+    m->aired.reply = m->reply;
+    for (i = 0; i < MUS_STEPS; i++) {
+        m->aired.drop[i] = m->drop[i];
+        m->aired.keep[i] = m->keep[i];
+        m->keep[i] = 0;
+    }
+    m->reply = 0;
+    for (i = 0; i < MUS_BOUNCES; i++)
+        m->bounce[i].live = 0;
+    for (i = 0; i < MUS_WAITS; i++)
+        if (m->wait[i].kind == EV_NOTE && m->wait[i].who == NWHO && m->wait[i].len == YARN_LEN)       /* (thought of, and not sounded yet) */
+            m->wait[i].live = 0;
+    m->nheard = m->nbefore = 0;
+}
+
+void music_air_back(music_t *m)
+{
+    uint32_t i;
+    for (i = 0; i < MUS_STEPS && m->aired.any; i++)
+        if (m->aired.keep[i] && !m->keep[i]) {
+            m->drop[i] = m->aired.drop[i];
+            m->keep[i] = m->aired.keep[i] > MUS_KEEP ? MUS_KEEP : m->aired.keep[i];
+            m->reply |= m->aired.reply & BIT(i);
+        }
+    m->aired.any = 0;
+}
+
 static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
 {
     uint32_t step = (m->now + MUS_TICKS / 2) / MUS_TICKS, i, n = 0;
@@ -1098,10 +1191,13 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
         return;                          /* (napping, or not yours to change: it sounds, and that is all) */
     if (m->caught) {                     /* into what you caught, for good. Undo takes it out again */
         uint32_t s = (m->at[PAT_TUNE] + m->len[PAT_TUNE] + step - m->step) % m->len[PAT_TUNE];
+        put_down(m, s, step, CELL(1u, vel > 104u ? 3u : 2u, key));
         m->cur[s] = m->home[s] = CELL(1u, vel > 104u ? 3u : 2u, key);
         m->hit_t[s] = m->now;
         return;
     }
+    if (yours)
+        m->puts.latest = 0;
     for (i = 0; i < MUS_BOUNCES && !b; i++)
         if (!m->bounce[i].live)
             b = &m->bounce[i];
@@ -1113,6 +1209,7 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
     m->drop[step % MUS_STEPS] = (uint8_t)key;
     m->keep[step % MUS_STEPS] = MUS_KEEP + 1u;   /* the first time round is this one */
     m->reply &= ~BIT(step % MUS_STEPS);  /* (yours goes over his) */
+    m->aired.any = 0;
     for (i = 0; i < m->nheard; i++)      /* and he listens: one key a step, two bars of it at most, and the latest of those */
         if (m->heard[i].step != step && step - m->heard[i].step < MUS_STEPS)
             m->heard[n++] = m->heard[i];
@@ -1181,6 +1278,7 @@ static void learn(music_t *m)            /* it is his now: the tune, and home. W
     m->mine = 1;
     m->learn_t = m->now;
     m->reply = 0;
+    m->puts.in = m->puts.out = 0;        /* (what they went into is gone) */
     for (i = 0; i < MUS_STEPS; i++)
         m->keep[i] = 0;                  /* (it is in the tune now, not over it) */
     unlog(m, 0);
@@ -1219,7 +1317,7 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
         if (!b->live || (int32_t)(m->step - b->to) < 0)
             continue;
         if (!(used >> b->deg & 1u) && notes < 2u && !(building && m->step - m->charge_step >= 14u)) {
-            later(m, t, EV_NOTE, NWHO, b->deg, 0, b->vel, pan_of(k), MUS_TICKS * 5u / 4u);
+            later(m, t, EV_NOTE, NWHO, b->deg, 0, b->vel, pan_of(k), YARN_LEN);
             used |= BIT(b->deg);
             notes++;
         }
@@ -1234,7 +1332,7 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
         return;
     if (m->keep[k] <= MUS_KEEP && !building && !(used >> m->drop[k] & 1u) && notes < 2u) {
         uint32_t his = m->reply >> k & 1u && m->step - m->reply_step < MUS_STEPS;
-        later(m, t, EV_NOTE, NWHO, m->drop[k], 0, his ? 102u : 60u + m->keep[k] * 8u, pan_of(k), MUS_TICKS * 5u / 4u);
+        later(m, t, EV_NOTE, NWHO, m->drop[k], 0, his ? 102u : 60u + m->keep[k] * 8u, pan_of(k), YARN_LEN);
         if (his)
             m->treat_t = t;              /* (he hops as he throws) */
     }

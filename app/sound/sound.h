@@ -93,6 +93,11 @@ void snd_beat(void);                     /* a beat starts: PUMP ducks */
 void snd_rise(float secs);               /* the drop: noise climbing, .. */
 void snd_hush(void);                     /* .. everything cut but its echoes, .. */
 void snd_slam(uint32_t note);            /* .. and a boom on the bass's note */
+/* What a hand leans on for a moment, over the settings and never in them: nothing here is read back into a knob, a save or undo, so letting go is always back to
+ * where the knobs are by then. v: 0 let go .. 1 as far as it goes. It glides there, and back */
+enum { LEAN_WOBBLE, LEAN_SHINE, LEAN_BLOOM, LEAN_PUMP, NLEANS };
+void snd_lean(uint32_t what, float v);   /* main loop */
+float snd_leaning(uint32_t what);        /* how far it is by now */
 void snd_dive(int on);                   /* main loop: under water while it is held */
 void snd_silence(void);
 void snd_voices(uint32_t n);             /* at most this many notes at once, 2..6 */

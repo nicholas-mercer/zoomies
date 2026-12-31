@@ -14,11 +14,12 @@ HOST = os.path.join(ROOT, "app/build/host/zoomies_host")
 BTN = "FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+".split()
 HELLO, KNOB, SELECT, ALGO, PRESETS, YARN, TAP, EMPTY, FULL, B0 = 0, 1, 37, 38, 39, 40, 41, 42, 43, 44
 BLACK = B0 + len(BTN)
+PAW = BLACK + 11 + 3                     # the first of the four, after the house rules' three
 btn = lambda n: B0 + BTN.index(n)
-HELP, BAND, BOXES, PETS = 10, 8, 9, 11
+HELP, BAND, BOXES, PETS, PAWS = 10, 8, 9, 11, 13
 STATE = ("sound zoom vibe bpm key root mood own octave seed bed song caught charge toy boxes yarn bond moodsoff asleep playing").split()
 PAGES = {0: [], 1: ["EDIT"], 2: ["EDIT", "EDIT"], 3: ["ENV"], 4: ["LFO"], 5: ["FX"], 6: ["SEL"], 7: ["HOME"], BAND: ["GLO"], BOXES: ["SAVE"],
-         PETS: ["SEL", "SEL"]}
+         PETS: ["SEL", "SEL"], PAWS: ["FX", "FX"]}
 fails, checks = [], 0
 
 
@@ -70,8 +71,8 @@ add = lambda *a: jobs.append(a)
 
 # every page: its own four knobs, the right white keys, and back to where you were. GLO held each time, and let go at once
 for page in PAGES:
-    knobs = 6 if page == PETS else 0 if page == BOXES else page
-    white = {BOXES: EMPTY, BAND: TAP}.get(page, YARN)
+    knobs = 6 if page == PETS else 0 if page in (BOXES, PAWS) else page
+    white = {BOXES: EMPTY, BAND: TAP, PAWS: PAW}.get(page, YARN)
     s = ["wait 1200", go(page)]
     for touch, card in [("turn K%d 3" % (k + 1), KNOB + knobs * 4 + k) for k in range(4)] + [("tapkey w3", white)]:
         s += ["press GLO", W, touch, W, "expect page %d" % HELP, "expect asked %d" % card, "expect from %d" % page, "release GLO", "wait 200",
@@ -155,9 +156,9 @@ back = stay + ["tap HOME", W]
 crew = lambda *w: CREW + ask + cards(("turn K1 3", w[0]), ("turn K3 3", w[1])) + back
 mischief = MIS + ask + cards(("turn K1 3", "Far left: never"), ("turn K4 3", "Then they drift")) + back
 untouched = ["expect yarn 0", "expect caught 0", "expect mine 0", "expect seed 7", "expect p0 50"]
-add("the pets' own words", "wait 1200", "listen", ask, cards(("tapkey w3", "The same again? Then it's our tune, and it stays"), ("tap SEQ", "Holds our patterns still"),
+add("the pets' own words", "wait 1200", "listen", ask, cards(("tapkey w3", "Twice the same: our tune"), ("tap SEQ", "Holds our patterns still"),
     ("tapkey b0", "No me, no bass"), ("tapkey b1", "I'm the tune!")), stay, mischief, crew("the tune, and your yarn", "the bass."), untouched)
-add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "Then G makes it his tune"), ("tapkey b0", "The tune is mine here"),
+add("where G has the tune", "wait 1200", "listen", SOFA, ask, cards(("tapkey w3", "Twice the same: G's tune"), ("tapkey b0", "The tune is mine here"),
     ("tapkey b1", "G has the tune here")), stay, crew("your yarn, and what I say back", "Here the tune is mine"), mischief,
     "expect bed 0", "expect yarn 0", "expect mine 0", "expect toy 0")
 

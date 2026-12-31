@@ -1,0 +1,117 @@
+# Notes of yours: what they are, how long they stay, and how to have them out again. Only those, and back.
+wait 1200
+# in the air: they fade by themselves, and the foot says so and how to have them out
+tapkey w3
+wait 300
+shot you.png
+expect foot:yours:_1,_fading 1
+expect foot:Hold_HOME:_out 1
+tapkey w6
+wait 300
+expect foot:yours:_2 1
+# HOME says what it is going to do before it does it; let go in time, and it doesn't
+press HOME
+wait 250
+expect foot:KEEP_HOLDING_takes_out_your_2_notes 1
+expect hold >20
+shot hold.png
+release HOME
+wait 100
+expect page 7
+expect yarn >1
+tap HOME
+wait 100
+# held: out, and his answer never comes. However long: never on to a clean slate
+expect hook >0
+press HOME
+wait 2600
+release HOME
+wait 60
+expect yarn 0
+expect page 0
+expect foot:CLEAN 0
+wait 4000
+expect answer 0
+expect yarn 0
+# straight afterwards: back in
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:BACK_IN 1
+expect yarn >1
+press HOME
+wait 700
+release HOME
+wait 60
+expect yarn 0
+# ten seconds later that is over: nothing left to undo
+wait 10500
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:NOTHING_TO_UNDO 1
+expect yarn 0
+# his answer goes on after yours: a hold takes it too
+tapkey w3
+wait 300
+tapkey w6
+wait 3500
+expect answer 1
+shot answer.png
+press HOME
+wait 700
+release HOME
+wait 60
+expect answer 0
+expect yarn 0
+# a new tune, and then a note: the note goes first, the tune is still there to undo
+wait 11000
+expect seed 7
+tap ARP
+wait 300
+expect seed >7
+tapkey w4
+wait 300
+press HOME
+wait 700
+release HOME
+wait 60
+expect yarn 0
+expect seed >7
+wait 10500
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:UNDONE_the_new_tune 1
+expect seed 7
+# the other way round: a note, then a new sound. The sound goes first. (Whatever hung in the air goes with it, as it always did)
+wait 500
+tapkey w4
+wait 300
+press ARP
+wait 300
+expect foot:LET_GO:_NEW_TUNE 1
+wait 400
+release ARP
+wait 60
+expect foot:NEW_SOUND 1
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:UNDONE_the_new_sound 1
+expect yarn 0
+# held long after a big change: undone, and then the clean slate, as it always was. The thread shows how near it is
+tap ARP
+wait 200
+press HOME
+wait 1200
+expect hold >20
+expect foot:UNDONE 1
+wait 1200
+release HOME
+wait 60
+expect foot:CLEAN_SLATE 1
