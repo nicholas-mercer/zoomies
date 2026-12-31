@@ -1,5 +1,7 @@
 # Clearer while playing
 
+**Released as 1.6.0-beta1** on 30 December 2026, on the owner's word. No FM-1 result had been reported by then. What follows was written before that.
+
 Branch `feat/playing-clarity`, from `main` at `91d486b` (1.5.0-beta1, merged and published). Words and drawing on the screens there already are. No new page, gesture, knob or word for anything.
 And one fix in the browser version, which has nothing to do with the FM-1: see [The Play page](#the-play-page).
 **Nobody has tried this on an FM-1.** 1.5.0-beta1 has been played on one, and its sound is what this keeps.

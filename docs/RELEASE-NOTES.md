@@ -1,25 +1,27 @@
-# Zoomies 1.5.0-beta1
+# Zoomies 1.6.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1), below this box. Published 30 December 2026.
-> What 1.4.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.4.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.0-beta1), below this box.
+> What 1.5.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.5.0-beta1).
 
-**This is a beta, hours old.** The same code, as a test build, has been played on one FM-1: BIG ROOM, BLACK FUR and RUST CLAWS, with both cores working and no note dropped. The hardest it worked was 79%. Five blocks of sound came too late in that session, two, two and one, and we don't know why yet: you may hear a tick. **The other six places haven't been measured,** and 3 AM is the one that asks the most. A long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, hours old, and it hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. 1.5.0-beta1, whose sound and music it keeps, had one session on one FM-1: BIG ROOM, BLACK FUR and RUST CLAWS. The hardest it worked was 79%, and five blocks of sound came too late, two, two and one. We don't know why yet: you may hear a tick. **The other six places haven't been measured,** and 3 AM is the one that asks the most. A long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
-**Your boxes from 1.4.0-beta1 should stay,** and open with their own notes and knobs. They will sound different, SUNBEAM's most of all. Save every box to your computer first anyway: nobody has checked this on an FM-1 yet.
+**Your boxes from 1.4.0-beta1 and 1.5.0-beta1 should stay.** They are saved the same way. Save every box to your computer first anyway: nobody has checked this on an FM-1 yet.
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.4.0-beta1
+## New since 1.5.0-beta1
 
-**The same music, with a better voice.** Nothing about what the pets play has changed, and there is no new page or knob.
+**The screen tells you more, and what it tells you is so.** The sound and the music are the same, and there is no new page, knob or gesture.
 
-- **Strings.** Pancake plucks in SUNBEAM, TOY BOX and UNDER THE SOFA, Zed in BIG ROOM, RUST CLAWS and RAINY WINDOW, and G plucks his bass in SUNBEAM
-- **A throat,** a voice that says the same vowel on every note: Pancake in BLACK FUR and 3 AM, Zed in LASER POINTER and UNDER THE SOFA
-- **GROWL is cleaner,** most of all on low and middle notes. It should still growl
-- **FUZZY** does something in its left half too, in every place
-- **SHAPE** near 80 no longer thins the note out
-- **Slow, soft starts** keep their loudness
-- **Harder is brighter,** not only louder
+- **Hold a pet's key at MISCHIEF** and it says whose knobs they are for as long as you hold it. Let go, and their name goes too
+- **HOME, held, says what it took away:** "UNDONE: the new tune". Hold it again: BACK AGAIN
+- **SEQ says CAUGHT IT** while a drop builds, too, and says when what you caught still slides
+- **A knob you can't hear says why:** AMOUNT is at nothing, there is no echo, or that pet is in bed
+- **Boxes** say whether what's in them is caught or will carry on
+- **Yarn into a caught tune** stays there, and now it says so
+- **Tapping a tempo** while another box's clock leads says FOLLOWING
+- **SPACE** always shows which notes from outside count
+- **In the browser,** Zoomies no longer stops if a page asks it for its tune before its first sound
 
 Three cats and a dog who play music together, and let you interfere.
 
@@ -63,9 +65,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.5.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.5.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.5.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.6.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.6.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.6.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
