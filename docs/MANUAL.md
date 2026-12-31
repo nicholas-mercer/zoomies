@@ -150,9 +150,10 @@ and the old one comes back.
 You don't have to catch something before you box it. A caught tune comes back note for note. One you haven't caught carries on from the bar it was in, and then
 wanders off by itself.
 
-**Your current sound** saves automatically. While you're playing that waits until you've left the controls alone for about ten seconds, and it can take up to two minutes
-if you don't, because each save is a short dip in the sound. If you're about to switch off and the last thing you did
-matters, press PLAY so they nap, then give it a few seconds.
+**Your current sound** saves automatically. Each save is a short dip in the sound, so while you're playing there are at least five minutes from one to the next, and it waits until you've left
+the controls alone for about ten seconds. Switch off in between, and you're back where it last saved: **up to five minutes of knobs and tune can be gone.** Boxes save the moment you pack them.
+
+**Before you switch off, press PLAY** so they nap, and give it a few seconds. That saves where you are.
 
 **If you see "not saved" in red,** the last save didn't work. Boxes you saved earlier aren't affected, and what you're hearing stays as long
 as Zoomies is on. It tries again a few times by itself. If the message is still there after that, turn a knob or pack the box again. And if it keeps

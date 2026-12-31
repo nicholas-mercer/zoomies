@@ -67,7 +67,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It's a beta. So far it has run on [how many] FM-1, with the 856014 chip, for [how long]. Going back to [which firmware] worked [how many times]. **The other chip, B36014, is [untested / tested by whom].**
 >
-> Known: the sound dips for a moment when it saves, about once a minute at most while you're changing things. [Anything else.]
+> Known: the sound dips for a moment when it saves, every five minutes at most while you're changing things. Press PLAY before you switch off: that saves at once. [Anything else.]
 >
 > It replaces what's on your FM-1 and may write over your sounds. Please only join if you've changed firmware before, have a backup you've opened, and have your way back downloaded.
 >
