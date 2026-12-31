@@ -1,6 +1,6 @@
 # The trial: a save that lets the sound in between
 
-Two measuring builds that differ in one thing: how a save rubs out its 4 KB of flash. **Nobody has run B on any FM-1.** It's on a branch, off everywhere else, and in no release.
+Two measuring builds that differ in one thing: how a save rubs out its 4 KB of flash. **Nobody has run B on any FM-1.** It's an extra measuring build, off everywhere else, and in no release.
 
 | | Package | A save |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The same each time, some 12 minutes. Same place, same knobs, same power.
    ~/Development/zoomies/app/build/midi/bin/python base/tools/fm1_companion.py info
    ```
 
-3. PRESETS to **BIG ROOM**, knobs as they come. Wait a minute, switch off, five seconds, switch on: the counters start at nothing.
+3. PRESETS to **BIG ROOM**, knobs as they come. PLAY, so that they nap, and wait ten seconds: then it's saved. Switch off, five seconds, switch on: the counters start at nothing.
 4. Start the recorder.
 
    For A:
@@ -160,8 +160,8 @@ Neither of these risks anything new in flash. In both, a box you pack is still s
 
 | | Fewer clicks | Lost if it's switched off |
 | --- | --- | --- |
-| Now | Your place, ten seconds after you leave things alone, a minute apart at least | About a minute; two if you never stop turning knobs |
-| Every five minutes at most | About a fifth | Up to five minutes |
+| Until 1.8.1-beta1 | Your place, ten seconds after you leave things alone, a minute apart at least | About a minute; two if you never stop turning knobs |
+| **Since 1.8.2-beta1:** every five minutes at most | About a fifth | Up to five minutes |
 | Only at NAP, or when you pack a box | None while it plays, but for boxes | Everything since then. Some people never press NAP |
 | Wait for a quiet moment, two minutes at most | As many, harder to hear. In busy places there may be no quiet moment | Two minutes more |
 

@@ -1,23 +1,23 @@
-# Zoomies 1.8.1-beta1
+# Zoomies 1.8.2-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.1-beta1), below this box. Published 31 December 2026.
-> What 1.8.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.2-beta1), below this box. Published 31 December 2026.
+> What 1.8.1-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.1-beta1).
 
-**This is a beta, and this exact package hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. It plays, sounds and saves as 1.8.0-beta1 does, and we have no result from an FM-1 for that one either. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and this exact package hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. A test build with the first change below had ten minutes on one FM-1, in five of the nine places: "all fine and sounding much better than before", but for a few clicks. The hardest it worked was 81%. The second change is there because of those clicks, and **no FM-1 has run that one.** Four places, a long session and the newer memory chip haven't been tried. Please install this only if you've changed firmware before and have your way back downloaded.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.8.0-beta1
+## New since 1.8.1-beta1
 
-**On the FM-1, nothing you'd see or hear.** If you have 1.8.0-beta1 and are happy, you can stay on it. What's new is for a computer beside it, and it works with 1.8.0-beta1 too:
+- **What you throw comes back sooner.** A note from a white key is due again two bars later. Most often it used to miss that first time, and you waited four. It still keeps quiet where the tune plays the same key, and while Mr. Pickles is on his way. [When do I hear it again?](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md)
+- **"You" is beside every note you've just thrown,** also when there are several
+- **It saves less often while it plays: every five minutes at most,** not every minute. Each save is a short gap in the sound, and probably the click some of you hear. Fewer of them, then, but not none
 
-- **One pet on another synth.** [The Workbench](https://github.com/nicholas-mercer/zoomies/blob/main/docs/workbench/README.md#other-gear), a terminal app for a Mac or Linux computer, can hand on Pancake's, Zed's, G's or Mr. Pickles' notes to another instrument. It starts when you say so, and `x` stops it
-- **The notes as a MIDI file,** a track for each pet. Notes, not sound
-- **[Zoomies with other instruments](https://github.com/nicholas-mercer/zoomies/blob/main/docs/design-by-playing/EXTERNAL.md):** who is on which channel, recording in a DAW, a MicroFreak as the example, and what has been tested of it
+> **New habit: press PLAY and wait a few seconds before you switch off.** That saves where you are. Switch off while it's playing, and up to five minutes of knobs and tune can be gone. Boxes still save the moment you pack them.
 
-It comes with the source, not with the firmware. **It was tested on one Mac with made-up ports. No real synth and no DAW has been tried yet.** If you have one, [ten minutes would help](https://github.com/nicholas-mercer/zoomies/blob/main/docs/design-by-playing/EXTERNAL.md#ten-minutes-with-a-real-one).
+For a computer beside it: the session recorder always ends when you type `q`, and its summary is there.
 
 **Coming from 1.7.2-beta1 or older?** [What 1.8.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1): press FX on the PAWS ON page, and the white keys bend the sound in time with the music.
 
@@ -54,7 +54,7 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## Good to know
 
-- **There is a short dip in the sound when it saves,** once a minute at the most while you're changing things, and when you pack a box. The FM-1 can't do both at once.
+- **There is a short dip in the sound when it saves,** every five minutes at the most while you're changing things, and when you pack a box. The FM-1 can't do both at once.
 - **Undo is one step,** apart from notes of yours, which come out a handful at a time. It covers surprises, vibes, boxes and files. It doesn't cover turning a knob: turn it back.
 - **A creation starts from the top,** not from the beat where you saved it. Caught, everybody's pattern stays as it is. Not caught, it starts the same and then wanders.
 - **On MIDI, a channel is a player:** in UNDER THE SOFA the tune is G's, on channel 3. Slides and growls aren't sent.
@@ -65,9 +65,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.8.1-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.8.1-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.8.1-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.8.2-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.8.2-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.8.2-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
