@@ -12,7 +12,7 @@ typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /
 /* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
  * buttons (B_*); the black keys, left to right */
 enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
-       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, NASK = ASK_RULE + 3 };
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, NASK = ASK_PAW + 4 };
 static const ask_t ASK[NASK] = {
     [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
 #define KNOB(p) [ASK_KNOB + (p)]
@@ -61,7 +61,7 @@ static const ask_t ASK[NASK] = {
     [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
     [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
 #define BTN(b) [ASK_BTN + (b)]
-    BTN(B_FX) = {PANCAKE, "FX: SPACE", {"ECHO, GAP (its timing),", "ROOMY, and PUMP, breathing", "with the beat. Hold: whose", "notes from outside we play."}},
+    BTN(B_FX) = {PANCAKE, "FX: SPACE, PAWS ON", {"Echoes, the room, and PUMP.", "Again: PAWS ON, white keys", "bend the sound. Hold: whose", "notes from outside we play."}},
     BTN(B_SEL) = {G, "SEL: CREW, HOUSEHOLD", {"Once: how loud each of us", "is. Again: how we feel. A", "third time: house rules.", "Hold: moods in, or out."}},
     BTN(B_ENV) = {G, "ENV: TOUCH", {"Knobs for how each note", "starts and ends (envelope):", "soft or sharp, short or", "long. Be gentle."}},
     BTN(B_LFO) = {PANCAKE, "LFO: WIGGLE", {"Knobs that make the sound", "move by itself: how fast,", "how far, and what moves.", "Wiggle wiggle pounce!"}},
@@ -87,8 +87,12 @@ static const ask_t ASK[NASK] = {
     BLACK(8) = {PANCAKE, "BLACK 8: ZOOMIES!", {"Hold: the tune runs twice", "as fast. Let go: normal.", "Just speed: the ALGORITHM", "knob is for chaos."}},
     BLACK(9) = {PANCAKE, "BLACK 9: UP", {"Hold: the tune climbs an", "octave. Let go: back down.", "I can see the top", "of the fridge!"}},
     BLACK(10) = {G, "BLACK 10: DIVE", {"Hold: everything goes", "under water, dark and", "echoey. Let go: up for air.", "It's not a bath. I checked."}},
-    BLACK(11) = {PICKLES, "BLACK 11: BIG DROP", {"Me again! Same as REC: it", "builds, a tiny quiet, then", "laps of the whole room!", "Pancake comes too."}},
+    BLACK(11) = {PANCAKE, "BLACK 11: PAWS ON", {"Hold it: the white keys bend", "the sound and throw nothing.", "Let go: yarn again. To stay:", "FX twice. The drop is REC."}},
 #undef BLACK
+    [ASK_PAW] = {PANCAKE, "WHITE 1 TO 4: WOBBLE", {"Hold: the sound sways, in", "and out of the dark. Further", "right: further. Let go, and", "it's as it was. Wheee!"}},
+    [ASK_PAW + 1] = {ZED, "WHITE 5 TO 8: SHINE", {"Hold: it opens up, bright.", "Further right: brighter.", "Let go: back to where the", "knobs are. As it should be."}},
+    [ASK_PAW + 2] = {G, "WHITE 9 TO 12: BLOOM", {"Hold: echoes, and a bigger", "room. Further right: more.", "Let go: it drifts home,", "slowly. No hurry."}},
+    [ASK_PAW + 3] = {PICKLES, "WHITE 13 TO 16: PUMP", {"Hold: everything ducks on", "each beat, and springs back!", "Further right: deeper. Let", "go: steady again. Phew."}},
     [ASK_RULE] = {PANCAKE, "KNOB 1: NOTES IN", {"Who else may throw yarn: a", "keyboard in the MIDI jack,", "a computer on USB too, or", "nobody. Holding FX does it."}},
     [ASK_RULE + 1] = {G, "KNOB 2: MOODS", {"Whether how we feel nudges", "the music a little, or is", "just for show. Holding SEL", "does the same. I feel fine."}},
     [ASK_RULE + 2] = {PICKLES, "KNOB 3: START", {"Whether we play as soon as", "you switch on, or wait for", "PLAY. Holding PLAY does the", "same. I'm always ready!"}},

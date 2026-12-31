@@ -55,6 +55,27 @@ Once is trying something out. Twice is meaning it. One slip in four is forgiven;
 **Don't like it after all?** Hold HOME, and the tune from before is back. A tune you taught them isn't swapped for a new one overnight, but ARP, another vibe or a clean slate starts without it.
 While a tune is caught, nobody learns anything: a white key puts that one note into the caught tune instead.
 
+## Bend it with your paws
+
+**Hold black key 11**, the last one on the right. The screen says PAWS ON, and as long as you hold it the white keys bend the sound. They throw no yarn, and nobody learns anything from it.
+
+| White keys, from the left | | What it does while you hold it |
+| --- | --- | --- |
+| 1 to 4 | **WOBBLE** | The sound sways in and out of the dark |
+| 5 to 8 | **SHINE** | It opens up, bright |
+| 9 to 12 | **BLOOM** | Echoes, and a bigger room. It drifts home slowly |
+| 13 to 16 | **PUMP** | Everything ducks on each beat and springs back |
+
+Further right in each four goes further. Hold two or more and they work together; of two in the same four, the one further right counts.
+
+**Let go, and it glides back to wherever your knobs are.** If you turned a knob meanwhile, that stays: it's a knob. Nothing you do with PAWS ON is in a box, a link or undo.
+
+**Only one hand, or a mouse?** Press FX twice instead. PAWS ON stays until you press HOME, or any other page's button. The keys still bend only while you hold them.
+
+If a knob is already as far as a key would take it, that key has nothing to add. PUMP needs the band to be playing.
+
+> **Pancake:** Whee! Again!
+
 ## Design a tune without writing one
 
 Four patterns are playing: the tune, Zed's sparkles, G's bass and Mr. Pickles' chords. Each goes round by itself, and they don't have to be as long as each other. HOME twice brings you to MISCHIEF.
@@ -254,18 +275,18 @@ You don't need to memorize any of this. Hold GLO and ask.
 | PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
 | SELECT | Moves to the next page of knobs, or the one before |
 | MASTER | Volume |
-| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box |
+| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box. On PAWS ON, they bend the sound |
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | The drop, same as REC |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. Let go, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to undo, and keep holding for a clean slate |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS. Hold FX to choose whose notes from outside count |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. Hold FX to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |
@@ -281,6 +302,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | WIGGLE | SPEED | AMOUNT | WHERE | SWIRL |
 | SPACE | ECHO | GAP | ROOMY | PUMP |
 | THE CREW | PANCAKE | ZED | G | PICKLES |
+| PAWS ON | BRIGHT | FUZZY | BOUNCY | DREAMY |
 | MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
 | THE BAND | TEMPO | KEY | MOOD | SWING |
 

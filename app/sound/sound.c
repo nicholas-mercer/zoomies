@@ -74,6 +74,7 @@ static float lfo_ph, lfo_val, swirl_ph, duck, duck_now, limit, gain_now;
 static float rise_t, rise_d, hush, hush_left, boom_ph, boom_inc, boom_bend, boom_amp, crash_amp, dive;
 static volatile float dive_want;
 static filt_t rise_l, rise_r;
+static volatile float lean_want[NLEANS], lean_[NLEANS];
 static coef_t rise_c;
 static uint32_t tuning = 0x1234567u;     /* how far out each note is: its own chance, so that no drop changes how the rest are tuned */
 static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
@@ -193,6 +194,8 @@ void snd_silence(void)
         eff[i] = 0.0f;                   /* (worked out before anything is rendered) */
     }
     cut_base = trim = dive = cutoff_oct = 0.0f;          /* (they glide to where they belong) */
+    for (i = 0; i < NLEANS; i++)
+        lean_want[i] = lean_[i] = 0.0f;
     bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
     echo_len = 0.25f * FS;
     limit = 1.0f;
@@ -339,7 +342,41 @@ void snd_slam(uint32_t note)
     boom_ph = 0.0f;
 }
 
+void snd_lean(uint32_t what, float v)
+{
+    if (what < NLEANS)
+        lean_want[what] = v >= 0.0f ? sat01(v) : 0.0f;
+}
+float snd_leaning(uint32_t what) { return what < NLEANS ? lean_[what] : 0.0f; }
+
 void snd_dive(int on) { dive_want = on ? 1.0f : 0.0f; }
+
+/* A hand on the white keys (PAWS ON), on top of everything the knobs say, each time from where they are now. Each has its own things to move, so any number of them go
+ * together, and each goes towards a place that is as far as a knob could have gone: never past it, and never back if the knob is further on already.
+ * The filter is the one thing two of them share: it opens to LEAN_TOP at most, or stays where BRIGHT has it */
+#define LEAN_TOP 3.4f                    /* octaves above the place's own */
+static float further(float at, float to, float by) { return at < to ? at + (to - at) * by : at; }
+static void leans(void)
+{
+    static const float IN[NLEANS] = {0.006f, 0.0036f, 0.005f, 0.008f}, OUT[NLEANS] = {0.003f, 0.0022f, 0.0008f, 0.004f};       /* 0.1 .. 0.2 s in; 0.2 .. 0.3 out, and BLOOM 0.9 */
+    float open, any = 0.0f;
+    uint32_t i;
+    for (i = 0; i < NLEANS; i++) {
+        float to = lean_want[i], at = lean_[i];
+        at += (to - at) * (to > at ? IN[i] : OUT[i]);
+        lean_[i] = at = to <= 0.0f && at < 0.0005f ? 0.0f : at;
+        any += at;
+    }
+    if (any <= 0.0f)
+        return;                          /* nobody is: not a bit of the sound is touched */
+    eff[P_SPEED] = further(eff[P_SPEED], 0.74f, lean_[LEAN_WOBBLE]);                 /* the LFO there is, about two a second */
+    eff[P_SQUELCH] = further(eff[P_SQUELCH], 0.5f, 0.6f * lean_[LEAN_SHINE]);
+    eff[P_ECHO] = further(eff[P_ECHO], 0.72f, lean_[LEAN_BLOOM]);
+    eff[P_ROOMY] = further(eff[P_ROOMY], 0.8f, lean_[LEAN_BLOOM]);
+    eff[P_PUMP] = further(eff[P_PUMP], 0.95f, lean_[LEAN_PUMP]);
+    open = cutoff_oct + 2.0f * lean_[LEAN_SHINE] + 1.6f * lfo_val * lean_[LEAN_WOBBLE];
+    cutoff_oct = fm_minf(open, fm_maxf(cutoff_oct, LEAN_TOP));
+}
 
 /* the macros, on top of where the detail controls were left */
 static void controls(void)
@@ -375,6 +412,7 @@ static void controls(void)
     eff[P_SQUELCH] += 0.35f * dive;
     for (i = P_SHAPE; i < NPARAM; i++)
         eff[i] = sat01(eff[i]);
+    leans();
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
     trim += (vibe.trim - trim) * 0.02f;
 }

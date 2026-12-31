@@ -46,7 +46,7 @@ _Static_assert(TRACK_Y - 4 - (LABEL_Y + UI_LABEL_CAP) >= NEAR && KNOBS_H > TRACK
 #define STEP_X(s) (12 + (int32_t)(s) * 7)
 #define DEG_Y(d) (148 - (int32_t)(d) * 11 / 2)   /* a note's height: 0..17 */
 
-enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, PAGE_RULES, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice; the rules: three times) */
+enum { PAGE_ROOM, PAGE_TONE, PAGE_CLAWS, PAGE_TOUCH, PAGE_WIGGLE, PAGE_SPACE, PAGE_CREW, PAGE_MISCHIEF, PAGE_BAND, NPAGES, PAGE_BOXES = NPAGES, PAGE_HELP, PAGE_PETS, PAGE_RULES, PAGE_PAWS, ALL_PAGES };     /* (the boxes: from SAVE only; help: GLO, twice; the household: SEL, twice; the rules: three times; paws on: FX, twice, or for as long as black key 11 is held) */
 
 typedef struct { uint16_t coat, mark, patch, eye, muzzle, chest, feet, rim; } coat_t;
 enum { G, PANCAKE, ZED, PICKLES, NPETS };
@@ -71,6 +71,7 @@ typedef struct {
     uint8_t value[4], lit;               /* 0..100; which one is being turned, 4 none */
     const char *word[4];                 /* .. in words, where a number says nothing */
     const char *next;                    /* the button that goes on from here, and to what. 0: the page dots */
+    uint8_t lean[4], leaning[4];         /* PAWS ON: the key held for each, 1..4, 0 none; and how far it is by now, 0..100 */
     uint8_t yours, hold;                 /* notes of yours in the air; a hold being counted, 0..100 */
     const char *big, *right, *small;     /* the foot: a name, its value, and what it is in other words */
     const uint8_t *p;                    /* every control, 0..100 */
@@ -909,6 +910,27 @@ static void middle_rules(const view_t *w)        /* each under its knob, in word
     sit(ZED, 184, FLOOR_Y, !w->m->playing, w->v->soft);
 }
 
+/* PAWS ON: the sixteen white keys as they lie, four for each pet. Further right is further. The bar is how far it is, on its way in and on its way back */
+static const char *const LEAN[4] = {"WOBBLE", "SHINE", "BLOOM", "PUMP"};
+static void middle_paws(const view_t *w)
+{
+    static const uint8_t WHO[4] = {PANCAKE, ZED, G, PICKLES};
+    const vibe_t *v = w->v;
+    uint32_t i, k;
+    for (i = 0; i < 4u; i++) {
+        int32_t x = COLUMN(i) - 25;
+        centred(COLUMN(i), AT(60, UI_LABEL), &UI_LABEL, LEAN[i], w->lean[i] ? C_WHITE : v->yarn);
+        cv_rect(x, 74, 50, 4, mix(v->ground, v->soft, 4));
+        cv_rect(x, 74, 50 * (int32_t)w->leaning[i] / 100, 4, w->lean[i] ? C_WHITE : v->yarn);
+        for (k = 0; k < 4u; k++) {       /* the keys: a pip for how far each goes */
+            int on = w->lean[i] == k + 1u;
+            cv_rect(x + (int32_t)k * 13, 84, 11, 44, on ? C_WHITE : mix(v->ground, v->soft, 7));
+            cv_rect(x + 2 + (int32_t)k * 13, 126 - 8 * (int32_t)(k + 1u), 7, 8 * (int32_t)(k + 1u) - 2, on ? v->yarn : mix(v->ground, v->yarn, 9));
+        }
+        sit(WHO[i], COLUMN(i) - 20, FLOOR_Y, !w->m->playing || (i != 3u && !music_awake(w->m, i)), v->soft);
+    }
+}
+
 static void middle_band(const view_t *w)
 {
     const vibe_t *v = w->v;
@@ -948,7 +970,7 @@ static void knobs(const view_t *w)
         int on = lit || (w->only >> i & 1);              /* (a pet's key is held, and this one isn't theirs: fainter) */
         centred(x, AT(LABEL_Y, UI_LABEL), &UI_LABEL, w->knob[i], lit ? C_WHITE : on ? ink_of(w->v) : mix(w->v->ground, w->v->soft, 11));
         cv_rect(x - 22, TRACK_Y, 45, 1, thread);
-        if (w->page == PAGE_ROOM || w->page == PAGE_BOXES)
+        if (w->page == PAGE_ROOM || w->page == PAGE_BOXES || w->page == PAGE_PAWS)
             cv_rect(x, TRACK_Y - 3, 1, 7, thread);       /* the middle, where these four add nothing */
         cv_rect(x - 22, TRACK_Y - 1, at - x + 22, 3, lit ? C_WHITE : on ? w->v->yarn : thread);
         dot(at, TRACK_Y, 4, lit ? C_WHITE : on ? w->v->yarn : thread);
@@ -1090,6 +1112,7 @@ static void screen_draw(const view_t *w)
         case PAGE_BOXES: middle_boxes(w); break;
         case PAGE_PETS: middle_pets(w); break;
         case PAGE_RULES: middle_rules(w); break;
+        case PAGE_PAWS: middle_paws(w); break;
         case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }
