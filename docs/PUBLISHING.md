@@ -7,7 +7,7 @@ gets a private preview, and a version tag ends in a draft that only you can see.
 
 **The website, with the browser version.** Up since 29 December 2026. The same list again for each change:
 
-- [ ] "Test and build" is green on the commit
+- [ ] "Test and build" is green on the pull request. It leaves out what the change can't touch, and doesn't run again on `main` for the same files: [which](../tools/what_changed.py)
 - [ ] You've played with it for ten minutes, with sound, on a computer and on a phone
 - [ ] You're happy with the four examples as the first thing a stranger hears
 

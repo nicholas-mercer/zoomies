@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Every pull request, and main: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1.
+# Every pull request: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1. Only what the change can touch:
+# tools/what_changed.py says what that is, and a change to words or pages leaves the instrument's jobs out. main runs again only if it isn't what the pull request had.
 # Nothing here is published. (Vercel publishes every push to main by itself: docs/VERCEL-LAUNCH.md)
 name: Test and build
 # Once for each change. A branch is tested by its pull request, so its pushes don't start a second, equal run; a tag is built and tested by release.yml. A newer push to a
-# pull request stops the run of the one before it. For a branch without a pull request: the "Run workflow" button
+# pull request stops the run of the one before it. For a branch without a pull request, or to run all of it: the "Run workflow" button
 on:
   push:
     branches: [main]
@@ -15,7 +16,24 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      site: ${{ steps.what.outputs.site }}
+      workbench: ${{ steps.what.outputs.workbench }}
+      instrument: ${{ steps.what.outputs.instrument }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2                        # (a merge, and what it merged)
+      - run: python3 tools/what_changed.py --test
+      - id: what
+        shell: bash                             # (with pipefail: if it can't say, this fails, and nothing is left out quietly)
+        run: python3 tools/what_changed.py "$GITHUB_EVENT_NAME" | tee -a "$GITHUB_OUTPUT"
+
   simulator:
+    needs: changed
+    if: needs.changed.outputs.instrument == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +56,8 @@ jobs:
   # The Workbench (docs/workbench/README.md): its backend with nothing installed, then its screen with the pinned Textual, against the demo and the simulator. No FM-1, no
   # MIDI port and no desktop here, so this says nothing about real ones
   workbench:
+    needs: changed
+    if: needs.changed.outputs.workbench == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +73,8 @@ jobs:
 
   # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/VERCEL-LAUNCH.md).
   site:
+    needs: changed
+    if: needs.changed.outputs.site == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +95,8 @@ jobs:
   # The build Vercel runs, on the system its builds run on (Amazon Linux 2023), with nothing it doesn't list as there. Close to Vercel's own
   # image, which nobody else can have: only a deployment proves that one.
   vercel:
+    needs: changed
+    if: needs.changed.outputs.site == 'true'
     runs-on: ubuntu-24.04
     container: public.ecr.aws/amazonlinux/amazonlinux:2023
     steps:
@@ -83,6 +107,8 @@ jobs:
 
   # A package for our own FM-1s, unsigned: signing (release.yml) needs a public repository.
   fm1:
+    needs: changed
+    if: needs.changed.outputs.instrument == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
