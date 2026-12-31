@@ -1,6 +1,6 @@
 # Zoomies 1.7.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.0-beta1), below this box. Not published yet.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.0-beta1), below this box. Published 31 December 2026.
 > What 1.6.2-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.2-beta1).
 
 **This is a beta, and nobody has tried it on an FM-1 yet.** Its tests pass in the simulator. Its maker reports that the version before it works fine on their own FM-1, and with nothing bent, the sound and the music are that version's. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
