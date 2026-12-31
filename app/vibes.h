@@ -42,7 +42,7 @@ static const vibe_t VIBES[NVIBES] = {
 };
 
 /* A row's last four are the MISCHIEF. TANGLE and LEASH are 0 here: each pattern has its own, and they come with the tune (music/worlds.h) */
-/* an experiment's, and nothing at all in an ordinary build (sound/feel.h): room, apart, drift, lean; LENGTH and SOFT as they are in the row of knobs below it; bloom */
+/* how it answers a hand (sound/feel.h), and nothing at all with both numbers there at 0: room, apart, drift, lean; LENGTH and SOFT as they are in the row of knobs below it; bloom */
 #if FEEL_ANY
 #define FEEL(...) , .feel = {__VA_ARGS__}
 #else

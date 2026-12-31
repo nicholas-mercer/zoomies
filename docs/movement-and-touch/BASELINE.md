@@ -28,7 +28,7 @@ Each knob at 0, 25, 50, 75 and 100, in every place: Pancake alone, Zed alone, ev
 python3 tools/feel/survey.py
 ```
 
-Numbers 1, 2, 6, 8, 12 and 13, each in a scene of its own. The measures are tried on made-up faults first: a sine with a step in it has to tick, one without mustn't. Twenty seconds for the released sound and both experiments:
+Numbers 1, 2, 6, 8, 12 and 13, each in a scene of its own. The measures are tried on made-up faults first: a sine with a step in it has to tick, one without mustn't. Twenty seconds for that sound, gentle and lively:
 
 ```bash
 python3 tools/feel/faults.py 1 1 2 2

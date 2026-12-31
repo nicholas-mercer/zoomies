@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The few things docs/movement-and-touch/BASELINE.md says of WIGGLE and TOUCH, each in a scene of its own: held, bare notes, where a fault can't hide behind a busy mix.
 
-    python3 tools/feel/faults.py [MOVE TOUCH ...]          half a minute for (0, 0), the ordinary instrument, and each pair asked for. app/build/feel/faults.json
+    python3 tools/feel/faults.py [MOVE TOUCH ...]          half a minute for (0, 0), the sound of 1.8.2-beta1, and each pair asked for. app/build/feel/faults.json
 
 It says what was measured. That a detector would see a fault is shown first, on made-up ones."""
 import json

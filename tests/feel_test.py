@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The experiments of app/sound/feel.h (docs/movement-and-touch/README.md). Four questions:
-    is the ordinary instrument the ordinary one     both are 0 in app/, nothing asks for them, and what is made of it has no word of either
-    does each finalist do what it says              tests/feel_test.c
+"""How WIGGLE and TOUCH answer a hand: app/sound/feel.h (docs/movement-and-touch/README.md). Four questions:
+    is the ordinary instrument the one chosen       both are 2 in app/, nothing asks for anything else; and with both at 0 no word of either is left
+    does each kind do what it says                  tests/feel_test.c
     can the music or a save notice                  the code of both is the same to the byte with and without; the same creation read over USB; and written to the other kind and back
     does a trial say that it is one                 when a computer asks
     python3 tests/feel_test.py          a minute. Needs ./build.sh --host"""
@@ -20,11 +20,12 @@ import build  # noqa: E402
 import share_test as fm1  # noqa: E402
 
 CC = [*os.environ.get("CC", "cc").split(), "-O2", "-std=gnu99", "-Wall", "-Wextra", "-Wno-unused-function", "-DPLAT_HOST", "-ffp-contract=off", "-Ibase/include", "-Ibase/device", "-Iapp"]
-WHICH = {"gentle": (1, 1), "lively": (2, 2)}
+WHICH = {"before": (0, 0), "gentle": (1, 1)}         # (what the ordinary one is held against)
+CHOSEN = (2, 2)
 
 
 def flags(name):
-    return [f"-DFEEL_{k}={v}" for k, v in zip(("MOVE", "TOUCH"), WHICH[name])]
+    return [f"-DFEEL_{k}={v}" for k, v in zip(("MOVE", "TOUCH"), WHICH[name])] if name in WHICH else []
 
 
 def inside(job):
@@ -34,7 +35,10 @@ def inside(job):
 
 
 def make(name):
-    subprocess.run([*CC, *flags(name), "-o", OUT / f"inside-{name}", "tests/feel_test.c", "app/music/music.c", "app/save/creation.c", "-lm"], cwd=ROOT, check=True)
+    if name != "before":
+        subprocess.run([*CC, *flags(name), "-o", OUT / f"inside-{name}", "tests/feel_test.c", "app/music/music.c", "app/save/creation.c", "-lm"], cwd=ROOT, check=True)
+    if name not in WHICH:
+        return
     r = subprocess.run([sys.executable, "tools/feel/build.py", name, "--host"], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         raise SystemExit(r.stdout + r.stderr)
@@ -49,16 +53,19 @@ def code(src, *more):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     h, toml = (ROOT / "app/sound/feel.h").read_text(), (ROOT / "app/fm1.toml").read_text()
-    fm1.check("in app/ both are off", re.findall(r"^#define (FEEL_(?:MOVE|TOUCH)) (\d)$", h, re.M) == [("FEEL_MOVE", "0"), ("FEEL_TOUCH", "0")])
-    fm1.check("and nothing asks for them", "FEEL" not in toml and "FEEL" not in (ROOT / "build.sh").read_text() and "FEEL_" not in (ROOT / "app/app.h").read_text())
-    pre = subprocess.run([*CC, "-E", "-P", "app/sound/sound.c"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    fm1.check("not a line of them is in the ordinary sound", not re.search(r"\b(feel_t|feels|at_where|room_for|moves|cut_own|lfo_2|past|shut)\b", pre))
+    fm1.check("in app/ both are what was chosen", re.findall(r"^#define (FEEL_(?:MOVE|TOUCH)) (\d)$", h, re.M) == [("FEEL_MOVE", str(CHOSEN[0])), ("FEEL_TOUCH", str(CHOSEN[1]))])
+    fm1.check("and nothing asks for others", "FEEL" not in toml and "FEEL" not in (ROOT / "build.sh").read_text() and "FEEL_" not in (ROOT / "app/app.h").read_text())
+    words = r"\b(feel_t|feels|at_where|room_for|moves|cut_own|lfo_2|past|shut)\b"
+    pre = {n: subprocess.run([*CC, *flags(n), "-E", "-P", "app/sound/sound.c"], cwd=ROOT, capture_output=True, text=True, check=True).stdout for n in ("ordinary", "before")}
+    fm1.check("with both at 0, not a line of them is in the sound", not re.search(words, pre["before"]))
+    fm1.check("and all of them are in the ordinary one", len(set(re.findall(words, pre["ordinary"]))) == 9)
     for src in ("app/music/music.c", "app/save/creation.c"):
         plain = code(src)
         fm1.check(f"{Path(src).name}: the same code, to the byte, in all three", all(code(src, *flags(n)) == plain for n in WHICH))
     with cf.ThreadPoolExecutor(6) as pool:
-        list(pool.map(make, WHICH))
-        for (name, a), (bad, said) in zip([(n, a) for n in WHICH for a in range(9)], pool.map(inside, [(n, a) for n in WHICH for a in range(9)])):
+        inside_ = ["ordinary", "gentle"]                                     # (before has nothing inside to ask)
+        list(pool.map(make, ["ordinary", *WHICH]))
+        for (name, a), (bad, said) in zip([(n, a) for n in inside_ for a in range(9)], pool.map(inside, [(n, a) for n in inside_ for a in range(9)])):
             fm1.check(f"{name}, place {a}", not bad, said)
     fm1.buttons()
     fm1.OUT = OUT
@@ -86,7 +93,7 @@ def main():
         fm1.check(f"to {name} and back: the same box", box == z.c.read(3) and plain.c.read(4) == box and box[-64:] == kept["plain"][-64:], (len(box), len(kept["plain"])))
     for z in (plain, *they.values()):
         z.link.close()
-    print(f"feel: {fm1.fails} FAILED" if fm1.fails else "feel: the ordinary instrument has none of it, and the trials do what they say")
+    print(f"feel: {fm1.fails} FAILED" if fm1.fails else "feel: the ordinary instrument is the one chosen, and the others say what they are")
     return fm1.fails != 0
 
 

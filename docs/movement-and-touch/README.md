@@ -1,19 +1,20 @@
 # Movement and touch
 
-**Two experiments with how WIGGLE and TOUCH answer a hand. Neither is in a release, and the ordinary build has nothing of them.** Its sound is 1.8.2-beta1's, instruction for instruction. Nobody has listened yet, so nothing here says that either is better. Whoever plays it decides.
+**In 1.9.0-beta1, 31 December 2026.** The owner heard them on a computer and chose **lively**: "I really, really, really, like the lively one". It's the ordinary sound now. No FM-1 had run it when it came out.
 
-- **gentle:** the knobs do what they say, all the way round. As a place comes, little or nothing changes.
-- **lively:** that, and the wiggle and the soft notes behave differently. As a place comes, seven of nine sound a little different.
+- **lively:** the knobs do what they say, all the way round, and the wiggle and the soft notes behave differently. `FEEL_MOVE 2, FEEL_TOUCH 2` in `app/sound/feel.h`.
+- **gentle:** only the first half of that. 1 and 1. Not in any release.
+- **before:** 1.8.2-beta1's sound, instruction for instruction. 0 and 0.
 
 What was wrong or weak before: [measured](BASELINE.md).
 
-## Listen first
+## Hear the three
 
 ```bash
 python3 tools/feel/listen.py && open app/build/feel/listen/index.html
 ```
 
-A minute to make, then twelve questions in 15 to 20 minutes. A, B and C are the released sound and the two experiments, in an order that changes. Copy your answers, and only then open `key.html`. `more.html` has eight more for whoever wants them.
+A minute to make, then twelve questions in 15 to 20 minutes. A, B and C are 1.8.2-beta1's sound, gentle and lively, in an order that changes. Copy your answers, and only then open `key.html`. `more.html` has eight more for whoever wants them.
 
 In each question all three are brought to the same loudness, with one gain for the whole clip. "Untouched" is as it came. Seeds are 21001 and on, in order: none was picked.
 
@@ -45,7 +46,7 @@ TAIL, BRIGHT and FUZZY are as they were. So are G's and the chords' notes, every
 
 ## What happens to creations you have
 
-A save holds where the knobs are, not how it sounds. **So with either experiment, an old creation can sound different, and nothing in the file says so.** It goes both ways: the file stays the same to the byte, and in the ordinary build it sounds as it did.
+A save holds where the knobs are, not how it sounds. **So a creation from before can sound different, and nothing in the file says so.** The file itself stays the same to the byte, and in 1.8.2-beta1 it sounds as it did. When this was chosen nobody but the owner had any.
 
 | Your creation has | gentle | lively |
 | --- | --- | --- |
@@ -75,7 +76,7 @@ As each place comes, before anybody turns a knob (`tools/feel/rest.py`; under ab
 
 ## What was repaired, and what is taste
 
-**Can be shown:** WHERE ticked, and in both experiments it ticks 11 to 38 dB less, by place (`tools/feel/faults.py`). In SUNBEAM, 3 AM and UNDER THE SOFA something is left, about as much as when any other knob is turned. The parts of LENGTH, BOUNCY, DREAMY and AMOUNT that did nothing now do something.
+**Can be shown:** WHERE ticked, and in both it ticks 11 to 38 dB less, by place (`tools/feel/faults.py`). In SUNBEAM, 3 AM and UNDER THE SOFA something is left, about as much as when any other knob is turned. The parts of LENGTH, BOUNCY, DREAMY and AMOUNT that did nothing now do something.
 
 **Only an ear can say:** whether that something is nice. Whether a wiggle that closes the filter a little is still BRIGHT. Everything that is only in lively.
 
@@ -83,29 +84,23 @@ As each place comes, before anybody turns a knob (`tools/feel/rest.py`; under ab
 
 | | |
 | --- | --- |
-| The ordinary build has none of it, and music and saves are the same code in all three | `python3 tests/feel_test.py`, also in `tests/run_tests.sh` |
+| The ordinary build is the one chosen, with both at 0 it is the one before, and music and saves are the same code in all three | `python3 tests/feel_test.py`, also in `tests/run_tests.sh` |
 | Each place does what is said above, and a box survives there and back | the same |
-| Everything the ordinary sound promises: gates, levels, PAWS ON and back, everything at once | `sh tools/feel/check.sh` |
+| Everything the sound promises: gates, levels, PAWS ON and back, everything at once | `sh tests/run_sound.sh`; for the other two, `sh tools/feel/check.sh` |
 | PAWS ON IN TIME | `python3 tools/feel/timed.py` |
-| Offsets, peaks, clicks, tails, every knob at its ends | `python3 tools/lab/lab.py full --no-pictures --feel 11`, and `22` |
-| What it costs, on a Mac | `sh tools/feel/cost.sh`: within 5% of the ordinary one |
+| Offsets, peaks, clicks, tails, every knob at its ends | `python3 tools/lab/lab.py full --no-pictures`, and `--feel 11` |
+| What it costs, on a Mac | `sh tools/feel/cost.sh`: within 5% of the one before |
 
-**Not known:** what either costs on an FM-1, and how it sounds there. RUST CLAWS and 3 AM with everything up are the ones to watch.
+**Not known:** what it costs on an FM-1, and how it sounds there. RUST CLAWS and 3 AM with everything up are the ones to watch.
 
 Left alone on purpose: a wiggle in time with the beat (it would need a new choice on the screen, and PULSE is there), a wiggle on G or the chords, more SNAP at the top (tried: 2 to 6 dB more at the very top, and a duller note).
 
-## If you choose one
+## Turning it down, or back
 
-Movement and touch are two switches, so you can take one from each: `gentle` movement with `lively` touch is `python3 tools/feel/build.py 1 2`. That pair hasn't been through `check.sh`.
+**For whoever plays it:** AMOUNT is how much wiggle, SPEED how quick. SOFT where the place has it, or lower, and the notes start as they always did.
 
-**To make it the ordinary sound,** one commit on this branch, or after it's merged:
+**One place is too much:** in `app/vibes.h` each has its own numbers. `apart`, `drift` and `lean` are the wiggle's, `bloom` the soft notes', and 0 is off.
 
-1. In `app/sound/feel.h`, change the two numbers.
-2. In `tests/feel_test.py`, change "in app/ both are off" and "not a line of them" to the new numbers.
-3. `sh tests/run_sound.sh`, `python3 tests/feel_test.py`. `tests/timed_test.py` compares with 1.7.2-beta1 sample for sample: that part has to go, or be told the sound changed on purpose.
-4. Say in the release notes which creations sound different: the table above.
-5. When nobody misses the old one, take out what isn't chosen: `unifdef`, no rewriting.
+**An FM-1 can't keep up, or it isn't nice after all:** change the two numbers in `app/sound/feel.h`, and `CHOSEN` in `tests/feel_test.py`. Movement and touch can go back one by one.
 
-**To drop one:** leave its number at 0 and take its lines out the same way. **To drop both:** keep [the measurements](BASELINE.md) and `tools/feel/`, or close the pull request. Nothing else depends on it.
-
-**If you like most of lively but not one thing,** say which. In `app/vibes.h` each place has its own numbers: `apart`, `drift` and `lean` for the wiggle, `bloom` for the soft notes, and 0 is off.
+**When nobody misses the one before,** take it out: `unifdef -DFEEL_MOVE=2 -DFEEL_TOUCH=2`, no rewriting.

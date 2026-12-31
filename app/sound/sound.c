@@ -396,7 +396,7 @@ static void leans(void)
 
 #include "timed.h"
 
-#if FEEL_ANY                              /* ---- the experiments' (feel.h): what is looked up once a block for all of them */
+#if FEEL_ANY                              /* ---- feel.h's: what is looked up once a block for all of them */
 static float cut_own;                    /* the filter as the knobs have it, without a hand on PAWS ON: what is moved to make room must not take back what a hand opens */
 #if FEEL_MOVE
 static float at_where[4];                /* how much of the wiggle each stop of WHERE has: one of them all of it, but while it goes over */

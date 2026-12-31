@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""PAWS ON IN TIME over the two finalists: tests/timed_test.c's own questions (in time at every length of bar, safe, let go of, back at rest, every world), asked of them.
-Its comparison with the released sound is left out: a finalist is meant to differ from that.
+"""PAWS ON IN TIME over 1 1 and 2 2, the ordinary one: tests/timed_test.c's own questions (in time at every length of bar, safe, let go of, back at rest, every world), asked of them.
+Its comparison with the released sound is left out: tests/timed_test.py asks that of 0 0.
     python3 tools/feel/timed.py          about a quarter of a minute"""
 import concurrent.futures as cf
 import sys

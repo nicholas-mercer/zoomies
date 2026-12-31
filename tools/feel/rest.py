@@ -35,7 +35,7 @@ def main():
     with ProcessPoolExecutor(6) as pool:
         said = iter(pool.map(one, [(tools[p], *j) for p in every for j in jobs], chunksize=4))
         got = {p: [next(said) for _ in jobs] for p in every}
-    print("as it comes, against the ordinary instrument: dB apart an octave and 12 ms, and level. '=': the same to the last bit\n" + " " * 16 + "".join(f"move {m} touch {t:<6}" for m, t in PAIRS))
+    print("as it comes, against 1.8.2-beta1's sound: dB apart an octave and 12 ms, and level. '=': the same to the last bit\n" + " " * 16 + "".join(f"move {m} touch {t:<6}" for m, t in PAIRS))
     bad = 0
     for v in range(9):
         row = []

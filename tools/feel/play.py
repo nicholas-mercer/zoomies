@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The two finalists and the ordinary instrument in the browser, to play: on this computer only.
+"""The ordinary instrument, the one before and gentle in the browser, to play: on this computer only.
 
     python3 tools/feel/play.py          then open http://127.0.0.1:8472. A minute the first time; ctrl-C ends it
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "app/build/feel/web"
-SAY = {"ordinary": "Zoomies as it is", "gentle": "FEEL_MOVE 1, FEEL_TOUCH 1", "lively": "FEEL_MOVE 2, FEEL_TOUCH 2"}
+SAY = {"ordinary": "Zoomies as it is", "before": "the sound of 1.8.2-beta1", "gentle": "half way: FEEL_MOVE 1, FEEL_TOUCH 1"}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -42,7 +42,7 @@ def main():
     (to / "index.html").write_text("""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Zoomies: movement and touch</title>
 <style>:root{color-scheme:light dark}body{font:17px/1.6 system-ui,sans-serif;max-width:640px;margin:3rem auto;padding:0 16px}a{color:inherit}li{padding:.4rem 0}</style><h1>Movement and touch, to play</h1><ul>"""
                                    + "".join(f'<li><a href="{n}/index.html"><b>{n}</b></a>: {w}</li>' for n, w in SAY.items())
-                                   + "</ul><p>Pack a creation in a box in one, close it, and open the same box in another: the same knobs, another feel. The two experiments aren't in any release.</p></html>")
+                                   + "</ul><p>Pack a creation in a box in one, close it, and open the same box in another: the same knobs, another feel. Gentle isn't in any release.</p></html>")
     print("http://127.0.0.1:8472", flush=True)
     try:
         http.server.ThreadingHTTPServer(("127.0.0.1", 8472), functools.partial(Quiet, directory=str(to))).serve_forever()

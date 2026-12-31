@@ -1,48 +1,33 @@
-# Comparing them on an FM-1
+# On an FM-1: 1.9.0-beta1
 
-For the owner's own FM-1, later. About 40 minutes, three installs. **Nobody has done this yet, and neither experiment has run on an FM-1.** Do [the listening page](README.md#listen-first) first: it may leave only one to try.
+About 30 minutes. **Nobody has done this yet.** What it settles: whether an FM-1 keeps up with the new WIGGLE and TOUCH, and whether they're as nice there as on a computer.
 
 Stop if it restarts by itself, a note hangs for good, or the sound breaks up. **To start any FM-1 in recovery: REC.** Never OCT− and OCT+, that is the panel's setup.
 
-## Which package is which
-
-All from one "Test and build" run. The pull request has the run and the checksums.
-
-| | Package | What it says when asked |
-| --- | --- | --- |
-| Ordinary | `zoomies.fwsc`, in `zoomies-fm1-test-build` | Version `DEV`, no `feel` |
-| gentle | `zoomies-trial-gentle.fwsc`, in `zoomies-fm1-TRIALS-not-a-release` | Version `TRIAL gentle`, `feel=gentle` |
-| lively | `zoomies-trial-lively.fwsc`, in the same | Version `TRIAL lively`, `feel=lively` |
-
-The two `-measuring` ones time themselves. They're for the last part, not for playing. All of them call themselves `FM-1_636900`: go by the version.
-
 ## Before
 
-1. In this branch's folder, back up every box, and read what it says at the end. If it says NOT A COMPLETE BACKUP, stop.
+1. In this repository's folder, back up every box, and read what it says at the end. If it says NOT A COMPLETE BACKUP, stop.
 
    ```bash
    ./tools/session.sh backup --to ~/Desktop/boxes-before
    ```
 
-2. On the ordinary one, make three creations and pack them. **A:** SUNBEAM, SOFT 80. **B:** BIG ROOM, BRIGHT 85, AMOUNT 60, WHERE at brightness. **C:** RUST CLAWS, all four knobs right, LENGTH, TAIL, WIDE, GROWL, GRIT, SWIRL, ECHO and ROOMY high.
+2. Make three creations and pack them. **A:** SUNBEAM, SOFT 80. **B:** BIG ROOM, BRIGHT 85, AMOUNT 60, WHERE at brightness. **C:** RUST CLAWS, all four knobs right, LENGTH, TAIL, WIDE, GROWL, GRIT, SWIRL, ECHO and ROOMY high.
+3. Install 1.9.0-beta1 [from the website](https://ifitfitsitsits.cc/install/). Open the Workbench and read the version on the Overview: `1.9.0-beta1`. Do the listening once with it closed.
 
-## For each of the three: ordinary, gentle, lively
+   ```bash
+   ./tools/workbench.sh
+   ```
 
-Install, with the package's own path:
+## Ten minutes, if that's all there is
 
-```bash
-~/Development/zoomies/app/build/midi/bin/python base/tools/fm1_install.py PACKAGE
-```
+Numbers 1, 5, 6 and 7. If those are fine, the rest can wait.
 
-Open the Workbench and read the version on the Overview. Is it the one you mean? Keep it open if you like, but do the listening once with it closed.
-
-```bash
-./tools/workbench.sh
-```
+## All of it
 
 | | Do | Listen for |
 | --- | --- | --- |
-| 1 | BIG ROOM, 3 AM and RAINY WINDOW as they come, a minute each | Is it still that place? RAINY WINDOW must be the same in all three |
+| 1 | BIG ROOM, 3 AM and RAINY WINDOW as they come, a minute each | Is it still that place? RAINY WINDOW must be the same in both |
 | 2 | Box B. A long note. LFO page: AMOUNT from nothing to full, slowly. Then WHERE, stop by stop | Where the knob begins to do something. A tick at each stop |
 | 3 | Box A. Long notes, soft and hard. ENV page: SOFT from nothing to full | Does it come in, or does it only get later? |
 | 4 | BIG ROOM: LENGTH from nothing to full. TOY BOX: BOUNCY to the right. RUST CLAWS: DREAMY to the left | Does it go on doing something to the end? |
@@ -53,29 +38,34 @@ Open the Workbench and read the version on the Overview. Is it the one you mean?
 
 Saving is as it was: five minutes apart at least while it plays, all at once when they nap, and a box the moment you pack it.
 
+To hear the one before next to it, install [1.8.2-beta1's `.fwsc`](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.2-beta1) and open the same boxes: they fit both.
+
 ## How near the edge it is
 
-Once with the ordinary measuring package (`zoomies-fm1-measuring-builds`), once with the trial's. Box C for five minutes each, then 3 AM with everything up for three. Switch off and on before each, so that the counters start at nothing.
+Only if something breaks up, or for the numbers. The measuring packages time themselves, and aren't for playing. All of them call themselves `FM-1_636900`.
+
+| | Package | From |
+| --- | --- | --- |
+| 1.9.0-beta1 | `zoomies-measuring.fwsc` | `zoomies-fm1-measuring-builds`, of the newest "Test and build" run on `main` |
+| The sound before | `zoomies-measuring.fwsc` | [Run 53043837015](https://github.com/nicholas-mercer/zoomies/actions/runs/53043837015), SHA-256 `4f7df5375dfab50f507201f4de950d97aaef53c78923493d03b150a6b2673f2c` |
+
+Box C for five minutes each, then 3 AM with everything up for three. Switch off and on before each, so that the counters start at nothing.
 
 ```bash
-./tools/session.sh feel-gentle --package PACKAGE
+./tools/session.sh feel --package PACKAGE
 ```
 
-Compare the longest block and the late blocks. A block has 5,805 µs. **Any late block that the ordinary one doesn't have, outside a save, is a no** until somebody has looked at it.
-
-## After
-
-Install the release from the website again, or keep the one you like. Back up once more and compare: only the boxes you packed, what's playing, and the lists of them may differ.
+Compare the longest block and the late blocks. A block has 5,805 µs. **A late block that the one before doesn't have, outside a save, means the new sound costs too much there.** Then one place can be made calmer, or either half taken back: [how](README.md#turning-it-down-or-back).
 
 ## What to write down
 
-Commit ______, date ______, memory chip ______
+Version ______, date ______, memory chip ______
 
-| | Ordinary | gentle | lively |
-| --- | --- | --- | --- |
-| Rather: movement / touch | | | |
-| Ticks at WHERE | | | |
-| Is each place still itself | | | |
-| Longest block, late blocks | | | |
-| Back after PAWS ON | | | |
-| Boxes the same | | | |
+| | |
+| --- | --- |
+| Is each place still itself | |
+| Ticks at WHERE | |
+| Breaking up, missing notes: where, which knobs | |
+| Back after PAWS ON | |
+| Longest block, late blocks | |
+| Boxes the same | |

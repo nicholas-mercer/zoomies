@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """PAWS ON in time (docs/paws-in-time/README.md). app/tests/intime.txt has the panel. Three questions:
     is it in time, and is it safe        tests/timed_test.c
-    is the rest as it was                with nothing in time, or nothing of it held, against 1.7.2-beta1: every sample and MIDI message
+    is the rest as it was                with nothing in time, or nothing of it held, against 1.7.2-beta1: every sample and MIDI message. (With app/sound/feel.h's two at 0: what came after it changed the sound on purpose)
     is any of it in a save or a file     the same creation read over USB, with and without a hand on it
     python3 tests/timed_test.py          half a minute. Needs ./build.sh --host, and for the second question the tag v1.7.2-beta1 (without it, it says so)"""
 import concurrent.futures as cf
@@ -72,7 +72,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     was = before()
     with cf.ThreadPoolExecutor(2) as ex:
-        for t in [ex.submit(compile_, ROOT / "app", OUT / "test")] + ([ex.submit(compile_, was, OUT / "test_released", "-DRELEASED")] if was else []):
+        for t in [ex.submit(compile_, ROOT / "app", OUT / "test"), ex.submit(compile_, ROOT / "app", OUT / "test_plain", "-DFEEL_MOVE=0", "-DFEEL_TOUCH=0")] + ([ex.submit(compile_, was, OUT / "test_released", "-DRELEASED")] if was else []):
             t.result()
     Z.buttons()
     Z.OUT = OUT / "usb"
@@ -80,7 +80,7 @@ def main():
     with cf.ThreadPoolExecutor(max((os.cpu_count() or 4) * 3 // 4, 2)) as ex:
         parts = [ex.submit(run, "test", *a) for a in [("bar", i) for i in range(8)] + [("let_go",), ("rest",), ("beat",)] + [("place", v) for v in range(9)]]
         # (what is held, which are in time) against the released one with the same held
-        same = [(v, keys, mask, ex.submit(run, "test_released", "sum", v, keys, 0), ex.submit(run, "test", "sum", v, keys, mask))
+        same = [(v, keys, mask, ex.submit(run, "test_released", "sum", v, keys, 0), ex.submit(run, "test_plain", "sum", v, keys, mask))
                 for v in range(9) for keys, mask in ((15, 0), (0, P | S), (BLOOM | PUMP, P | S))] if was else []
         differ = ex.submit(run, "test", "sum", 0, P, 0), ex.submit(run, "test", "sum", 0, P, P)
         usb = ex.submit(files)
