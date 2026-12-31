@@ -1,6 +1,6 @@
 # Making it clear: a second pass
 
-Branch `feat/understandable-play-2`, from `main` at `669f745`. The app it is compared with is the released 1.7.0-beta1 (`ace3675`). No new feature, page, setting, sound or rule for the tune. A box or link from either opens in the other.
+Branch `feat/understandable-play-2`, from `main` at `669f745`. The app it is compared with is the released 1.7.0-beta1 (`ace3675`). Released as 1.7.1-beta1 on 31 December 2026, on the owner's word, before any FM-1 had run it. No new feature, page, setting, sound or rule for the tune. A box or link from either opens in the other.
 
 **Nobody has tried this on an FM-1, and no beginner has tried it.** Everything marked as checked was checked in the simulator, or in a browser on a computer. The two exercises at the end are for finding out.
 
@@ -91,7 +91,7 @@ White keys 1-4 WOBBLE, 5-8 SHINE, 9-12 BLOOM, 13-16 PUMP. How full a key is draw
 
 ## Five minutes on an FM-1
 
-Needs a build of this branch. Write down what you see, also where it is fine.
+With 1.7.1-beta1 on it. Write down what you see, also where it is fine.
 
 1. **Reading (1 min).** At arm's length: FX, FX. Can you read the key numbers and the corner? Turn to 3 AM and RUST CLAWS and look again.
 2. **Keys (1 min).** Press white keys 1, 4, 5, 8, 9, 12, 13, 16, one by one. Does the same key turn white on the screen? HOME. Then hold black key 11, press one, let go of black key 11 first. Are you back where you were, and does the sound come home?
