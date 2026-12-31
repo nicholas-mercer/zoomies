@@ -47,6 +47,7 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: ./build.sh --host
       - run: python3 tests/workbench_test.py
+      - run: python3 tests/route_test.py          # (notes to another instrument, with made-up ports)
       - run: ./tools/workbench.sh --setup
       - run: ./tools/workbench.sh --python tests/workbench_ui_test.py
 

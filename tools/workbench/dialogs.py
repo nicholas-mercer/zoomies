@@ -284,11 +284,12 @@ class Bundle(Dialog):
 
 
 HELP = """
-**It looks, and writes down. It plays nothing, turns nothing and saves nothing on your FM-1.** The two exceptions are buttons that say so: asking for the FM-1's own log, and changing a number in control mode. (No Zoomies has a number that can be changed so far.)
+**It looks, and writes down. It plays nothing, turns nothing and saves nothing on your FM-1.** Page 6 can hand its notes on to another instrument, once you press Start sending. The two exceptions on the FM-1 are buttons that say so: asking for the FM-1's own log, and changing a number in control mode. (No Zoomies has a number that can be changed so far.)
 
 | Key | |
 | --- | --- |
-| 1 to 5 | Overview, Session, Inspector, Checks, Results |
+| 1 to 6 | Overview, Session, Inspector, Checks, Results, Other gear |
+| x | Stop sending notes to another instrument, from any page |
 | d | Connect to something else, or look at an old session |
 | r / p | Read now / pause and go on |
 | c w k s | While recording: a click, another world, knobs, a save |
@@ -307,6 +308,20 @@ Pause stops the questions. The FM-1 plays on and its counters count on, so what 
 ## One program at a time
 
 The Play page, the recorder, a DAW and this can all open the FM-1's port, or keep each other out. If two of them ask, answers go astray. Close the others.
+
+## Other gear (6)
+
+1. Connect the FM-1 (`d`). Set the other instrument to listen on the pet's channel: 1 Pancake and your yarn, 2 Zed, 3 G, 4 Mr. Pickles.
+2. Choose whose notes, and to which port. Choosing sends nothing.
+3. **Start sending.** The top line says so on every page. **x** stops it, and each note that is on over there gets its end.
+
+It also stops when either cable comes out, and **never starts again by itself**. If the *other* instrument's cable comes out, a note may hang on it: switch it off and on, or plug it in, choose it and press "All notes off there". That one asks first, because it ends everything on that channel.
+
+One direction only: don't send the other one's notes back to the FM-1. This program can refuse the FM-1's own port, but it can't see a loop that goes through a DAW.
+
+**Write the notes to a MIDI file** takes all four pets, a track each, in real time. The file is notes, not sound. It says 120, which is a ruler and not the tune's tempo: switch off your DAW's warping or tempo import.
+
+If your DAW is open, let the DAW do this instead: one of the two should have the FM-1.
 
 ## What the numbers mean
 

@@ -103,6 +103,12 @@ class Picture:
         gap = S.longest_hold(line["lines"])
         self.news(line, "its own log: " + (f"{len(line['lines'])} lines" + (f", interrupts off for {gap / 1000:.1f} ms at most since it was last asked" if gap is not None else "") if line["lines"] else "no answer"))
 
+    def on_route(self, line):
+        self.news(line, S.in_other_words(line), loud=bool(set(line.get("counts") or ()) and any(line["counts"].get(k) for k in ("lost", "too_late", "undelivered"))))
+
+    def on_take(self, line):
+        self.news(line, S.in_other_words(line))
+
     def on_end(self, line):
         self.news(line, f"the end: {line['how']}")
 

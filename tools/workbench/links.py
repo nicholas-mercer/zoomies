@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """What can be on the other end, and the guard in front of it. A link is send(packet), read(seconds), drain(), close(), as in base/tools/fm1_companion.py.
 
-One thread uses a link (station.py). The Guard lets questions through and nothing else, unless one single thing was allowed just before."""
+One thread uses a link (station.py). The Guard lets questions through and nothing else, unless one single thing was allowed just before.
+What goes to another instrument (route.py) never comes by here: it has a port and a guard of its own, and the Guard here still has the only way to the FM-1."""
 import collections
 import re
 import shutil
@@ -81,26 +82,61 @@ class Guard:
 
 # ------------------------------------------------------------------------------------------------ real MIDI ports ---
 class PortsLink(INST.MidoLink):
-    """a MIDI port, as the installer opens it. Ordinary MIDI that comes in on it is kept only while somebody listens"""
-    def __init__(self, *a):
-        self.hear, self.heard, self.ticks = False, collections.deque(maxlen=200), 0
-        super().__init__(*a)
+    """a MIDI port, as the installer opens it. Ordinary MIDI that comes in on it is kept only while somebody listens.
+    taps: who else gets it, each hear(when, bytes), and quickly. Never SysEx: that is between the FM-1 and us, and goes to got(packet)"""
+    def __init__(self, backend, name, out):
+        self.hear, self.heard, self.ticks, self.taps, self.pair = False, collections.deque(maxlen=200), 0, (), (name, out)
+        self.got = None
+        super().__init__(backend, name, out)
 
     def _rx(self, msg):                  # (the MIDI library's own thread)
         if msg.type == "sysex":
-            super()._rx(msg)
-        elif self.hear:
+            if self.got:
+                self.got(bytes(msg.bytes()))
+            else:                        # (before anybody asked for it, or a link used without a Gear)
+                super()._rx(msg)
+            return
+        t, taps = time.monotonic(), self.taps
+        if taps:
+            b = bytes(msg.bytes())
+            for tap in taps:
+                tap(t, b)
+        if self.hear:
             if msg.type in ("clock", "active_sensing"):
                 self.ticks += 1
             else:
                 self.heard.append((time.time(), str(msg)))
 
 
+class PortOut:
+    """another instrument's way in. Only an Outlet (route.py) writes to it"""
+    def __init__(self, backend, name):
+        self.mido, self.out = backend.mido, backend.mido.open_output(name)
+
+    def write(self, b):
+        self.out.send(self.mido.Message.from_bytes(b))
+
+    def close(self):
+        self.out.close()
+
+
+OURS = re.compile(r"fm-?1|zoomies", re.I)
+ROUND = re.compile(r"iac|through|thru|loop|virtual|\bbus\b|network", re.I)
+
+
+def why_not_to(name, names, source):
+    """why notes can't go to this port, or "". source: the names the FM-1 has itself"""
+    return ("two ports have this name, so they can't be told apart: unplug one" if names.count(name) > 1 else "the notes come from there: they would go round in a circle" if name in source else
+            "it looks like an FM-1: it would take the notes for a visitor's, and answer them" if OURS.search(name) else "")
+
+
 class Ports:
-    """the computer's MIDI ports. Made and used on one thread only: CoreMIDI tells the thread that came first what was plugged in"""
+    """the computer's MIDI ports, in a process of their own (gear.py). Made and used on one thread only: CoreMIDI tells the thread that came first what was plugged in"""
     def __init__(self):
         self.backend = INST.MidoBackend()                # ImportError: no mido, or no python-rtmidi
         self.backend.mido.get_input_names()              # (this is what loads python-rtmidi)
+        import rtmidi
+        self.ins_, self.outs_ = rtmidi.MidiIn(), rtmidi.MidiOut()        # for there(): kept, because making new ones each time can hold everybody up for 100 ms and more (measured)
 
     def list(self):
         """[{name, out, likely, why_not}], what looks like an FM-1 first. Only names are read: nothing is opened, nothing sent"""
@@ -110,6 +146,26 @@ class Ports:
             why = "two ports have this name, so they can't be told apart: unplug one" if names.count(n) > 1 else "" if out else "it has no way in: nothing could be asked"
             found.append({"name": n, "out": out, "likely": bool(C.INST.PORT_RE.search(n)), "why_not": why})
         return sorted(found, key=lambda p: (not p["likely"], bool(p["why_not"])))
+
+    def outs(self, source=()):
+        """[{name, why_not, careful}]: where notes could go. Only names are read"""
+        names = self.backend.mido.get_output_names()
+        return [{"name": n, "why_not": why_not_to(n, names, source), "careful": bool(ROUND.search(n))} for n in dict.fromkeys(names)]
+
+    def there(self, name, out=False):
+        """how many ports have exactly this name now"""
+        return (self.outs_ if out else self.ins_).get_ports().count(name)
+
+    def open_out(self, name, source=()):
+        """that one and no other, if notes may go there"""
+        p = next((p for p in self.outs(source) if p["name"] == name), None)
+        why = p["why_not"] if p else "it isn't there any more"
+        if why:
+            raise C.CompanionError("notfound", f"{printable(name)}: {why}")
+        try:
+            return PortOut(self.backend, name)
+        except Exception as e:           # (rtmidi has errors of its own)
+            raise C.CompanionError("notfound", f"{printable(name)} can't be opened ({e}). Does another program have it?") from None
 
     def open(self, name):
         """that port and no other: by its whole name, never a part of it"""
