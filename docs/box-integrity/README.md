@@ -1,6 +1,6 @@
 # A box that can't be read is not an empty one
 
-**A draft, not released.** Branch `feat/box-integrity`, from `main` at `2c6a660` (1.7.1-beta1), 31 December 2026. All of it was tried in the simulator, on flash made up for it. **No FM-1 has run it, and no real damaged box was ever seen.**
+**In 1.7.2-beta1.** Branch `feat/box-integrity`, from `main` at `2c6a660` (1.7.1-beta1), 31 December 2026. All of it was tried in the simulator, on flash made up for it. **No real damaged box was ever seen.** The owner reported it "working on device" before the release, without details.
 
 ## What went wrong
 

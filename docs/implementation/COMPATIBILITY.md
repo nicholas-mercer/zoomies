@@ -12,7 +12,7 @@ One engine, one format. A creation is 238 bytes: the four patterns as they are a
    `kept()` in `tests/save_test.c` plays four creations from this version's beginning (`tests/fixtures/v5/`) for 64 bars and compares every event.
 3. **What can't be read is called what it is:** cut short, not ours, from an older Zoomies, from a newer one, damaged, or nonsense under a good checksum. Nothing is changed by any of them, and nothing is cut down to fit.
 4. A newer Zoomies' boxes in flash are left alone, and can't be written over by this one.
-5. **A box that can't be read isn't an empty one** (from the version after 1.7.1-beta1). Its bytes stay as they were found, also when other boxes are packed. Only a key held for it writes over it. The format is the same, byte for byte.
+5. **A box that can't be read isn't an empty one** (from 1.7.2-beta1). Its bytes stay as they were found, also when other boxes are packed. Only a key held for it writes over it. The format is the same, byte for byte.
    [What is told apart, and what can't be](../box-integrity/README.md).
 
 ## What came before is let go of, once
@@ -26,7 +26,7 @@ The household (how well the pets know you) has a format of its own, which hasn't
 
 **1.6.0-beta1 saves as 1.5.0-beta1 does.** One spare bit of "what you have tried" is used, for a new hint; boxes and creations are untouched. (Not tried on an FM-1 yet.)
 
-**1.6.1-beta1, 1.6.2-beta1, 1.7.0-beta1 and 1.7.1-beta1 save as 1.6.0-beta1 does.** Nothing about it changed. (None of these packages has a recorded check on an FM-1.)
+**1.6.1-beta1, 1.6.2-beta1, 1.7.0-beta1, 1.7.1-beta1 and 1.7.2-beta1 save as 1.6.0-beta1 does.** Nothing about it changed. (None of these packages has a recorded check on an FM-1.)
 
 **To go back** to 1.3.0-beta1, install that again. It will call this version's boxes "from a later Zoomies" and leave them alone. **It can't save any of its own either, nor its place,** and boxes can't be put back into it: it writes over nothing newer, and there's no way yet to clear that. (Read in its code, and its reader tried on this version's boxes. Not tried on an FM-1.)
 

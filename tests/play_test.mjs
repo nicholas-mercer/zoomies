@@ -280,6 +280,14 @@ try {
   await t.press("#off");
   check("and with room again: they are still here, and it says so", /boxes are still here/.test(await t.text("said")), await t.text("said"));
 
+  // a key held on the computer's keyboard, and the window goes away: no keyup ever comes
+  await t.on();
+  const held = `[...document.querySelector("#frame iframe").contentDocument.querySelectorAll('[aria-pressed="true"]')].length`, press = (code) => t.inside(`const h = d.querySelector(".hit"); h.focus(); h.dispatchEvent(new d.defaultView.KeyboardEvent("keydown", { code: "${code}", key: "x", bubbles: true }))`);
+  await press("Minus"); await press("KeyR");
+  check("PAWS ON and a white key, held on the keyboard", await t.run(held) === 2, await t.run(held));
+  await t.inside(`d.defaultView.dispatchEvent(new Event("blur"))`);
+  check("the window loses focus: both are let go of", await t.run(held) === 0, await t.run(held));
+
   // Factory reset is the instrument's own: the page around it has to notice that it went off
   await t.on();
   await t.inside(`d.getElementById("reset").click(); d.getElementById("reset").click()`);
