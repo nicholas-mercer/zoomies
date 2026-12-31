@@ -67,7 +67,7 @@ Your tunes aren't in it unless you name one with `--with`. Your own notes are, a
 
 The ordinary build counts late blocks but can't say when one came. **The measuring build can.** It has the same music and sound, and more counters. Its packages and checksums are in the pull request this came with.
 
-1. Copy your boxes: `./tools/session.sh backup --to ~/Desktop/boxes`, and count them against the SAVE screen. Saves should stay; the format is the same.
+1. Copy your boxes: `./tools/session.sh backup --to ~/Desktop/boxes`, read what it says at the end (it's in `REPORT.txt` too), and count them against the SAVE screen. Saves should stay; the format is the same.
 2. Install `zoomies-measuring.fwsc` ([how, and how to go back](../implementation/DEVICE-AUDITION.md)). It says `FM-1_636900`, like every test build. If it doesn't start: **REC** while switching on. Then `info`, as above: it says `build = measuring` and its commit.
 3. The same twelve minutes, and at the end, in BIG ROOM: two minutes for any save still to come, three with nobody touching it (type `quiet`), then an empty box packed, and **that same box** held for two seconds nine times more, 15 seconds apart (`s` each time):
 

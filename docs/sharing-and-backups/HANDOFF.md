@@ -59,7 +59,7 @@ They were last made on 30 December 2026 (`0e97bfa`, `8ff2910`, `fea9c93`). Nobod
 
 - **fm1-base's page saves without looking whether it worked, and forwards the companion's answers to any MIDI port.** Both are handled from our side, in `site/js/emu-port.js`. Its author may want to know.
 - A backup is read box by box, not in one instant. Pack something during it and either may be in the zip.
-- A box that is damaged in an FM-1's flash is shown as empty, and so is missing from a backup without a word. Saying so needs a change in the firmware, so it's only written down here.
+- A box that is damaged in an FM-1's flash is shown as empty, and so is missing from a backup without a word. Saying so needs a change in the firmware, so it's only written down here. *(Since then: [box integrity](../box-integrity/README.md).)*
 - There's no putting back a whole zip at once, on purpose.
 
 ## For testers
