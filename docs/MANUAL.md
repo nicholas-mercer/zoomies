@@ -180,6 +180,10 @@ an FM-1 that's plugged in over USB.
 - **Play it now** replaces what's playing. You can save that first if you'd miss it. Holding HOME also brings it back, but only until your next big change.
 - **Put it in a box** tells you which box, and what's in there already. Once the page says it's in the box, it has been saved. If all sixteen are full, you choose which one goes.
 
+**Keep the sound** is something else: a recording of what you just played, as a WAV file for somebody who has never opened Zoomies. Press **Start keeping the sound**, play, and **Save the sound** gives you up to the last two minutes. It goes on
+keeping until you press **Stop and clear**. It records the Zoomies in your browser, never an FM-1, and never starts by itself. MASTER counts, Mute doesn't. Zoomies can't open a recording again, so save the creation too if you want to go on playing it.
+Closing the page loses what you haven't saved.
+
 **Which one am I working with?** The page says so under "Working with": the Zoomies in this browser, or your FM-1 and the version it says it has. The buttons only ever read or change that one.
 
 **If the cable comes out or an answer gets lost,** the page tells you what it knows. "Nothing was changed" means just that. "It may have arrived all the same" means it can't tell, so look at the FM-1 before you send it again. It never sends anything twice by itself.

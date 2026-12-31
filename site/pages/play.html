@@ -30,6 +30,7 @@ script: play.js
 </div>
 </div>
 <div class="under"><button type="button" id="off" disabled>Switch off</button>
+<a id="keeping" href="#sound" hidden>Keeping the sound</a>
 <p>Boxes save right away. Your current sound saves automatically, but it can take up to 30 seconds while you're playing. In a hurry? Press
 <kbd>PLAY</kbd> to send everyone for a nap and give it a few seconds. It's all kept in this browser, so clearing this site's data clears it too.</p></div>
 <p id="forgetful" class="note" hidden><strong>This browser isn't saving what you make.</strong> That's usual in a private window. You can still
@@ -82,6 +83,18 @@ play, but save what you like to your computer before you close the page.</p>
       <p><label class="file"><input type="file" id="file" accept=".zoomies"><span>Open a creation</span></label></p>
       <p>Or try one of ours:<br><span id="ours">{{example_buttons}}</span></p>
     </div></div>
+  </div>
+
+  <div id="sound" role="group" tabindex="-1" aria-labelledby="sound-name">
+    <h3 id="sound-name">Keep the sound</h3>
+    <p>A creation can be played on and changed. This is a recording of what you just played, up to two minutes of it, as a WAV file. Most phones and computers
+    can open one. It has only the Zoomies on this page in it: MASTER counts, Mute doesn't. Nothing is kept until you start, and closing the page loses it.</p>
+    <p id="sound-state"></p>
+    <p class="buttons"><button type="button" id="sound-start" aria-describedby="sound-state">Start keeping the sound</button>
+    <button type="button" id="sound-save" aria-describedby="sound-state" hidden>Save the sound</button>
+    <button type="button" id="sound-stop" hidden>Stop and clear</button></p>
+    <p id="sound-said" role="status"></p>
+    <p id="sound-wrong" role="alert"></p>
   </div>
 
   <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>

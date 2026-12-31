@@ -71,6 +71,7 @@ The website uses that same protocol for both kinds of Zoomies:
 site/js/play.js    the buttons
       carry.js     read, play, pack: over fm1-base's companion.js
       look.js      what is in a file? asks app/web.c, inside the browser version's app.wasm
+      keep.js      the last two minutes as a WAV, once somebody starts it (keep-the-sound/README.md)
 ```
 
 To an FM-1 it goes over Web MIDI. To the one in the browser, over the instrument's own USB MIDI, straight through its frame. The page has no reading of the
