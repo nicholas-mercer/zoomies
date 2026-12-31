@@ -6,7 +6,7 @@ A brief to build from. Written 31 December 2026 against `a05e109`; line numbers 
 
 ## What is wrong
 
-`throw()` hangs the note on its step with `keep = MUS_KEEP + 1`, "the first time round is this one" (`app/music/music.c:1222`). `yarn()` stays silent while `keep` is above `MUS_KEEP`, and counts it down as it passes (`:1348`, `:1356`). That is right if the step is still to come. But steps are thought of 6 ticks ahead (`MUS_AHEAD`), so by the time of most presses this step has gone by. Then the silent pass is the *next* one, two bars later.
+`throw()` hangs the note on its step with `keep = MUS_KEEP + 1`, "the first time round is this one" (`app/music/music.c:1222`). `yarn()` stays silent while `keep` is above `MUS_KEEP`, and counts it down as it passes (`:1347`, `:1356`). That is right if the step is still to come. But steps are thought of 6 ticks ahead (`MUS_AHEAD`), so by the time of most presses this step has gone by. Then the silent pass is the *next* one, two bars later.
 
 1,800 single notes, nine places, random moments:
 

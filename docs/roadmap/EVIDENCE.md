@@ -32,7 +32,7 @@
 | | What | Kind | Where |
 | --- | --- | --- | --- |
 | Start | Knobs, buttons and 27 keys, already playing. Which first? | Guess | [WATCHING](../beta/WATCHING.md), part one |
-| **Contribute** | **Your note's first return is missing in 72 of 100 presses** | **Measured** | `music.c:1222`, `:1348` |
+| **Contribute** | **Your note's first return is missing in 72 of 100 presses** | **Measured** | `music.c:1222`, `:1347` |
 | Contribute | A return sounds like the tune. Only rings on the screen tell them apart | Code, measured; whether ears manage is a guess | `yarn()`, `music.c:1325` |
 | Understand | Some knobs do next to nothing in some places | Measured for [three](../sonic-character/SOUND.md); others only suspected | below |
 | Explore | A knob, SEQ and bed aren't taken back by HOME | Tested, and written in the release notes | `turn()`, `app.c:539`; `call()`, `:658` |
