@@ -2,7 +2,7 @@
 // The Play page's own buttons, pressed in a throwaway, muted Chrome, with an FM-1 made up in the page: no MIDI port of this computer is ever
 // opened, as requestMIDIAccess is replaced before the page loads. What it checks is what a player is told, and that nothing is sent they didn't choose.
 //   python3 site/build.py && node tests/play_test.mjs        (Node 22 and Chrome; CHROME=/path/to/it)
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { serve, chrome, pause } from "../tools/measure_site.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -64,19 +64,36 @@ navigator.requestMIDIAccess = async () => {
 const server = await serve(`${root}app/build/site`), base = `http://127.0.0.1:${server.address().port}`, c = await chrome();
 const file = (f) => readFileSync(`${root}${f}`), link = (b) => "#z=" + Buffer.from(b).toString("base64url");
 const TOY = file("site/examples/playful.zoomies"), CALM = file("site/examples/calm.zoomies");
-const loaded = [];
-async function page(hash = "", before = "") {
-  const t = await c.tab();
-  loaded.push(t);
+const { unzip } = await import(`${root}app/build/site/companion/zip.js`), { crc32 } = await import(`${root}app/build/site/companion/companion.js`);
+let open = null;
+// before: runs first in the page. everywhere: in the instrument's frame too
+async function page(hash = "", before = "", everywhere = "") {
+  if (open) await open.close();                          // (a tab behind another gets a timer a second, and every wait here is off)
+  const t = open = await c.tab();
+  await t.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
   await t.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if (self === top) { ${FAKE} ${before} }` });
+  if (everywhere) await t.cdp("Page.addScriptToEvaluateOnNewDocument", { source: everywhere });
   await t.cdp("Page.navigate", { url: `${base}/play/${hash}` });
   t.until = async (what, ms = 12000) => { for (const end = Date.now() + ms; Date.now() < end; await pause(25)) if (await t.run(`!!(${what})`).catch(() => false)) return true; return false; };
   t.text = (id) => t.run(`document.getElementById("${id}").innerText`);
   t.press = (sel) => t.run(`document.querySelector(${JSON.stringify(sel)}).click()`);
-  t.quiet = () => t.until(`!document.getElementById("connect").disabled && !document.getElementById("file").disabled`);
+  t.quiet = async () => { if (!await t.until(`!document.getElementById("connect").disabled && !document.getElementById("file").disabled`)) check("it was done within twelve seconds", false, await t.text("said")); };
   t.give = (name, b) => t.run(`${name} = Uint8Array.from([${[...b]}]); 0`);
   t.usb = async () => { await t.press('input[value="fm1"]'); await t.press("#connect"); await pause(50); await t.quiet(); };
   t.box = async () => { await t.press('input[name="to"][value="box"]'); await pause(30); await t.quiet(); };
+  t.inside = (js) => t.run(`((d) => { ${js} })(document.querySelector("#frame iframe").contentDocument)`);
+  t.on = async () => {
+    await t.until(`document.querySelector("#frame iframe").contentDocument.getElementById("go")`);
+    await t.inside(`d.getElementById("go").click()`);
+    return t.until(`!document.getElementById("off").disabled`);
+  };
+  t.choose = async (path) => {                           // the file picker's own way in, with a real file
+    const { result } = await t.cdp("Runtime.evaluate", { expression: `document.getElementById("file")` });
+    await t.cdp("DOM.setFileInputFiles", { files: [path], objectId: result.objectId });
+    await pause(30); await t.quiet();
+  };
+  t.pick = (k) => t.run(`(() => { const b = document.getElementById("box"); b.value = "${k}"; b.dispatchEvent(new Event("change")); })()`);
+  t.do = async () => { await t.press("#do"); await pause(30); await t.quiet(); };
   await t.until(`document.getElementById("where") && document.getElementById("where").querySelector("input") && document.readyState === "complete"`);
   if (hash) await t.until(`!document.getElementById("card").hidden || document.getElementById("waiting").innerText`);
   return t;
@@ -167,6 +184,103 @@ try {
   t = await page("", `navigator.requestMIDIAccess = undefined`);
   await t.press('input[value="fm1"]');
   check("a browser without MIDI: says which have it", /Chrome and Edge/.test(await t.text("plug-why")) && await t.run(`document.getElementById("connect").hidden`));
+
+  // everything, and back again: what is in the zip is what was in the boxes, the empty ones are nobody's, and each file goes back where it was
+  const CATCH = `URL.createObjectURL = (b) => { window.blob = b; return "blob:none"; }; HTMLAnchorElement.prototype.click = function () { if (this.download) window.named = this.download; };`;
+  const kept = async (t) => ({ name: await t.run("window.named"), bytes: Uint8Array.from(await t.run(`blob.arrayBuffer().then((b) => [...new Uint8Array(b)])`)) });
+  const next = [...TOY.subarray(0, 4), 6, ...TOY.subarray(5, -4)], crc = crc32(next), LATER = Uint8Array.from([...next, crc & 255, crc >> 8 & 255, crc >> 16 & 255, crc >>> 24]), same = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
+  const dir = `${root}app/build/play/`;
+  mkdirSync(dir, { recursive: true });
+  t = await page("", CATCH);
+  for (const [i, b] of [[0, CALM], [1, TOY], [5, CALM], [9, LATER], [16, TOY]]) await t.give(`fm.files[${i}]`, b);
+  await t.usb();
+  await t.press("#all"); await pause(30); await t.quiet();
+  let zipped = await kept(t), inside = await unzip(zipped.bytes);
+  check("every box of an FM-1: one zip, with the box in each name", /^zoomies-\d{4}-\d\d-\d\d\.zip$/.test(zipped.name)
+    && inside.map((f) => f.name.slice(0, 7)).join() === "now-pla,box-01-,box-05-,box-09-,box-16-", inside.map((f) => f.name));
+  check("and in it what was there, to the byte, one this page can't read too", [CALM, TOY, CALM, LATER, TOY].every((b, i) => same(b, inside[i].data)));
+  check("it says how much, and whose", /what's playing and 4 boxes on your FM-1/.test(await t.text("said")), await t.text("said"));
+  check("saving it all wrote nothing", await t.run("fm.wrote.length === 0"));
+  await t.run(`fm.mute = 1; window.named = ""; 0`);
+  await t.press("#all"); await pause(30); await t.quiet();
+  check("an FM-1 that stops half way: no zip that looks whole", await t.run(`window.named === ""`) && /stopped answering/.test(await t.text("wrong")), await t.text("wrong"));
+  await t.run(`fm.mute = null; fm.files.fill(null, 1); fm.wrote = []; 0`);
+  for (const f of inside.slice(1)) {
+    writeFileSync(dir + f.name, f.data);
+    await t.choose(dir + f.name);
+    if (f.name.startsWith("box-09")) { check("the one it can't read isn't put back by this page, and it says why", await t.run(`document.getElementById("card").hidden`) && /newer/.test(await t.text("wrong")), await t.text("wrong")); continue; }
+    await t.box(); await t.pick(+f.name.slice(4, 6) - 1); await t.do();
+  }
+  check("each file opened again and put in its box: the same boxes", await t.run("String(fm.wrote)") === "1,5,16"
+    && (await Promise.all([[1, TOY], [5, CALM], [16, TOY]].map(async ([i, b]) => same(b, await t.run(`[...fm.files[${i}]]`))))).every(Boolean), await t.run("String(fm.wrote)"));
+  const evil = `${dir}<img src=x onerror=document.title=1>.zoomies`;
+  writeFileSync(evil, "no");
+  await t.choose(evil);
+  check("a file name with markup in it is only words", /<img src=x/.test(await t.text("wrong")) && await t.run(`!document.querySelector("#wrong *")`), await t.text("wrong"));
+
+  // a link that comes in while something else is going on
+  t = await page("", `window.asking = navigator.requestMIDIAccess; navigator.requestMIDIAccess = () => new Promise((ok) => { window.allow = () => ok(asking()); });`);
+  await t.press('input[value="fm1"]'); await t.press("#connect"); await pause(30);
+  await t.run(`location.hash = ${JSON.stringify(link(TOY))}; 0`); await pause(100);
+  await t.run("allow(); 0"); await t.quiet();
+  check("a link opened while it was connecting: shown once that's done", await t.until(`!document.getElementById("card").hidden`, 2000), await t.text("said"));
+  check("and what was said about the FM-1 is still there", /^Connected/.test(await t.text("said")), await t.text("said"));
+  await t.do();
+  check("sent: nothing at the top still says it's waiting to be chosen", await t.run(`String(fm.wrote) === "0" && document.getElementById("waiting").hidden && !location.hash`), await t.text("waiting"));
+
+  // the browser's own keeping, seen from outside: over a reload, and when it can't
+  const FULL = `{ const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (top.full) throw new DOMException("full", "QuotaExceededError"); return set.call(this, k, v); }; }`;
+  t = await page(link(TOY), CATCH, FULL);
+  check("switched on", await t.on());
+  await t.box(); await t.do();
+  check("into a box in the browser: it says so", /is in box 1 in this browser/.test(await t.text("said")), [await t.text("said"), await t.text("wrong")]);
+  await t.cdp("Page.reload"); await pause(300); await t.until(`document.readyState === "complete" && document.querySelector("#frame iframe")`);
+  await t.on(); await t.press("#all"); await pause(30); await t.quiet();
+  zipped = await kept(t); inside = await unzip(zipped.bytes);
+  check("the page loaded again: the box is in the zip, as it went in", inside.length === 2 && inside[1].name.startsWith("box-01-") && same(inside[1].data, TOY), inside.map((f) => f.name));
+  check("and it says whose", /in this browser/.test(await t.text("said")) && await t.run("fm.wrote.length === 0"), await t.text("said"));
+  await t.run("window.full = true; 0");
+  writeFileSync(`${dir}calm.zoomies`, CALM);
+  const again = async () => { await t.choose(`${dir}calm.zoomies`); await t.box(); await t.pick(1); await t.do(); return t.text("wrong"); };
+  let not = await again();
+  check("no room left: it isn't called kept", /couldn't save it/.test(not), [not, await t.text("said")]);
+  not = await again();
+  check("nor the second time, with the same one in the same box", /couldn't save it/.test(not), [not, await t.text("said")]);
+  check("and the page says so for boxes packed on the panel too", await t.run(`!document.getElementById("forgetful").hidden`));
+  await t.press("#off");
+  check("switched off: it doesn't say the boxes are all still here", !/boxes are still here/.test(await t.text("said")) && /couldn't save/.test(await t.text("wrong") + await t.text("said")), [await t.text("said"), await t.text("wrong")]);
+  await t.run("window.full = false; 0");
+  await t.on(); await t.run(`document.getElementById("boxes").open = true`); await t.press("#look"); await pause(30); await t.quiet();
+  check("on again: the box that was kept is there, the other isn't", await t.run(`document.querySelectorAll("#list li.full").length`) === 1);
+  await t.press("#off");
+  check("and with room again: they are still here, and it says so", /boxes are still here/.test(await t.text("said")), await t.text("said"));
+
+  // Factory reset is the instrument's own: the page around it has to notice that it went off
+  await t.on();
+  await t.inside(`d.getElementById("reset").click(); d.getElementById("reset").click()`);
+  check("factory reset: the page knows it's off, and offers nothing of the old one", await t.until(`document.getElementById("off").disabled && document.getElementById("save").disabled && !document.getElementById("asleep").hidden && !document.getElementById("list").children.length`, 4000));
+
+  // the instrument's own MIDI ports, set to an FM-1: what it answers this page isn't sent there, as an FM-1 would take it for a question and answer back
+  t = await page("", "window.sent = [];", `if (self !== top) {
+    MIDIOutput.prototype.send = (d) => { top.sent.push([...d]); };
+    const port = Object.defineProperties(Object.create(MIDIOutput.prototype), { name: { value: "FM-1" }, state: { value: "connected" } });
+    navigator.requestMIDIAccess = async () => ({ inputs: new Map(), outputs: new Map([["o", port]]) });
+  }`);
+  await t.on();
+  await t.inside(`[...d.querySelectorAll("button")].find((b) => b.textContent === "MIDI ports").click()`); await pause(50);
+  await t.inside(`const s = d.querySelector('select[aria-label^="MIDI output"]'); s.value = "FM-1"; s.dispatchEvent(new Event("change"))`);
+  await t.press("#look"); await pause(30); await t.quiet();
+  check("the page looks in the browser's boxes", /what's in them/.test(await t.text("said")), await t.text("wrong"));
+  check("the picked port gets the notes and the clock", await t.until(`sent.some((d) => d[0] === 0xf8) && sent.some((d) => (d[0] & 0xf0) === 0x90)`));
+  check("and none of the answers", await t.run(`!sent.some((d) => d[0] === 0xf0)`), await t.run(`sent.filter((d) => d[0] === 0xf0).length`));
+
+  // nothing allowed to be kept at all, from the start
+  t = await page(link(TOY), "", `Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new DOMException("no", "SecurityError"); };`);
+  check("storage refused: said before anything is made", await t.run(`!document.getElementById("forgetful").hidden`));
+  await t.on(); await t.box(); await t.do();
+  check("it plays, takes the creation, and says it won't last", /couldn't save it/.test(await t.text("wrong")), await t.text("wrong"));
+  await t.press("#off");
+  check("and off is not called safe", !/boxes are still here/.test(await t.text("said")), await t.text("said"));
 } finally {
   await c.close();
   server.closeAllConnections();

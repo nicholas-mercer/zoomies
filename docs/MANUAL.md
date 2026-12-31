@@ -9,6 +9,8 @@ and everything here works the same on an FM-1 and in your browser.
 - [Keep something you like](#keep-something-you-like)
 - [Bring back a box](#bring-back-a-box)
 - [Share a creation](#share-a-creation)
+- [Back up your boxes](#back-up-your-boxes)
+- [Connect an FM-1](#connect-an-fm-1)
 - [Play with other gear](#play-with-other-gear)
 - [Get to know the household](#get-to-know-the-household)
 - [When something feels wrong](#when-something-feels-wrong)
@@ -135,15 +137,43 @@ If a file or a link is damaged, incomplete, or from a newer or a much older vers
 tune made here, update it. Where the page can tell beforehand, it says so and doesn't send it. Otherwise your FM-1 decides, and its screen says why.
 
 **Tunes from 1.3.0-beta1 or earlier don't open any more.** The pets make music another way now, and those tunes can't be played by it. The first time this version starts on an FM-1 that had an older one, it says A FRESH START and
-empties the sixteen boxes. Save them to a computer first if you'd like to go back to the older version some day. How well the pets know you stays.
+empties the sixteen boxes. You can save them to a computer first, but only as a keepsake: this page can't open those files or put them back, even into the older version. How well the pets know you stays.
 
 The card says **Caught** if the tune was caught with SEQ: it plays just as it was kept. **Still wandering** starts the same, then goes its own way.
 
-A link isn't stored anywhere, not even by us: the creation is in the part of the address that browsers don't send. It's public to anyone who has the link, and you can't take
-it back. Some chat apps cut long links short. If that happens, send the file.
+**Who can see a link?** Anyone who has it, and you can't take it back. The creation is in the address itself, after the #. Browsers don't send that part to a website, so we never get it and keep no copy. But the whole
+address is in the message you sent, in whatever app carried it, and in the browser history of whoever opened it. It isn't encrypted. There's no name in it, only the music. It's about 370 characters long, and some apps cut long links short. If that happens, send the file.
 
-**To back up everything,** use "Save every box" on the same page. You get one zip with all your boxes and whatever's playing. How well the pets
-know you isn't included. If the page can't read one of your boxes, it still goes in the zip, whole.
+## Back up your boxes
+
+A backup is a zip of small files, one for each creation. It's made on your computer and isn't sent anywhere.
+
+1. On the website's Play page, go to **Keep and share**. Under "Working with", choose the Zoomies on this page, or your FM-1 and press Connect. **They have different boxes,** so if you play both, do this once for each.
+2. Open **The sixteen boxes** and press **Save every box**. It says how many boxes are in the zip, and whose they are.
+3. Unzip it and count the files. `now-playing-…` is what was playing, and `box-05-…` is box 5. Empty boxes have no file. If it stops partway, you get no zip at all, so there's never half of one that looks whole.
+
+If the page can't read one of your boxes, it still goes in the zip, whole, but this page won't be able to open it.
+
+**To put it back,** one file at a time:
+
+1. Choose the same place under "Working with", and unzip the backup.
+2. Press **Open a creation** and pick a file.
+3. Choose **Put it in a box** and pick the box with the number in its name. If something's in there, the button says Replace.
+4. Wait until the page says it's in the box. Then the next one.
+
+For the `now-playing-` file, choose Play it now. There's no button that puts back the whole zip at once.
+
+| In every file, link and box | Only on the instrument |
+| --- | --- |
+| The patterns, their lengths and where they were | How well the pets know you, and their moods |
+| The vibe, every knob, tempo, key, mood, swing and octave | Whether it starts asleep, whether moods play along, and whose notes from outside count |
+| Who's in bed, and whether it's caught | The hints you've had, undo, and the last few bars that SEQ goes back to |
+| | MASTER |
+
+**What the browser keeps can go away.** It belongs to one browser, on one device, at one address. Clearing the site's data erases it. A private window forgets it when you close it. Safari can erase it by itself once you've used Safari for about a week
+without coming back here. If the browser can't save at all, the page says so. A file on your computer is the only copy that none of this touches.
+
+## Connect an FM-1
 
 **To use an FM-1 with the page,** you'll need Chrome or Edge on a computer and a USB cable that carries data. The browser asks for permission to
 use MIDI, because that's how the page and the FM-1 talk. Close your DAW and the session recorder first: an FM-1 answers one program at a time, and the page can't tell who else is asking. Your creations aren't sent anywhere else.
@@ -208,7 +238,7 @@ you'd rather keep their moods out of the music, hold SEL.
 | A note is stuck on your computer | Press PLAY. That ends every note |
 | "Not saved", in red | See [Keep something you like](#keep-something-you-like) |
 | "A LATER ZOOMIES" | A newer version packed these boxes, so this one won't touch them. Update Zoomies to open them |
-| The browser forgot everything | Clearing the site's data does that, and so does closing a private window. Save your favorites to your computer |
+| The browser forgot everything | Clearing the site's data does that, and so does closing a private window. [What else can](#back-up-your-boxes). Save your favorites to your computer |
 | The page can't find your FM-1 | Use Chrome or Edge, a USB cable that carries data, and close anything else that's using the FM-1 |
 
 > **Mr. Pickles:** Did somebody say drop?

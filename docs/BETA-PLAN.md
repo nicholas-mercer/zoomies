@@ -75,32 +75,19 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It would help to know which chip yours has, and whether a box is still there after switching off.
 
-## Ten to fifteen minutes, for anyone
+## What to send them
 
-Send this as it is. Don't explain more: where they get stuck is what we want to know.
+[**Ten minutes with Zoomies**](beta/TEN-MINUTES.md): the browser exercise, a short extra for people with an FM-1, and what to write back. Send it as it is. Don't explain more: where they get stuck is what we want to know.
 
-1. Open https://ifitfitsitsits.cc/play/ and switch it on. Do whatever you like for two minutes.
-2. Find out what a button does **without leaving the instrument**.
-3. Change the sound until you like it, then pick another vibe.
-4. Throw some yarn.
-5. When something's good, make it stay.
-6. Put it in a box. Change everything. Get it back.
-7. Save it to your computer, and open that file again.
-
-Then, in as many words as you like:
-
-- Where did you get lost, or have to guess?
-- What did you try first?
-- Did anything stop, crackle, or disappear?
-- Which browser, and computer or phone? On an FM-1: the version the Play page shows, the chip, and what it's plugged into.
-
-No form and no account. If they send a creation, a `.zoomies` file has the sound in it and nothing about them.
+Nobody has been through it yet.
 
 ## What to do with what they say
 
 1. **First: anything lost, anything that won't start or go back, sound that stops.** Today. If it's an FM-1, ask everyone else to wait until you know.
 2. **Then: anything two people got lost at.** Usually words before code.
 3. **Then: ideas.** Write them down, say thanks, promise nothing.
+
+How to make a case out of it: [beta/TRIAGE.md](beta/TRIAGE.md).
 
 One line each: what happened, to whom (a beginner, an owner), how to make it happen again, how bad.
 

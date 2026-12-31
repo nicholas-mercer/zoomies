@@ -25,7 +25,7 @@ body:
     id: which
     attributes:
       label: "Which version and which browser or FM-1?"
-      description: "On an FM-1, the Play page says the version when you connect. In a browser, the browser's name and version. Not sure? Say so."
+      description: "On an FM-1, the Play page says the version when you connect. In a browser, the browser's name and version, computer or phone, and the day: the website always has the newest Zoomies. Not sure? Say so."
       placeholder: "1.0, FM-1 on USB power / Firefox 145 on a laptop"
     validations: {required: true}
   - type: textarea

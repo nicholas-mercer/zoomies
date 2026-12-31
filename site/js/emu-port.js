@@ -40,6 +40,25 @@ if (parent === self) {
     addEventListener: (t, f) => t === "midimessage" && ears.add(f), removeEventListener: (t, f) => ears.delete(f) };
   const output = { name: "Zoomies", state: "connected", send: (data) => toDevice(data) };
   fromDevice((data) => { for (const f of ears) f({ data }); });
+  // What it answers this page is this page's. Out of a MIDI port that somebody picked, to an FM-1, the answers would be questions, and the two would
+  // go on answering each other for good. Notes, the clock and any other SysEx go out as before. (The framing: base/docs/COMPANION.md)
+  if (self.MIDIOutput) {
+    const { send } = MIDIOutput.prototype;
+    MIDIOutput.prototype.send = function (data, ...when) {
+      if (!(data[0] === 0xf0 && data[1] === 0 && data[2] === 0x32)) send.call(this, data, ...when);
+    };
+  }
+  // fm1-base's page writes what is kept to localStorage, and says nothing if it can't. So it's looked at afterwards, and the page around is told
+  const keep = window.saveStore;
+  window.saveStore = (store) => {
+    keep(store);
+    let ok = false;
+    try {
+      const there = JSON.parse(localStorage.getItem("zoomies-emu-store"));
+      ok = Object.entries(store).every(([k, bytes]) => atob(there[k]) === String.fromCharCode(...bytes));
+    } catch { /* it isn't there */ }
+    parent.dispatchEvent(new CustomEvent("zoomies-kept", { detail: { ok } }));
+  };
   const start = document.getElementById("start");
   new MutationObserver((_, me) => {
     if (!start.hidden) return;
