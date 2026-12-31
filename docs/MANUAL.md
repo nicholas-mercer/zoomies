@@ -80,6 +80,23 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 
 **Only one hand, or a mouse?** Press FX twice instead. PAWS ON stays until you press HOME, or any other page's button. The corner says *HOME: exit*. The keys still bend only while you hold them.
 
+### In time with the music
+
+**Press FX while PAWS ON is open,** and the first two change places with two that know where the beat is. The screen says IN TIME, and the names over the keys change:
+
+| White keys, from the left | | What it does while you hold it |
+| --- | --- | --- |
+| 1 to 4 | **PULSE**, for WOBBLE | The sound opens on every beat and shuts between them. Twice a beat when it's slow |
+| 5 to 8 | **SWELL**, for SHINE | It opens until the next bar begins, with more and more echo. There the echo drops away, and it stays open until you let go |
+
+BLOOM and PUMP are the same in both. Press FX again to go back: NOT IN TIME. If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+
+- **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
+- **Let go early if you like.** It glides home, and nothing comes later
+- **Nothing is playing?** Then PULSE and SWELL do nothing: there's no beat. Press PLAY, then press the key again
+- **It works with black key 11 too.** Hold it, and press FX. Zoomies remembers which you chose until you switch it off, and starts with WOBBLE and SHINE
+- **Following another box's clock,** SWELL goes by Zoomies' bars. They're the other box's bars too if it sent a start
+
 If a knob is already as far as a key would take it, that key has nothing to add. PUMP needs the band to be playing.
 
 > **Pancake:** Whee! Again!
@@ -248,7 +265,7 @@ It sends a clock as well, and Start lands on the first beat of a bar.
 Zoomies carries on at the same tempo.
 
 **With a keyboard.** Notes that come in at the MIDI jack are yarn, like the white keys: they're moved to the nearest note that fits, Pancake answers, and a phrase played twice, in the same rhythm, becomes the tune. Any channel but 10 will do.
-To play from a computer too, **hold FX** until the screen changes: jack only, then jack and USB, then nobody. It's remembered, and the SPACE page, which FX opens, always says which it is.
+To play from a computer too, **hold FX** (on any page but PAWS ON) until the screen changes: jack only, then jack and USB, then nobody. It's remembered, and the SPACE page, which FX opens, always says which it is.
 They never change the key or the tempo, and they don't wake anyone up. If two keyboards play at once, the first one leads.
 
 **Don't send its own notes back to it.** That is why notes over USB don't count until you say so. With USB on, if your DAW passes what Zoomies plays back in, it hears its own tune as yours. It ignores a note it has only just sent, but it can't recognize one that comes back late. Switch that track's MIDI monitoring or "thru" off.
@@ -297,18 +314,18 @@ You don't need to memorize any of this. Hold GLO and ask.
 | PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
 | SELECT | Moves to the next page of knobs, or the one before |
 | MASTER | Volume |
-| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box. On PAWS ON, they bend the sound |
+| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box. On PAWS ON, they bend the sound: WOBBLE, SHINE, BLOOM and PUMP, or PULSE and SWELL for the first two after FX |
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, or not. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to take out the notes you threw last or, if there are none, to undo; then keep holding for a clean slate. The screen says which before it happens |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. Hold FX to choose whose notes from outside count |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX switches between WOBBLE and SHINE, and PULSE and SWELL, in time with the music. Hold FX on any other page to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD, and once more for HOUSE RULES. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |
@@ -329,7 +346,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | MISCHIEF | TANGLE | LEAP | TRIP | LEASH |
 | THE BAND | TEMPO | KEY | MOOD | SWING |
 
-**One button, several pages?** The screen says what the same button does next, to the right of the page's name: *EDIT: CLAWS*, *FX: PAWS ON*. Press it again to go there. There's no quick double press to get right.
+**One button, several pages?** The screen says what the same button does next, to the right of the page's name: *EDIT: CLAWS*, *FX: PAWS ON*. Press it again to go there. PAWS ON is the last one behind FX: HOME gets you out. There's no quick double press to get right.
 
 **HOUSE RULES** has the three things that used to be only behind holding a button: whose notes from outside count (hold FX), whether moods touch the music (hold SEL), and whether they are asleep or playing after you switch on (POWER ON, or hold PLAY). POWER ON changes nothing now: the PLAY button still starts and stops them. The holds still work.
 

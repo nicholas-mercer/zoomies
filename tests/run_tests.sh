@@ -20,6 +20,7 @@ python3 tests/workbench_test.py > app/build/workbench.log 2>&1 & pids="$pids wor
 python3 tests/accept_test.py > app/build/accept.log 2>&1 & pids="$pids accept:$!"
 python3 tests/bundle_test.py > app/build/bundle.log 2>&1 & pids="$pids bundle:$!"
 python3 tests/measuring_test.py > app/build/measuring.log 2>&1 & pids="$pids measuring:$!"
+python3 tests/timed_test.py > app/build/timed.log 2>&1 & pids="$pids timed:$!"
 bad=0
 wait $sound || bad=1
 cat app/build/sound.log

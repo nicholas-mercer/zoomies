@@ -38,13 +38,14 @@ static const struct { const char *name, *what; } PAGE[ALL_PAGES] = {
     {"WIGGLE", "how the sound moves by itself"}, {"SPACE", "echoes, and the room they are in"}, {"THE CREW", "who is playing, and how loud"}, {"MISCHIEF", "hold a pet's key: just that one's"},
     {"THE BAND", "to fit in with yours. GLO: ask a cat"}, {"BOXES", "if it fits, it sits"}, {"ASK A CAT", 0},
     {"THE HOUSEHOLD", "how they feel, and how well they know you"}, {"HOUSE RULES", "turn KNOBS 1 to 3. They stay that way"},
-    {"PAWS ON", "hold a white key: right bends more"},
+    {"PAWS ON", "hold a white key. FX: in time"},
 };
 /* where the same button goes next: said beside the page's name, so that nobody has to guess that there is more */
 static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_CLAWS] = "EDIT: TONE", [PAGE_CREW] = "SEL: HEARTS", [PAGE_PETS] = "SEL: RULES",
     [PAGE_RULES] = "SEL: CREW", [PAGE_BAND] = "GLO: ASK", [PAGE_SPACE] = "FX: PAWS ON", [PAGE_PAWS] = "HOME: exit"};
 /* HOUSE RULES: what holding a button has always changed, where it can be seen and turned */
 #define PAWS_HELD "release black 11"
+#define SAYS_IN_TIME "hold a white key. FX: not in time"
 enum { RULE_NOTES, RULE_MOODS, RULE_START, NRULES };
 static const char *const RULE[4] = {"NOTES IN", "MOODS", "POWER ON", ""};
 
@@ -92,6 +93,7 @@ static struct {
     uint32_t say_until, turned_until, warn_until, select_until;
     uint32_t guard_until;                /* a page just went by itself: the knobs wait a moment */
     uint16_t lean_keys;                  /* PAWS ON: the white keys that went down there and still are, a bit each */
+    uint8_t in_time;                     /* .. PULSE and SWELL for WOBBLE and SHINE: until FX says otherwise, or it is switched off */
     uint8_t paws_back;                   /* it is there for as long as black key 11 is held, and then back to this page, + 1. 0: it stays */
     uint8_t out_n;                       /* .. how many */
     uint32_t out_t;                      /* what is yours was taken out, just now: it can go back in */
@@ -1356,7 +1358,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
         lit |= 1u << WHITE[i];
         if (hit >> WHITE[i] & 1u) {
             white = i;
-            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? ASK_PAW + i / LEAN_KEYS : ASK_YARN;
+            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (ui.in_time && i < 2u * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS : ASK_YARN;
             knob = 0;
         }
     }
@@ -1429,6 +1431,14 @@ static void paws(uint32_t keys, uint32_t hit, uint32_t now)      /* black key 11
     }
 }
 
+static void in_time(uint32_t on)         /* PAWS ON: WOBBLE and SHINE by themselves, or PULSE and SWELL with the music. What is held is let go of: the next press is the new one */
+{
+    lean_drop();
+    ui.in_time = (uint8_t)on;
+    snd_timed(on ? SND_TIMED : 0u);
+    app_say(on ? "IN TIME" : "NOT IN TIME", on ? "PULSE and SWELL go with the beat" : "WOBBLE and SHINE are back");
+}
+
 static void as_the_vibe(void)            /* THE BAND: its own tempo, key, mood and swing again. Undo takes it back */
 {
     const profile_t *t = as_made();
@@ -1492,7 +1502,7 @@ static void input(void)
                 lean();
                 ui.turned_until = ui.say_until = ui.zoom_until = 0;
                 if (ann_on())
-                    speak(LEAN[i / LEAN_KEYS], num(i % LEAN_KEYS + 1u));
+                    speak(LEAN[ui.in_time][i / LEAN_KEYS], num(i % LEAN_KEYS + 1u));
             }
         } else if (ui.page == PAGE_BOXES) {
             on |= box_vibe[i] ? 1u << WHITE[i] : 0u;
@@ -1630,10 +1640,14 @@ static void input(void)
         go_page(PAGE_PETS);
         app_say(pref.moods_off ? "MOODS: JUST FOR SHOW" : "MOODS: IN THE MUSIC", rule_says(RULE_MOODS));
     }
-    if (down >> B_FX & 1u)               /* FX: space, then paws on, and that stays */
-        go_page(ui.page == PAGE_SPACE ? PAGE_PAWS : PAGE_SPACE);
-    if (down >> B_FX & 1u)               /* FX held: whose notes from outside are yarn */
-        ui.fx_t = now | 1u;
+    if (down >> B_FX & 1u) {             /* FX: space, then paws on, and that stays; there, in time or not. Held anywhere else: whose notes from outside are yarn */
+        if (ui.page == PAGE_PAWS) {
+            in_time(!ui.in_time);
+        } else {
+            go_page(ui.page == PAGE_SPACE ? PAGE_PAWS : PAGE_SPACE);
+            ui.fx_t = now | 1u;
+        }
+    }
     if (ui.fx_t && !(btn >> B_FX & 1u))
         ui.fx_t = 0;
     if (ui.fx_t && held(now, ui.fx_t, 1200u)) {
@@ -1874,6 +1888,7 @@ static void draw(uint32_t now)
     view.zooming = now < ui.zoom_until;
     view.help = &ui.card;
     view.next = now < ui.select_until ? 0 : ui.paws_back ? PAWS_HELD : NEXT[ui.page];
+    view.in_time = ui.in_time;
     for (i = 0; i < NLEANS; i++) {
         view.lean[i] = (uint8_t)lean_at(i);
     }
@@ -1913,7 +1928,7 @@ static void draw(uint32_t now)
             if (lean_at(i))
                 n++, k = i;
         view.big = PAGE[PAGE_PAWS].name;
-        n = join(t, join(t, 0, sizeof t, n > 1u ? num(n) : LEAN[k]), sizeof t, n > 1u ? " at once" : "");
+        n = join(t, join(t, 0, sizeof t, n > 1u ? num(n) : LEAN[ui.in_time][k]), sizeof t, n > 1u ? " at once" : "");
         join(t, n, sizeof t, ". Release to return");
         view.small = t;
     } else if (held_pet()) {
@@ -1934,7 +1949,7 @@ static void draw(uint32_t now)
             view.small = hint(now);
     } else {
         view.big = PAGE[ui.page].name;
-        view.small = ui.page == PAGE_PETS && pref.moods_off ? "hearts are just for show, not in the music" : PAGE[ui.page].what;
+        view.small = ui.page == PAGE_PETS && pref.moods_off ? "hearts are just for show, not in the music" : ui.page == PAGE_PAWS && ui.in_time ? SAYS_IN_TIME : PAGE[ui.page].what;
     }
     snd_scope(view.scope);
 #ifdef PLAT_HOST
@@ -2199,6 +2214,8 @@ int app_expect(const char *what, int *got)
             *got += mus.keep[i] != 0;
     } else if (!strncmp(what, "lean", 4) && what[4] >= '0' && what[4] < '0' + (int)NLEANS)       /* how far it is, 0..100 */
         *got = (int)(snd_leaning((uint32_t)(what[4] - '0')) * 100.0f + 0.5f);
+    else if (!strcmp(what, "intime"))
+        *got = ui.in_time;
     else if (!strcmp(what, "hold"))    /* the hold's thread, 0..100 */
         *got = (int)view.hold;
     else if (!strcmp(what, "ago"))     /* times round SEQ, held, has gone back */
@@ -2316,10 +2333,14 @@ int app_expect(const char *what, int *got)
         for (i = 0; i < ALL_PAGES; i++)                  /* a name, and where its button goes next */
             if (NEXT[i])
                 FITS(&UI_TEXT, NEXT[i], 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, PAGE[i].name));
+        FITS(&UI_TEXT, SAYS_IN_TIME, 240 - 2 * INSET);
+        FITS(&UI_TEXT, PAGE[PAGE_PAWS].what, 240 - 2 * INSET);
+        FITS(&UI_TEXT, "PULSE and SWELL go with the beat", 240 - 2 * INSET);
         FITS(&UI_TEXT, PAWS_HELD, 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, "PAWS ON"));
         for (i = 0; i < 4u; i++)
             {
-            FITS(&UI_LABEL, LEAN[i], COLUMN_W - 2 * NEAR);
+            FITS(&UI_LABEL, LEAN[0][i], COLUMN_W - 2 * NEAR);
+            FITS(&UI_LABEL, LEAN[1][i], COLUMN_W - 2 * NEAR);
             FITS(&UI_TEXT, LEAN_KEY[i], COLUMN_W - NEAR);
         }
         FITS(&UI_TEXT, "yours 24", LED_X - NEAR - INSET - 2 * NEAR - 11);

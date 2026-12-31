@@ -71,3 +71,8 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         lr[2 * j] = lr[2 * j + 1] = (int32_t)(x * gain * 8300000.0);
     }
 }
+#ifdef SND_TIMED                         /* (from 1.8.0 on. Nobody bends this voice) */
+void snd_lean(uint32_t what, float amount) { (void)what, (void)amount; }
+void snd_timed(uint32_t mask) { (void)mask; }
+void snd_where(uint32_t tick, float part, int playing) { (void)tick, (void)part, (void)playing; }
+#endif

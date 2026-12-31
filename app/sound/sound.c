@@ -76,6 +76,9 @@ static volatile float dive_want;
 static filt_t rise_l, rise_r;
 static volatile float lean_want[NLEANS], lean_[NLEANS];
 static coef_t rise_c;
+static int timed_is(uint32_t i);         /* timed.h */
+static float timed_level(uint32_t i);
+static void timed_reset(void);
 static uint32_t tuning = 0x1234567u;     /* how far out each note is: its own chance, so that no drop changes how the rest are tuned */
 static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
 static float swirl_1 = 420.0f, swirl_2 = 420.0f;         /* how far back each side of the double is */
@@ -196,6 +199,7 @@ void snd_silence(void)
     cut_base = trim = dive = cutoff_oct = 0.0f;          /* (they glide to where they belong) */
     for (i = 0; i < NLEANS; i++)
         lean_want[i] = lean_[i] = 0.0f;
+    timed_reset();
     bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
     echo_len = 0.25f * FS;
     limit = 1.0f;
@@ -347,7 +351,7 @@ void snd_lean(uint32_t what, float v)
     if (what < NLEANS)
         lean_want[what] = v >= 0.0f ? sat01(v) : 0.0f;
 }
-float snd_leaning(uint32_t what) { return what < NLEANS ? lean_[what] : 0.0f; }
+float snd_leaning(uint32_t what) { return what < NLEANS ? fm_maxf(lean_[what], timed_level(what)) : 0.0f; }
 
 void snd_dive(int on) { dive_want = on ? 1.0f : 0.0f; }
 
@@ -362,7 +366,7 @@ static void leans(void)
     float open, any = 0.0f;
     uint32_t i;
     for (i = 0; i < NLEANS; i++) {
-        float to = lean_want[i], at = lean_[i];
+        float to = timed_is(i) ? 0.0f : lean_want[i], at = lean_[i];
         at += (to - at) * (to > at ? IN[i] : OUT[i]);
         lean_[i] = at = to <= 0.0f && at < 0.0005f ? 0.0f : at;
         any += at;
@@ -377,6 +381,8 @@ static void leans(void)
     open = cutoff_oct + 2.0f * lean_[LEAN_SHINE] + 1.6f * lfo_val * lean_[LEAN_WOBBLE];
     cutoff_oct = fm_minf(open, fm_maxf(cutoff_oct, LEAN_TOP));
 }
+
+#include "timed.h"
 
 /* the macros, on top of where the detail controls were left */
 static void controls(void)
@@ -413,6 +419,7 @@ static void controls(void)
     for (i = P_SHAPE; i < NPARAM; i++)
         eff[i] = sat01(eff[i]);
     leans();
+    timed_leans();
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
     trim += (vibe.trim - trim) * 0.02f;
 }

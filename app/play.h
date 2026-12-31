@@ -21,6 +21,7 @@ typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
 _Static_assert(NVIBES == SAVE_VIBES, "save/creation.h: SAVE_VIBES");
 
+_Static_assert(MUS_TICKS == 24, "sound/timed.h: a beat, and a bar of 16 steps");
 static music_t mus;
 static passes_t passes;                  /* the last times round, as they were heard: play_last */
 static volatile cmd_t cmd_q[CMD_Q];
@@ -478,6 +479,7 @@ static void play_render(int32_t *lr, uint32_t n, float gain)
             music_tick(&mus);
             play_events();
         }
+        snd_where(mus.now ? mus.now - 1u : 0u, mus.now ? (float)play_frac * (1.0f / 65536.0f) : 0.0f, mus.playing);       /* (the tick that sounds, and how far into it) */
         snd_render(lr + 2u * i, SND_SUB, gain);
     }
 }
