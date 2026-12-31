@@ -72,7 +72,13 @@ let open = null;
 // before: runs first in the page. everywhere: in the instrument's frame too
 async function page(hash = "", before = "", everywhere = "") {
   if (open) await open.close();                          // (a tab behind another gets a timer a second, and every wait here is off)
-  const t = open = await c.tab();
+  const t = open = await c.tab(), asked = new Map(), lost = [];             // lost: what the page asked for and didn't get. The instrument carries on without its parts, and says nothing
+  t.on(({ method, params: p }) => {
+    if (method === "Network.requestWillBeSent") asked.set(p.requestId, p.request.url);
+    if (method === "Network.loadingFailed") lost.push(`${asked.get(p.requestId)}: ${p.errorText}`);
+    if (method === "Network.responseReceived" && p.response.status >= 400) lost.push(`${p.response.url}: ${p.response.status}`);
+  });
+  t.lost = lost;
   await t.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
   await t.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if (self === top) { ${FAKE} ${before} }` });
   if (everywhere) await t.cdp("Page.addScriptToEvaluateOnNewDocument", { source: everywhere });
@@ -300,7 +306,8 @@ try {
     navigator.requestMIDIAccess = async () => ({ inputs: new Map(), outputs: new Map([["o", port]]) });
   }`);
   await t.on();
-  await t.until(`[...document.querySelector("#frame iframe").contentDocument.querySelectorAll("button")].some((b) => b.textContent === "MIDI ports")`);     // (put there a moment after it's on)
+  const ports = await t.until(`[...document.querySelector("#frame iframe").contentDocument.querySelectorAll("button")].some((b) => b.textContent === "MIDI ports")`);     // (put there a moment after it's on)
+  check("the instrument has its MIDI ports button", ports, ports ? "" : { on: await t.run(`!document.getElementById("off").disabled`), lost: t.lost });
   await t.inside(`[...d.querySelectorAll("button")].find((b) => b.textContent === "MIDI ports").click()`); await pause(50);
   await t.inside(`const s = d.querySelector('select[aria-label^="MIDI output"]'); s.value = "FM-1"; s.dispatchEvent(new Event("change"))`);
   await t.press("#look"); await pause(30); await t.quiet();
