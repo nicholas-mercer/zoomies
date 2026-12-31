@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* EXPERIMENTS with how WIGGLE answers a hand: docs/movement-and-touch/README.md. It is 0 in every ordinary build and every release, and then not a line of
+ * this is in it: the sound is the one that was, to the last bit (tests/feel_test.py). Nobody has said yet that any of it is better.
+ *
+ *   FEEL_MOVE   1  WHERE glides from one thing to the next. A wiggle of the brightness finds room below when there is none above. The first half of AMOUNT is heard on the pitch
+ *               2  that, and: each note has a place of its own in the wiggle, and the wiggle goes the way the place does
+ *
+ * No knob does anything it didn't say it does, nothing is saved that wasn't, and with AMOUNT at nothing nothing is moved. A build with either is made by
+ * tools/feel/build.py, says so when a computer asks, and is never a release. */
+#pragma once
+#ifndef FEEL_MOVE
+#define FEEL_MOVE 0
+#endif
+
+#if FEEL_MOVE
+#define FEEL_ANY 1
+/* what a place says about it: app/vibes.h, FEEL(..). The first is FEEL_MOVE's, the others FEEL_MOVE 2's */
+typedef struct {
+    float room;                          /* how much of the room it lacks above a wiggle finds below: 1, or 0 in the one place that is not to be touched */
+    float apart;                         /* turns from one note's place in the wiggle to the next one's */
+    float drift;                         /* 0 the same way each time .. 1 it wanders: a second, slower sway in it, that never meets the first */
+    float lean;                          /* above 0 it opens quickly and closes slowly, up to 1; below, the other way */
+} feel_t;
+#else
+#define FEEL_ANY 0
+#endif

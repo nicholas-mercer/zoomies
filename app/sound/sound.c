@@ -79,6 +79,9 @@ static coef_t rise_c;
 static int timed_is(uint32_t i);         /* timed.h */
 static float timed_level(uint32_t i);
 static void timed_reset(void);
+#if FEEL_ANY
+static void feels_fresh(void);
+#endif
 static uint32_t tuning = 0x1234567u;     /* how far out each note is: its own chance, so that no drop changes how the rest are tuned */
 static uint32_t noise = 0x1234567u, air_noise[2] = {0x89ABCDEu, 0x3456789u}, half, swirl_w, echo_w;
 static float swirl_1 = 420.0f, swirl_2 = 420.0f;         /* how far back each side of the double is */
@@ -200,6 +203,9 @@ void snd_silence(void)
     for (i = 0; i < NLEANS; i++)
         lean_want[i] = lean_[i] = 0.0f;
     timed_reset();
+#if FEEL_ANY
+    feels_fresh();
+#endif
     bass_c.a1 = pad_c.a1 = rise_c.a1 = 0.0f;             /* (0: tuned afresh when next used) */
     echo_len = 0.25f * FS;
     limit = 1.0f;
@@ -384,6 +390,53 @@ static void leans(void)
 
 #include "timed.h"
 
+#if FEEL_ANY                              /* ---- the experiments' (feel.h): what is looked up once a block for all of them */
+static float cut_own;                    /* the filter as the knobs have it, without a hand on PAWS ON: what is moved to make room must not take back what a hand opens */
+#if FEEL_MOVE
+static float at_where[4];                /* how much of the wiggle each stop of WHERE has: one of them all of it, but while it goes over */
+static float lfo_2;                      /* a slower turn, for a wiggle that wanders */
+static feel_t feel;                      /* the place's, gliding there */
+#endif
+static void feels(void)
+{
+    cut_own = cutoff_oct;
+#if FEEL_MOVE
+    {
+        uint32_t i, where = (uint32_t)(eff[P_WHERE] * 3.999f);
+        for (i = 0; i < 4u; i++) {
+            float to = i == where ? 1.0f : 0.0f;
+            at_where[i] += (to - at_where[i]) * 0.02f;   /* as a knob goes: some 35 ms */
+            if (fm_fabsf(to - at_where[i]) < 0.0005f)
+                at_where[i] = to;
+        }
+        feel.apart += (vibe.feel.apart - feel.apart) * 0.004f;
+        feel.drift += (vibe.feel.drift - feel.drift) * 0.004f;
+        feel.lean += (vibe.feel.lean - feel.lean) * 0.004f;
+    }
+#endif
+}
+static void feels_fresh(void)            /* silence: everything is where it belongs */
+{
+#if FEEL_MOVE
+    uint32_t i, where = (uint32_t)(want[P_WHERE] * 3.999f);
+    for (i = 0; i < 4u; i++)
+        at_where[i] = i == where ? 1.0f : 0.0f;
+    lfo_2 = 0.0f;
+    feel = vibe.feel;
+#endif
+}
+#if FEEL_MOVE
+/* The filter opens as far as a note has anything to let through, and what would open it further is heard by nobody. So a wiggle that has no room above
+ * goes round a place lower down by what is missing: never by more than three times as far as it is deep, so with AMOUNT at nothing nothing is moved. from: where the filter is without them, octaves */
+static float room_for(float from, float note, const made_t *m, float deep)
+{
+    float top = fm_minf(13.0f, 8.7814f + (note - 69.0f) * (1.0f / 12.0f) + (m->kind == MADE_WAVE ? 4.1f : m->kind == MADE_THROAT ? 3.3f : 3.5f - 1.2f * m->dull));       /* 8 kHz; its 17th multiple; a throat's 10th; a string's 5th to 11th, by how dull it is: they have less up there */
+    return fm_clampf(0.85f * (from + 0.8f * deep - top), 0.0f, 3.0f * deep);
+}
+#endif
+#endif
+
+
 /* the macros, on top of where the detail controls were left */
 static void controls(void)
 {
@@ -418,6 +471,9 @@ static void controls(void)
     eff[P_SQUELCH] += 0.35f * dive;
     for (i = P_SHAPE; i < NPARAM; i++)
         eff[i] = sat01(eff[i]);
+#if FEEL_ANY
+    feels();
+#endif
     leans();
     timed_leans();
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
@@ -679,18 +735,53 @@ typedef struct {
     float level[2];
     float fuzz;                          /* octaves: rough lets its top out, smooth keeps it in */
     float ring[2], damp;                 /* a string: seconds it rings, and once it is let go */
+#if FEEL_ANY
+    float base2;                         /* the place's own filter, octaves */
+    float amt, late;                     /* AMOUNT; how much further on SOFT is than the place has it, 0 .. 1 */
+#endif
 } now_t;
 
 
+#if FEEL_MOVE
+static float moves(uint32_t i)           /* where note i is in the wiggle, -1 .. 1 */
+{
+#if FEEL_MOVE > 1
+    if (feel.apart != 0.0f || feel.drift != 0.0f || feel.lean != 0.0f) {
+        float at = lfo_ph + feel.apart * (float)i, y = fm_sin_turns(at);
+        y = (y + 0.5f * feel.lean * fm_sin_turns(2.0f * at)) / (1.0f + 0.3f * fm_fabsf(feel.lean));
+        return y + 0.4f * feel.drift * (fm_sin_turns(lfo_2 + 1.7f * feel.apart * (float)i) - y);
+    }
+#endif
+    (void)i;
+    return lfo_val;
+}
+static float sway(float at, float far, float by) { return sat01(fm_clampf(at, 0.8f * far, 1.0f - 0.8f * far) + by * far); }       /* (as below) */
+static void moved(now_t *w, const now_t *all, uint32_t i)        /* what one note reads, in place of what all of them did */
+{
+    float by = moves(i);
+    w->lfo_cut = by * w->amt * 2.2f * at_where[0];
+    w->growl = sway(all->growl, w->amt * 0.5f * at_where[2], by);
+    w->shape = sway(all->shape, w->amt * 0.5f * at_where[3], by);
+    w->mix = 0.62f * sat01(w->growl * 3.0f);             /* (look() says what these are) */
+    w->q = 0.25f + 2.1f * w->growl * w->growl;
+    w->per = 1.0f / (FM_TWO_PI * w->q);
+}
+#else
 /* round a knob's place, or as near it as there is room for: at 0 or full half of the wiggle used to be cut off, and stood still */
 static float sway(float at, float far) { return sat01(fm_clampf(at, 0.8f * far, 1.0f - 0.8f * far) + lfo_val * far); }
+#endif
 
 static void look(now_t *w, float n)
 {
     float amt = eff[P_AMOUNT], length, tail, q, away = 1.0f;
+#if !FEEL_MOVE
     uint32_t where = (uint32_t)(eff[P_WHERE] * 3.999f);
+#endif
     w->shape = eff[P_SHAPE], w->metal = eff[P_METAL], w->growl = eff[P_GROWL], w->air = eff[P_AIR] * eff[P_AIR] * 0.5f;
     w->lfo_cut = w->vibrato = 0.0f;
+#if FEEL_MOVE                             /* (the rest of it is each note's: moved) */
+    w->vibrato = (0.35f * amt + 0.65f * amt * amt) * 0.7f * at_where[1];
+#else
     if (where == 0u)
         w->lfo_cut = lfo_val * amt * 2.2f;
     else if (where == 1u)
@@ -699,6 +790,12 @@ static void look(now_t *w, float n)
         w->growl = sway(w->growl, amt * 0.5f);
     else
         w->shape = sway(w->shape, amt * 0.5f);
+#endif
+#if FEEL_ANY
+    w->base2 = fm_log2f(fm_maxf(cut_base, 40.0f));
+    w->amt = amt;
+    w->late = 0.0f;
+#endif
     w->up = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * SND_PARAM[P_SOFT].oct), 1.0f);      /* 2.5 ms .. 0.5 s */
     w->up_s = 1.0f - keeps(SND_PARAM[P_SOFT].lo * fm_exp2f(eff[P_SOFT] * 4.0f), 1.0f);
     length = SND_PARAM[P_LENGTH].lo * fm_exp2f(eff[P_LENGTH] * SND_PARAM[P_LENGTH].oct);                   /* 45 ms .. 1.2 s */
@@ -862,7 +959,11 @@ static now_t block_;                      /* looked up by the first core before 
  * and r, its own bench and its own noise, and what both read (eff, the filter's place, the LFO) stays as it is until both are done */
 static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, uint32_t *hiss, bench_t *o)
 {
+#if FEEL_MOVE
+    now_t w = block_;                     /* (its own copy: the other core is reading too; and some of it is each note's) */
+#else
     const now_t w = block_;               /* (its own copy: the other core is reading too) */
+#endif
     uint32_t i, j;
     for (i = from; i < to_; i++) {
         voice_t *v = &vo[i];
@@ -891,6 +992,9 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             clear(&v->r);
             continue;
         }
+#if FEEL_MOVE
+        moved(&w, &block_, i);
+#endif
         level = (0.35f + 0.65f * v->vel) * w.level[v->spark] * w.ringing;
         level *= v->made.loud > 0.0f ? v->made.loud : 1.0f;
         pl = v->panl, pr = v->panr;
@@ -900,7 +1004,17 @@ static void voices(float *l, float *r, uint32_t n, uint32_t from, uint32_t to_, 
             dl = (v->to_l - pl) * s, dr = (v->to_r - pr) * s, dv = (level - v->loud) * s;
             level = v->loud;
         }
+#if FEEL_ANY
+        {
+            float open = cutoff_oct + w.fuzz + w.lfo_cut + w.snap * v->bite * v->vel + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f);
+#if FEEL_MOVE
+            open -= vibe.feel.room * room_for(w.base2 + cut_own + w.fuzz + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f), v->note, &v->made, w.amt * 2.2f * at_where[0]);
+#endif
+            to = tune(cut_base * fm_exp2f(open), w.reso);
+        }
+#else
         to = tune(cut_base * fm_exp2f(cutoff_oct + w.fuzz + w.lfo_cut + w.snap * v->bite * v->vel + (v->note - 60.0f) * 0.045f + (v->spark ? vibe.spark.open : 0.0f)), w.reso);
+#endif
         v->bite *= v->spark ? w.bite_z : w.bite;
         if (v->fresh) {
             v->c = to;
@@ -1260,6 +1374,10 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
     if (lfo_ph >= 1.0f)
         lfo_ph -= 1.0f;
     lfo_val = fm_sin_turns(lfo_ph);
+#if FEEL_MOVE
+    lfo_2 += SND_PARAM[P_SPEED].lo * fm_exp2f(eff[P_SPEED] * SND_PARAM[P_SPEED].oct) * 0.381966f * (float)n / FS;
+    lfo_2 -= lfo_2 >= 1.0f ? 1.0f : 0.0f;
+#endif
     for (j = 0; j < n; j++)
         l[j] = r[j] = pad_x[j] = pad_y[j] = 0.0f;
     for (j = 0; j < VOICES; j++)
