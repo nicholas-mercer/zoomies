@@ -31,11 +31,11 @@ It runs in your browser, with nothing to install, no account, and no sound until
 
 <table>
 <tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
-<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.7.2-beta1</b>, the eleventh beta: a box that can't be read is said to be so and left alone, and HOME does what it said or nothing. <b>It empties the boxes of 1.3.0-beta1 or older, once.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.2-beta1">What's in it, and what hasn't been tried</a></td></tr>
-<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). The owner reported 1.7.2-beta1's changes working there before it came out, without details. No hardware test has been filled in for it. A test build of 1.6.0-beta1 had one short session, in three of its nine places. The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.8.0-beta1</b>, the twelfth beta: press FX on the PAWS ON page, and the white keys bend the sound in time with the music. <b>It empties the boxes of 1.3.0-beta1 or older, once.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1">What's in it, and what hasn't been tried</a></td></tr>
+<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). <b>1.8.0-beta1 hasn't been tried on it yet.</b> The owner reported 1.7.2-beta1's changes working there, without details. A test build of 1.6.0-beta1 had one short session, in three of its nine places. The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
 </table>
 
-GitHub also builds an FM-1 package from every push, for our own testing. Please leave those alone unless you're helping to test.
+GitHub also builds an FM-1 package from every pull request, for our own testing. Please leave those alone unless you're helping to test.
 
 ## Meet the band
 
