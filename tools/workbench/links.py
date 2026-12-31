@@ -135,6 +135,7 @@ class Ports:
     def __init__(self):
         self.backend = INST.MidoBackend()                # ImportError: no mido, or no python-rtmidi
         self.backend.mido.get_input_names()              # (this is what loads python-rtmidi)
+        S.careful_ports()                                # (or closing one can hang for good)
         import rtmidi
         self.ins_, self.outs_ = rtmidi.MidiIn(), rtmidi.MidiOut()        # for there(): kept, because making new ones each time can hold everybody up for 100 ms and more (measured)
 

@@ -31,10 +31,13 @@ and everything here works the same on an FM-1 and in your browser.
 > **Pancake:** That was YOUR yarn? I love your yarn.
 
 He needs two notes or more, and a pause of half a bar. He doesn't answer from bed, while he rests in a quiet part of the song, or into a tune you've caught. His answer is yarn like yours: it
-fades after a few rounds, and a box keeps it for as long as it still hangs there. SEQ doesn't make it stay: what you throw *after* pressing SEQ does.
+fades after a few rounds, and a box doesn't keep it. SEQ doesn't make it stay: what you throw *after* pressing SEQ does.
 
 **Which notes are mine?** The ones with a ring. A hollow ring is loose yarn of yours, and it shrinks as it fades. A ring around a dot is a note you threw into a caught tune, and that one stays.
 A small ring with ears is Pancake's answer. Everything else is theirs. A mark that turns solid white is sounding right now. The corner counts yours: with two numbers, the first ring stays and the second one fades. Catching a tune with SEQ doesn't make fading yarn stay, so you can see *caught* and *fading* together.
+
+**When do I hear it again?** Loose yarn first bounces for a moment. Two bars after you pressed the key it's back, and it comes round a few more times after that, quieter each time. It keeps still where the tune is playing that same key
+anyway, and in the bar when Mr. Pickles is on his way: that time is left out, and the next one comes when it would have. PLAY makes it wait. A Start from another box, a new tune, or opening a box ends it.
 
 **Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and it says CANCELLED: nothing changed. If things change while you hold, a note fading by itself for instance, it says NOTHING DONE. The last ones you threw go first: hold it again for the ones before. Loose yarn goes all at once, and Pancake's answer with it.
 Changed your mind? For ten seconds after the last ones are out, the line at the bottom says *Hold HOME: put back*. Only the ones you took out last come back. Your knobs stay where they are.
@@ -147,9 +150,10 @@ and the old one comes back.
 You don't have to catch something before you box it. A caught tune comes back note for note. One you haven't caught carries on from the bar it was in, and then
 wanders off by itself.
 
-**Your current sound** saves automatically. While you're playing that waits until you've left the controls alone for about ten seconds, and it can take up to two minutes
-if you don't, because each save is a short dip in the sound. If you're about to switch off and the last thing you did
-matters, press PLAY so they nap, then give it a few seconds.
+**Your current sound** saves automatically. Each save is a short dip in the sound, so while you're playing there are at least five minutes from one to the next, and it waits until you've left
+the controls alone for about ten seconds. Switch off in between, and you're back where it last saved: **up to five minutes of knobs and tune can be gone.** Boxes save the moment you pack them.
+
+**Before you switch off, press PLAY** so they nap, and give it a few seconds. That saves where you are.
 
 **If you see "not saved" in red,** the last save didn't work. Boxes you saved earlier aren't affected, and what you're hearing stays as long
 as Zoomies is on. It tries again a few times by itself. If the message is still there after that, turn a knob or pack the box again. And if it keeps

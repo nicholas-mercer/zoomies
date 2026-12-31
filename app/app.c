@@ -210,8 +210,10 @@ static void keep_by(uint32_t k, uint32_t wait, uint32_t apart)           /* in w
     keep[k].at = at | 1u;
 }
 
-/* While it plays every write is heard, so your place is written once you have left things alone for ten seconds, and once
- * a minute at most; if you never do, after two minutes. Napping, it is written at once */
+/* While it plays every write is heard, so your place is written once you have left things alone for ten seconds (if you never
+ * do, after two minutes), and at least five minutes after the last time. So that is what switching off can cost: five minutes of
+ * knobs and tune, never a box. Napping, it is written at once */
+#define PLACE_APART 300000u
 static uint32_t note_at, note_last;      /* when to look how far the tune has got (snap), 0 not to: in memory, so not heard */
 static void touched(void)
 {
@@ -229,7 +231,7 @@ static void touched(void)
     }
     if (!keep[KEEP_PLACE].at)
         since = now;
-    keep_by(KEEP_PLACE, now - since < 110000u ? 10000u : 0u, keep[KEEP_PLACE].failed ? 10000u : 60000u);
+    keep_by(KEEP_PLACE, now - since < 110000u ? 10000u : 0u, keep[KEEP_PLACE].failed ? 10000u : PLACE_APART);
 }
 
 static void snap(creation_t *c);
@@ -2212,6 +2214,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "yarn")) {         /* dropped, and still in the loop */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.keep[i] != 0;
+    } else if (!strcmp(what, "you")) {        /* .. and with "you" beside it, as it was thrown just now */
+        for (*got = 0, i = 0; i < MUS_STEPS; i++)
+            *got += music_you(&mus, i);
     } else if (!strncmp(what, "lean", 4) && what[4] >= '0' && what[4] < '0' + (int)NLEANS)       /* how far it is, 0..100 */
         *got = (int)(snd_leaning((uint32_t)(what[4] - '0')) * 100.0f + 0.5f);
     else if (!strcmp(what, "intime"))

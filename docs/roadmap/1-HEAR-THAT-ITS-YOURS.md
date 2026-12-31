@@ -1,8 +1,8 @@
 # 1. I hear that it's mine
 
-A brief to build from. Written 31 December 2026 against `a05e109`; line numbers are from there. Nothing here is built.
+A brief to build from. Written 31 December 2026 against `a05e109`; line numbers are from there. **Since then:** the mending is built and out, in 1.8.2-beta1, and the blind page is made: [what was done, and what it promises](../first-return/README.md). Neither way of standing out is in any build.
 
-**In one sentence:** a note you throw comes back two bars later, every time, and you can hear that it's yours.
+**In one sentence:** a note you throw is due back two bars later, and you can hear that it's yours.
 
 ## What is wrong
 
@@ -79,7 +79,7 @@ Leave the box itself alone. Whether people expect their loose notes in it is a q
 
 - The new test failed before and passes now, and the others pass unedited.
 - The owner has chosen between *mended*, *room* and *lift*, and the choice is written down here.
-- The release notes say it in one line: *What you throw comes back two bars later, every time.*
+- The release notes say it without promising every return: [what 1.8.2-beta1 said](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.2-beta1).
 - An FM-1 result is written down, or the notes say there isn't one.
 
 **To take it back:** part A and part B are separate commits. Nothing that was kept is touched by either.

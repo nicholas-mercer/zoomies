@@ -4,7 +4,7 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: this is the plan as it was before the first release; what comes next is in [ROADMAP.md](ROADMAP.md). Since then thirteen betas have come out, the latest v1.8.1-beta1, for one kind of FM-1 so far: [what is in it](RELEASE-NOTES.md).
+Status: this is the plan as it was before the first release; what comes next is in [ROADMAP.md](ROADMAP.md). Since then fourteen betas have come out, the latest v1.8.2-beta1, for one kind of FM-1 so far: [what is in it](RELEASE-NOTES.md).
 [V1-CANDIDATE.md](V1-CANDIDATE.md) says what is in it, what was checked and what is not done; [MANUAL.md](MANUAL.md) how to
 play it; [PUBLISHING.md](PUBLISHING.md) what has to be true before anyone else gets it. Where this plan and those two differ, they are right. Written 29 December 2026.
 
@@ -263,7 +263,7 @@ knobs are whose. Nothing in the firmware pretends to do it.
 
 ## 8. Saving and sharing
 
-- **Autosave:** your place is stored once you've left it alone for ten seconds, at most once a minute while it plays (within two minutes if you never stop), because each
+- **Autosave:** your place is stored once you've left it alone for ten seconds, at least five minutes after the last time while it plays (if you never stop turning things, it doesn't wait for the ten seconds longer than two minutes), because each
   write is a moment of silence on the FM-1. If flash refuses, the screen says NOT SAVED and it tries three more times.
 - **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
   exactly as it went. The layout has a version and is described in `app/save/creation.h`; saves from before it still open.

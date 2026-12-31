@@ -12,7 +12,7 @@ wait 3000
 expect store_writes >0
 expect store_writes <3
 expect quiet 0
-# turned all the time: once a minute at most, and it does get written
+# turned all the time, for two minutes: once in five minutes at most, so not again yet
 turn K2 1
 wait 9000
 turn K2 -1
@@ -41,13 +41,16 @@ turn K2 1
 wait 9000
 turn K2 -1
 wait 9000
+expect store_writes <3
+expect quiet 0
+# .. and it does get written, when the five minutes are over
+wait 200000
 expect store_writes >1
 expect store_writes <5
 expect quiet 0
 # a knob turned just as the sound goes down for a write puts the write off: the sound comes back at once
 # (the dip is some 35 ms, just under ten seconds after the turn: these six waits are there to land one inside it)
-# (the dip is some 35 ms, just under ten seconds after the turn: these six waits are there to land one inside it)
-wait 62000
+wait 302000
 turn K1 -1
 wait 9900
 turn K1 1

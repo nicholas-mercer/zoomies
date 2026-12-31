@@ -16,6 +16,8 @@
 
 ## Why 1 comes first
 
+> **Since this was written:** the first half of step 1 is out, in 1.8.2-beta1. A thrown note is due again two bars later, whenever you pressed the key; [what can still keep it quiet](first-return/README.md#what-it-promises). The other half, whether you can tell that it's yours, waits for the owner's ears. The numbers below are from before.
+
 A white key sounds at once, and that works. But in **72 of 100** presses its first return is missing. The ball bounces for most of a bar, then there are about three bars, six seconds, where a ring hangs on the screen and nothing sounds. Pancake's answer is whole, but your own phrase came back whole only 18 times in 100. It is the promise itself, and it was measured, not guessed. Whoever watches a beginner before this is mended learns about a defect.
 
 When it does come back it has the tune's own voice at the tune's own loudness. Whether anyone can hear that it's theirs, **nobody knows**. That half needs ears.
@@ -24,11 +26,11 @@ When it does come back it has the tune's own voice at the tune's own loudness. W
 
 ### 1. I hear that it's mine
 
-- **Before:** you press, it sounds, and then it's mostly gone for six seconds. **After:** it's back two bars later, every time, and you can tell.
+- **Before:** you press, it sounds, and then it's mostly gone for six seconds. **After:** it's due back two bars later, with [few exceptions](first-return/README.md#what-it-promises), and you can tell.
 - **There already:** yarn, rings, "you", Pancake's answer, a tune learned from you. Pointing at them more clearly isn't enough: a ring over silence says the wrong thing.
 - **Smallest slice:** the first return, mended. Then at most two ways for a return to stand out, compared blind.
 - **Concepts, buttons, pages:** none.
-- **Done when:** a press at any moment is heard two bars on, and the owner picks out their own notes with the screen covered. **Stop when** the two ways are no easier to pick out than the mended one alone: then only the mending ships.
+- **Done when:** a press at any moment is due two bars on, and the owner picks out their own notes with the screen covered. **Stop when** the two ways are no easier to pick out than the mended one alone: then only the mending ships.
 - **The owner decides:** which of them, if any.
 
 ### 2. I can take the sound with me
