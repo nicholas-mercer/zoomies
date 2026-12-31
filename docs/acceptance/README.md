@@ -1,6 +1,6 @@
 # Is it right to play?
 
-**Version 1,** 31 December 2026. One list for every round, so results from two builds can be held against each other. **Nobody has gone through it on an FM-1 yet.** Change a step, and it's version 2: here and in [the guide](../../tools/workbench/guides/play-acceptance.toml).
+**Version 1,** 31 December 2026. One list for every round, so results from two builds can be held against each other. **No result has been written down yet.** The owner reported "working on device" on 31 December 2026, without details. Change a step, and it's version 2: here and in [the guide](../../tools/workbench/guides/play-acceptance.toml).
 
 ## Ten minutes on your FM-1
 

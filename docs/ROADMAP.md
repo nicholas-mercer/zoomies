@@ -1,11 +1,11 @@
 # The next five
 
-31 December 2026, from `main` at `2c6a660` (1.7.1-beta1). Five outcomes, in order. Not five versions, and no dates. Only the first two are being built; the rest are here so that they can be said no to early.
+31 December 2026, from `main` at `2c6a660` (1.7.1-beta1). Five outcomes, in order. Not five versions, and no dates. Only the first two are built; the rest are here so that they can be said no to early.
 
 | | For whoever plays it | State |
 | --- | --- | --- |
-| 1 | It does what it says, in real hands | [Built and tested in the simulator](acceptance/README.md). The hands are missing |
-| 2 | What you kept is there, or you're told | [Built and tested in the simulator](https://github.com/nicholas-mercer/zoomies/pull/37). A draft |
+| 1 | It does what it says, in real hands | [Built and tested in the simulator](acceptance/README.md). In 1.7.2-beta1. "Working on device", and no details yet |
+| 2 | What you kept is there, or you're told | [Built and tested in the simulator](box-integrity/README.md). In 1.7.2-beta1 |
 | 3 | PAWS ON in time with the music | A proposal |
 | 4 | It gets on with your other gear | A proposal |
 | 5 | Every place worth the visit | A proposal |

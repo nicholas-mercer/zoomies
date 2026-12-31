@@ -1,28 +1,25 @@
-# Zoomies 1.7.1-beta1
+# Zoomies 1.7.2-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.1-beta1), below this box. Published 31 December 2026.
-> What 1.7.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.0-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.2-beta1), below this box. Not published yet.
+> What 1.7.1-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.1-beta1).
 
-**This is a beta, and nobody has tried it on an FM-1 yet.** Its tests pass in the simulator. Its maker reports that 1.6.2-beta1 works fine on their own FM-1, and with nothing bent, the sound and the music are that version's. Nobody has reported on 1.7.0-beta1 yet either. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta.** Its tests pass in the simulator. Its maker reports it working on their own FM-1, without details: no hardware test has been filled in, and this exact package hadn't been on one when it came out. The sound and the music are 1.7.1-beta1's. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.7.0-beta1
+## New since 1.7.1-beta1
 
-Nothing to learn again. What came in 1.7.0-beta1 is clearer now, and a few things it got wrong are put right. It sounds the same.
+This one is about keeping what you made. It plays and sounds the same.
 
-- **PAWS ON shows which keys do what:** 1-4 WOBBLE, 5-8 SHINE, 9-12 BLOOM, 13-16 PUMP. The corner says how to leave
-- **Changed your mind while holding HOME?** Let go before the line is full. It says CANCELLED, and nothing changed
-- **Took your notes out and want them back?** The screen says how for as long as it works, which is ten seconds
-- **Pancake's answer stays his** when you press SEQ. The screen used to count it as yours
-- **Your notes keep their rings** in UNDER THE SOFA and after other gear presses start. HOME can still take them out then, too
-- **HOUSE RULES says what it means.** START is now POWER ON: whether they're asleep or playing after you switch on
+- **A box that can't be read is crossed out.** It used to look empty, and packing another box could erase it. Now a tap leaves it alone, and only holding its key packs over it
+- **"Save every box" says how sure it is.** If a box can't be read, the website makes no zip that looks whole. It tells you which one, and you can save the others one by one. [What to do then](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#if-a-box-is-unreadable)
+- **HOME does what it said, or nothing.** If a note faded or the ten seconds ran out while you were holding, it could undo your whole tune instead. Now it says NOTHING DONE
 
-**One thing works differently.** In the room, tap HOME briskly for MISCHIEF. A press longer than a quarter of a second counts as changing your mind.
+We made damaged boxes in the simulator to test this. We have never seen a real one. [What it still can't tell](https://github.com/nicholas-mercer/zoomies/blob/main/docs/box-integrity/README.md#what-still-cant-be-told).
 
-**Coming from 1.6.2-beta1 or older?** Your own notes are marked and come out again, and the last black key bends the sound: [what 1.7.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.0-beta1).
+**Coming from 1.7.0-beta1 or older?** [What 1.7.1-beta1 made clearer](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.1-beta1), and [what 1.7.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.0-beta1): your own notes are marked and come out again, and the last black key bends the sound.
 
 [How to play](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md) has all of it.
 
@@ -68,9 +65,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.7.1-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.7.1-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.7.1-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.7.2-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.7.2-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.7.2-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
