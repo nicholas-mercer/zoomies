@@ -350,6 +350,136 @@ static void throw_it(music_t *m, const uint8_t *key, const uint8_t *step, uint32
         run(m, 1, -1);
 }
 
+/* One ball, at every moment of a step: when does it come round again? Two bars on, and four times in all, whether that step had been thought of already as the key went
+ * down (MUS_AHEAD) or not. What may keep it quiet: the tune plays that key there itself (in
+ * LASER POINTER often an octave off), or Mr. Pickles is on his way. Those are counted, not wished away */
+static int there(music_t *m, uint32_t step, uint32_t note)       /* on to the end of that step, which some lean ahead of. Did this note sound? 1, and 2 for the same in another octave only */
+{
+    uint32_t i;
+    int is = 0, near = 0;
+    while (m->now < step * MUS_TICKS + MUS_TICKS - MUS_AHEAD - 1u) {
+        m->nev = 0;
+        music_tick(m);
+        for (i = 0; i < m->nev; i++)
+            if (m->ev[i].kind == EV_NOTE) {
+                is |= m->ev[i].note == note;
+                near |= m->ev[i].note % 12u == note % 12u;
+            }
+    }
+    m->nev = 0;
+    return is ? 1 : near ? 2 : 0;
+}
+static void comes_round(void)
+{
+    uint32_t w, s, at, way, r, balls = 0, heard[7] = {0}, same = 0, octave = 0, coming = 0;
+    for (w = 0; w < WORLDS; w++)
+        for (s = 1; s <= 6u; s++)
+            for (at = 0; at < MUS_TICKS; at++)
+                for (way = 0; way < 4u; way++) {         /* his key or a visitor's; Pancake up or in bed */
+                    static music_t m, bare;
+                    uint32_t key = (s * 5u + at) % 16u, step, note, k;
+                    start(&m, s, w, 50);
+                    m.swing = (uint8_t)(s * 17u % 101u);
+                    m.bed = way & 2u ? 1u << WHO_PANCAKE : 0;
+                    to_bar(&m, 3u + s * 7u % 40u);
+                    while (m.now % MUS_TICKS != at || m.step % 16u != s * 3u % 16u)
+                        run(&m, 1, -1);
+                    step = (m.now + MUS_TICKS / 2u) / MUS_TICKS;
+                    k = step % MUS_STEPS;
+                    note = music_note(&m, (int32_t)key);
+                    m.nev = 0;
+                    (way & 1u ? music_visit : music_drop)(&m, key, 100);
+                    NEED(m.nev == 1u && m.ev[0].kind == EV_NOTE && m.ev[0].note == note, "world %u seed %u tick %u: a key, and it doesn't sound at once", w, s, at);
+                    balls++;
+                    while (m.step <= step)
+                        run(&m, 1, -1);
+                    NEED(m.keep[k] == MUS_KEEP, "world %u seed %u tick %u way %u: once its step has been, %u times to go and not %u", w, s, at, way, m.keep[k], MUS_KEEP);
+                    for (r = 1; r <= 6u; r++) {
+                        int is, tune, dog;
+                        there(&m, step + MUS_STEPS * r - 1u, note);
+                        bare = m;
+                        bare.keep[k] = 0;
+                        is = there(&m, step + MUS_STEPS * r, note) == 1 && m.rang == k && (int32_t)(m.rang_t - (step + MUS_STEPS * r) * MUS_TICKS) >= 0;
+                        tune = there(&bare, step + MUS_STEPS * r, note);
+                        dog = m.charge == CHARGE_BUILD;
+                        heard[r] += (uint32_t)is;
+                        NEED(r <= MUS_KEEP ? is || tune || dog : !is, "world %u seed %u tick %u way %u: round %u, and it %s", w, s, at, way, r, is ? "still sounds" : "isn't there");
+                        same += r == 1u && !is && tune == 1;
+                        octave += r == 1u && !is && tune == 2;
+                        coming += r == 1u && !is && !tune && dog;
+                    }
+                }
+    printf("  %u balls at every moment of a step: heard %u, %u, %u and %u times, then %u. The first, else: %u the tune's own note, %u its own an octave off, %u had Mr. Pickles coming\n",
+           balls, heard[1], heard[2], heard[3], heard[4], heard[5], same, octave, coming);
+}
+
+static void throws_again(void)           /* into the step it hangs on, late or early: once more from the beginning, and as one. And several, out and in again with HOME */
+{
+    static const uint8_t KEY[4] = {2, 9, 5, 12}, STEP[4] = {0, 3, 6, 11};
+    uint32_t s, at, i;
+    for (s = 1; s <= 20u; s++)
+        for (at = 0; at < MUS_TICKS; at++) {
+            static music_t m;
+            uint32_t step, from, on = 0;
+            start(&m, s, s % WORLDS, 50);
+            to_bar(&m, 4);
+            while (m.now % MUS_TICKS != at)
+                run(&m, 1, -1);
+            step = (m.now + MUS_TICKS / 2u) / MUS_TICKS;
+            music_drop(&m, 4, 100);
+            run(&m, MUS_STEPS * MUS_TICKS * (s % 3u + 1u) + s % 5u, -1);
+            music_drop(&m, 11, 100);
+            i = (m.now + MUS_TICKS / 2u) / MUS_TICKS;
+            while (m.step <= i)
+                run(&m, 1, -1);
+            NEED(m.keep[i % MUS_STEPS] == MUS_KEEP && m.drop[i % MUS_STEPS] == 11u, "seed %u tick %u: thrown again, and %u to go", s, at, m.keep[i % MUS_STEPS]);
+            NEED(music_aloft(&m, 0) == 1u + (i % MUS_STEPS != step % MUS_STEPS), "seed %u tick %u: thrown again, and %u rings", s, at, music_aloft(&m, 0));
+            /* four, wherever in a step each lands; HOME, held, and HOME again: the same four, and each is back when it would have been */
+            start(&m, s, s % WORLDS, 50);
+            m.song = 0;
+            m.out = 0;
+            to_bar(&m, 4);
+            from = m.step;
+            for (i = 0; i < 4u; i++) {
+                while (m.now < (from + STEP[i]) * MUS_TICKS - MUS_TICKS / 2u + (at + i * 7u) % MUS_TICKS)
+                    run(&m, 1, -1);
+                music_drop(&m, KEY[i], 100);
+            }
+            run(&m, MUS_TICKS, -1);
+            music_clear_air(&m);
+            run(&m, MUS_TICKS * 3u, -1);
+            NEED(!music_aloft(&m, 0), "seed %u tick %u: HOME, and %u still hang", s, at, music_aloft(&m, 0));
+            music_air_back(&m);
+            for (i = 0; i < 4u; i++)
+                on += m.keep[(from + STEP[i]) % MUS_STEPS] == MUS_KEEP && m.drop[(from + STEP[i]) % MUS_STEPS] == KEY[i];
+            NEED(on == 4u, "seed %u tick %u: HOME twice, and %u of 4 are as they were", s, at, on);
+            while (m.step <= from + STEP[3] + MUS_STEPS)
+                run(&m, 1, -1);
+            for (on = i = 0; i < 4u; i++)
+                on += m.keep[(from + STEP[i]) % MUS_STEPS] == MUS_KEEP - 1u;
+            NEED(on == 4u, "seed %u tick %u: put back, and %u of 4 came round", s, at, on);
+        }
+}
+
+static void long_evenings(void)          /* the same where the ticks have gone past what an int holds: 125 days in, at 124 */
+{
+    uint32_t at;
+    for (at = 0; at < MUS_TICKS * 40u; at++) {
+        static music_t m;
+        uint32_t step;
+        start(&m, 7, 0, 50);
+        to_bar(&m, 4);
+        m.step += 89478464u - 64u;       /* x 24 is 0x80000000 and a little less */
+        m.now += (89478464u - 64u) * MUS_TICKS;
+        run(&m, at, -1);
+        step = (m.now + MUS_TICKS / 2u) / MUS_TICKS;
+        music_drop(&m, 6, 100);
+        while (m.step <= step)
+            run(&m, 1, -1);
+        NEED(m.keep[step % MUS_STEPS] == MUS_KEEP, "%u ticks in: %u to go", m.now, m.keep[step % MUS_STEPS]);
+    }
+}
+
 static void learns(void)                 /* shown once he answers and forgets; shown twice it is the tune, one wrong note or not. And that one stays */
 {
     static const uint8_t KEY[4] = {3, 7, 5, 10}, WRONG[4] = {3, 7, 6, 10}, OTHER[4] = {9, 2, 12, 0}, STEP[4] = {0, 3, 6, 10};
@@ -765,6 +895,9 @@ int main(void)
     lengths_whenever();
     comes_back();
     a_time_round();
+    comes_round();
+    throws_again();
+    long_evenings();
     learns();
     caught_and_yarn();
     yours_out();

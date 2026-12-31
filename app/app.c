@@ -2212,6 +2212,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "yarn")) {         /* dropped, and still in the loop */
         for (*got = 0, i = 0; i < MUS_STEPS; i++)
             *got += mus.keep[i] != 0;
+    } else if (!strcmp(what, "you")) {        /* .. and with "you" beside it, as it was thrown just now */
+        for (*got = 0, i = 0; i < MUS_STEPS; i++)
+            *got += music_you(&mus, i);
     } else if (!strncmp(what, "lean", 4) && what[4] >= '0' && what[4] < '0' + (int)NLEANS)       /* how far it is, 0..100 */
         *got = (int)(snd_leaning((uint32_t)(what[4] - '0')) * 100.0f + 0.5f);
     else if (!strcmp(what, "intime"))
