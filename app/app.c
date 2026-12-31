@@ -106,6 +106,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
     load_look(set.vibe);
 #if ZOOMIES_MEASURE
+    came();
     {
         uint32_t from = plat_ticks24();
         play_render(lr, n, (float)master_q12 / 4096.0f * fade);
@@ -185,6 +186,17 @@ static int keep_write(uint32_t k)        /* 0: it is in flash */
     pets_write(&pets, keep_buf);
     return plat_store_save(OBJ_PETS, keep_buf, PETS_BYTES);
 }
+
+#if ZOOMIES_MEASURE
+static int keep_timed(uint32_t k)        /* (a measuring build knows when it saves) */
+{
+    uint32_t from = save_begins();
+    int r = keep_write(k);
+    save_ends(from);
+    return r;
+}
+#define keep_write keep_timed
+#endif
 
 static const profile_t *as_made(void) { return profile(set.vibe); }
 

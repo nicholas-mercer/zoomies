@@ -87,7 +87,63 @@ static void measured(uint32_t vibe, uint32_t all)        /* once a block, after 
     for (i = 0; i < NMEAS; i++)
         snd_ticks[i] = 0;
 }
-#define MEAS_PARAMS (2u * NMEAS + NVIBES + 4u)   /* after the ordinary ones: longest and average of each stage, each vibe's longest, stacks, misses */
+
+/* .. and when it was late, for "Blocks too late" can't say. That one leaves out the first second of all and of each place, and counts one block however long
+ * the interrupts were off. Here every late block is in one of four, and so is every block nobody was asked for (left): the DMA played an old one again.
+ * plat_xruns moves after app_render is back, so a late block is found by the next one, and is put down to what went on at the one before */
+enum { WHEN_START, WHEN_PLACE, WHEN_SAVE, WHEN_ELSE, NWHEN };    /* the first second; a new place's first second; a save and WHEN_NEAR blocks after it; any other time */
+#define WHEN_BLOCK 139320                /* a block, in plat_ticks24's: 5805 us */
+#define WHEN_EXACT 1200                  /* 50 us: asked for as good as on time, so this is when they are due */
+_Static_assert(APP_BLOCK == 256u && PLAT_TICKS_PER_US == 24u, "WHEN_BLOCK");
+#define WHEN_NEAR 8u
+static struct { uint32_t at, due, was, seen, near, blocks, xruns, late[NWHEN], left[NWHEN], gap; } when;      /* the audio interrupt's */
+static struct { volatile uint32_t on, n; uint32_t most; } saving;        /* the main loop's: writing now; how many so far; the longest, us */
+static void came(void)                   /* a block is asked for: first of all in app_render, after load_look */
+{
+    uint32_t now = plat_ticks24(), gap = now - when.at, late = plat_xruns(), is;
+    int32_t behind = 0;
+    if (saving.on || saving.n != when.seen) {
+        when.seen = saving.n;
+        when.near = WHEN_NEAR;
+    } else if (when.near) {
+        when.near--;
+    }
+    is = when.blocks < LOAD_SETTLE ? WHEN_START : when.near ? WHEN_SAVE : load.settle ? WHEN_PLACE : WHEN_ELSE;
+    if (when.blocks) {
+        when.late[when.was] += late - when.xruns;
+        if (gap > when.gap)
+            when.gap = gap;
+        when.due += WHEN_BLOCK;
+        behind = (int32_t)(now - when.due);
+        if (behind >= WHEN_BLOCK - WHEN_EXACT) {
+            uint32_t n = (uint32_t)(behind + WHEN_EXACT) / WHEN_BLOCK;
+            when.left[is] += n;
+            when.due += n * WHEN_BLOCK;
+            behind -= (int32_t)(n * WHEN_BLOCK);
+        }
+    }
+    if (behind < WHEN_EXACT)             /* (the two clocks drift apart; an early one can only mean that) */
+        when.due = now;
+    when.at = now;
+    when.xruns = late;
+    when.was = is;
+    when.blocks++;
+}
+static uint32_t save_begins(void)
+{
+    saving.on = 1;
+    saving.n++;
+    return plat_ticks24();
+}
+static void save_ends(uint32_t from)
+{
+    uint32_t us = (plat_ticks24() - from) / PLAT_TICKS_PER_US;
+    saving.on = 0;
+    if (us > saving.most)
+        saving.most = us;
+}
+#define MEAS_FIRST (2u * NMEAS + NVIBES + 4u)    /* longest and average of each stage, each vibe's longest, stacks, misses */
+#define MEAS_PARAMS (MEAS_FIRST + 2u * NWHEN + 3u)       /* after the ordinary ones: those, and late, left out, the longest gap, saves, the longest save */
 #else
 #define MEAS_PARAMS 0u
 #endif
@@ -129,9 +185,18 @@ int app_param(uint32_t i, plat_param_t *p)
     if (i >= 2u * NVIBES) {
         static const char *const STAGE[NMEAS] = {"Voices, this core", "Chords and bass", "Second core's voices", "Effects and the rest", "Music and MIDI", "All of it"};
         static const char *const ONE[4] = {"Main stack left", "Interrupt stack left", "Second core's stack left", "Requests missed"};
+        static const char *const WHEN[NWHEN] = {"The first second", "A new place's first second", "A save", "Any other time"};
+        static const char *const SAVE[3] = {"Longest from block to block", "Saves", "Longest save"};
         i -= 2u * NVIBES;
         p->id = (uint16_t)(100u + i);
         p->max = 99999;
+        if (i >= MEAS_FIRST) {
+            i -= MEAS_FIRST;
+            p->group = (uint8_t)(i < NWHEN ? 7u : i < 2u * NWHEN ? 8u : 9u);
+            p->name = i < 2u * NWHEN ? WHEN[i % NWHEN] : SAVE[i - 2u * NWHEN];
+            p->unit = i == 2u * NWHEN || i == 2u * NWHEN + 2u ? "us" : 0;
+            return 0;
+        }
         p->group = (uint8_t)(i < NMEAS ? 3u : i < 2u * NMEAS ? 4u : i < 2u * NMEAS + NVIBES ? 5u : 6u);
         p->name = i < 2u * NMEAS ? STAGE[i % NMEAS] : i < 2u * NMEAS + NVIBES ? VIBES[i - 2u * NMEAS].name : ONE[i - 2u * NMEAS - NVIBES];
         p->unit = p->group < 6u ? "us" : 0;
@@ -149,8 +214,8 @@ int app_param(uint32_t i, plat_param_t *p)
 const char *app_param_group(uint32_t g)
 {
 #if ZOOMIES_MEASURE
-    static const char *const G[7] = {"The FM-1", "Highest load", "Blocks too late", "This vibe, longest block", "This vibe, on average",
-        "Longest block (5805 us is late)", "Room"};
+    static const char *const G[10] = {"The FM-1", "Highest load", "Blocks too late", "This vibe, longest block", "This vibe, on average",
+        "Longest block (5805 us is late)", "Room", "Too late, by when", "Left out, by when", "Saving"};
 #else
     static const char *const G[3] = {"The FM-1", "Highest load", "Blocks too late"};
 #endif
@@ -177,6 +242,10 @@ int32_t app_param_get(uint32_t i)
 #if ZOOMIES_MEASURE
     if (i >= 2u * NVIBES) {
         i -= 2u * NVIBES;
+        if (i >= MEAS_FIRST) {
+            i -= MEAS_FIRST;
+            return (int32_t)(i < NWHEN ? when.late[i] : i < 2u * NWHEN ? when.left[i - NWHEN] : i == 2u * NWHEN ? when.gap / PLAT_TICKS_PER_US : i == 2u * NWHEN + 1u ? saving.n : saving.most);
+        }
         if (i < NMEAS)
             return (int32_t)(meas.most[i] / PLAT_TICKS_PER_US);
         if (i < 2u * NMEAS)

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Writes down what an FM-1 says about itself while somebody plays it. It only reads: no knob is turned, nothing is saved
-on the FM-1, nothing leaves this computer.
+or started over on the FM-1, nothing leaves this computer. What the numbers mean: docs/performance/README.md
 
+    fm1_session.py start NAME                                  the short way: tools/session.sh NAME
     fm1_session.py record --package FILE.fwsc --commit SHA     every 5 seconds, until q or Ctrl-C
     fm1_session.py backup --to DIR                             every box and what is playing, into a new folder
     fm1_session.py check DIR                                   opens each of them in the simulator (./build.sh --host first)
@@ -13,7 +14,13 @@ on the FM-1, nothing leaves this computer.
 While it records, type and press Enter:
     kick swallows the bass         a note, with the time you pressed Enter
     + that chord                   the same, and a copy of what is playing (.zoomies)
+    c                              a mark: c a click, w another world, k knobs, s a save, m a clock or notes from outside, x the cable
+    c: on the downbeat             a mark, and words
+    log                            asks for the FM-1's own log: its last crash, and the longest its interrupts were off. Asking sets the second
+                                   back to nothing on the FM-1, so it is never asked by itself (--log: at the start and the end, too)
     q                              the end
+
+It writes the world, the tune's seed, tempo and key, and where the knobs are, each time they change. Never the notes, unless you type +.
 
 The copy has the tune, the sound, the key, who is asleep. It has not: echoes and tails still sounding, toys and keys you held,
 yarn in the air, where in the song you were. A short sound recording has those.
@@ -24,6 +31,7 @@ import hashlib
 import io
 import json
 import os
+import platform
 import queue
 import re
 import signal
@@ -33,6 +41,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 import zipfile
 import zlib
 from pathlib import Path
@@ -43,8 +52,11 @@ import fm1_companion as C  # noqa: E402
 
 LOST = (C.CompanionError, OSError, ValueError)   # (ValueError: a pipe that is closed)
 WAITS = (1, 2, 4, 8, 15, 30, 30, 30, 30, 30)     # seconds before each try to find it again: three minutes, then it is the end
-LOG = b"\xF0\x7D\x4C\x47"                        # asks for the crash report (base/device/main_fm1.c log_frame). Only ever read
+LOG = b"\xF0\x7D\x4C\x47"                        # asks for the log (base/device/main_fm1.c log_frame). It clears "gap", "late", "tick" and "lock" there, so only when told to
 FEWER, CORES, PLAYS, HIGHEST, LATE, MISSED = 3, 4, 6, "Highest load", "Blocks too late", "Requests missed"
+WHEN, LEFT_OUT, SAVES = "Too late, by when", "Left out, by when", "Saves"        # a measuring build's (app/load.h)
+MARKS = {"c": "a click", "w": "another world", "k": "knobs", "s": "a save", "m": "a clock or notes from outside", "x": "the cable"}
+LONGEST_LOG = 64 << 20                           # bytes: weeks of readings. Then it stops, and says so
 KEYS = "C C# D D# E F F# G G# A A# B".split()
 MOODS = "MOODY MIDNIGHT SPOOKY SUNNY COZY".split()       # (app/vibes.h MOOD_NAME)
 
@@ -69,6 +81,53 @@ def creation(data, vibes=()):
             "asleep": [who for i, who in enumerate(("Pancake", "Zed", "G", "Mr. Pickles")) if c[15] >> i & 1]}
 
 
+def playing(data, vibes=()):
+    """what is on, from the same bytes: enough to know the conditions, not enough to play it (no notes)"""
+    what = creation(data, vibes)
+    if not what:
+        return None
+    c = data[8:]
+    return {"world": c[10], "name": what["vibe"], "seed": int.from_bytes(c[:4], "little"), **{k: what[k] for k in ("bpm", "key", "mood", "caught", "asleep")}, "knobs": list(c[-32:-4])}
+
+
+def fm1s(backend, port):
+    """the names of the ports an FM-1 could be behind, one of them asked for by name or not"""
+    names = getattr(getattr(backend, "mido", None), "get_input_names", backend.input_names)()        # (as they are: two of the same name are two)
+    return [n for n in names if (port.lower() in n.lower() if port else C.INST.PORT_RE.search(n))]
+
+
+def only_one(backend, port):
+    """stops if two FM-1s answer: nobody would know whose numbers these are"""
+    names = fm1s(backend, port)
+    if len(names) < 2:
+        return
+    if len(set(names)) < len(names):
+        raise SystemExit(f"two MIDI ports are both called {max(names, key=names.count)!r}. Unplug one of them: they can't be told apart")
+    there = []
+    for n in names:
+        out = C.INST.pair_output(n, backend.output_names())
+        try:
+            link = backend.open(n, out) if out else None
+        except Exception:                # (a port that can't be opened is not one to talk to)
+            link = None
+        if link:
+            try:
+                if C.INST.handshake(link, 2):
+                    there.append(n)
+            finally:
+                link.close()
+    if len(there) > 1:
+        raise SystemExit("more than one FM-1 answers: " + ", ".join(map(repr, there)) + ". Say which: --port and part of its name")
+
+
+def not_there(backend, port):
+    """why nothing was found, and what to do about it"""
+    names = fm1s(backend, port)
+    if names:
+        return f"there is a port ({names[0]!r}), but nothing answers on it. Close the Play page, the installer, the DAW and any other recorder; then the cable out and in again"
+    return (f"no MIDI port has {port!r} in its name" if port else "no FM-1 on USB") + ". Is it on, and is the cable one that carries data?"
+
+
 def connector(a):
     """-> a function that finds the FM-1 (or the simulator). Once found, only its own port is asked again"""
     if a.serve_cmd:
@@ -78,16 +137,20 @@ def connector(a):
     except ImportError:
         raise SystemExit("needs mido and python-rtmidi (pip install mido python-rtmidi)")
     port = [a.port]
+    only_one(backend, a.port)
 
     def find():
-        link = C.find(backend, port[0])
+        try:
+            link = C.find(backend, port[0])
+        except C.CompanionError as e:
+            raise C.CompanionError(e.code, not_there(backend, port[0])) from None
         port[0] = link.name
         return link
     return find
 
 
 def crash_report(link):
-    """its lines, [] if it did not answer. (The simulator doesn't)"""
+    """the log's lines, [] if it did not answer. (The simulator doesn't.) Asking starts some of it over: see LOG"""
     out = []
     link.send(LOG + b"\xF7")
     end = time.monotonic() + 2.0
@@ -102,8 +165,8 @@ def crash_report(link):
 
 
 class Session:
-    def __init__(self, at, connect, every, waits=WAITS):
-        self.at, self.connect, self.every, self.waits = Path(at), connect, every, waits
+    def __init__(self, at, connect, every, waits=WAITS, log=False):
+        self.at, self.connect, self.every, self.waits, self.log, self.now, self.looks = Path(at), connect, every, waits, log, None, True
         self.typed, self.link, self.c, self.about, self.last = queue.Queue(), None, None, None, {}
         self.t0 = time.monotonic()
         self.f = open(self.at / "log.jsonl", "a", encoding="utf-8")
@@ -117,14 +180,16 @@ class Session:
         self.link = self.connect()
         self.c = C.Client(self.link, timeout=1.0, tries=2)
         h = self.c.hello()
-        who = {k: h[k] for k in ("name", "app_version", "identity", "version", "services", "params", "files")}
+        who = {k: h[k] for k in ("name", "app_version", "identity", "version", "services", "params", "files", "extras")}
         if not self.about or self.about["device"] != who:
             again = self.about is not None
             self.about = {"device": who, "params": self.c.params()}
             self.write("device", **self.about)
             if again:
                 print("  it came back as another build")
-        self.write("crash report", lines=crash_report(self.link))
+        self.looks, self.now = bool(who["files"]), None
+        if self.log:
+            self.write("crash report", lines=crash_report(self.link))
 
     def close(self):
         if self.link:
@@ -135,13 +200,34 @@ class Session:
         self.link = self.c = None
 
     def sample(self):
+        t = time.monotonic()
         v = self.c.get([p["id"] for p in self.about["params"]])
         gone = [p["id"] for p in self.about["params"] if counts_up(p) and v.get(p["id"], 0) < self.last.get(p["id"], 0)]
         if gone:
             self.write("restart", ids=gone)      # they only go back when it starts again
             print("  its counters started over: it restarted, or was switched off and on")
         self.last = v
-        self.write("sample", v=v)
+        took = time.monotonic() - t
+        try:
+            now = self.look()            # (written first: a reading belongs to what was on when it was taken)
+        except LOST:
+            self.write("sample", v=v, ms=round(took * 1000), world=None)
+            raise
+        if now and now != self.now:
+            self.write("now", now=now)
+        self.now = now or self.now
+        self.write("sample", v=v, ms=round(took * 1000), world=now["world"] if now else None)
+
+    def look(self):
+        """what is on, in one question. None: this one can't say, or not just now"""
+        if not self.looks:
+            return None
+        st, b = self.c.file_op(C.OP_READ, 0, bytes(4) + (256).to_bytes(2, "little"))
+        got = playing(b[4:], vibe_names(self.about)) if st == C.ST_OK else None
+        if not got and st != C.ST_BUSY and self.now is None:
+            self.looks = False           # (an older build's, or a later one's: not asked again)
+            self.write("no world", why=f"it plays something this can't read (answer {st}, {max(len(b) - 4, 0)} bytes)")
+        return got
 
     def snapshot(self):
         for k in range(5):               # (the tune may move on between its checksum and its bytes: then once more)
@@ -162,6 +248,17 @@ class Session:
         t, s = line
         if s.strip().lower() in ("q", "quit"):
             return False
+        if s.strip().lower() == "log":
+            if self.c:
+                self.write("crash report", lines=crash_report(self.link))
+                print("  asked for its log. (Its longest gap counts from nothing again)")
+            return True
+        mark, _, words = s.partition(":")
+        if mark.strip().lower() in MARKS:
+            mark = MARKS[mark.strip().lower()]
+            self.write("mark", t=t, mark=mark, text=words.strip())
+            print(f"  marked: {mark}" + ("" if self.c else " (it isn't answering)"))
+            return True
         copy = s.startswith("+")
         self.write("note", t=t, text=s.lstrip("+").strip())
         print("  noted" + ("" if self.c else " (it isn't answering)"))
@@ -215,6 +312,8 @@ class Session:
                     due = max(due + self.every, time.monotonic())        # (late is late: never two at once to catch up)
                     if not self.wait(due - time.monotonic()):
                         return "you ended it"
+                    if self.f.tell() > LONGEST_LOG:
+                        return "the log is full"
                 except LOST as e:
                     back = self.lost(e)
                     if back is None:
@@ -227,7 +326,7 @@ class Session:
             return "Ctrl-C"
 
     def end(self, how):
-        if self.c:
+        if self.c and self.log:
             try:
                 self.write("crash report", lines=crash_report(self.link))
             except LOST:
@@ -238,7 +337,7 @@ class Session:
 
 
 def counts_up(p):
-    return p["id"] == FEWER or p["group"] in (HIGHEST, LATE) or p["name"] == MISSED
+    return p["id"] == FEWER or p["group"] in (HIGHEST, LATE, WHEN, LEFT_OUT) or p["name"] in (MISSED, SAVES)
 
 
 def vibe_names(about):
@@ -247,7 +346,10 @@ def vibe_names(about):
 
 # what each kind of line has (Session.write), besides when. A line without it, or cut short, is counted and left out
 LINES = {"device": {"device": dict, "params": list}, "sample": {"v": dict}, "note": {"text": str}, "copy": {"file": str, "creation": (dict, type(None))},
-         "crash report": {"lines": list}, "restart": {"ids": list}, "gap": {"why": str}, "no copy": {"why": str}, "back": {}, "end": {"how": str}}
+         "crash report": {"lines": list}, "restart": {"ids": list}, "gap": {"why": str}, "no copy": {"why": str}, "back": {}, "end": {"how": str},
+         "mark": {"mark": str, "text": str}, "now": {"now": dict}, "no world": {"why": str}}
+MAYBE = {"sample": {"ms": int, "world": (int, type(None))}}      # what an older recorder didn't write
+NOW = {"world": int, "name": (str, int), "seed": int, "bpm": (int, float), "key": str, "mood": (str, int), "caught": bool, "asleep": list, "knobs": list}
 DEVICE = ("name", "app_version", "identity", "version", "services", "params", "files")
 PARAM = ("id", "type", "group", "flags", "min", "max", "def", "name", "unit", "labels", "index")
 COPY = ("version", "vibe", "bpm", "key", "mood", "caught", "asleep")
@@ -255,8 +357,10 @@ COPY = ("version", "vibe", "bpm", "key", "mood", "caught", "asleep")
 
 def understood(e):
     if not isinstance(e, dict) or not isinstance(e.get("t"), str) or type(e.get("s")) not in (int, float) or not 0 <= e["s"] < 1e9 or e.get("kind") not in LINES \
-            or not all(isinstance(e.get(k), t) for k, t in LINES[e["kind"]].items()):
+            or not all(isinstance(e.get(k), t) for k, t in LINES[e["kind"]].items()) or not all(isinstance(e[k], t) for k, t in MAYBE.get(e["kind"], {}).items() if k in e):
         return False
+    if e["kind"] == "now":
+        return all(isinstance(e["now"].get(k), t) for k, t in NOW.items()) and all(type(k) is int for k in e["now"]["knobs"])
     if e["kind"] == "device":
         return all(k in e["device"] for k in DEVICE) and all(isinstance(p, dict) and {"id", "group", "name", "labels"} <= p.keys() and isinstance(p["labels"], (list, type(None))) for p in e["params"])
     if e["kind"] == "copy":
@@ -288,60 +392,163 @@ def summary(at):
     (at / "summary.md").write_text(text, encoding="utf-8")
 
 
+def stretches(log):
+    """the readings in runs that belong together: a new one after each gap and each restart, because nobody knows what the counters did meanwhile"""
+    out, new = [], True
+    for e in log:
+        if e["kind"] in ("gap", "restart", "device"):
+            new = True
+        elif e["kind"] == "sample":
+            if new:
+                out.append([])
+                new = False
+            out[-1].append(e)
+    return out
+
+
+def been(run, every):
+    """{world: seconds}: how long each was seen on, from one reading to the next. None: seconds nobody can put anywhere"""
+    out = {}
+    for a, b in zip(run, run[1:]):
+        long = b["s"] - a["s"]
+        known = a.get("world") if a.get("world") == b.get("world") and long <= 3 * every + 2 else None       # (changed in between, or readings missing)
+        out[known] = out.get(known, 0) + long
+    return out
+
+
+def minutes(s):
+    return f"{int(s // 60)}:{int(s % 60):02d}"
+
+
 def summary_of(given, log):
     about = next((e for e in reversed(log) if e["kind"] == "device"), None)
     samples = [e for e in log if e["kind"] == "sample"]
-    out = ["# A session with an FM-1", "", f"- Began {given['began']}. Lasted {log[-1]['s'] / 60:.1f} minutes, {len(samples)} readings, one every {given['every']} s" if log else "- Nothing was written",
-           f"- Ended: {log[-1]['how'] if log and log[-1]['kind'] == 'end' else 'without an end: it was cut off'}",
-           f"- Commit, as you gave it: `{given['commit']}`", f"- Package, as you gave it: `{given['package_sha256']}`" + (f" ({given['package']})" if given["package"] else ""),
-           "- Every test build calls itself the same, so the FM-1 can't confirm either of those"]
+    every = given["every"] if isinstance(given["every"], (int, float)) else 5.0
+    out = ["# A session with an FM-1" + (f": {given['name']}" if given.get("name") else ""), ""]
+    if given.get("simulator"):
+        out += ["**This was the simulator, not an FM-1. It says nothing about how an FM-1 keeps up,** and its clock stands still between questions, so what it says was left out means nothing.", ""]
+    out += [f"- Began {given['began']}. Lasted {log[-1]['s'] / 60:.1f} minutes, {len(samples)} readings, one every {given['every']} s" if log else "- Nothing was written",
+            f"- Ended: {log[-1]['how'] if log and log[-1]['kind'] == 'end' else 'without an end: it was cut off'}",
+            "- What the words and numbers mean: `docs/performance/README.md`. Every reading, with its time: `log.jsonl`"]
+    out += ["", "## Which build", "", "| Who says so | What |", "| --- | --- |"]
+    worked = given.get("worked_out") if isinstance(given.get("worked_out"), dict) else {}
+    d, ps = (about["device"], about["params"]) if about else (None, [])
+    names = {p["id"]: p for p in ps}
+    measuring = any(p["id"] >= 100 for p in ps)
+    if d:
+        extras = d.get("extras") if isinstance(d.get("extras"), dict) else {}
+        out.append(f"| The FM-1 | {d['name']} {d['app_version']} ({d['identity']}), {d['params']} numbers: " + ("a measuring one" if measuring else "the ordinary one")
+                   + (", " + ", ".join(f"{k} `{v}`" for k, v in extras.items()) if extras else "") + " |")
+        out.append("| The FM-1 | " + ("It says what plays is four patterns: a build with the engine this one reads" if PLAYS in names and "four patterns" in (names[PLAYS]["labels"] or []) else
+                                      "It doesn't say that four patterns play: **another build**, and this can't read its copies") + " |")
+    out += [f"| You | Commit `{given['commit']}`, package `{given['package_sha256']}`" + (f" ({given['package']})" if given["package"] else "") + f", memory chip: {given.get('chip') or 'not written down'} |"]
+    if worked:
+        out.append(f"| Worked out from the version it says | The release `{worked.get('tag')}`, commit `{worked.get('commit')}`, package `{worked.get('package_sha256') or 'not known here'}`. Likely, not proved |")
+        if re.fullmatch(r"[0-9a-f]{64}", str(given["package_sha256"])) and worked.get("package_sha256") not in (None, given["package_sha256"]):
+            out.append("| | **Those two don't agree: the package you gave isn't the one published under that version** |")
+    if not (d and d.get("extras")):
+        out.append("| Nobody | The FM-1 can't confirm a commit or a checksum. Every test build calls itself the same |")
     if not about or not samples:
         return "\n".join(out + ["", "No readings. The log says why."]) + "\n"
-    d, ps = about["device"], about["params"]
-    names = {p["id"]: p for p in ps}
-    out += [f"- It says: {d['name']} {d['app_version']} ({d['identity']}), {d['params']} numbers",
-            "- " + ("It says what plays is four patterns: a build with the engine this one reads" if PLAYS in names and "four patterns" in (names[PLAYS]["labels"] or []) else "It doesn't say that four patterns play: **another build**, and this can't read its copies")
-            + (", a measuring one" if any(p["id"] >= 100 for p in ps) else ", the ordinary one"),
-            "", "| Vibe | Highest load, % | Blocks too late: before, after |", "| --- | --- | --- |"]
-    first, last = samples[0]["v"], samples[-1]["v"]
-    for v, name in enumerate(vibe_names(about)):
-        out.append(f"| {name} | {last.get(str(20 + v), '')} | {first.get(str(40 + v), '')}, {last.get(str(40 + v), '')} |")
-    out += ["", "Both are since it was switched on, not since this began.", ""]
-    for i in (FEWER, CORES):
-        if i in names:
-            out.append(f"- {names[i]['name']}: {first.get(str(i))} before, {last.get(str(i))} after")
-    tell, was = [], None
+
+    runs, places = stretches(log), vibe_names(about)
+    out += ["", "## Where it was, and how hard it worked", ""]
+    if len(runs) > 1:
+        out += [f"**{len(runs)} stretches.** It was gone or started over in between, so their counters aren't added up.", ""]
+    for n, run in enumerate(runs):
+        first, last, seen = run[0]["v"], run[-1]["v"], been(run, every)
+        sees = any(e.get("world") is not None for e in run)
+        if len(runs) > 1:
+            out += [f"Stretch {n + 1}, from {minutes(run[0]['s'])} to {minutes(run[-1]['s'])}:", ""]
+        out += ["| Place | On for | Highest load, %: before, after | Blocks too late: before, after |", "| --- | --- | --- | --- |"]
+        for v, name in enumerate(places):
+            a, b, x, y = (r.get(str(i + v), "") for i in (20, 40) for r in (first, last))
+            on = minutes(seen[v]) if v in seen else "a moment" if any(e.get("world") == v for e in run) else "**not visited**" if sees else "not known"
+            full = " (at its limit)" if any(str(i + v) in last and i + v in names and last[str(i + v)] >= names[i + v].get("max", 9999) for i in (20, 40)) else ""
+            out.append(f"| {name} | {on} | {f'{a}, {b}' if b or v in seen else '-'} | {f'{x}, {y}' if y or v in seen else '-'}{full} |")
+        if seen.get(None, 0) >= 1 and sees:
+            out += ["", f"{minutes(seen[None])} more were across a change of place or missing readings, so they belong to none."]
+        for i in (FEWER, CORES):
+            if i in names:
+                out += [""] * (i == FEWER) + [f"- {names[i]['name']}: {first.get(str(i))} before, {last.get(str(i))} after"]
+        out.append("")
+    gaps = [round(b["s"] - a["s"], 1) for run in runs for a, b in zip(run, run[1:])]
+    slow = [e["ms"] for e in samples if "ms" in e]
+    out += ["Before and after are what it had counted **since it was switched on**, when this began and when it ended. A place that wasn't visited says nothing, and a 0 there is not a pass. "
+            "The load is an average over some 16 blocks, so a single slow block hardly shows in it.", "",
+            f"Readings: {len(samples)}. Longest between two: {max(gaps, default=0)} s" + (f". Slowest answer: {max(slow)} ms" if slow else "")
+            + f". Missing: about {sum(max(round(g / every) - 1, 0) for g in gaps)}, not counting gaps"]
+
+    tell, late, was, now, moved, marks = [], [], None, None, None, [e for e in log if e["kind"] in ("mark", "note")]
     for e in log:
         k = e["kind"]
         if k == "sample":
             for p in ps:
-                a, b = (was or e["v"]).get(str(p["id"]), 0), e["v"].get(str(p["id"]), 0)
+                a, b = (was["v"] if was else e["v"]).get(str(p["id"]), 0), e["v"].get(str(p["id"]), 0)
                 if b > a and counts_up(p) and p["group"] != HIGHEST:
-                    tell.append((e, f"{p['group']}, {p['name']}: {a} → {b}"))
+                    tell.append((e, f"{p['group']}, {p['name']}: {a} → {b}" if p["name"] != SAVES else f"it saved ({a} → {b})"))
+                    if p["group"] in (LATE, WHEN):
+                        near = [m for m in marks if was["s"] - 10 <= m["s"] <= e["s"] + 10]
+                        late.append((e, f"{p['group']}, {p['name']}: {a} → {b}, some time in the {e['s'] - was['s']:.1f} s before this reading"
+                                     + (f". {moved[1]}, seen {e['s'] - moved[0]['s']:.0f} s before it" if moved else "")
+                                     + ("; you wrote " + ", ".join(f"\"{(m.get('mark', '') + ' ' + m['text']).strip()}\" at {minutes(m['s'])}" for m in near) if near else "")))
                 elif p["id"] in (CORES, PLAYS) and a != b:
                     tell.append((e, f"{p['name']}: {p['labels'][a] if p['labels'] else a} → {p['labels'][b] if p['labels'] else b}"))
-            was = e["v"]
+            was = e
+        elif k == "now":
+            n = e["now"]
+            what = ("the place changed" if now and n["world"] != now["world"] else "another tune" if now and n["seed"] != now["seed"] else "knobs moved" if now and n["knobs"] != now["knobs"] else "a setting changed") if now else ""
+            if not now or n["world"] != now["world"] or n["seed"] != now["seed"] or n["caught"] != now["caught"]:
+                tell.append((e, f"on: {n['name']}, seed {n['seed']}, {n['bpm']:g} bpm, {n['key']} {n['mood']}" + (", caught" if n["caught"] else "") + (f", asleep: {', '.join(map(str, n['asleep']))}" if n["asleep"] else "")))
+            if now:
+                moved = (e, f"Last change: {what}")
+            now = n
+        elif k == "mark":
+            tell.append((e, f"**your mark: {e['mark']}**" + (f" {e['text']}" if e["text"] else "")))
         elif k == "note":
             tell.append((e, f"**{e['text'] or '(a mark)'}**"))
         elif k == "copy":
             c = e["creation"]
             tell.append((e, f"copy: `{e['file']}`" + (f", {c['vibe']}, {c['bpm']:g} bpm, {c['key']} {c['mood']}" + (", caught" if c["caught"] else "") if c else "")))
-        elif k in ("gap", "no copy"):
-            tell.append((e, f"{'nothing from here on' if k == 'gap' else 'no copy'}: {e['why']}"))
-        elif k in ("back", "restart"):
-            tell.append((e, "answers again" if k == "back" else "its counters started over: it restarted, or was switched off and on"))
-    out += ["", "## What happened", ""] + [f"- {e['t'][11:19]} ({int(e['s'] // 60)}:{int(e['s'] % 60):02d}) {s}" for e, s in tell] + ([] if tell else ["Nothing: no notes, and no counter moved."])
+        elif k in ("gap", "no copy", "no world"):
+            tell.append((e, f"{ {'gap': 'nothing from here on', 'no copy': 'no copy', 'no world': 'where it is can not be read'}[k]}: {e['why']}"))
+            was = None if k == "gap" else was
+        elif k in ("back", "restart", "device"):
+            if k != "device":
+                tell.append((e, "answers again. Whether it was switched off meanwhile, only its counters can tell" if k == "back" else "its counters started over: it restarted, or was switched off and on"))
+            was = None
+    out += ["", "## Every late block that was seen", ""] + [f"- {e['t'][11:19]} ({minutes(e['s'])}) {t}" for e, t in late]
+    out += ["", "Near in time isn't because of. " + ("This build puts each down to what was going on: \"Too late, by when\"." if measuring else "Only a measuring build can tell a save's from the music's.")] if late else [
+        "None" + ("" if len(runs) == 1 else ", within a stretch") + ". The first second after switching on and after a change of place isn't in \"Blocks too late\"."]
+    out += ["", "## What happened", ""] + [f"- {e['t'][11:19]} ({minutes(e['s'])}) {t}" for e, t in tell] + ([] if tell else ["Nothing: no notes, and no counter moved."])
+    if measuring:
+        out += ["", "## The measuring build's own, at the last reading", "", "| | |", "| --- | --- |"]
+        out += [f"| {p['group']}: {p['name']} | {samples[-1]['v'].get(str(p['id']), '')} {p.get('unit') or ''} |" for p in ps if p["id"] >= 100]
     crash = [e for e in log if e["kind"] == "crash report"]
-    out += ["", "## The crash report, as last read", ""] + (["```", *crash[-1]["lines"], "```"] if crash and crash[-1]["lines"] else ["No answer. (An FM-1 keeps it until it's switched off)"])
+    if crash:
+        out += ["", "## Its own log, as last read", ""] + (["```", *crash[-1]["lines"], "```"] if crash[-1]["lines"] else ["No answer. (An FM-1 keeps it until it's switched off)"])
+        held = longest_hold(crash[-1]["lines"])
+        if held is not None:
+            out += ["", f"\"gap\": the longest its interrupts were off since it was last asked, {held / 1000:.1f} ms. A block lasts 5.8 ms, and a save holds them for 8 to 17."]
     out += ["", "## What this can't tell", "",
             f"- When, closer than {given['every']} s. A counter's line has the time it was read, not the time it happened.",
-            "- Which knob moved, or which vibe was on. (A copy says which vibe.)",
-            "- Why something crackled. A save is a late block too, and not everything you hear is one."]
+            "- Whether a late block was heard. A save fades the sound out first, and not everything you hear is a late block.",
+            "- What asking costs the FM-1. It has never been measured."]
     return "\n".join(out) + "\n"
 
 
+def longest_hold(lines):
+    """microseconds, from the log's "gap" line, or None"""
+    for x in lines:
+        m = re.match(r"gap ([0-9A-Fa-f]{8}) late ", x)
+        if m:
+            return int(m[1], 16)
+    return None
+
+
 # ------------------------------------------------------------------------------------------------- to show somebody ---
-GIVEN = {"began": "", "commit": "not written down", "package": None, "package_sha256": "not written down", "every": "?", "recorder_commit": ""}
+GIVEN = {"began": "", "commit": "not written down", "package": None, "package_sha256": "not written down", "every": "?", "recorder_commit": "", "name": "", "chip": "", "simulator": False}
+WORKED = ("tag", "commit", "package_sha256")
 MOST = 64 << 20                                          # (a day of readings is a few MB)
 
 
@@ -378,9 +585,11 @@ def unnamed(x):
 
 def shareable(e):
     """a line with what we know belongs in it, and nothing somebody added"""
-    out = {k: e[k] for k in ("t", "s", "kind", *LINES[e["kind"]])}
+    out = {k: e[k] for k in ("t", "s", "kind", *LINES[e["kind"]], *(k for k in MAYBE.get(e["kind"], ()) if k in e))}
+    if e["kind"] == "now":
+        out["now"] = {k: e["now"][k] for k in NOW}
     if e["kind"] == "device":
-        out["device"] = {k: e["device"][k] for k in DEVICE}
+        out["device"] = {k: e["device"][k] for k in (*DEVICE, "extras") if k in e["device"]}
         out["params"] = [{k: p[k] for k in PARAM if k in p} for p in e["params"]]
     if e["kind"] == "copy" and e["creation"]:
         out["creation"] = {k: e["creation"][k] for k in COPY}
@@ -409,9 +618,11 @@ def bundle_of(at, wanted=()):
     except ValueError:
         told = {}
         wrong.append("session.json can't be read")
-    given = {k: told[k] if isinstance(told.get(k), (str, int, float)) and not isinstance(told.get(k), bool) else v for k, v in GIVEN.items()}
+    given = {k: told[k] if isinstance(told.get(k), (str, int, float)) and isinstance(told.get(k), bool) == isinstance(v, bool) else v for k, v in GIVEN.items()}
     if isinstance(given["package"], str):
         given["package"] = re.split(r"[\\/]", given["package"])[-1]
+    if isinstance(told.get("worked_out"), dict):
+        given["worked_out"] = {k: told["worked_out"].get(k) if isinstance(told["worked_out"].get(k), str) else None for k in WORKED}
     given = unnamed(given)
     log, bad = read_log(raw.get("log.jsonl", b""))
     if bad:
@@ -449,14 +660,17 @@ def bundle_of(at, wanted=()):
     manifest = {
         "what": "A Zoomies session with an FM-1, to show somebody", "format": 1,
         "read_me_first": "Read all of it before you share it. The notes are the owner's, word for word. Folder names from home are replaced by ~; nothing else is hidden",
-        "session": {"folder": same if re.fullmatch(r"session-\d{8}-\d{6}", same) else "(another name)", "sha256_of_the_original": sums,
+        "session": {"folder": same if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}-\d{8}-\d{6}", same) else "(another name)", "sha256_of_the_original": sums,
                     "began": given["began"], "first_line": clean[0]["t"] if clean else None, "last_line": clean[-1]["t"] if clean else None,
                     "seconds": clean[-1]["s"] if clean else 0, "every_seconds": given["every"], "ended": clean[-1]["how"] if clean and clean[-1]["kind"] == "end" else None},
-        "the_owner_says": {"commit": given["commit"], "package": given["package"], "package_sha256": given["package_sha256"]},
+        "a_simulator": given["simulator"],
+        "the_owner_says": {"commit": given["commit"], "package": given["package"], "package_sha256": given["package_sha256"], "memory_chip": given["chip"] or "not written down"},
+        "worked_out_from_its_version": given.get("worked_out"),
         "the_fm1_says": [unnamed({k: d[k] for k in ("name", "app_version", "identity")}) for d in devices],
-        "which_build_it_was": "Not proved. The commit and package are what the owner gave. The FM-1 says its name and version, which every test build shares, and never the commit or package it runs",
+        "what_it_says_of_its_build": [unnamed(d["extras"]) for d in devices if d.get("extras")],
+        "which_build_it_was": "Not proved. The commit and package are what the owner gave. The FM-1 says its name and version, which every test build shares, and never the package it runs. Only a measuring build says its commit",
         "recorder_commit": given["recorder_commit"],
-        "seen": {"readings": kinds["sample"], "notes": kinds["note"], "gaps": kinds["gap"], "came_back": kinds["back"], "restarts": kinds["restart"], "crash_reports": kinds["crash report"],
+        "seen": {"readings": kinds["sample"], "notes": kinds["note"], "marks": kinds["mark"], "gaps": kinds["gap"], "came_back": kinds["back"], "restarts": kinds["restart"], "crash_reports": kinds["crash report"],
                  "highest_seconds_between_readings": max((round(b["s"] - a["s"], 2) for a, b in zip(samples, samples[1:])), default=None)},
         "wrong_with_the_recording": wrong,
         "copies_of_the_tune": copies,
@@ -469,13 +683,14 @@ def bundle_of(at, wanted=()):
 
 
 def bundle(a):
+    a.dir = which(a.dir)
     files, m = bundle_of(a.dir, a.copies)
     print(f"From {Path(a.dir).expanduser().resolve()}, which stays as it is.")
     print("In the zip:" if a.to else "It would have in it:")
     for n, b in files:
         print(f"  {n:34} {len(b):>8} bytes")
     s = m["seen"]
-    print(f"{s['readings']} readings, {s['gaps']} gaps, {s['restarts']} restarts, and your {s['notes']} notes, word for word.")
+    print(f"{s['readings']} readings, {s['gaps']} gaps, {s['restarts']} restarts, and your {s['notes']} notes and {s['marks']} marks, word for word.")
     for w in m["wrong_with_the_recording"]:
         print(f"  Note: {w}")
     left = [c for c in m["copies_of_the_tune"] if not c["in_this_bundle"]]
@@ -504,30 +719,89 @@ def bundle(a):
     return 0
 
 
+def which(d):
+    """a session's folder, or "last": the newest there is"""
+    if str(d) != "last":
+        return d
+    all_ = sorted((x for x in (ROOT / "sessions").glob("*") if (x / "session.json").is_file()), key=lambda x: x.name[-15:])
+    if not all_:
+        raise SystemExit(f"no session in {ROOT / 'sessions'} yet")
+    return all_[-1]
+
+
+def release_of(version):
+    """what a released version was built from, by this checkout's tags; and its package, if it is the one the website offers. {}: not a release we know"""
+    tag = f"v{version}"
+    if not re.fullmatch(r"v\d+\.\d+(\.\d+)?(-[A-Za-z0-9]+)?", tag):
+        return {}
+    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", f"refs/tags/{tag}^{{commit}}"], capture_output=True, text=True).stdout.strip()
+    try:
+        site = tomllib.loads((ROOT / "site/site.toml").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        site = {}
+    sha = site.get("release_sha256") if site.get("release") == version else None
+    return {"tag": tag, "commit": commit or None, "package_sha256": sha} if commit or sha else {}
+
+
 def record(a):
-    if re.fullmatch(r"[0-9a-fA-F]{64}", a.package):
+    if not a.package:
+        sha, name = GIVEN["package_sha256"], None
+    elif re.fullmatch(r"[0-9a-fA-F]{64}", a.package):
         sha, name = a.package.lower(), None
     elif Path(a.package).is_file():
         sha, name = hashlib.sha256(Path(a.package).read_bytes()).hexdigest(), Path(a.package).name
     else:
         raise SystemExit(f"--package: neither a file nor a SHA-256: {a.package}")
-    connect, at = connector(a), new_folder(a.to, "session")
+    connect = connector(a)
+    first = None
+    if a.what == "start":                                # (it is found before anything is made, so a cable left out leaves no folder)
+        first = connect()
+        try:
+            C.Client(first, timeout=1.0, tries=2).hello()
+        except LOST as e:
+            try:
+                first.close()
+            except Exception:            # (what is gone can't be closed)
+                pass
+            raise C.CompanionError("silent", f"something answers, but not as Zoomies does ({e}). Another firmware, or an old one? base/tools/fm1_install.py --info "
+                                   "says what it is") from None
+    at = new_folder(a.to, a.name)
     here = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    (at / "session.json").write_text(json.dumps({"began": now(), "commit": a.commit, "package": name, "package_sha256": sha, "every": a.every, "recorder_commit": here}, indent=1) + "\n")
-    s = Session(at, connect, a.every)
+    given = {"name": a.name if a.what == "start" else "", "began": now(), "commit": a.commit or GIVEN["commit"], "package": name, "package_sha256": sha, "chip": a.chip or "", "every": a.every, "recorder_commit": here,
+             "simulator": bool(a.serve_cmd), "computer": {"system": platform.system(), "release": platform.release(), "machine": platform.machine(), "python": platform.python_version()}}
+
+    def keep():
+        (at / "session.json").write_text(json.dumps(given, indent=1) + "\n")
+    keep()
+
+    def found():
+        nonlocal first
+        link, first = first or connect(), None
+        return link
+    s = Session(at, found, a.every, log=a.log)
 
     def listen():
         for line in sys.stdin:
             s.typed.put((now(), line.rstrip("\n")))
-    for sig in (signal.SIGINT, signal.SIGTERM):          # (started in the background, it would not hear Ctrl-C)
+    for sig in (signal.SIGINT, signal.SIGTERM, *([signal.SIGHUP] if hasattr(signal, "SIGHUP") else [])):          # (started in the background, it would not hear Ctrl-C; and a window that is shut is an end, too)
         signal.signal(sig, signal.default_int_handler)
     threading.Thread(target=listen, daemon=True).start()
-    print(f"{at}\nA note: type it, Enter. With a copy of the tune: + first. The end: q, or Ctrl-C.", flush=True)
+    print(f"{at}\nA note: type it, Enter. With a copy of the tune: + first. The end: q, or Ctrl-C.\n"
+          "Marks: c click, w world, k knobs, s save, m MIDI or clock, x cable (c: and words, if you like).", flush=True)
     how = s.run(a.minutes)
-    signal.signal(signal.SIGINT, signal.SIG_IGN)         # (a second Ctrl-C doesn't cost the summary)
+    for sig in (signal.SIGINT, signal.SIGTERM, *([signal.SIGHUP] if hasattr(signal, "SIGHUP") else [])):         # (a second Ctrl-C doesn't cost the summary)
+        signal.signal(sig, signal.SIG_IGN)
     s.end(how)
+    if s.about:
+        given["worked_out"] = release_of(s.about["device"]["app_version"])
+        keep()
     summary(at)
-    print(f"{how}. {at / 'summary.md'}", flush=True)
+    try:
+        print(f"{how}. {at / 'summary.md'}", flush=True)
+        if a.what == "start" and s.last:
+            print(f"\nTo hand it over, paste this to Claude:\n\n  Read the FM-1 session in {at}: summary.md, then log.jsonl. docs/performance/README.md says what the numbers mean. What does it show, and what doesn't it?\n", flush=True)
+    except OSError:                                      # (its window is gone)
+        pass
     return 0 if how in ("you ended it", "Ctrl-C", "the time was up") else 1
 
 
@@ -590,29 +864,37 @@ def check(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    r, b, c, s, u = (sub.add_parser(n) for n in ("record", "backup", "check", "summary", "bundle"))
-    r.add_argument("--package", required=True, help="the .fwsc you installed, or its SHA-256")
-    r.add_argument("--commit", required=True, help="the commit it was built from")
-    r.add_argument("--every", type=float, default=5.0, help="seconds between readings (5; 1 at least)")
-    r.add_argument("--minutes", type=float, help="stop by itself")
-    r.add_argument("--to", default=ROOT / "sessions", help="where the session's folder goes (sessions/, which git ignores)")
+    r, n, b, c, s, u = (sub.add_parser(x) for x in ("record", "start", "backup", "check", "summary", "bundle"))
+    n.add_argument("name", help="what to call it: small letters, numbers and -")
+    r.set_defaults(name="session")
+    for p in (r, n):
+        p.add_argument("--package", required=p is r, help="the .fwsc you installed, or its SHA-256")
+        p.add_argument("--commit", required=p is r, help="the commit it was built from")
+        p.add_argument("--chip", choices=["856014", "B36014"], help="the memory chip, if you have seen which it is. The FM-1 doesn't say")
+        p.add_argument("--every", type=float, default=5.0, help="seconds between readings (5; 1 at least)")
+        p.add_argument("--minutes", type=float, help="stop by itself")
+        p.add_argument("--log", action="store_true", help="ask for the FM-1's own log at the start and the end. That starts its longest gap over")
+        p.add_argument("--to", default=ROOT / "sessions", help="where the session's folder goes (sessions/, which git ignores)")
     b.add_argument("--to", required=True, help="where the new folder goes")
-    for p in (r, b):
+    for p in (r, n, b):
         p.add_argument("--port", help="part of its MIDI port's name")
         p.add_argument("--serve-cmd", help="a simulator instead")
     u.add_argument("--to", help="the zip to make. Without it, it only says what would be in it")
     u.add_argument("--with", dest="copies", action="append", default=[], metavar="COPY", help="a copy of the tune to put in, by its name. Again for another")
     for p in (c, s, u):
-        p.add_argument("dir")
+        p.add_argument("dir", help="the folder" + (', or "last"' if p is not c else ""))
     a = ap.parse_args()
-    if a.what == "record" and a.every < 1:
+    if a.what in ("record", "start") and not a.every >= 1:
         ap.error("--every: 1 at least")
+    if a.what == "start" and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", a.name):
+        ap.error("NAME: small letters, numbers and -, like first-look")
     try:
         if a.what == "summary":
+            a.dir = which(a.dir)
             summary(a.dir)
             print(Path(a.dir) / "summary.md")
             return 0
-        return {"record": record, "backup": backup, "check": check, "bundle": bundle}[a.what](a)
+        return {"record": record, "start": record, "backup": backup, "check": check, "bundle": bundle}[a.what](a)
     except C.CompanionError as e:
         print(f"error: {e}", file=sys.stderr)
         return C.EXIT.get(e.code, 1)
