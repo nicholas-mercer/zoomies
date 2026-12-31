@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The experiments of app/sound/feel.h, from the inside of the sound: built with -DFEEL_MOVE= by tests/feel_test.py. What is asked is what feel.h and
+/* The experiments of app/sound/feel.h, from the inside of the sound: built with -DFEEL_MOVE= and -DFEEL_TOUCH= by tests/feel_test.py. What is asked is what feel.h and
  * docs/movement-and-touch/README.md say of them, in numbers. Whether it is nicer is for ears.  feel_test FROM TO: those places only */
 #include <math.h>
 #include <stdio.h>
@@ -38,6 +38,17 @@ static double go(double secs)
             most = fmax(most, fabs(lr[i] / 8388608.0));
     }
     return most;
+}
+
+static void homes(void)                  /* what a place says of itself (vibes.h, FEEL) is what is in its row of knobs */
+{
+    uint32_t v;
+    for (v = from_; v < to_; v++) {
+        const feel_t *f = &profile(v)->snd.feel;
+        NEED(fabs(f->length - profile(v)->p[P_LENGTH] / 100.0) < 1e-6 && fabs(f->soft - profile(v)->p[P_SOFT] / 100.0) < 1e-6, "%s: LENGTH %u and SOFT %u, and FEEL says %.2f and %.2f", VIBES[v].name,
+             profile(v)->p[P_LENGTH], profile(v)->p[P_SOFT], f->length, f->soft);
+        NEED(f->length > 0.05f && f->length < 0.95f && f->soft < 0.95f, "%s: no way to go from there", VIBES[v].name);
+    }
 }
 
 #if FEEL_MOVE
@@ -121,6 +132,81 @@ static void movement(void)
 }
 #endif
 
+#if FEEL_TOUCH
+static float says(uint32_t p, uint32_t with, float x) { snd_set(with, x), snd_silence(); controls(); return eff[p]; }
+static void touch(void)
+{
+    static const struct { uint8_t p, with; float by, up; } M[] = {{P_LENGTH, P_BOUNCY, 0.45f, 1}, {P_TAIL, P_BOUNCY, 0.45f, 1}, {P_TAIL, P_DREAMY, 0.35f, -1}, {P_SWIRL, P_DREAMY, 0.5f, -1},
+                                                                  {P_ECHO, P_DREAMY, 0.4f, -1}, {P_ROOMY, P_DREAMY, 0.55f, -1}};
+    uint32_t v, k, i;
+    for (v = from_; v < to_; v++) {
+        float last;
+        for (k = 0; k < sizeof M / sizeof *M; k++) {                 /* the big knobs: the ends and the middle where they were, and no quarter with nothing in it */
+            float at = profile(v)->p[M[k].p] / 100.0f, x;
+            for (i = 0; i <= 2u; i++) {
+                float to = (float)i - 1.0f, was = sat01(at - M[k].by * M[k].up * to);
+                place(v);
+                x = says(M[k].p, M[k].with, 0.5f + 0.5f * to);
+                NEED(fabsf(x - was) < 1e-5f, "%s: knob %u with %u at %.1f: %.3f, and it was %.3f", VIBES[v].name, M[k].p, M[k].with, 0.5f + 0.5f * to, x, was);
+            }
+            place(v);
+            if (at > 0.05f)
+                NEED(says(M[k].p, M[k].with, 0.5f + 0.4f * M[k].up) > 0.15f * at, "%s: knob %u is at nothing before %u is all the way", VIBES[v].name, M[k].p, M[k].with);
+        }
+        last = -1;                       /* LENGTH: more of it always stays longer; and where the place has it, it is as it was */
+        for (i = 0; i <= 100u; i++) {
+            now_t w;
+            float stays;
+            place(v);
+            snd_set(P_LENGTH, i / 100.0f), snd_silence();
+            controls(), look(&w, SND_SUB);
+            stays = w.tail[0];
+            NEED(stays >= last - 1e-6f, "%s: LENGTH %u, and less of a note stays than before", VIBES[v].name, i);
+            if (i == profile(v)->p[P_LENGTH])
+                NEED(stays == fm_minf(w.tail[1] + 0.38f * vibe.lead.hold, 0.92f), "%s: LENGTH is where the place has it, and it isn't as it was", VIBES[v].name);
+            last = stays;
+        }
+#if FEEL_TOUCH > 1
+        {                                /* SOFT: the filter is shut as it starts and all the way open in the end; and not at all where the place has SOFT, or below */
+            for (k = 0; k < 2u; k++) {
+                float shut = 0;
+                place(v);
+                snd_set(P_SOFT, k ? 1.0f : vibe.feel.soft), snd_silence();
+                go(0.01);
+                snd_note(60, 0.8f, 0.5f, 0, 6);
+                for (i = 0; i < 6000u; i++) {
+                    snd_render(lr, SND_SUB, 1.0f);
+                    shut = fm_maxf(shut, vo[0].shut);
+                }
+                NEED(k ? shut > 0.8f * vibe.feel.bloom - 0.01f && shut <= vibe.feel.bloom : shut == 0.0f, "%s: SOFT %s, and the filter is shut by %.2f octaves", VIBES[v].name, k ? "all the way" : "where it is", shut);
+                NEED(vo[0].shut < 0.05f, "%s: it never opens: %.2f", VIBES[v].name, vo[0].shut);
+            }
+        }
+#endif
+        /* the life of a note, with SOFT and LENGTH anywhere: shorter than its own start, let go of while it comes, struck again and again, taken from another: there, and gone in the end */
+        for (k = 0; k < 9u; k++) {
+            double loud, end;
+            place(v);
+            snd_set(P_SOFT, (float)(k % 3u) / 2.0f), snd_set(P_LENGTH, (float)(k / 3u) / 2.0f), snd_set(P_SNAP, 1), snd_set(P_ECHO, 0), snd_set(P_ROOMY, 0);
+            snd_silence();
+            go(0.01);
+            snd_note(60, 0.8f, 0.5f, 0, 0.02f), snd_note(76, 0.8f, 0.5f, 1, 0.02f);
+            loud = go(1.5);
+            NEED(loud > 0.01, "%s: a note of 20 ms with SOFT %u and LENGTH %u halves isn't there: %.4f", VIBES[v].name, k % 3u, k / 3u, loud);
+            for (i = 0; i < 40u; i++)
+                snd_note(60, 0.9f, 0.5f, 0, 0.3f), loud = fmax(loud, go(0.04));
+            for (i = 0; i < 40u; i++)
+                snd_note(48u + i, 0.9f, 0.5f, i & 1u, 1), loud = fmax(loud, go(0.03));
+            NEED(loud < 1.0, "%s: too loud: %.3f", VIBES[v].name, loud);
+            snd_rest();
+            go(12);
+            end = go(0.3);
+            NEED(end < 1e-3, "%s: twelve seconds after everybody let go: %.5f", VIBES[v].name, end);
+        }
+    }
+    printf("  touch: the big knobs end where they did, LENGTH goes one way, a note is there however short it is, and gone in the end\n");
+}
+#endif
 
 /* a hand on PAWS ON, any of the four, timed or not, with knobs turned under it: when it has let go, everything that says how it sounds is what the same turns without a hand have made of it.
  * (WOBBLE quickens the wiggle while it is held, so where in its turn the wiggle is afterwards is not the same, and never was) */
@@ -177,10 +263,14 @@ int main(int argc, char **argv)
 {
     if (argc > 2)
         from_ = (uint32_t)atoi(argv[1]), to_ = (uint32_t)atoi(argv[2]);
+    homes();
 #if FEEL_MOVE
     movement();
 #endif
+#if FEEL_TOUCH
+    touch();
+#endif
     hands();
-    printf("move %d: %s\n", FEEL_MOVE, fails ? "BROKEN" : "as it says");
+    printf("move %d, touch %d: %s\n", FEEL_MOVE, FEEL_TOUCH, fails ? "BROKEN" : "as it says");
     return fails != 0;
 }
