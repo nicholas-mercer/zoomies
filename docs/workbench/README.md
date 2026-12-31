@@ -80,7 +80,7 @@ The project's own: build the simulator, the quick lab, the app's tests, the site
 
 ## Five minutes with a real FM-1
 
-**Nobody has done this yet.** Back up your boxes first if you haven't: `./tools/session.sh backup --to ~/Desktop/boxes`
+**No results from this list have been written down yet.** Back up your boxes first if you haven't: `./tools/session.sh backup --to ~/Desktop/boxes`
 
 1. Close the Play page, the DAW and any recorder. FM-1 on USB, switched on, playing.
 2. `./tools/workbench.sh`. Is your FM-1 in the list, under a name you know? Is **nothing** connected yet? Choose it.
@@ -108,7 +108,7 @@ Worth writing down: the version, what `4` sounded like, and anything that needed
 | macOS 26, Apple's MIDI, a **pretend** FM-1 on a virtual port | Connect, read, listen, port gone, port back |
 | macOS 26, the simulator and the demo, 60x18 to 140x50 | All of it |
 | Ubuntu, in GitHub's checks | The demo and the simulator. No MIDI port there |
-| **A real FM-1** | **Not yet** |
+| **A real FM-1** | The owner reported on 31 December 2026 that it works fine there. No recording or details came with that, so whether the readings can be heard, and how a pulled cable goes, are still open |
 | Real MIDI on Linux; Windows | Not tried. The launcher is a shell script, so Windows would need WSL |
 | Screen readers | Not tried, so nothing is promised. Nothing is said by colour alone, `NO_COLOR` works, and `--plain` keeps to simple marks |
 
