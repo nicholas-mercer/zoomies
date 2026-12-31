@@ -23,6 +23,8 @@ and everything here works the same on an FM-1 and in your browser.
    the knobs themselves.
 4. **Turn ALGORITHM** for more notes and more meddling. It runs from calm to chaos.
 5. **Press REC** to wake Mr. Pickles. Something big happens on the next bar.
+6. **Tap HOME, hold one of the first four black keys, and turn KNOB 1.** Only that pet's pattern changes more, or less. The screen says whose it is for as long as you hold the key. Tap HOME again for the room.
+7. **Press SEQ when you like it.** It holds still until you press SEQ again.
 
 > **Pancake:** That was YOUR yarn? I love your yarn.
 
@@ -31,7 +33,7 @@ fades after a few rounds, SEQ catches it, and a box keeps it.
 
 **Throw the same three or more again, and it's more than an answer:** it becomes the tune. [Try it](#hear-them-listen).
 
-**Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It remembers one step. Keep holding
+**Gone too far?** Hold HOME to undo the last big change: a new tune or sound, a new vibe, or a creation you opened. It says what it took away, and holding HOME again brings that back. It remembers one step. Keep holding
 and you get a clean slate, with the vibe back the way it came. You can undo that too.
 
 **Want a change of scene?** Turn PRESETS to pick one of eight vibes. If you've been shaping the sound, it asks for a second turn before it lets
@@ -59,6 +61,7 @@ Four patterns are playing: the tune, Zed's sparkles, G's bass and Mr. Pickles' c
 2. **Turn TANGLE all the way left.** Now nothing strays: what goes round is what you have. Turn it up a little, and now and then one note moves. Past the middle the rhythm goes too.
 3. **Turn LEASH** from 16 to 12. The tune comes round before the bass does. Same notes, new groove.
 4. **Hold a pet's black key and turn either of them:** that's only for that one. Let Zed run wild while G holds the floor.
+   With a mouse, Shift-click the key to keep it down, and click it to let go. Turn TANGLE with nobody held, and everybody's is the same again.
 5. **SEQ when it's good.** It holds still, lengths and all. Something in you will know.
 
 ## Ask a cat
@@ -74,7 +77,9 @@ MASTER is the only control they can't explain, because it always sets the volume
 ## Keep something you like
 
 **Press SEQ to catch it.** Everybody's pattern stays exactly as it is and keeps going round, and you can still shape the sound. If their lengths differ they go on sliding against each other, but no note changes any more.
-Press SEQ again and they move on from there, with this as the tune they come home to.
+Press SEQ again and they move on from there, with this as the tune they come home to. If TANGLE is all the way left for everybody they still won't change anything, and the screen says so.
+
+A white key puts its note into a caught tune for good. The screen says that too, and holding HOME takes it out.
 
 **Too late?** By the time you think "that was good", the boys have been at it. Hold SEQ down instead: after a moment you get four bars back, the way you heard them. Keep holding and it goes back further.
 It can't go back past the start of a tune. After the oldest one comes the last thing you caught, if you let that go. Let go of SEQ when you have the one you meant. Your sound stays as it is, and holding HOME takes you back to before you pressed SEQ.
@@ -170,7 +175,7 @@ It sends a clock as well, and Start lands on the first beat of a bar.
 Zoomies carries on at the same tempo.
 
 **With a keyboard.** Notes that come in at the MIDI jack are yarn, like the white keys: they're moved to the nearest note that fits, Pancake answers, and a phrase played twice, in the same rhythm, becomes the tune. Any channel but 10 will do.
-To play from a computer too, **hold FX** until the screen changes: jack only, then jack and USB, then nobody. It's remembered.
+To play from a computer too, **hold FX** until the screen changes: jack only, then jack and USB, then nobody. It's remembered, and the SPACE page, which FX opens, always says which it is.
 They never change the key or the tempo, and they don't wake anyone up. If two keyboards play at once, the first one leads.
 
 **Don't send its own notes back to it.** That is why notes over USB don't count until you say so. With USB on, if your DAW passes what Zoomies plays back in, it hears its own tune as yours. It ignores a note it has only just sent, but it can't recognize one that comes back late. Switch that track's MIDI monitoring or "thru" off.
