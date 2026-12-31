@@ -99,6 +99,8 @@ Times: a hold's preview shows after 180 ms, HOME acts at its usual hold, a clean
 
 ## Ten minutes with somebody who hasn't played it
 
+> **Use [Watching somebody play](../beta/WATCHING.md) now.** This one was never done, and is kept as it was written.
+
 Don't explain. Read the line out, and write down what they do first. The number that counts is how many they manage without help.
 
 1. *Switch it on. Who is playing?* (2 min. They name a pet or two, or point.)

@@ -1,6 +1,6 @@
 # Three proposals
 
-**These are recommendations for review, not owner-approved behavior changes.** Nothing here is built. Each can be taken, changed or turned down by itself.
+**These are recommendations for review, not owner-approved behavior changes.** Nothing here is built. Each can be taken, changed or turned down by itself. The first is part of step 3 in [the roadmap](../ROADMAP.md); the other two wait outside it.
 
 ## 1. Undo what SEQ did
 

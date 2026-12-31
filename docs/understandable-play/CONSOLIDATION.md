@@ -104,6 +104,8 @@ With 1.7.1-beta1 on it. Write down what you see, also where it is fine.
 
 ## Ten minutes with somebody new
 
+> **Use [Watching somebody play](../beta/WATCHING.md) now.** This one was never done, and is kept as it was written.
+
 One person who hasn't used Zoomies. Say only: *"This plays by itself. White keys add to it. Do what I ask, and say what you're thinking."* Don't point. If they're stuck for a minute, say "the screen may help", and write that down.
 
 | Ask | What should happen | Seconds before the first press | What they did instead, and what they said |

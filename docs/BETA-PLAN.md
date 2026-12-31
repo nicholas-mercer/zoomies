@@ -22,6 +22,8 @@ Eight to twelve people. Enough to see the same problem twice, few enough to answ
 
 An owner can see which chip they have in M-Flasher (press Download Mode, then Device Info, Flash Chip; say no to its bootloader). `fm1_install.py --info` says it too, if the firmware on there does: Zoomies doesn't. M-VAVE's forum has [their note on the two](https://forum.m-vave.com/topic/89).
 
+For the ones you can sit beside: [Watching somebody play](beta/WATCHING.md). For everybody else: [Ten minutes with Zoomies](beta/TEN-MINUTES.md).
+
 ## Where
 
 Read on 29 December 2026. Look at the rules again before you post: they change, and some couldn't be read.

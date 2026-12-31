@@ -19,7 +19,7 @@ It works with what is on it now. No test build is needed. Nothing in it writes o
 
 Without the Workbench: the steps are readable in [the guide](../../tools/workbench/guides/play-acceptance.toml). Write down the version the Play page shows, and what you saw.
 
-**With somebody new:** [ten minutes, eight things to ask](../understandable-play/CONSOLIDATION.md#ten-minutes-with-somebody-new). That is the only way to find out whether it's understood.
+**With somebody new:** [watch them play](../beta/WATCHING.md). That is the only way to find out whether it's understood.
 
 ## What is checked without hands
 
