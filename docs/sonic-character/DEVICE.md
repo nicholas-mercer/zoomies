@@ -15,7 +15,7 @@
 
 Load at that moment 42%, both cores, six notes at once, no note had to go. "Pretty solid so far."
 
-- BIG ROOM's two late blocks are there again, as with 1.4's engine (56% and 2). One in each place, or two, whatever the load: that looks more like something that happens now and then, a save or a change of place, than like too much to work out. **It isn't shown.** A, B and C below would show it. Since then a measuring build says by itself [when a block was late](../performance/README.md#the-late-blocks).
+- BIG ROOM's two late blocks are there again, as with 1.4's engine (56% and 2). One in each place, or two, whatever the load: that looks more like something that happens now and then, a save or a change of place, than like too much to work out. **It isn't shown.** A, B and C below would show it. Since then a measuring build has said [when blocks are late](../performance/README.md#the-late-blocks): at saves, on the build it ran.
 - RUST CLAWS reads highest here, and was among the cheap ones on the computer. So the computer's order of places doesn't hold on an FM-1, and 3 AM can't be guessed from it.
 
 ## The files
