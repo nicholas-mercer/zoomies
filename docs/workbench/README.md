@@ -8,7 +8,7 @@ A window in your terminal for an FM-1 with Zoomies on it: who it is, how hard it
 
 The first time, it says what it fetches (Textual for the screen, python-rtmidi for MIDI) and puts that into `app/build/workbench/venv`. About a minute, no sudo, and your own Python stays as it is. After that it starts at once, and installs nothing until what it needs changes. To take it all away, delete that folder.
 
-**It plays nothing, turns nothing and saves nothing on your FM-1.** It has two buttons that do more than ask, and both say so: [the FM-1's own log](#the-fm-1s-own-log) and [control mode](#inspector).
+**It plays nothing, turns nothing and saves nothing on your FM-1.** It can hand the FM-1's notes on to [another instrument](#other-gear), once you press the button. It has two buttons that do more than ask, and both say so: [the FM-1's own log](#the-fm-1s-own-log) and [control mode](#inspector).
 
 Every picture here is the demo: **made-up numbers**, no measurement of anything.
 
@@ -72,6 +72,16 @@ Every number the firmware has, with its range, and what was asked and answered. 
 
 **Listen to ordinary MIDI** shows notes and knobs that come in on the same port. It sends none on.
 
+## Other gear
+
+One pet's notes, to another synth on the same computer. Choose whose, choose where, **Start sending**. `x` stops it from any page. All four pets can also go into a MIDI file.
+
+![Sending one pet to another synth. Made up, like all of these](img/gear-on.svg)
+
+It starts only by that button: not by itself at the start, not after a cable was out. When it stops, each note that is on over there gets its end, as long as there is a cable to send it through. [From the first cable to a hanging note](../design-by-playing/EXTERNAL.md), with a MicroFreak as the example.
+
+It needs a real FM-1. No check can start while it sends, because that would disturb the timing.
+
 ## Checks
 
 ![The checks that can be started](img/checks.svg)
@@ -98,6 +108,7 @@ Worth writing down: the version, what `4` sounded like, and anything that needed
 - **One program at a time.** The Play page, a DAW and the recorder can all want the FM-1's port. On a Mac several can have it open at once, and then answers go astray; on other systems the second one may not get in. The Workbench can't see who else is there.
 - **Two FM-1s with the same version look the same.** There is no serial number to ask for. It goes back to the port of the same name and checks the firmware there. That is why control mode ends with every reconnect. Two ports with one name are refused.
 - A counter moved some time in the five seconds before its reading. Not closer.
+- It hands on one channel to one port, and changes nothing on the way. For more, use a DAW.
 - It plays no test notes, installs nothing and puts no boxes on. Use [the website](https://ifitfitsitsits.cc/) or `session.sh` for that.
 - If it is killed outright (`kill -9`) while a check runs, that check runs on to its end.
 
@@ -106,6 +117,7 @@ Worth writing down: the version, what `4` sounded like, and anything that needed
 | | |
 | --- | --- |
 | macOS 26, Apple's MIDI, a **pretend** FM-1 on a virtual port | Connect, read, listen, port gone, port back |
+| macOS 26, Apple's MIDI, a pretend FM-1 that plays and a **pretend** synth | Sending, stopping, either port gone and back, the Workbench killed, a MIDI file. **No real synth yet** |
 | macOS 26, the simulator and the demo, 60x18 to 140x50 | All of it |
 | Ubuntu, in GitHub's checks | The demo and the simulator. No MIDI port there |
 | **A real FM-1** | The owner reported on 31 December 2026 that it works fine there. No recording or details came with that, so whether the readings can be heard, and how a pulled cable goes, are still open |

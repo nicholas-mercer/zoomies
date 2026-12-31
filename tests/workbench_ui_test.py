@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -16,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from textual.widgets import Button, DataTable, Input, OptionList, Select, Static, Switch  # noqa: E402
-from workbench import S, dialogs, links, replay, tasks  # noqa: E402
+from workbench import S, dialogs, gear as gears, links, replay, tasks  # noqa: E402
 from workbench.app import Workbench  # noqa: E402
 
 SET, fails, TMP = (S.C.PARAMS, S.C.PQ_SET), 0, None
@@ -155,7 +156,7 @@ async def record():
             check(f"{n} turns to {tab}", a.query_one("#tabs").active == tab and a.focused is not None)
         await p.press("4")
         await p.pause(0.7)
-        check("no checks while recording", a.query_one("#t-start", Button).disabled and "Not while recording" in text(a, "#task"))
+        check("no checks while recording", a.query_one("#t-start", Button).disabled and "Not while recording or sending" in text(a, "#task"))
         await p.press("p")
         check("paused, and the top says it", await until(p, lambda: a.state == "paused") and await until(p, lambda: "PAUSED" in text(a, "#top")))
         await p.press("p")
@@ -323,7 +324,7 @@ async def sizes():
         await on(p, a)
         for w, h in ((80, 24), (140, 50), (60, 18), (100, 30)):
             await p.resize_terminal(w, h)
-            for n in "12345":
+            for n in "123456":
                 await p.press(n)
                 await p.pause(0.05)
             top = a.query_one("#top")
@@ -430,7 +431,164 @@ async def midi():
         check("the port is let go", a.finish())
 
 
-CASES = [nothing, ports, record, cable, change, old, checks, sizes, shut, midi]
+class Fm1(Cable):
+    """an FM-1 on a port that isn't there: it answers a handshake, too, and notes come out of it when the test says so"""
+    pair, taps, name, hear = ("Zoomies FM-1", "Zoomies FM-1"), (), "Zoomies FM-1", False
+
+    def send(self, pkt):
+        if pkt in (S.C.INST.HS_QUERY, S.C.INST.HS_FULL):
+            from workbench.pretend import HERE
+            self.q.append(HERE)
+            return True
+        return super().send(pkt)
+
+    def play(self, *msgs):
+        for m in msgs:
+            for tap in self.taps:
+                tap(time.monotonic(), bytes(m))
+
+
+class Gear(links.Target):
+    def __init__(self):
+        super().__init__("device", "Zoomies FM-1")
+        self.device = links.Pretend()
+
+    def connect(self, ports):
+        if Cable.out:
+            raise S.C.CompanionError("notfound", "no FM-1 found")
+        self.link = ports().link = Fm1(self.device)
+        return self.link
+
+
+class Near(gears.Gear):
+    """the Gear, in this process and with made-up ports: somebody has to call mind()"""
+    def __init__(self, ports, s):
+        super().__init__(ports, lambda kind, what: s.do(kind, what))
+        self.over_ = False
+        threading.Thread(target=self.minding, daemon=True).start()
+
+    def minding(self):
+        while not self.over_:
+            self.mind()
+            time.sleep(0.05)
+
+    def end(self):
+        self.over_ = True
+        super().end()
+
+
+class Synth:
+    """the computer's ports, made up, and all that was sent to them"""
+    outs_, got, opened, ins = ["Zoomies FM-1", "MicroFreak", "Another synth"], [], 0, 1
+
+    def outs(self, source=()):
+        return [{"name": n, "why_not": links.why_not_to(n, self.outs_, source), "careful": False} for n in dict.fromkeys(self.outs_)]
+
+    def there(self, name, out=False):
+        return self.outs_.count(name) if out else self.ins
+
+    def list(self):
+        return []
+
+    def open_out(self, name, source=()):
+        self.opened += 1
+        return self
+
+    def write(self, b):
+        self.got.append(bytes(b))
+
+    def close(self):
+        pass
+
+
+async def gear():
+    """notes to another instrument: chosen, begun, stopped, the cable out. None of it by itself"""
+    a, w = app(waits=(0.3,) * 40), Synth()
+    a.station.ports_ = Near(w, a.station)
+    async with a.run_test(size=(80, 24)) as p:
+        await until(p, lambda: a.screen.asked)
+        await p.press("escape", "6")
+        await p.pause(0.6)
+        start, who, to = a.query_one("#g-start", Button), a.query_one("#g-who", Select), a.query_one("#g-to", Select)
+        check("nothing connected: it says what it needs, and nothing is chosen", start.disabled and "real FM-1" in str(start.label) and who.is_blank() and to.is_blank())
+        a.go(links.Target("demo"))
+        await on(p, a)
+        check("not from the demo", await until(p, lambda: "real FM-1" in str(start.label)))
+        t = Gear()
+        a.go(t)
+        await on(p, a)
+        await until(p, lambda: "whose" in str(start.label))
+        names = [str(v) for _, v in to._options]
+        check("the FM-1 itself isn't offered, and it says why", "MicroFreak" in names and "Zoomies FM-1" not in names and "go round" in text(a, "#g-ports"), names)
+        who.value = 1
+        check("still off: to which one?", await until(p, lambda: "which one" in str(start.label)) and start.disabled)
+        to.value = "MicroFreak"
+        await until(p, lambda: not start.disabled)
+        t.link.play((0x90, 60, 100))
+        await p.pause(0.3)
+        check("chosen isn't begun: no port was opened, nothing was sent", not w.opened and not w.got and "NOT SENDING" in text(a, "#g-state") and "SENDING" not in text(a, "#top"))
+        check("the button is on a small screen without scrolling", start.region.bottom <= 24 and start.region.height > 0, start.region)
+        await p.press("x")
+        await p.click("#g-start")
+        check("begun by the button, and the top says so on every page", await until(p, lambda: "SENDING 1 -> MicroFreak" in text(a, "#top")) and w.opened == 1)
+        await p.pause(0.6)
+        check("the choices are locked meanwhile", who.disabled and to.disabled and a.query_one("#g-clock", Switch).disabled and start.disabled)
+        t.link.play((0x90, 60, 100), (0x92, 40, 90), (0xF8,), (0xFA,))
+        check("one pet's notes, and no clock", await until(p, lambda: w.got) and w.got == [bytes((0x90, 60, 100))], w.got)
+        check("counted", await until(p, lambda: "1 on now" in text(a, "#g-count")), text(a, "#g-count"))
+        await p.press("4")
+        await p.pause(0.7)
+        check("no checks meanwhile", a.query_one("#t-start", Button).disabled)
+        await p.press("x")
+        check("x stops it from any page, and the note has its end", await until(p, lambda: not a.sending and w.got[-1] == bytes((0x80, 60, 0))), w.got)
+        await p.press("6")
+        await until(p, lambda: not start.disabled)
+        a.query_one("#g-clock", Switch).value = True
+        start.press()
+        await until(p, lambda: a.sending)
+        t.link.play((0xFA,), (0x90, 62, 100))
+        await until(p, lambda: w.got[-1][1:2] == b">")
+        Cable.out, w.ins, first = True, 0, len(w.got)
+        check("the cable out: ended, and it says so", await until(p, lambda: not a.sending and w.got[-2:] == [bytes((0x80, 62, 0)), b"\xFC"]) and await until(p, lambda: "Not sending any more" in str([n.title for n in a._notifications])), w.got[first:])
+        Cable.out, w.ins, n = False, 1, len(w.got)
+        await until(p, lambda: a.state == "on" and a.epoch == 3)
+        t.link.play((0x90, 64, 100))
+        await p.pause(0.7)
+        check("back: the choice is still there, and nothing is sent", to.value == "MicroFreak" and who.value == 1 and not a.sending and w.opened == 2 and len(w.got) == n and "NOT SENDING" in text(a, "#g-state"))
+        await until(p, lambda: not start.disabled)
+        start.press()
+        await until(p, lambda: a.sending)
+        w.outs_ = ["Zoomies FM-1", "Another synth"]
+        check("the other one gone: ended, and it is no longer chosen, nor the next one instead", await until(p, lambda: not a.sending) and await until(p, lambda: to.is_blank()), to.value)
+        to.value = "Another synth"
+        await until(p, lambda: not a.query_one("#g-silence", Button).disabled)
+        a.query_one("#g-silence", Button).press()
+        await until(p, lambda: isinstance(a.screen, dialogs.Confirm))
+        n = len(w.got)
+        await p.press("escape")
+        await p.pause(0.3)
+        check("all notes off asks first", len(w.got) == n)
+        a.query_one("#g-silence", Button).press()
+        await until(p, lambda: isinstance(a.screen, dialogs.Confirm))
+        a.screen.query_one("#yes", Button).press()
+        check("and then sends just that", await until(p, lambda: w.got[n:] == [bytes((0xB0, 123, 0)), bytes((0xB0, 120, 0))]), w.got[n:])
+        a.query_one("#g-take", Button).press()
+        check("notes into a file: the top says so", await until(p, lambda: "NOTES TO A FILE" in text(a, "#top")))
+        t.link.play((0x90, 60, 100), (0x80, 60, 0))
+        await p.pause(0.2)
+        a.query_one("#g-take", Button).press()
+        check("and where it is", await until(p, lambda: a.took and a.took.is_file() and "1 note" in a.file_says), a.file_says)
+        start.press()
+        await until(p, lambda: a.sending)
+        t.link.play((0x90, 70, 100))
+        await until(p, lambda: w.got[-1] == bytes((0x90, 70, 100)))
+        a.leave()
+    check("quit while sending: the note has its end", a.finish() and w.got[-1] == bytes((0x80, 70, 0)), w.got[-2:])
+    b = app()
+    check("the next start remembers none of it", b.sending is None and b.station.route is None)
+
+
+CASES = [nothing, ports, record, cable, change, old, checks, sizes, shut, midi, gear]
 
 
 def main():

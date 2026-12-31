@@ -7,12 +7,53 @@ import tempfile
 import time
 from pathlib import Path
 
-from textual.widgets import Button
+from textual.widgets import Button, Select
 
-from . import ROOT, links
+from . import ROOT, S, gear, links
 from .app import Workbench
 
 OUT = ROOT / "docs/workbench/img"
+
+
+class Playing(links.Demo):
+    """a made-up FM-1 for the pictures of page 6: it says so in its name, and there is no port behind it, nor behind the synth"""
+    name = "Pretend FM-1, made up"
+    pair, taps, hear, heard, ticks = (name, name), (), False, (), 0
+
+    def send(self, pkt):
+        if pkt in (S.C.INST.HS_QUERY, S.C.INST.HS_FULL):
+            from .pretend import HERE
+            self.q.append(HERE)
+            return True
+        return super().send(pkt)
+
+
+class Made(links.Target):
+    def connect(self, ports):
+        self.link = ports().link = Playing(self.device)
+        return self.link
+
+
+class Nowhere:
+    outs_ = [Playing.name, "MicroFreak (pretend)", "Another synth (pretend)"]
+
+    def list(self):
+        return [{"name": Playing.name, "out": Playing.name, "likely": True, "why_not": ""}]
+
+    def outs(self, source=()):
+        return [{"name": n, "why_not": links.why_not_to(n, self.outs_, source), "careful": False} for n in self.outs_]
+
+    def there(self, name, out=False):
+        return 1
+
+    def open_out(self, name, source=()):
+        return self
+
+    def write(self, b):
+        pass
+
+    def close(self):
+        pass
 
 
 async def until(p, what, secs=10):
@@ -60,6 +101,29 @@ async def main():
             a.open_session(at)
             await until(p, lambda: a.mode == "recorded")
             await shot("recorded")
+            del a.station.ports
+            a.station.ports_ = gear.Gear(Nowhere(), lambda kind, what: a.station.do(kind, what))
+            made = Made("device", Playing.name)
+            made.device = links.Pretend()
+            a.go(made)
+            a.action_tab("gear")
+            await until(p, lambda: a.state == "on" and a.picture.readings > 1 and len(a.refused) == 1)
+            a.query_one("#g-who", Select).value = 1
+            a.query_one("#g-to", Select).value = Nowhere.outs_[1]
+            await shot("gear-off")
+            a.query_one("#g-start", Button).press()
+            await until(p, lambda: a.sending)
+            for i in range(60):
+                for b in ((0x90, 60 + i % 12, 90), (0x80, 60 + i % 12, 0)):
+                    for tap in made.link.taps:
+                        tap(time.monotonic(), bytes(b))
+                await p.pause(0.02)
+            for tap in made.link.taps:
+                tap(time.monotonic(), bytes((0x90, 64, 90)))
+            await shot("gear-on")
+            a.action_stop_sending()
+            await until(p, lambda: not a.sending)
+            await shot("gear-stopped")
         a.finish()
 
 

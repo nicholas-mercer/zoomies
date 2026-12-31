@@ -369,8 +369,11 @@ def vibe_names(about):
 # what each kind of line has (Session.write), besides when. A line without it, or cut short, is counted and left out
 LINES = {"device": {"device": dict, "params": list}, "sample": {"v": dict}, "note": {"text": str}, "copy": {"file": str, "creation": (dict, type(None))},
          "crash report": {"lines": list}, "restart": {"ids": list}, "gap": {"why": str}, "no copy": {"why": str}, "back": {}, "end": {"how": str},
-         "mark": {"mark": str, "text": str}, "now": {"now": dict}, "no world": {"why": str}}
-MAYBE = {"sample": {"ms": int, "world": (int, type(None))}}      # what an older recorder didn't write
+         "mark": {"mark": str, "text": str}, "now": {"now": dict}, "no world": {"why": str},
+         "route": {"what": str, "to": str, "channel": int}, "take": {"what": str, "file": str}}
+MAYBE = {"sample": {"ms": int, "world": (int, type(None))},      # what an older recorder didn't write
+         "route": {"clock": bool, "why": str, "counts": dict}, "take": {"why": str, "counts": dict}}     # (the Workbench's: notes handed on to another instrument, and into a file. Never the notes themselves)
+COUNTED = ("notes", "ends", "clocks", "starts_and_stops", "lost", "too_late", "not_ours", "let_go", "undelivered", "worst_ms", "cut")
 NOW = {"world": int, "name": (str, int), "seed": int, "bpm": (int, float), "key": str, "mood": (str, int), "caught": bool, "asleep": list, "knobs": list}
 DEVICE = ("name", "app_version", "identity", "version", "services", "params", "files")
 PARAM = ("id", "type", "group", "flags", "min", "max", "def", "name", "unit", "labels", "index")
@@ -385,6 +388,8 @@ def understood(e):
         return all(isinstance(e["now"].get(k), t) for k, t in NOW.items()) and all(type(k) is int for k in e["now"]["knobs"])
     if e["kind"] == "device":
         return all(k in e["device"] for k in DEVICE) and all(isinstance(p, dict) and {"id", "group", "name", "labels"} <= p.keys() and isinstance(p["labels"], (list, type(None))) for p in e["params"])
+    if e["kind"] in ("route", "take"):
+        return all(type(v) is int for v in e.get("counts", {}).values())
     if e["kind"] == "copy":
         return e["creation"] is None or all(k in e["creation"] for k in COPY)
     return e["kind"] != "sample" or all(type(v) is int for v in e["v"].values())
@@ -534,6 +539,8 @@ def summary_of(given, log):
         elif k == "copy":
             c = e["creation"]
             tell.append((e, f"copy: `{e['file']}`" + (f", {c['vibe']}, {c['bpm']:g} bpm, {c['key']} {c['mood']}" + (", caught" if c["caught"] else "") if c else "")))
+        elif k in ("route", "take"):
+            tell.append((e, in_other_words(e)))
         elif k in ("gap", "no copy", "no world"):
             tell.append((e, f"{ {'gap': 'nothing from here on', 'no copy': 'no copy', 'no world': 'where it is can not be read'}[k]}: {e['why']}"))
             was = None if k == "gap" else was
@@ -548,6 +555,7 @@ def summary_of(given, log):
     if measuring:
         out += ["", "## The measuring build's own, at the last reading", "", "| | |", "| --- | --- |"]
         out += [f"| {p['group']}: {p['name']} | {samples[-1]['v'].get(str(p['id']), '')} {p.get('unit') or ''} |" for p in ps if p["id"] >= 100]
+    out += elsewhere(log)
     crash = [e for e in log if e["kind"] == "crash report"]
     if crash:
         out += ["", "## Its own log, as last read", ""] + (["```", *crash[-1]["lines"], "```"] if crash[-1]["lines"] else ["No answer. (An FM-1 keeps it until it's switched off)"])
@@ -559,6 +567,40 @@ def summary_of(given, log):
             "- Whether a late block was heard. A save fades the sound out first, and not everything you hear is a late block.",
             "- What asking costs the FM-1. It has never been measured."]
     return "\n".join(out) + "\n"
+
+
+def in_other_words(e):
+    """a line about notes that went to another instrument, or into a file"""
+    n, why = e.get("counts") or {}, f": {e['why']}" if e.get("why") else ""
+    if e["kind"] == "take":
+        return f"MIDI file `{e['file']}` {e['what']}{why}"
+    return f"channel {e['channel']} to {e['to']}{', with the clock' if e.get('clock') else ''}: {e['what']}{why}" + (f" ({n.get('notes', 0)} notes, {n.get('lost', 0) + n.get('too_late', 0)} left out)" if n else "")
+
+
+def elsewhere(log):
+    """the summary's part about notes for another instrument: [lines], [] if there were none"""
+    route = [e for e in log if e["kind"] == "route"]
+    if not route:
+        return []
+    out = ["", "## Notes to another instrument", "", "| Channel | To | Clock | Notes | Left out | Longest here | How it ended |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    open_ = None
+
+    def line(e, how):
+        n = e.get("counts")
+        num = lambda *k: str(sum(n.get(x, 0) for x in k)) if n else "not known"      # noqa: E731
+        out.append(f"| {e['channel']} | {e['to']} | {'yes' if e.get('clock') else 'no'} | {num('notes')} | {num('lost', 'too_late')} | {num('worst_ms')}{' ms' if n else ''} | {how} |")
+    for e in route:
+        if e["what"] in ("begun", "on already"):
+            if open_:
+                line(open_, "not known")
+            open_ = e
+        elif e["what"] in ("ended", "still on"):
+            line(e, e.get("why") or "still on when the recording ended")
+            open_ = None
+    if open_:
+        line(open_, "not known: the log ends before it")
+    return out + ["", "\"Left out\" found no room, or was too late to be music. \"Longest here\" is from the moment it came to this computer until it was handed to the port: not the cables, and not the other instrument. "
+                  "MIDI has no answers, so what arrived over there isn't known. The notes themselves aren't in this log."]
 
 
 def longest_hold(lines):
@@ -615,6 +657,8 @@ def shareable(e):
     if e["kind"] == "device":
         out["device"] = {k: e["device"][k] for k in (*DEVICE, "extras") if k in e["device"]}
         out["params"] = [{k: p[k] for k in PARAM if k in p} for p in e["params"]]
+    if "counts" in out:
+        out["counts"] = {k: v for k, v in out["counts"].items() if k in COUNTED}
     if e["kind"] == "copy" and e["creation"]:
         out["creation"] = {k: e["creation"][k] for k in COPY}
     return unnamed(out)

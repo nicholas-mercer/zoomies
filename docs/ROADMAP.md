@@ -1,13 +1,13 @@
 # The next five
 
-31 December 2026, from `main` at `2c6a660` (1.7.1-beta1). Five outcomes, in order. Not five versions, and no dates. Only the first three are built; the rest are here so that they can be said no to early.
+31 December 2026, from `main` at `2c6a660` (1.7.1-beta1). Five outcomes, in order. Not five versions, and no dates. The first four are built, the fourth on the computer only; the last is here so that it can be said no to early.
 
 | | For whoever plays it | State |
 | --- | --- | --- |
 | 1 | It does what it says, in real hands | [Built and tested in the simulator](acceptance/README.md). In 1.7.2-beta1. "Working on device", and no details yet |
 | 2 | What you kept is there, or you're told | [Built and tested in the simulator](box-integrity/README.md). In 1.7.2-beta1 |
 | 3 | PAWS ON in time with the music | [Built and tested in the simulator](paws-in-time/README.md). In 1.8.0-beta1, behind FX. Nobody has compared them by ear yet |
-| 4 | It gets on with your other gear | A proposal |
+| 4 | It gets on with your other gear | [One pet to another synth, a MIDI file, and the five ways written down](design-by-playing/EXTERNAL.md). In the Workbench, so no new firmware. Tested with made-up ports; no real synth or DAW yet |
 | 5 | Every place worth the visit | A proposal |
 
 ## 1. It plays reliably in real hands
@@ -37,7 +37,7 @@
 
 ## 4. A partner for other instruments
 
-- **There is:** a channel for everyone and a clock over USB, notes and clock in, the pets' own echoes turned away, and no note left on after a cable is pulled (`app/play.h`, `tests/midi_test.c`). There is no MIDI file to take away. A DAW can already record the notes.
+- **There is:** a channel for everyone and a clock over USB, notes and clock in, the pets' own echoes turned away, and no note left on after a cable is pulled (`app/play.h`, `tests/midi_test.c`). A DAW can record the notes. The Workbench hands one pet on to another synth, or writes all four to a MIDI file.
 - **First:** five setups written down and tried: DAW records, DAW leads, drum machine leads, a keyboard in, another synth out. For each: start, stop, note lengths, overlaps, a change of source, the cable out.
 - **Needs:** the owner's gear. The simulator knows the messages, not what a DAW makes of them.
 - **Done when:** each has a result, and each fault a test in `midi_test.c`. An export only if somebody was stuck without one.

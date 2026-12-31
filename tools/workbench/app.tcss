@@ -29,6 +29,18 @@ Switch:focus { background: $accent; }
 .-tall #sessions { height: 18; }
 #tasks { height: auto; border: none; }
 #t-state { margin-bottom: 1; }
+.pick { height: auto; }
+.pick Label { width: 13; padding: 1 1 0 0; }
+.pick Select { width: 1fr; max-width: 70; }
+.-short .pick Label { padding: 0; }
+.-short .pick SelectCurrent { border: none; height: 1; padding: 0 1; }
+.pick SelectCurrent #label { width: 1fr; padding: 0; }
+.pick SelectCurrent .arrow { width: 1; padding: 0; }
+#g-state { height: 2; margin-bottom: 1; }
+#g-ports { height: auto; color: $text-muted; }
+#g-count { margin-bottom: 1; }
+.-tall #g-go Button { height: 3; border: tall $surface-lighten-2; }
+.-tall #g-go Button:focus { border: tall $accent; }
 Dialog { align: center middle; background: $background 60%; }
 .box { width: 90%; max-width: 110; height: auto; max-height: 90%; background: $surface; border: round $primary; padding: 0 1; }
 .-tall .box { padding: 1 2; }

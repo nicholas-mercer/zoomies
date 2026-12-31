@@ -16,7 +16,7 @@ from textual.theme import Theme
 from textual.widgets import Button, DataTable, Footer, Input, Label, OptionList, Select, Static, Switch, TabbedContent, TabPane
 from textual.widgets.option_list import Option
 
-from . import ROOT, S, dialogs, guide, links, metrics, replay, tasks
+from . import ROOT, S, dialogs, guide, links, metrics, replay, route, tasks
 from .picture import Picture, bars, commit_of
 from .station import Station
 
@@ -42,9 +42,9 @@ class Workbench(App):
     TITLE, CSS_PATH = "Zoomies Workbench", "app.tcss"
     HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (100, "-wide")]
     VERTICAL_BREAKPOINTS = [(0, "-short"), (34, "-tall")]
-    BINDINGS = [*(Binding(str(n), f"tab('{x}')", x.title(), show=False) for n, x in enumerate(("overview", "session", "inspector", "checks", "results"), 1)),      # (the tabs have the numbers on them)
+    BINDINGS = [*(Binding(str(n), f"tab('{x}')", x.title(), show=False) for n, x in enumerate(("overview", "session", "inspector", "checks", "results", "gear"), 1)),      # (the tabs have the numbers on them)
                 ("d", "connect", "Connect"), ("p", "pause", "Pause"), Binding("r", "read", "Read now", show=False), Binding("slash", "filter", "Filter", show=False), Binding("escape", "leave_input", "Out of a field", show=False), ("c", "mark('c')", "Click!"), ("w", "mark('w')", "World"), ("k", "mark('k')", "Knobs"), ("s", "mark('s')", "Save"),
-                ("n", "note", "Note"), ("left_square_bracket", "step(-1)", "Back"), ("right_square_bracket", "step(1)", "On"), ("question_mark", "help", "Help"), ("q", "quit", "Quit")]
+                ("x", "stop_sending", "STOP SENDING"), ("n", "note", "Note"), ("left_square_bracket", "step(-1)", "Back"), ("right_square_bracket", "step(1)", "On"), ("question_mark", "help", "Help"), ("q", "quit", "Quit")]
 
     def __init__(self, begin=None, sessions=None, plain=False, waits=S.WAITS, every=None, tasks_=tasks.TASKS):
         """begin: a Target, a session's folder, or None: it asks"""
@@ -58,6 +58,8 @@ class Workbench(App):
         self.starting = self.armed = self.leaving = False
         self.run_, self.missing, self.dirty, self.rows, self.found = None, {}, True, None, []
         self.guides = guide.all_guides()
+        self.sending = self.taking = self.took = None    # what goes to another instrument, what goes into a file, the last file. None of it is ever begun by itself
+        self.refused, self.gear_says, self.file_says = [], "", ""
 
     def news(self, kind, **what):        # (on the Station's thread. post_message is the one thing that may be called from there)
         self.post_message(News(kind, what))
@@ -138,6 +140,28 @@ class Workbench(App):
                     yield Button("Zip to share", id="s-bundle")
                     yield Button("Show the folder", id="s-reveal")
                 yield Input(placeholder="sessions somewhere else? The folder they are in, Enter", id="elsewhere")
+            with TabPane("6 Other gear", id="gear"), VerticalScroll():
+                yield Static("", id="g-state", markup=False)
+                with Horizontal(classes="row pick"):
+                    yield Label("Whose notes")
+                    yield Select([(f"{ch}  {who}: {usually}", ch) for ch, who, usually, _ in route.CAST], prompt="choose a pet", id="g-who")
+                with Horizontal(classes="row pick"):
+                    yield Label("To")
+                    yield Select([], prompt="choose the other instrument", id="g-to")
+                with Horizontal(classes="row"):
+                    yield Switch(id="g-clock", tooltip="Only if the other one should keep time with Zoomies, for an arpeggio, say")
+                    yield Label("The clock too, with Start and Stop")
+                with Horizontal(classes="row", id="g-go"):
+                    yield Button("Start sending", id="g-start", variant="primary")
+                    yield Button("STOP SENDING (x)", id="g-stop", variant="error")
+                    yield Button("Look for ports again", id="g-look")
+                    yield Button("All notes off there ...", id="g-silence", tooltip="If a note hangs on the other instrument. It asks first")
+                yield Static("", id="g-ports", markup=False)
+                yield self.panel("g-count", "Handed on")
+                with Horizontal(classes="row", id="g-file"):
+                    yield Button("Write the notes to a MIDI file", id="g-take")
+                    yield Button("Show the file", id="g-show", disabled=True)
+                    yield Static("", id="g-took", markup=False)
         yield Footer(show_command_palette=False)
 
     @staticmethod
@@ -177,6 +201,8 @@ class Workbench(App):
 
     # ------------------------------------------------------------------------------------------------------- news ---
     def on_news(self, m):
+        if not self.screen_stack:        # (it is closing, and there is nothing to show it on)
+            return
         getattr(self, "news_" + m.kind)(**m.what)
         self.dirty = True
         if m.kind not in ("seen", "kept"):
@@ -197,6 +223,8 @@ class Workbench(App):
         elif why and state == "on":
             self.notify(why, severity="warning", markup=False)
         self.state, self.why, self.epoch, self.target = state, why, epoch, target
+        if state == "on":
+            self.station.do("outs")      # (which ports are the FM-1's own is known now. Names only)
         if state != "on" or epoch != getattr(self, "armed_at", epoch):
             self.disarm()
         self.rows = None
@@ -237,6 +265,31 @@ class Workbench(App):
         if not self.leaving:
             self.push_screen(dialogs.Ended(at, how, error, walk.left() if walk else [], rec or Picture()), lambda what: self.after(what, at))
 
+    def news_outs(self, outs, error):
+        box = self.screen_stack[0].query_one("#g-to", Select)
+        was, can = box.value, [o for o in outs if not o["why_not"]]
+        box.set_options([(Text(links.printable(o["name"]) + ("  (goes round inside this computer?)" if o["careful"] else "")), o["name"]) for o in can])
+        if was in [o["name"] for o in can]:              # (gone means nothing is chosen, not the next best)
+            box.value = was
+        self.refused = [f"Not offered: {links.printable(o['name'])}: {o['why_not']}" for o in outs if o["why_not"]] + ([f"No ports: {error}"] if error else [] if can else ["No other instrument is there. Is it on, and on USB?"])
+
+    def news_route(self, on, to, channel, clock, words, counts, loud):
+        self.sending = {"to": to, "channel": channel, "clock": clock} if on else None
+        self.gear_says = "" if on else f"{words[:1].upper()}{words[1:]}."
+        if not on:
+            self.last_counts = counts
+            self.station.do("outs")
+            if not self.leaving:
+                self.notify(self.gear_says, title="Not sending any more" if counts else "Not sending", severity="warning" if loud else "information", timeout=10, markup=False)
+
+    def news_take(self, on, at, words, counts, error):
+        self.taken_at = time.monotonic()
+        self.taking, self.file_says = at if on else None, "" if on else f"{words[:1].upper()}{words[1:]}."
+        if not on:
+            self.took = at or self.took
+            if not self.leaving:
+                self.notify(self.file_says + (f"\n{at}" if at else ""), title="The MIDI file", severity="error" if error else "information", timeout=10, markup=False)
+
     def news_said(self, text, bad):
         self.notify(text, severity="error" if bad else "information", markup=False)
 
@@ -258,7 +311,7 @@ class Workbench(App):
         root = self.screen_stack[0]
         root.query_one("#top", Static).update(self.top())
         tab = root.query_one("#tabs", TabbedContent).active
-        if self.dirty or tab in ("session", "inspector", "checks"):
+        if self.dirty or tab in ("session", "inspector", "checks", "gear"):
             self.dirty = False
             getattr(self, "draw_" + (tab or "overview"))(root)
 
@@ -292,6 +345,10 @@ class Workbench(App):
             out.append(f" {clock(time.monotonic() - self.rec_t0)} {self.rec_at.name}")
         else:
             out.append("not recording", QUIET)
+        if self.sending:
+            out.append(f"  |  SENDING {self.sending['channel']} -> {links.printable(self.sending['to'])}", BAD)
+        if self.taking:
+            out.append("  |  NOTES TO A FILE", WARN)
         if self.armed:
             out.append("  |  CONTROL MODE", BAD)
         if self.run_ and self.run_.running():
@@ -381,6 +438,10 @@ class Workbench(App):
             row(out, t[11:19], words, bad=loud)
         root.query_one("#live", Static).update(out)
 
+    def busy(self):
+        """is there something going on that a check would disturb?"""
+        return bool(self.rec or self.starting or self.sending or self.taking)
+
     def cannot_record(self):
         return "look at something live first" if self.mode in ("none", "recorded") else "nothing answers" if self.state != "on" else "a check is running, and would disturb it" if self.run_ and self.run_.running() else ""
 
@@ -428,8 +489,8 @@ class Workbench(App):
         busy = r is not None and r.running()
         if t:
             root.query_one("#task", Static).update(f"{t.notes}\nTakes {t.takes}. Runs: {' '.join(t.cmd)}" + ("\nLooking whether everything it needs is here ..." if gone is None else f"\nCan't run yet: {'; '.join(gone)}" if gone else "")
-                                                   + ("\nNot while recording: it would disturb the timing." if self.rec or self.starting else ""))
-        root.query_one("#t-start", Button).disabled = not t or bool(gone) or gone is None or busy or bool(self.rec) or self.starting
+                                                   + ("\nNot while recording or sending: it would disturb the timing." if self.busy() else ""))
+        root.query_one("#t-start", Button).disabled = not t or bool(gone) or gone is None or busy or self.busy()
         root.query_one("#t-cancel", Button).disabled = not busy
         root.query_one("#t-log", Button).disabled = r is None
         root.query_one("#t-report", Button).disabled = not (t and t.result and (ROOT / t.result).is_file() and not busy)
@@ -446,6 +507,67 @@ class Workbench(App):
         root.query_one("#chosen", Static).update(str(s["at"]) if s else "No sessions yet. Record one, or give a folder below.")
         for b in ("summary", "replay", "bundle", "reveal"):
             root.query_one(f"#s-{b}", Button).disabled = not s
+
+    # ------------------------------------------------------------------------------------------------ other gear ---
+    def cannot_send(self):
+        return "it needs a real FM-1 (d)" if self.mode != "device" else "nothing answers" if self.state not in ("on", "paused") else "a check is running, and would disturb it" if self.run_ and self.run_.running() else ""
+
+    def draw_gear(self, root):
+        s, who, to = self.sending, root.query_one("#g-who", Select), root.query_one("#g-to", Select)
+        why = self.cannot_send() or ("whose notes?" if who.is_blank() else "to which one?" if to.is_blank() else "")
+        out = Text()
+        if s:
+            ch, name, usually, sofa = route.CAST[s["channel"] - 1]
+            out.append(f"SENDING  {name} (channel {ch}) -> {links.printable(s['to'])}" + (", with the clock" if s["clock"] else ", notes only"), BAD)
+            now = self.picture.now
+            out.append(f"\nHere this pet has {sofa if now and now['name'] == route.SOFA else usually}. " + "Set the other one to listen on that channel. Going on to another one: stop first.", QUIET)
+        else:
+            out.append("NOT SENDING", "bold")
+            out.append(". Nothing goes to another instrument until you press Start sending.", QUIET)
+            out.append("\n" + self.gear_says, WARN)
+        root.query_one("#g-state", Static).update(out)
+        for w in (who, to, root.query_one("#g-clock"), root.query_one("#g-look")):
+            w.disabled = bool(s)
+        go, stop, silence = (root.query_one("#g-" + x, Button) for x in ("start", "stop", "silence"))
+        go.disabled, stop.disabled, silence.disabled = bool(s or why), not s, bool(s) or to.is_blank() or who.is_blank() or self.mode == "recorded"
+        go.label = f"Start sending: {why}" if why and not s else "Start sending"
+        root.query_one("#g-ports", Static).update("\n".join(self.refused))
+        n, out = (self.station.ports_ and self.station.ports_.look()) if s else getattr(self, "last_counts", None), Text()
+        if n:
+            row(out, "Notes", n["notes"], f"{n['held']} on now" if "held" in n else "", 18)
+            if (s or {}).get("clock") or n["clocks"]:
+                row(out, "Clock", n["clocks"], "ticks, 24 a beat" if n["clocks"] else "none has come: it naps, or follows another clock itself", 18)
+            row(out, "Left out", n["lost"] + n["too_late"], "no room, or too late to be music", 18, bad=bool(n["lost"] + n["too_late"]))
+            usual = f", {n['ms']:.1f} as a rule" if n.get("ms") is not None else ""
+            row(out, "Time in here", f"{n['worst_ms']} ms", f"at the longest{usual}. Without the cables and the other instrument", 18)
+        out.append("Notes only: Zoomies' own sound, PAWS ON and the knobs aren't in them. MIDI has no answers, so whether anything arrives, only your ears can say.", QUIET)
+        root.query_one("#g-count", Static).update(out)
+        b = root.query_one("#g-take", Button)
+        b.label = "Stop writing" if self.taking else "Write the notes to a MIDI file"
+        b.disabled = not self.taking and bool(self.cannot_send())
+        root.query_one("#g-show", Button).disabled = not self.took or bool(self.taking)
+        root.query_one("#g-took", Static).update(f"All four pets, {clock(time.monotonic() - self.taken_at)}: {self.taking.name}" if self.taking else self.file_says)
+
+    @on(Button.Pressed, "#gear Button")
+    def gear_button(self, e):
+        b, who, to = e.button.id, self.query_one("#g-who", Select), self.query_one("#g-to", Select)
+        if b == "g-start" and not (self.sending or self.cannot_send() or who.is_blank() or to.is_blank()):
+            self.station.do("route", self.epoch, to.value, who.value, self.query_one("#g-clock", Switch).value)
+        elif b == "g-stop":
+            self.action_stop_sending()
+        elif b == "g-look":
+            self.station.do("outs")
+        elif b == "g-take":
+            self.station.do(*(["take_stop"] if self.taking else ["take", "notes"]))
+        elif b == "g-show":
+            self.reveal(self.took)
+        elif b == "g-silence" and not (self.sending or who.is_blank() or to.is_blank()):
+            port, ch = to.value, who.value
+            self.push_screen(dialogs.Confirm(f"This sends \"all notes off\" and \"all sound off\" to {links.printable(port)}, channel {ch}. It also ends what anybody else is playing there on that channel.", "Send it, once"),
+                             lambda yes: self.station.do("silence", port, ch) if yes else None)
+
+    def action_stop_sending(self):
+        self.station.quiet()
 
     # ------------------------------------------------------------------------------------------------- connecting ---
     def action_connect(self):
@@ -649,7 +771,7 @@ class Workbench(App):
     @on(Button.Pressed, "#t-start")
     def start_task(self):
         t = self.task()
-        if t and not (self.rec or self.starting or self.run_ and self.run_.running()):
+        if t and not (self.busy() or self.run_ and self.run_.running()):
             try:
                 self.run_ = tasks.Run(t)
             except OSError as e:
@@ -755,6 +877,8 @@ class Workbench(App):
     def check_action(self, action, parameters):
         if action in ("mark", "note"):
             return bool(self.rec)
+        if action == "stop_sending":
+            return bool(self.sending)
         if action == "step":
             return self.mode == "recorded"
         if action in ("pause", "read"):
@@ -768,12 +892,14 @@ class Workbench(App):
         root.query_one("#tabs", TabbedContent).active = name
         self.dirty = True
         self.tick()                      # (a button that is off can't have the focus)
-        first = {"overview": "#overview VerticalScroll", "session": ("#next" if self.walk and not self.walk.over else "#mark-c") if self.rec else "#guide" if self.cannot_record() else "#start", "inspector": "#numbers", "checks": "#tasks", "results": "#sessions"}[name]
+        first = {"overview": "#overview VerticalScroll", "session": ("#next" if self.walk and not self.walk.over else "#mark-c") if self.rec else "#guide" if self.cannot_record() else "#start", "inspector": "#numbers", "checks": "#tasks", "results": "#sessions", "gear": "#g-stop" if self.sending else "#g-who"}[name]
         self.call_after_refresh(lambda: root.query(first).first().focus(scroll_visible=False))
 
     @on(TabbedContent.TabActivated)
     def turned(self):
         self.dirty = True
+        if self.screen_stack[0].query_one("#tabs", TabbedContent).active == "gear" and not self.sending:
+            self.station.do("outs")
         self.tick()
 
     def action_filter(self):
