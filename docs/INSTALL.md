@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The seventh beta is out: [v1.6.1-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.1-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
+**Status.** The eighth beta is out: [v1.6.2-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.6.2-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
 Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 
@@ -43,7 +43,7 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 
 [Save the FM-1's boxes](MANUAL.md#back-up-your-boxes) to your computer, then install the new version the same way.
 
-**From 1.5.0-beta1 or 1.6.0-beta1, your boxes should still be there,** and sound the same. From 1.4.0-beta1 too, a little different.
+**From 1.5.0-beta1 or newer, your boxes should still be there,** and sound the same. From 1.4.0-beta1 too, a little different.
 
 **From 1.3.0-beta1 or older, it empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. A copy
 of them is a keepsake: the Play page can't open those files or put them back, even into the older version.
