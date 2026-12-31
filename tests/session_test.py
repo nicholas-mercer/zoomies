@@ -130,6 +130,134 @@ fm1.check("no FM-1 at all: it says so", s.run().startswith("never found"))
 s.end("never found")
 S.summary(s.at)
 
+# what is on, marks, and what is only asked when it is told to
+asked.clear()
+links.clear()
+s = session("worlds", lambda: links.append(sim()) or links[-1])
+s.open()
+s.sample()
+fm1.check("the log that starts counters over isn't asked for", S.LOG + b"\xF7" not in asked and "crash report" not in kinds(s.at))
+for text in ("w", "c: on the downbeat", "C", "care to c: more"):
+    s.typed.put((S.now(), text))
+links[0].cmd("turn 2 1")
+links[0].run(400)
+s.wait(0.01)
+s.sample()
+s.sample()
+got = log(s.at)
+worlds = [e["now"]["name"] for e in got if e["kind"] == "now"]
+fm1.check("it says where it is, and that it moved", worlds == ["BIG ROOM, SMALL CAT", "BLACK FUR"], worlds)
+fm1.check("a reading says it, too, and how long the answer took", [e["world"] for e in got if e["kind"] == "sample"] == [0, 1, 1] and all(e["ms"] >= 0 for e in got if e["kind"] == "sample"))
+fm1.check("where the knobs are, and no notes of the tune", len(got[-1]) and all(set(e["now"]) == set(S.NOW) and len(e["now"]["knobs"]) == 28 and max(e["now"]["knobs"]) <= 100 for e in got if e["kind"] == "now"))
+fm1.check("marks are marks, and notes are notes", [(e["kind"], e.get("mark"), e["text"]) for e in got if e["kind"] in ("mark", "note")] == [
+    ("mark", "another world", ""), ("mark", "a click", "on the downbeat"), ("mark", "a click", ""), ("note", None, "care to c: more")])
+s.typed.put((S.now(), "log"))
+s.wait(0.01)
+fm1.check("typed, it is", S.LOG + b"\xF7" in asked and kinds(s.at)[-1] == "crash report")
+s.end("you ended it")
+S.summary(s.at)
+text = (s.at / "summary.md").read_text()
+fm1.check("where nobody went is not a pass", "| RUST CLAWS | **not visited** | - | - |" in text and "| BLACK FUR | 0:00 | " in text, text)
+
+# a session made up here, line by line: a late block, a restart, a counter at its end. No FM-1 said any of this
+ps = [{"id": 3, "group": "The FM-1", "name": "Times a note had to go", "labels": [], "max": 9999}] + [
+    {"id": i + v, "group": g, "name": n, "labels": [], "max": 9999} for i, g in ((20, S.HIGHEST), (40, S.LATE)) for v, n in enumerate(("A", "B", "C"))]
+
+
+def line(kind, s, **what):
+    return {"t": f"2026-12-30T21:{int(s // 60):02d}:{int(s % 60):02d}.000+01:00", "s": s, "kind": kind, **what}
+
+
+def reading(s, world, a, b, late_a, late_b):
+    return line("sample", s, v={"3": 0, "20": a, "21": b, "22": 0, "40": late_a, "41": late_b, "42": 0}, world=world, ms=4)
+
+
+def on(s, world, knob):
+    return line("now", s, now={"world": world, "name": "ABC"[world], "seed": 7, "bpm": 90.0, "key": "C", "mood": "COZY", "caught": False, "asleep": [], "knobs": [knob] * 28})
+
+
+made = [line("device", 0, device={"name": "ZOOMIES", "app_version": "1.6.0-beta1", "identity": "FM-1_6369010600", "version": 3, "services": [], "params": 7, "files": 17, "extras": {}}, params=ps),
+        on(0, 0, 1), reading(0, 0, 60, 0, 2, 0), reading(5, 0, 60, 0, 2, 0), on(10, 0, 2), reading(10, 0, 61, 0, 2, 0), reading(15, 0, 61, 0, 2, 0), line("mark", 17, mark="a click", text=""), reading(20, 0, 61, 0, 3, 0),
+        on(25, 1, 2), reading(25, 1, 61, 40, 3, 0), reading(30, 1, 61, 50, 3, 9999), line("gap", 33, why="cable"), line("back", 40), reading(41, 1, 61, 50, 3, 9999), reading(46, 1, 61, 50, 3, 9999),
+        line("restart", 50, ids=[40]), reading(50, 1, 0, 30, 0, 1), reading(75, 1, 0, 30, 0, 1), line("end", 76, how="you ended it")]
+given = {**S.GIVEN, "began": "now", "every": 5, "name": "made-up", "package_sha256": SHA, "worked_out": {"tag": "v1.6.0-beta1", "commit": "c" * 40, "package_sha256": "cd" * 32}}
+fm1.check("every line of it is one the recorder could have written", all(map(S.understood, made)), [e for e in made if not S.understood(e)])
+text = S.summary_of(given, made)
+fm1.check("three stretches, never added up", [len(r) for r in S.stretches(made)] == [7, 2, 2] and "**3 stretches.**" in text, text)
+fm1.check("how long it was where", S.been(S.stretches(made)[0], 5) == {0: 20, 1: 5, None: 5}, S.been(S.stretches(made)[0], 5))
+fm1.check("readings missing belong to no place", S.been(S.stretches(made)[2], 5) == {None: 25})
+fm1.check("a late block: when, after what, and what you wrote", "Blocks too late, A: 2 → 3, some time in the 5.0 s before this reading. Last change: knobs moved, seen 10 s before it; you wrote \"a click\" at 0:17" in text, text)
+fm1.check("nothing is made of the restart: 1 after 9999 is not a late block", text.split("## Every late block")[1].split("##")[0].count(" → ") == 2, text)
+fm1.check("a counter at its end is said to be", "| B | 0:05 | 0, 50 | 0, 9999 (at its limit) |" in text, text)
+fm1.check("the package given isn't the release's: said", "don't agree" in text and "Likely, not proved" in text)
+fm1.check("the longest its interrupts were off", S.longest_hold(["no crash recorded", "gap 00004268 late 00000002 tick 00000010"]) == 17000 and S.longest_hold(["gap boot"]) is None)
+fm1.check("a release is known by its number, anything else isn't", S.release_of("DEV") == {} and S.release_of("1.6.0; rm") == {} and S.release_of("99.99.99") == {})
+
+# older builds, and a Zoomies whose tunes it can't read
+s = session("older", lambda: links.append(sim()) or links[-1])
+s.open()
+s.c.read_ = s.c.file_op
+s.c.file_op = lambda op, i, body=b"": (0, bytes(4) + b"ZOOM\x04" + bytes(100))
+s.sample()
+s.sample()
+got = log(s.at)
+fm1.check("a tune it can't read: said once, and the readings go on", kinds(s.at).count("no world") == 1 and [e["world"] for e in got if e["kind"] == "sample"] == [None, None], kinds(s.at))
+s.end("q")
+S.summary(s.at)
+fm1.check("and then no place is said to have been left out", "not visited" not in (s.at / "summary.md").read_text() and "not known" in (s.at / "summary.md").read_text())
+
+
+# ports, without any: two FM-1s, two of one name, none, and one that doesn't answer
+class Ports:
+    def __init__(self, names, there):
+        self.names, self.there, self.open_now = names, there, 0
+
+    def input_names(self):
+        return list(dict.fromkeys(self.names))
+    output_names = input_names
+
+    def open(self, name, out):
+        self.open_now += 1
+        return argparse.Namespace(name=name, close=lambda: setattr(self, "open_now", self.open_now - 1))
+
+
+def stops(names, there, port=None):
+    p, shake = Ports(names, there), S.C.INST.handshake
+    p.mido = argparse.Namespace(get_input_names=lambda: names)
+    S.C.INST.handshake = lambda link, tries=3: link.name in there
+    try:
+        S.only_one(p, port)
+        return "", p.open_now
+    except SystemExit as e:
+        return str(e), p.open_now
+    finally:
+        S.C.INST.handshake = shake
+
+
+two = ["Zoomies FM-1", "Zoomies FM-1 2"]
+fm1.check("two that answer: it asks which, and lets go of both", "more than one" in stops(two, two)[0] and stops(two, two)[1] == 0, stops(two, two))
+fm1.check("one of two answers, or one is asked for: fine", stops(two, two[:1]) == ("", 0) and stops(two, two, "FM-1 2") == ("", 0))
+fm1.check("two of the same name can't be told apart", "Unplug one" in stops(two[:1] * 2, two)[0])
+fm1.check("why nothing is found", "on USB" in S.not_there(Ports([], []), None) and "Close the Play page" in S.not_there(Ports(two, []), None) and "'x'" in S.not_there(Ports(two, []), "x"))
+
+# the short way, as it is used
+box = OUT / "short"
+sim_cmd = f"{fm1.HOST} --serve {OUT / 'sim'}"
+p = subprocess.Popen(TOOL + ["start", "first-look", "--every", "1", "--to", str(box), "--serve-cmd", sim_cmd], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+at = Path(p.stdout.readline().strip())
+end = time.monotonic() + 20
+while time.monotonic() < end and (not (at / "log.jsonl").exists() or kinds(at).count("sample") < 2):
+    time.sleep(0.1)
+p.send_signal(signal.SIGHUP)
+said = p.communicate(timeout=20)[0]
+text = (at / "summary.md").read_text()
+fm1.check("a name is all it needs, a window that is shut is an end, and it says what to paste", at.name.startswith("first-look-") and kinds(at)[-1] == "end" and f"Read the FM-1 session in {at}" in said, (said, kinds(at)))
+fm1.check("a simulator is called one, and what nobody said isn't made up", "simulator, not an FM-1" in text and "Commit `not written down`" in text and json.loads((at / "session.json").read_text())["worked_out"] == {}, text)
+r = subprocess.run(TOOL + ["start", "first-look", "--to", str(OUT / "none"), "--serve-cmd", "false"], capture_output=True, text=True)
+fm1.check("nothing there: it says so, and leaves no folder", r.returncode != 0 and "not as Zoomies does" in r.stderr and not (OUT / "none").exists(), r.stdout + r.stderr)
+for bad in ("../x", "First Look", ""):
+    fm1.check(f"not a name: {bad!r}", subprocess.run(TOOL + ["start", bad, "--serve-cmd", "false"], capture_output=True).returncode == 2)
+
 # as it is used: typed at, and Ctrl-C
 box = OUT / "typed"
 sim_cmd = f"{fm1.HOST} --serve {OUT / 'sim'}"
