@@ -11,9 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 import share_test as fm1  # noqa: E402
 
-made = subprocess.run([sys.executable, ROOT / "tools/measuring_build.py", "--host"], capture_output=True, text=True)
-if made.returncode:
-    raise SystemExit(made.stdout + made.stderr)
+for more in ([], ["--sliced"]):
+    made = subprocess.run([sys.executable, ROOT / "tools/measuring_build.py", "--host", *more], capture_output=True, text=True)
+    if made.returncode:
+        raise SystemExit(made.stdout + made.stderr)
 fm1.buttons()
 fm1.OUT = ROOT / "app/build/measuring/test"
 plain = fm1.Zoomies("plain")
@@ -47,6 +48,24 @@ fm1.check("a save is counted, and timed", two["Saving", "Saves"] == one["Saving"
 fm1.check("the simulator has no late blocks, and doesn't make any up", not any(v for (g, _), v in two.items() if g == "Too late, by when"))
 plain.link.close()
 timed.link.close()
+# the trial's (docs/performance/TRIAL.md): the measuring build but for the rub-out, what it calls itself, and one number. The simulator has no flash to rub out, so
+# what the bites do is late_test.c's and save_test.c's
+fm1.HOST = ROOT / "app/build/measuring/app-sliced/build/host/zoomies_host"
+trial = fm1.Zoomies("sliced")
+trial.wait(4000)
+trial.white(3)
+trial.wait(4000)
+fm1.check("the trial's plays the same", trial.c.read(0) == kept[1])
+fm1.check("it has the same numbers and one more", [p["name"] for p in trial.c.params()] == names[1] + ["Rub-outs that did not pause"])
+fm1.check("which is nothing here", numbers(trial)["Saving", "Rub-outs that did not pause"] == 0)
+said = trial.c.hello()["extras"]
+fm1.check("and says which it is", said == {**now, "erase": "sliced"}, said)
+trial.link.close()
+a, b = (ROOT / "app/build/measuring" / d for d in ("app", "app-sliced"))
+files = sorted(f.relative_to(a) for f in a.rglob("*") if f.is_file() and "build" not in f.relative_to(a).parts)
+other = [str(f) for f in files if (a / f).read_bytes() != (b / f).read_bytes()]
+fm1.check("nothing else in it differs", other == ["app.h", "load.h"], other)
+fm1.check("no other build asks for it", not any(b"define FM1B_ERASE_SLICED" in f.read_bytes() for d in (a, ROOT / "app") for f in d.glob("*.h")))
 # what it says of late blocks, against a model of the FM-1's audio interrupt and its flash
 app, late = ROOT / "app/build/measuring/app", ROOT / "app/build/measuring/late_test"
 subprocess.run([os.environ.get("CC", "cc"), "-O2", "-std=gnu99", "-Wall", "-Wextra", "-Wno-unused-function", "-DPLAT_HOST", f"-I{ROOT}/base/include", f"-I{ROOT}/base/device", f"-I{app}",

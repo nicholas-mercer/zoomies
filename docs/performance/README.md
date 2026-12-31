@@ -200,8 +200,9 @@ Shown. The simulator tells the guard how busy the computer is, so a busy compute
 
 ### If the dip is worth mending
 
-**On hold, and nobody has said they hear it.** The thing to try would be smaller bites: the base can rub out with interrupts let in between (`FM1B_ERASE_SLICED`). **It has never run on an FM-1**, and it is about the part that keeps your tunes, so it isn't in here.
-The trial: two measuring builds that differ in that alone, ten boxes packed on each, A, B, B, A, on an FM-1 whose boxes are backed up. It's worth having if "Left out: A save" drops to about nothing, and every box reads back whole, also when it's switched off in the middle of a save. If the dip can't be heard, it isn't worth the risk.
+**Being tried: [the trial](TRIAL.md),** with the reasoning, the steps and the way back. On 31 December 2026 the owner played a test build for ten minutes and marked 11 clicks, each with a late block in the same five seconds. That build doesn't say when it saves, so saves are the likely cause, not a proven one.
+The base can rub out with interrupts let in between (`FM1B_ERASE_SLICED`). **It has never run on an FM-1**, and it is about the part that keeps your tunes, so it is in one extra measuring build and nowhere else.
+It's worth having if "Left out: A save" drops to about nothing, and every box reads back whole, also when it's switched off in the middle of a save. It won't mend the dip by itself: the fade before a save stays, and the silence gets a little longer.
 
 ## The tools
 
@@ -209,6 +210,7 @@ The trial: two measuring builds that differ in that alone, ten boxes packed on e
 | --- | --- |
 | `tools/session.sh NAME` | A session. `summary last` writes the summary again; `--help` for the rest |
 | `tools/workbench.sh` | The same recorder with a screen: [the Workbench](../workbench/README.md) |
-| `tests/late_test.c` | The model of the interrupts. `late_test odds` prints the table above |
+| `tests/late_test.c` | The model of the interrupts. `late_test odds` prints the table above, `late_test trial` the trial's |
+| `tools/measuring_build.py --sliced` | [The trial's](TRIAL.md) other build |
 | `python3 tools/lab/steady.py A B` | Are two builds the same instrument? Load held still |
 | `sh tools/lab/turns.sh` | What starting, changing place and a dropped block cost on this computer. By itself |
