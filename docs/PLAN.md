@@ -4,7 +4,7 @@ Firmware for the M-VAVE FM-1. Three cats chase yarn around a room, the yarn play
 Sometimes a dog happens.
 Beautiful chaos, no music theory needed.
 
-Status: this is the plan as it was before the first release. Since then thirteen betas have come out, the latest v1.8.1-beta1, for one kind of FM-1 so far: [what is in it](RELEASE-NOTES.md).
+Status: this is the plan as it was before the first release. Since then fourteen betas have come out, the latest v1.8.2-beta1, for one kind of FM-1 so far: [what is in it](RELEASE-NOTES.md).
 [V1-CANDIDATE.md](V1-CANDIDATE.md) says what is in it, what was checked and what is not done; [MANUAL.md](MANUAL.md) how to
 play it; [PUBLISHING.md](PUBLISHING.md) what has to be true before anyone else gets it. Where this plan and those two differ, they are right. Written 29 December 2026.
 
