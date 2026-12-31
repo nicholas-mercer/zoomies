@@ -539,7 +539,7 @@ static void forget(music_t *m)           /* what is in the air, and what you wer
     for (i = 0; i < MUS_WAITS; i++)
         m->wait[i].live = 0;
     m->nheard = m->nbefore = 0;
-    m->reply = 0;
+    m->reply = m->his = 0;
     m->aired.any = 0;
     m->puts.in = m->puts.out = 0;
 }
@@ -558,7 +558,7 @@ void music_top(music_t *m)
     forget(m);
     m->out = m->held ? m->out : (uint8_t)rests(&m->ph);
     m->reply_step = 0u - 1000u;
-    m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = m->learn_t = m->zed_t = m->g_t = 0u - 100000u;
+    m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = m->learn_t = m->zed_t = m->g_t = m->rang_t = 0u - 100000u;
     unlog(m, 1);
     on_our_way(m);
 }
@@ -1117,6 +1117,16 @@ uint32_t music_handful(const music_t *m)
     return n;
 }
 
+uint32_t music_rings(const music_t *m, uint32_t n)
+{
+    uint32_t seen = 0, c = 0, i = m->puts.in;
+    for (; i && n; n--)
+        seen |= BIT(m->puts.put[--i].step);
+    for (; seen; seen &= seen - 1u)
+        c++;
+    return c;
+}
+
 void music_take_out(music_t *m)
 {
     uint32_t n = music_handful(m);
@@ -1143,7 +1153,7 @@ uint32_t music_aloft(const music_t *m, uint32_t his)
 {
     uint32_t s, n = 0;
     for (s = 0; s < MUS_STEPS; s++)
-        n += m->keep[s] && (m->reply >> s & 1u) == his;
+        n += m->keep[s] && (m->his >> s & 1u) == his;
     return n;
 }
 
@@ -1152,12 +1162,13 @@ void music_clear_air(music_t *m)
     uint32_t i;
     m->aired.any = 1;
     m->aired.reply = m->reply;
+    m->aired.his = m->his;
     for (i = 0; i < MUS_STEPS; i++) {
         m->aired.drop[i] = m->drop[i];
         m->aired.keep[i] = m->keep[i];
         m->keep[i] = 0;
     }
-    m->reply = 0;
+    m->reply = m->his = 0;
     for (i = 0; i < MUS_BOUNCES; i++)
         m->bounce[i].live = 0;
     for (i = 0; i < MUS_WAITS; i++)
@@ -1174,6 +1185,7 @@ void music_air_back(music_t *m)
             m->drop[i] = m->aired.drop[i];
             m->keep[i] = m->aired.keep[i] > MUS_KEEP ? MUS_KEEP : m->aired.keep[i];
             m->reply |= m->aired.reply & BIT(i);
+            m->his = (m->his & ~BIT(i)) | (m->aired.his & BIT(i));
         }
     m->aired.any = 0;
 }
@@ -1208,6 +1220,7 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
     *b = (bounce_t){.live = 1, .deg = (uint8_t)key, .vel = (uint8_t)(vel * 7u / 8u), .from = step, .to = step + HOPS[0]};
     m->drop[step % MUS_STEPS] = (uint8_t)key;
     m->keep[step % MUS_STEPS] = MUS_KEEP + 1u;   /* the first time round is this one */
+    m->his &= ~BIT(step % MUS_STEPS);
     m->reply &= ~BIT(step % MUS_STEPS);  /* (yours goes over his) */
     m->aired.any = 0;
     for (i = 0; i < m->nheard; i++)      /* and he listens: one key a step, two bars of it at most, and the latest of those */
@@ -1277,7 +1290,7 @@ static void learn(music_t *m)            /* it is his now: the tune, and home. W
     m->at[PAT_TUNE] = (uint8_t)(m->step % 16u % m->len[PAT_TUNE]);
     m->mine = 1;
     m->learn_t = m->now;
-    m->reply = 0;
+    m->reply = m->his = 0;
     m->puts.in = m->puts.out = 0;        /* (what they went into is gone) */
     for (i = 0; i < MUS_STEPS; i++)
         m->keep[i] = 0;                  /* (it is in the tune now, not over it) */
@@ -1300,6 +1313,7 @@ static void answer(music_t *m)           /* you have stopped. He throws it back,
             m->drop[k] = m->heard[i].key;
             m->keep[k] = 2;
             m->reply |= BIT(k);
+            m->his |= BIT(k);
         }
     }
     m->nbefore = again ? 0u : m->nheard;
@@ -1333,14 +1347,18 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
     if (m->keep[k] <= MUS_KEEP && !building && !(used >> m->drop[k] & 1u) && notes < 2u) {
         uint32_t his = m->reply >> k & 1u && m->step - m->reply_step < MUS_STEPS;
         later(m, t, EV_NOTE, NWHO, m->drop[k], 0, his ? 102u : 60u + m->keep[k] * 8u, pan_of(k), YARN_LEN);
+        m->rang = k;
+        m->rang_t = t;
         if (his)
             m->treat_t = t;              /* (he hops as he throws) */
     }
     /* with Pancake up it hangs on for longer: he brings it back, and happier, more often still */
     if (m->keep[k] > MUS_KEEP || !music_awake(m, WHO_PANCAKE) || m->step / MUS_STEPS % (1u + music_cheer(m, WHO_PANCAKE)) == 0u)
         m->keep[k]--;
-    if (!m->keep[k])
+    if (!m->keep[k]) {
         m->reply &= ~BIT(k);
+        m->his &= ~BIT(k);
+    }
 }
 
 /* ------------------------------------------------------------- the bar --- */

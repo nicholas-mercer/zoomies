@@ -77,7 +77,7 @@ typedef struct { uint32_t due; uint16_t len; int8_t n, up; uint8_t kind, who, ve
  * put[0 .. in): in the tune, oldest first, with what was there before; the next `out` of them: taken out, and can go back */
 typedef struct { uint8_t step, was, home, is; } put_t;   /* cells */
 typedef struct { put_t put[MUS_PUTS]; uint8_t in, out, latest; uint32_t first, last; } puts_t;  /* latest: 1, nothing loose was thrown since; first: which of them begin a handful, a bit each; last: the step of the latest */
-typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply; } aired_t;      /* yarn that was taken out of the air */
+typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply, his; } aired_t;      /* yarn that was taken out of the air */
 
 typedef struct {
     passes_t *log;                       /* 0: nobody writes it down */
@@ -105,6 +105,8 @@ typedef struct {
     uint8_t nheard, nbefore;
     puts_t puts;
     aired_t aired;
+    uint32_t his, rang;                  /* whose yarn hangs there, a bit each: 1 Pancake's answer, for as long as it hangs. rang: which step's sounded last .. */
+    uint32_t rang_t;                     /* .. and when */
     uint32_t reply, reply_step, learn_t; /* the steps where his last answer hangs, a bit each; when it starts; when a tune of yours became his */
     uint32_t treat_t, fix_t, bat_t, chord_t, lit_t, slam_t, zed_t, g_t, g_for;   /* when: yarn; Zed put a step back; a step changed; a chord; the last note; .. */
     int8_t g_semi;
@@ -136,6 +138,7 @@ void music_drop(music_t *m, uint32_t key, uint32_t vel);         /* a white key:
 uint32_t music_aloft(const music_t *m, uint32_t his);    /* yarn that still goes round, and will fade: yours, or his answer */
 void music_clear_air(music_t *m);                /* all of that, gone, as if never thrown: he forgets he heard it, too */
 void music_air_back(music_t *m);                 /* .. and back, where nothing else hangs by now */
+uint32_t music_rings(const music_t *m, uint32_t n);      /* the last n of puts, as they can be seen and heard: two into one step are one */
 uint32_t music_handful(const music_t *m);        /* how many notes the last handful was that went into a caught tune */
 void music_take_out(music_t *m);                 /* that handful out again: what was there before is back */
 void music_put_back(music_t *m);                 /* all that was taken out, in again */

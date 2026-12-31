@@ -452,6 +452,23 @@ static void yours_out(void)              /* what you put into a caught tune come
         NEED(music_aloft(&m, 0) == 1u, "yours, seed %u: it didn't come back", s);
         run(&m, 24u * 32u * 24u, -1);
         NEED(!music_aloft(&m, 0), "yours, seed %u: back, and it never fades", s);
+        /* his answer, still going round as it is caught: his, for as long as it hangs. And two into one step are one ring */
+        start(&m, s, s % WORLDS, 60);
+        m.held = 1;
+        m.out = 0;
+        to_bar(&m, 3);
+        music_drop(&m, 3, 100);
+        run(&m, 24u * 1u, -1);
+        music_drop(&m, 6, 100);
+        for (i = 0; i < 40u && !music_aloft(&m, 1); i++)
+            run(&m, 24u, -1);
+        i = music_aloft(&m, 0);
+        many = music_aloft(&m, 1);
+        music_catch(&m, 1);
+        NEED(many && music_aloft(&m, 0) == i && music_aloft(&m, 1) == many, "yours, seed %u: caught, and %u of his are yours", s, many - music_aloft(&m, 1));
+        music_drop(&m, 2, 100);
+        music_drop(&m, 9, 100);
+        NEED(m.puts.in == 2u && music_rings(&m, 2) == 1u, "yours, seed %u: two in one step, and %u rings", s, music_rings(&m, 2));
     }
 }
 

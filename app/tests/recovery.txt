@@ -1,0 +1,166 @@
+# HOME as the way back: what it does, in which order, and that the screen says so first.
+wait 1200
+# a new tune, notes over it, out, back in, out; and once that is over the new tune can still be undone
+expect seed 7
+tap ARP
+wait 300
+expect seed >7
+tapkey w3
+wait 300
+tapkey w6
+wait 700
+press HOME
+wait 300
+expect foot:removes_your_2_notes 1
+wait 400
+release HOME
+wait 60
+expect foot:REMOVED:_2_NOTES 1
+expect yarn 0
+expect seed >7
+wait 2000
+# (what HOME would do now is said for as long as it would)
+expect foot:notes_removed._Hold_HOME:_put_back 1
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:NOTES_RESTORED 1
+expect yarn >1
+press HOME
+wait 700
+release HOME
+wait 60
+expect yarn 0
+wait 10500
+expect foot:put_back 0
+press HOME
+wait 300
+expect foot:back_to_before_the_new_tune 1
+wait 400
+release HOME
+wait 60
+expect seed 7
+# let go too soon: nothing happens, and it says so. It is no tap either
+wait 500
+tapkey w3
+wait 300
+expect yarn 1
+press HOME
+wait 400
+expect foot:KEEP_HOLDING 1
+release HOME
+wait 60
+expect foot:CANCELLED 1
+expect page 0
+expect yarn 1
+press HOME
+wait 700
+release HOME
+wait 3000
+expect yarn 0
+# caught while some still hang there: his stay his, and yours are the same number as before
+wait 8000
+tapkey w3
+wait 300
+tapkey w6
+wait 3500
+expect answer 1
+expect foot:yours:_2,_fading 1
+tap SEQ
+wait 2200
+expect caught 1
+expect foot:yours:_2,_fading 1
+# into the tune: that goes first, and the fading ones after it. Never on to a clean slate, however long it is held
+tapkey w9
+wait 2200
+expect foot:yours:_1,_staying 1
+expect woven 1
+press HOME
+wait 300
+expect foot:removes_your_last_note 1
+wait 2600
+release HOME
+wait 60
+expect woven 0
+expect yarn >1
+expect foot:CLEAN 0
+expect caught 1
+press HOME
+wait 700
+release HOME
+wait 60
+expect yarn 0
+expect answer 0
+# lasting ones out and back, then a knob: the notes and the knob both stay
+wait 11000
+tapkey w1
+wait 200
+tapkey w12
+wait 200
+expect woven 2
+press HOME
+wait 700
+release HOME
+wait 60
+expect woven 0
+turn K1 5
+wait 60
+expect p0 60
+press HOME
+wait 700
+release HOME
+wait 60
+expect foot:NOTES_RESTORED 1
+expect woven 2
+expect p0 60
+# from another page HOME goes to the room at once, and held on it does the same as from there
+tap LFO
+wait 60
+expect page 4
+press HOME
+wait 60
+expect page 0
+wait 640
+release HOME
+wait 60
+expect page 0
+expect woven 0
+# stopped and started: they can't be put back, so that isn't offered
+tap PLAY
+wait 300
+tap PLAY
+wait 300
+expect foot:put_back 0
+# held keys: a key that is down as HOME takes the notes out throws nothing more
+wait 300
+key w4 down
+wait 300
+expect woven 1
+press HOME
+wait 700
+release HOME
+wait 300
+expect woven 0
+key w4 up
+wait 300
+expect woven 0
+# started over by other gear: the first bar again, but yours are still in the tune, still marked, and still come out
+tapkey w1
+wait 300
+tapkey w12
+wait 300
+expect woven 2
+midi USB FA 00 00
+wait 300
+expect woven 2
+midi USB FC 00 00
+wait 300
+tap PLAY
+wait 3000
+press HOME
+wait 700
+release HOME
+wait 60
+expect woven 0
+expect toowide 0

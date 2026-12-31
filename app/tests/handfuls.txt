@@ -16,8 +16,8 @@ expect foot:yours:_3,_staying 1
 expect woven 3
 shot staying.png
 press HOME
-wait 250
-expect foot:takes_out_your_last_1_note 1
+wait 300
+expect foot:removes_your_last_note 1
 wait 450
 release HOME
 wait 60
@@ -28,14 +28,15 @@ wait 700
 release HOME
 wait 60
 expect woven 0
-expect foot:as_you_caught_it 1
+expect foot:REMOVED:_2_NOTES 1
+expect foot:put_back 1
 expect astray 0
 expect caught 1
 press HOME
 wait 700
 release HOME
 wait 60
-expect foot:BACK_IN 1
+expect foot:NOTES_RESTORED 1
 expect woven 3
 # along to another place, and back from it: still known
 wait 200
@@ -144,12 +145,12 @@ wait 700
 release HOME
 wait 60
 expect woven 0
-# (each of the two hangs in two places by now: a ring each)
-expect foot:4_more_of_yours 1
+# (his answer hangs there too. It is his: 1.7.0 counted it as yours once the tune was caught)
+expect foot:2_more_of_yours 1
 expect yarn >1
 press HOME
 wait 700
 release HOME
 wait 60
 expect yarn 0
-expect foot:back_in 1
+expect foot:put_back 1

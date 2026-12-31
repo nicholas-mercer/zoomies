@@ -31,7 +31,7 @@ expect notes 0
 turn K1 1
 wait 60
 expect notes 1
-expect foot:NOTES_IN_ALL 1
+expect foot:NOTES_IN_BOTH 1
 shot rule.png
 turn K1 5
 wait 60

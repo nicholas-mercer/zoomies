@@ -71,7 +71,8 @@ typedef struct {
     uint8_t value[4], lit;               /* 0..100; which one is being turned, 4 none */
     const char *word[4];                 /* .. in words, where a number says nothing */
     const char *next;                    /* the button that goes on from here, and to what. 0: the page dots */
-    uint8_t lean[4], leaning[4];         /* PAWS ON: the key held for each, 1..4, 0 none; and how far it is by now, 0..100 */
+    uint8_t lean[4];                     /* PAWS ON: the key held for each, 1..4, 0 none */
+    uint8_t woven;                       /* .. and in the tune, to stay */
     uint8_t yours, hold;                 /* notes of yours in the air; a hold being counted, 0..100 */
     const char *big, *right, *small;     /* the foot: a name, its value, and what it is in other words */
     const uint8_t *p;                    /* every control, 0..100 */
@@ -644,13 +645,14 @@ static void middle_room(const view_t *w)
         else if (s < len && !m->led)
             cv_rect(x, y, 2, 2, faint);                  /* a ghost: ZOOMIES brings it in */
         for (i = 0; i < m->puts.in; i++)                 /* yours, in a caught tune: a dot like the others, in a ring. It stays */
-            if (m->puts.put[i].step == s && s < len && !m->led) {
-                hoop(x, y, 7, C_WHITE, v->ground);
-                dot(x, y, 3, ago < 12u ? C_WHITE : note);
+            if (m->puts.put[i].step == s && s < len) {
+                int32_t deg = stitch_deg(m, s), at = m->led ? 148 - (12 * (deg / 5) + MUS_MOOD[m->mood % NMOODS][deg % 5]) * 3 / 2 : y;     /* (in G's tune, on his note) */
+                hoop(x, at, 7, C_WHITE, v->ground);
+                dot(x, at, ago < 12u ? 5 : 3, ago < 12u ? C_WHITE : m->led && music_awake(m, WHO_G) ? v->yarn : note);
                 break;
             }
         if (m->keep[s]) {                                /* in the air: a ring with nothing in it, smaller every time round. His answer has ears */
-            int his = (int)(m->reply >> s & 1u);
+            int his = (int)(m->his >> s & 1u);
             int32_t big = m->keep[s] > 3u ? 5 : m->keep[s] > 1u ? 4 : 3;
             y = DEG_Y(m->drop[s]);
             if (his)
@@ -659,6 +661,8 @@ static void middle_room(const view_t *w)
                     cv_rect(x + big - (int32_t)i, y - big - 2 + (int32_t)i, 1 + (int32_t)i, 1, v->yarn);
                 }
             hoop(x, y, big, his ? v->yarn : C_WHITE, v->ground);
+            if (up && m->rang == s && m->now - m->rang_t < 12u)
+                dot(x, y, big + 1, C_WHITE);             /* full: it sounds */
             if (!his && m->keep[s] > MUS_KEEP && m->now - m->treat_t < 144u)
                 centred(x < 14 ? 14 : x, AT(y > 66 ? y - 16 : y + 10, UI_TEXT), &UI_TEXT, "you", C_WHITE);
         }
@@ -900,7 +904,7 @@ static void middle_pets(const view_t *w)
 
 static void middle_rules(const view_t *w)        /* each under its knob, in words; and Zed, whose rules they are */
 {
-    static const char *const WHAT[4][3] = {{"who else", "may throw", "yarn"}, {"do hearts", "nudge", "the music"}, {"when you", "switch on", ""}, {"", "", ""}};
+    static const char *const WHAT[4][3] = {{"MIDI jack", "or USB", "may play"}, {"hearts may", "nudge", "the music"}, {"after you", "switch on,", "they are"}, {"", "", ""}};
     uint32_t i, k;
     for (i = 0; i < 4u && w->word[i]; i++) {
         for (k = 0; k < 3u; k++)
@@ -910,8 +914,9 @@ static void middle_rules(const view_t *w)        /* each under its knob, in word
     sit(ZED, 184, FLOOR_Y, !w->m->playing, w->v->soft);
 }
 
-/* PAWS ON: the sixteen white keys as they lie, four for each pet. Further right is further. The bar is how far it is, on its way in and on its way back */
+/* PAWS ON: the sixteen white keys as they lie, in fours, with their numbers under them. A key's filling is how far it goes. One that is held is down, white, and under a mark */
 static const char *const LEAN[4] = {"WOBBLE", "SHINE", "BLOOM", "PUMP"};
+static const char *const LEAN_KEY[4] = {"keys 1-4", "5-8", "9-12", "13-16"};
 static void middle_paws(const view_t *w)
 {
     static const uint8_t WHO[4] = {PANCAKE, ZED, G, PICKLES};
@@ -920,13 +925,17 @@ static void middle_paws(const view_t *w)
     for (i = 0; i < 4u; i++) {
         int32_t x = COLUMN(i) - 25;
         centred(COLUMN(i), AT(60, UI_LABEL), &UI_LABEL, LEAN[i], w->lean[i] ? C_WHITE : v->yarn);
-        cv_rect(x, 74, 50, 4, mix(v->ground, v->soft, 4));
-        cv_rect(x, 74, 50 * (int32_t)w->leaning[i] / 100, 4, w->lean[i] ? C_WHITE : v->yarn);
-        for (k = 0; k < 4u; k++) {       /* the keys: a pip for how far each goes */
+        for (k = 0; k < 4u; k++) {
             int on = w->lean[i] == k + 1u;
-            cv_rect(x + (int32_t)k * 13, 84, 11, 44, on ? C_WHITE : mix(v->ground, v->soft, 7));
-            cv_rect(x + 2 + (int32_t)k * 13, 126 - 8 * (int32_t)(k + 1u), 7, 8 * (int32_t)(k + 1u) - 2, on ? v->yarn : mix(v->ground, v->yarn, 9));
+            int32_t kx = x + (int32_t)k * 13, y = on ? 84 : 80, fill = 8 * (int32_t)(k + 1u);
+            if (on)
+                for (int32_t n = 0; n < 4; n++)
+                    cv_rect(kx + 5 - n, 80 - n, 1 + 2 * n, 1, C_WHITE);
+            cv_rect(kx, y, 11, 40, on ? C_WHITE : mix(v->ground, v->soft, 6));
+            cv_rect(kx + 1, y + 40, 9, 1, on ? C_WHITE : mix(v->ground, v->soft, 6));
+            cv_rect(kx + 2, y + 38 - fill, 7, fill, on ? v->ground : v->yarn);
         }
+        centred(COLUMN(i), AT(131, UI_TEXT), &UI_TEXT, LEAN_KEY[i], w->lean[i] ? C_WHITE : ink_of(v));
         sit(WHO[i], COLUMN(i) - 20, FLOOR_Y, !w->m->playing || (i != 3u && !music_awake(w->m, i)), v->soft);
     }
 }
@@ -1035,16 +1044,27 @@ static void status(const view_t *w)
         chip(help ? 240 - INSET - wide : INSET, help ? high : y, wide, RGB(184, 32, 44));
         cv_text((help ? 240 - INSET - wide : INSET) + NEAR, AT((help ? high : y) + 3, UI_TEXT), &UI_TEXT, SAYS_UNSAVED, C_WHITE);
     }
-    if (!w->unsaved && (w->page == PAGE_ROOM || w->page == PAGE_MISCHIEF) && w->m->playing && (w->yours || w->m->puts.in)) {   /* what the rings are, beside one */
+    if (!w->unsaved && (w->page == PAGE_ROOM || w->page == PAGE_MISCHIEF) && w->m->playing && (w->yours || w->woven)) {   /* what the rings are, beside one */
         char t[12];
         int32_t x = INSET + 8;
-        says_yours(t, w->yours ? w->yours : w->m->puts.in);
-        wide = text_w(&UI_TEXT, t) + 2 * NEAR + 11;
+        int both = w->yours && w->woven;     /* some stay and some fade: each its own ring and number, and no room for the word */
+        if (both)
+            says_yours(t, 0);
+        else
+            says_yours(t, w->yours ? w->yours : w->woven);
+        wide = both ? 2 * NEAR + 22 + text_w(&UI_TEXT, digits(w->woven)) + 6 + text_w(&UI_TEXT, digits(w->yours)) : text_w(&UI_TEXT, t) + 2 * NEAR + 11;
         chip(INSET, y, wide, mix(v->ground, v->soft, 4));
         hoop(x, y + STATUS_H / 2, 4, C_WHITE, mix(v->ground, v->soft, 4));
-        if (!w->yours)
+        if (w->woven)
             dot(x, y + STATUS_H / 2, 1, v->yarn);
-        cv_text(INSET + NEAR + 11, AT(y + 3, UI_TEXT), &UI_TEXT, t, C_WHITE);
+        if (both) {
+            cv_text(INSET + NEAR + 11, AT(y + 3, UI_TEXT), &UI_TEXT, digits(w->woven), C_WHITE);
+            x += 17 + text_w(&UI_TEXT, digits(w->woven));
+            hoop(x, y + STATUS_H / 2, 4, C_WHITE, mix(v->ground, v->soft, 4));
+            cv_text(x + 7, AT(y + 3, UI_TEXT), &UI_TEXT, digits(w->yours), C_WHITE);
+        } else {
+            cv_text(INSET + NEAR + 11, AT(y + 3, UI_TEXT), &UI_TEXT, t, C_WHITE);
+        }
     }
     if (w->led && w->page != PAGE_BAND) {
         wide = text_w(&UI_TEXT, SAYS_LED) + 2 * NEAR;

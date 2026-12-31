@@ -386,7 +386,11 @@ static void play_led(uint32_t st, int port)
         }
     } else if (st == 0xFAu || st == 0xFBu) {
         if (st == 0xFAu)
+        {
+            puts_t yours = mus.puts;     /* (from the first bar again, but the tune is the same, and so are yours in it) */
             music_top(&mus);
+            mus.puts = yours;
+        }
         play_frac = 0;
         led_at = mus.now - 4u;                           /* the first clock after Start is the downbeat */
         led_n = 0;
