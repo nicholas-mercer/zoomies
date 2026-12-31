@@ -97,8 +97,8 @@ jobs:
           name: zoomies-fm1-test-build
           path: app/build/zoomies.fwsc
           if-no-files-found: error
-      # the same, timing itself (docs/implementation/FM1-MEASURING.md), on two cores and on one: for one evening with a cable, never for playing
-      - run: python3 tools/measuring_build.py && python3 tools/measuring_build.py --one-core
+      # the same, timing itself (docs/implementation/FM1-MEASURING.md), on two cores, on one, and with a save's rub-out in bites (docs/performance/TRIAL.md): for one evening with a cable, never for playing
+      - run: python3 tools/measuring_build.py && python3 tools/measuring_build.py --one-core && python3 tools/measuring_build.py --sliced
       - run: sha256sum app/build/measuring/*.fwsc
       - uses: actions/upload-artifact@v4
         with:

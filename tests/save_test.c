@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* What is kept comes back: everything in it, and it plays the same notes, as loud, at the same moments, after a file, a box or a restart. What an older
  * Zoomies kept is called that, and changes nothing; what is damaged never opens; and a write cut short anywhere leaves the old boxes or the new ones,
- * whole. The flash is base/device/storage.c itself on a pretend chip. */
+ * whole. The flash is base/device/storage.c itself on a pretend chip. And the trial's rub-out in small bites (docs/performance/TRIAL.md): the base's own
+ * driver on a chip that takes its time, with the power gone at any moment of it. */
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,11 +12,26 @@
 #include "../app/save/creation.h"
 #include "../app/pets/pets.h"
 
-static uint8_t nor[0x100000];
+static int fails;
+#define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
+
+static uint32_t rs = 1;
+static uint32_t rnd(uint32_t n) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 4) % n; }
+
+static uint8_t nor[0x100000] __attribute__((aligned(4)));
 static int programs_left = -1;           /* the power goes after this many */
-static int st_read(uint32_t off, void *dst, uint32_t n) { memcpy(dst, nor + off, n); return 0; }
+#include "chip.h"
+static int st_read(uint32_t off, void *dst, uint32_t n)
+{
+    if (chip.how)
+        return fl_read(off, dst, n);
+    memcpy(dst, nor + off, n);
+    return 0;
+}
 static int st_erase(uint32_t off)
 {
+    if (chip.how)                        /* (as base/device/unity.c st_erase, and main_fm1.c data_erase) */
+        return chip.how == IN_BITES ? fl_erase4k_sliced(off, &chip.took, chip.sound, 8) : fl_erase4k(off, &chip.took);
     if (programs_left == 0)
         return -9;
     memset(nor + off, 0xFF, 4096);
@@ -23,6 +40,8 @@ static int st_erase(uint32_t off)
 static int st_prog(uint32_t off, const void *src, uint32_t n)
 {
     uint32_t i;
+    if (chip.how)
+        return fl_write(off, src, n);
     if (programs_left == 0)
         return -9;
     programs_left -= programs_left > 0;
@@ -32,11 +51,6 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 }
 #include "../base/device/storage.c"
 
-static int fails;
-#define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
-
-static uint32_t rs = 1;
-static uint32_t rnd(uint32_t n) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 4) % n; }
 
 typedef struct { uint32_t t; mevent_t e; } heard_t;
 #define MOST 30000u
@@ -388,6 +402,96 @@ static void flash(void)
     printf("  in flash: your place %u bytes, the boxes %u, the household %u, of %u each\n", PLACE_BYTES, BOXES_BYTES, PETS_BYTES, PLAT_STORE_MAX);
 }
 
+/* The boxes packed again, and it goes off somewhere in it: at some 500 moments all through the save, in the rub-out, between two bites of it, in a page or in the header. Off: the chip forgets
+ * what it was at. A restart: it doesn't, and may be left in the middle of a rub-out, paused. Then it is switched on, and the boxes are the old ones or the new ones, whole; and
+ * the next two saves, which go over both copies, are kept. Both ways of rubbing out, and chips that don't do as they are told */
+enum { OFF, RESTART, RESTART_OLD, NENDS };       /* (the last: into a build that knows nothing of pauses, as the release) */
+static int boxes_in_flash(const uint8_t *const *f, uint32_t n)           /* which, -1 none of them */
+{
+    static uint8_t in[4000];
+    static creation_t got[NBOXES];
+    uint8_t full[NBOXES];
+    int i, len = st_load(OBJ_BOXES, in, sizeof in);
+    for (i = 0; i < 4; i++)
+        if (len == (int)n && !memcmp(in, f[i], n) && boxes_read(in, n, got, full) == SAVE_OK)
+            return i;
+    return -1;
+}
+static void switched_off(void)
+{
+    static const char *const PART[NPARTS] = {"does as it's told", "won't pause", "doesn't say it paused", "forgets how far it was", "never goes on"};
+    static const uint32_t MAP[OBJ_NOBJ] = APP_STORE_MAP;
+    static uint8_t f[4][4000], before[8192];
+    static creation_t box[NBOXES];
+    const uint8_t *const all[4] = {f[0], f[1], f[2], f[3]};
+    uint8_t full[NBOXES];
+    uint32_t i, k, n = 0, how, end;
+    int part;
+    rs = 17;
+    for (k = 0; k < 4u; k++) {
+        for (i = 0; i < NBOXES; i++) {
+            some(&box[i], i + 20u * k);
+            full[i] = i % 5u != k;
+        }
+        n = boxes_write(box, full, f[k]);
+    }
+    for (how = WHOLE; how <= IN_BITES; how++)
+        for (part = 0; part < NPARTS; part++) {
+            uint32_t whole, held, gaps, bite, cuts = 0, paused = 0, refused = 0, are[2] = {0, 0};
+            volatile uint32_t cut, step;
+            if (how == WHOLE && part)
+                continue;                /* (nobody asks it to pause) */
+            memset(nor, 0xFF, sizeof nor);
+            chip_on(how, part);
+            NEED(!st_save(OBJ_BOXES, f[0], n) && !st_save(OBJ_BOXES, f[1], n) && boxes_in_flash(all, n) == 1, "a chip that %s: two saves are not kept", PART[part]);
+            memcpy(before, nor + MAP[OBJ_BOXES], sizeof before);         /* both copies full, and f[2] goes over f[0] */
+            chip_on(how, part);
+            NEED(!st_save(OBJ_BOXES, f[2], n) && boxes_in_flash(all, n) == 2, "a chip that %s: a save is not kept", PART[part]);
+            whole = chip.now, held = chip.held, gaps = chip.gaps, bite = chip.longest;
+            if (how == IN_BITES && part == PART_GOOD)
+                NEED(!held && gaps >= 16u && bite < 2300u, "in bites: held %u, %u pauses, off for %u us", held, gaps, bite);
+            if (part == PART_DEAF || part == PART_FORGETS || part == PART_STOPS)
+                NEED(held, "a chip that %s, and it wasn't noticed", PART[part]);
+            step = whole / (part == PART_FORGETS ? 40u : 500u) + 1u;     /* (that one takes a second for each) */
+            for (end = OFF; end < NENDS; end++)
+                for (cut = 1u + end * 7u; cut < whole; cut += step) {
+                    int is, rc;
+                    memcpy(nor + MAP[OBJ_BOXES], before, sizeof before);
+                    chip_on(how, part);
+                    chip.cut = cut;
+                    if (!setjmp(chip.gone))
+                        st_save(OBJ_BOXES, f[2], n);
+                    cuts++;
+                    memset(st_buf, 0xA5, sizeof st_buf);
+                    chip.cut = 0;
+                    paused += chip.paused;
+                    if (end == OFF)
+                        chip.busy = chip.paused = chip.wel = 0;
+                    else if (end == RESTART)     /* (the start can only see that it is paused if the chip says so) */
+                        NEED(fls_boot_resume() == 0 && (!chip.paused || part == PART_MUTE), "the start leaves it paused");
+                    else
+                        chip.how = WHOLE;
+                    chip_ready();
+                    is = boxes_in_flash(all, n);
+                    NEED(is == 1 || is == 2, "%s, a chip that %s, gone after %u us: neither the old boxes nor the new", how == WHOLE ? "whole" : "in bites", PART[part], cut);
+                    are[is == 2]++;
+                    rc = st_save(OBJ_BOXES, f[3], n);
+                    refused += rc != 0;
+                    NEED(rc ? (end == RESTART_OLD || part == PART_MUTE) && boxes_in_flash(all, n) == is : boxes_in_flash(all, n) == 3, "gone after %u us, and the next save says %d and isn't so", cut, rc);
+                    if (rc) {            /* off and on, and it saves again */
+                        chip.busy = chip.paused = chip.wel = 0;
+                        NEED(!st_save(OBJ_BOXES, f[3], n) && boxes_in_flash(all, n) == 3, "gone after %u us, off and on, and it still doesn't save", cut);
+                    }
+                    NEED(!st_save(OBJ_BOXES, f[0], n) && boxes_in_flash(all, n) == 0, "gone after %u us, and the save after the next isn't kept", cut);
+                }
+            NEED(are[0] && (are[1] || part == PART_FORGETS), "never cut in the middle (%u old, %u new)", are[0], are[1]);
+            NEED(how == WHOLE || part == PART_DEAF || paused, "never cut while paused");
+            printf("  rubbed out %s, a chip that %s: interrupts off for %.1f ms at most, %u pauses, held %u. Off or restarted at %u moments (%u paused): old boxes %u, new %u, nothing else%s\n",
+                   how == WHOLE ? "whole" : "in bites", PART[part], (double)bite / 1000.0, gaps, held, cuts, paused, are[0], are[1], refused ? "; some next saves refused until off and on, none lost" : "");
+        }
+    chip.how = 0;
+}
+
 /* Version 5's own: four creations kept from the build that began it, and what they play for 64 bars (a number for every event). A build that opens them otherwise,
  * or plays them otherwise, has changed what people keep: then it is another SAVE_ENGINE, or it is put right. The numbers are never just written anew */
 static void kept(void)
@@ -424,6 +528,7 @@ int main(void)
     bad_files();
     old_saves();
     flash();
+    switched_off();
     printf(fails ? "saves: %d FAILED\n" : "saves: all come back\n", fails);
     return fails != 0;
 }
