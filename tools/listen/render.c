@@ -8,6 +8,7 @@
  *     zed=N, chords=N: keep only N in 100 of Zed's steps, or of Mr. Pickles' strikes, always the same ones; for hearing a place with more room in it
  *     log=FILE (built with -DLAB, by tools/lab): everything that happened and when, to the frame; and once a second how it is. bits=24: nothing is rounded away
  *     say=SECS:WHO:NOTE:VEL:LONG,... (-DLAB): no music, only these notes (and :PAN, 0..1, if it matters), asked of sound.h directly: lead, spark, bass, chord (0 as loud: off), knob (NOTE is which, VEL where), vibe, rest, slam. dry=1: no echo, no room, nothing by chance
+ *     only=1: of what is thrown, only what comes round. No bounces, and Pancake doesn't answer or learn: for hearing whether a return is known again
  *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N */
 #include "tune.h"
 #include <math.h>
@@ -205,6 +206,11 @@ static void block(int32_t *lr)
 #ifdef LAB
     say();
     play_render(lr, 256, 1.0f);
+#ifndef BASELINE
+    if (num("only", 0))
+        for (mus.nheard = 0, i = 0; i < MUS_BOUNCES; i++)
+            mus.bounce[i].live = 0;
+#endif
     once_a_second(lr);
 #else
     play_render(lr, 256, 1.0f);
