@@ -13,7 +13,7 @@ cd ~/Development/zoomies-performance-evidence && ~/Development/zoomies/app/build
 The 1.6.0-beta1 release says `FM-1_6369010600`. `DEV` and `FM-1_636900` is a test build, and then the session is about that one. The recorder writes down what it is, but doesn't stop you.
 
 1. Close the website's Play page, the DAW and anything else that talks to the FM-1. One FM-1 on USB.
-2. PRESETS to **3 AM**. Wait a minute, so that it's saved. Switch off, wait five seconds, switch on. Its counters start at nothing.
+2. PRESETS to **3 AM**. PLAY, so that they nap, and wait ten seconds: then it's saved. Switch off, wait five seconds, switch on. Its counters start at nothing.
 3. In a terminal:
 
 ```bash

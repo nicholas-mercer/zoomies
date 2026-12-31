@@ -263,7 +263,7 @@ knobs are whose. Nothing in the firmware pretends to do it.
 
 ## 8. Saving and sharing
 
-- **Autosave:** your place is stored once you've left it alone for ten seconds, at most once a minute while it plays (within two minutes if you never stop), because each
+- **Autosave:** your place is stored once you've left it alone for ten seconds, at least five minutes after the last time while it plays (if you never stop turning things, it doesn't wait for the ten seconds longer than two minutes), because each
   write is a moment of silence on the FM-1. If flash refuses, the screen says NOT SAVED and it tries three more times.
 - **Boxes:** 16 creations, named automatically ("COZY NOODLE"), so there is no letter-by-letter typing. A box keeps the tune
   exactly as it went. The layout has a version and is described in `app/save/creation.h`; saves from before it still open.

@@ -1,0 +1,46 @@
+# Your place while it plays: five minutes apart at least. What that can cost when it's switched off, and what it never does
+wait 1500
+turn K1 5
+wait 11000
+expect store_writes >0
+expect p0 60
+turn K1 5
+wait 120000
+expect p0 70
+# switched off within the five minutes: back to what was written, whole
+power
+wait 1000
+expect p0 60
+# the first change after switching on is written after ten seconds, as ever
+turn K1 5
+wait 11000
+power
+wait 1000
+expect p0 70
+turn K1 -5
+wait 11000
+turn K1 -5
+wait 20000
+expect p0 50
+# a nap writes it at once, however short ago the last time was
+tap PLAY
+wait 2000
+power
+wait 1000
+expect p0 50
+expect quiet 0
+# and so is a box, playing or not
+tap PLAY
+wait 500
+turn K1 5
+wait 11000
+turn K1 5
+wait 500
+tap SAVE
+wait 60
+tapkey w2
+wait 500
+expect boxes 1
+power
+wait 1000
+expect boxes 1
