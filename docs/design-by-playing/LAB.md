@@ -18,6 +18,8 @@ python3 tools/lab/lab.py full
 | `full` | a minute and a half | That, and all 28 knobs at 0, 50 and 100 in all nine places (756 renders), folding back on 57 notes, and 20 minutes of each place |
 | `full --minutes 480` | a night | Eight hours of each place |
 | `keep` | at once | Later runs say what moved since this one |
+| `python3 tools/lab/steady.py A B` | under a minute | Are two builds the same, sample for sample, with the load held still? [Why held still](../performance/README.md#the-same-render-twice-and-not-the-same) |
+| `sh tools/lab/turns.sh` | under a minute | What starting, changing place and a dropped block cost here. Run it by itself |
 | `sh tools/listen/short.sh` | a minute | The page to **listen** to: 40 clips, `app/build/listen-short/index.html` |
 
 It writes `app/build/lab/quick/` (or `full/`): `index.html` to read, `report.json` for scripts (`schema` 1), the WAVs in 24 bits as they came, every event with its frame, the pictures, and which commit, compiler and versions made it. It ends with 1 if something is wrong.

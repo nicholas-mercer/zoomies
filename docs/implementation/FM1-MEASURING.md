@@ -1,5 +1,7 @@
 # Measuring an FM-1
 
+> **Start with [the first session](../performance/README.md):** twelve minutes, nothing to install, and what each number means. This is the long evening.
+
 **Nothing here has been run yet.** The tables are empty until somebody with an FM-1 fills them in. About 50 minutes, two installs.
 
 What it settles: whether there's room for a sound effect (item 10 of [the stack](STACK.md)), what one core costs, and where the time goes. None of the

@@ -126,7 +126,7 @@ Battery charged, cable straight into the Mac. It names the package and the FM-1,
 | No line "What plays" | Not the living band: still the release |
 | "What plays", but no UNDER THE SOFA under "Highest load" | An earlier build of this branch |
 | Both, 24 lines | **An ordinary candidate,** the first or the second |
-| Both, 49 lines | A measuring build |
+| Both, 49 lines (60 since [this](../performance/README.md)) | A measuring build |
 
 **Which of the two?** With a new tune playing, hold GLO and tap SEQ. "Keeps these 8 bars" is the second. "Keeps this loop" is the first, or an old tune.
 
@@ -207,7 +207,7 @@ MASTER low, then up. Speaker first, then headphones.
 ~/Development/zoomies/app/build/midi/bin/python base/tools/fm1_remote.py log
 ```
 
-The recorder reads it by itself at the start, after a gap and at the end. A short dip about ten seconds after you stop touching things is it saving, and expected.
+The recorder asks for it when you type `log`. (It used to by itself, and each time the FM-1 forgot its longest gap.) A short dip about ten seconds after you stop touching things is it saving, and expected.
 
 ## 6. Is it any good? Twenty to thirty minutes, or more
 
