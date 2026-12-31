@@ -26,7 +26,10 @@ The copy has the tune, the sound, the key, who is asleep. It has not: echoes and
 yarn in the air, where in the song you were. A short sound recording has those.
 Needs mido and python-rtmidi, and the FM-1 to itself: close the website, the DAW and any other program that talks to it."""
 import argparse
+import contextlib
 import datetime
+import faulthandler
+import gc
 import hashlib
 import io
 import json
@@ -42,6 +45,7 @@ import tempfile
 import threading
 import time
 import tomllib
+import traceback
 import zipfile
 import zlib
 from pathlib import Path
@@ -56,6 +60,7 @@ LOG = b"\xF0\x7D\x4C\x47"                        # asks for the log (base/device
 FEWER, CORES, PLAYS, BOXES, HIGHEST, LATE, MISSED = 3, 4, 6, 7, "Highest load", "Blocks too late", "Requests missed"
 WHEN, LEFT_OUT, SAVES = "Too late, by when", "Left out, by when", "Saves"        # a measuring build's (app/load.h)
 MARKS = {"c": "a click", "w": "another world", "k": "knobs", "s": "a save", "m": "a clock or notes from outside", "x": "the cable"}
+CLOSING = 5.0                                    # seconds a port may take to close. After that it never will
 LONGEST_LOG = 64 << 20                           # bytes: weeks of readings. Then it stops, and says so
 KEYS = "C C# D D# E F F# G G# A A# B".split()
 MOODS = "MOODY MIDNIGHT SPOOKY SUNNY COZY".split()       # (app/vibes.h MOOD_NAME)
@@ -128,12 +133,51 @@ def not_there(backend, port):
     return (f"no MIDI port has {port!r} in its name" if port else "no FM-1 on USB") + ". Is it on, and is the cable one that carries data?"
 
 
+def close_input(port):
+    """instead of mido's Input._close, which can hang for good: python-rtmidi waits in close_port for the message that is just coming in, and that waits for Python, which
+    close_port keeps to itself. mido takes its callback off first, but puts another on. So: off, a moment for the one that is on its way, and then nothing needs Python any more"""
+    rt = port._rt
+    held = gc.get_referents(rt)          # (cancel_callback frees what that last one still uses, and Python crashes. So it is kept until the port is shut)
+    rt.cancel_callback()
+    time.sleep(0.05)
+    rt.close_port()
+    rt.delete()
+    del held
+
+
+def careful_ports():
+    """from now on every MIDI input in this program is closed that way, whoever opened it (base/tools does, too). ImportError: no python-rtmidi"""
+    from mido.backends import rtmidi
+    rtmidi.Input._close = close_input
+
+
+@contextlib.contextmanager
+def bounded():
+    """for closing a port: if it takes longer than CLOSING, the program ends there and then (exit code 1), and says where it was. Not Python's doing, so it works when Python is stuck"""
+    faulthandler.dump_traceback_later(CLOSING, exit=True, file=sys.__stderr__)
+    try:
+        yield
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+
+
+def leave(code):
+    """the end of the program, with ports open or not: the system takes them back. Python's own end would close them first, and could hang"""
+    for f in (sys.stdout, sys.stderr):
+        try:
+            f.flush()
+        except (OSError, ValueError):    # (its window is gone)
+            pass
+    os._exit(code)
+
+
 def connector(a):
     """-> a function that finds the FM-1 (or the simulator). Once found, only its own port is asked again"""
     if a.serve_cmd:
         return lambda: C.ServeLink(a.serve_cmd)
     try:
         backend = C.INST.MidoBackend()
+        careful_ports()
     except ImportError:
         raise SystemExit("needs mido and python-rtmidi (pip install mido python-rtmidi)")
     port = [a.port]
@@ -301,11 +345,21 @@ class Session(Watch):
             if not self.take(line):
                 return False
 
+    def close(self):
+        """only to look for it again. All there is so far is summed up first, because this can be the end (bounded)"""
+        if self.link:
+            with contextlib.suppress(OSError, ValueError):       # (a summary that can't be written is no reason to stop)
+                summary(self.at)
+                sys.stdout.flush()
+            with bounded():
+                super().close()
+        self.link = self.c = None
+
     def lost(self, why):
         """-> True: it is back. None: q, meanwhile"""
-        self.close()
         self.write("gap", why=str(why))
-        print(f"  lost it ({why}). Looking again. Notes still count")
+        print(f"  lost it ({why}). Looking again. Notes still count\n  (If this stops by itself now, the MIDI driver hung. Nothing is lost. For Claude: Read the FM-1 session in {self.at})")
+        self.close()
         for w in self.waits:
             if not self.wait(w):
                 return None
@@ -325,7 +379,7 @@ class Session(Watch):
             try:
                 self.open()
             except LOST as e:
-                self.close()
+                self.c = None            # (not closed: see end)
                 return f"never found: {e}"
             due = time.monotonic()
             while minutes is None or time.monotonic() - self.out.t0 < minutes * 60:
@@ -348,13 +402,13 @@ class Session(Watch):
             return "Ctrl-C"
 
     def end(self, how):
+        """the log's last line. The port stays open: closing it can hang, and there is a summary to write. The end of the program closes it (leave)"""
         if self.c and self.log:
             try:
                 self.write("crash report", lines=crash_report(self.link))
             except LOST:
                 pass
         self.write("end", how=how)
-        self.close()
         self.out.close()
 
 
@@ -844,10 +898,8 @@ def record(a):
         try:
             C.Client(first, timeout=1.0, tries=2).hello()
         except LOST as e:
-            try:
+            with bounded(), contextlib.suppress(Exception):              # (what is gone can't be closed)
                 first.close()
-            except Exception:            # (what is gone can't be closed)
-                pass
             raise C.CompanionError("silent", f"something answers, but not as Zoomies does ({e}). Another firmware, or an old one? base/tools/fm1_install.py --info "
                                    "says what it is") from None
     at = new_folder(a.to, a.name)
@@ -882,7 +934,7 @@ def record(a):
             print(f"\nTo hand it over, paste this to Claude:\n\n  Read the FM-1 session in {at}: summary.md, then log.jsonl. docs/performance/README.md says what the numbers mean. What does it show, and what doesn't it?\n", flush=True)
     except OSError:                                      # (its window is gone)
         pass
-    return 0 if how in ("you ended it", "Ctrl-C", "the time was up") else 1
+    leave(0 if how in ("you ended it", "Ctrl-C", "the time was up") else 1)          # (from here: on the way back the port would be closed)
 
 
 def whole(c, i):
@@ -903,20 +955,26 @@ def boxes_state(c, params):
 
 
 def backup(a):
-    """everything is read before anything is written, so what stops halfway leaves no folder"""
+    """everything is read before anything is written, so what stops halfway leaves no folder. The port is closed last: that can hang"""
     link = connector(a)()
     try:
-        c = C.Client(link)
-        h, files = c.hello(), c.files()
-        params = c.params()
-        vibes, state = vibe_names({"params": params}), boxes_state(c, params)
-        boxes, shut = [f for f in files if f["index"]], [f for f in files if f["index"] and not f["flags"] & C.F_WRITE]
-        good = [(f, whole(c, f["index"])) for f in files if f["size"] and f not in shut]
-        odd = [(f, whole(c, f["index"])) for f in shut if f["size"]]
-        after = boxes_state(c, params)
-        seen = [(f["name"], f["size"], f["flags"]) for f in c.files()]
+        return backup_of(link, a)
     finally:
-        link.close()
+        sys.stdout.flush()
+        with bounded():
+            link.close()
+
+
+def backup_of(link, a):
+    c = C.Client(link)
+    h, files = c.hello(), c.files()
+    params = c.params()
+    vibes, state = vibe_names({"params": params}), boxes_state(c, params)
+    boxes, shut = [f for f in files if f["index"]], [f for f in files if f["index"] and not f["flags"] & C.F_WRITE]
+    good = [(f, whole(c, f["index"])) for f in files if f["size"] and f not in shut]
+    odd = [(f, whole(c, f["index"])) for f in shut if f["size"]]
+    after = boxes_state(c, params)
+    seen = [(f["name"], f["size"], f["flags"]) for f in c.files()]
     unread = getattr(a, "unread", False)
     out, bad = [f"{h['name']} {h['app_version']} ({h['identity']})"], []
     names = ", ".join(f["name"] for f, _ in odd)
@@ -1026,4 +1084,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        code = main()
+    except Exception:                    # (said here, not by Python's own end: see leave)
+        traceback.print_exc()
+        code = 1
+    leave(code)

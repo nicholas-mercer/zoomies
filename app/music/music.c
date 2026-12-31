@@ -539,7 +539,7 @@ static void forget(music_t *m)           /* what is in the air, and what you wer
     for (i = 0; i < MUS_WAITS; i++)
         m->wait[i].live = 0;
     m->nheard = m->nbefore = 0;
-    m->reply = m->his = 0;
+    m->reply = m->his = m->just = 0;
     m->aired.any = 0;
     m->puts.in = m->puts.out = 0;
 }
@@ -1168,7 +1168,7 @@ void music_clear_air(music_t *m)
         m->aired.keep[i] = m->keep[i];
         m->keep[i] = 0;
     }
-    m->reply = m->his = 0;
+    m->reply = m->his = m->just = 0;
     for (i = 0; i < MUS_BOUNCES; i++)
         m->bounce[i].live = 0;
     for (i = 0; i < MUS_WAITS; i++)
@@ -1219,7 +1219,10 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
     }
     *b = (bounce_t){.live = 1, .deg = (uint8_t)key, .vel = (uint8_t)(vel * 7u / 8u), .from = step, .to = step + HOPS[0]};
     m->drop[step % MUS_STEPS] = (uint8_t)key;
-    m->keep[step % MUS_STEPS] = MUS_KEEP + 1u;   /* the first time round is this one */
+    /* This step's own turn isn't a time round: the key has just sounded. It still counts one down if it is to come. Most often it has been already, being thought of
+     * MUS_AHEAD early, and then the next one is the first */
+    m->keep[step % MUS_STEPS] = (int32_t)(m->step - step) > 0 ? MUS_KEEP : MUS_KEEP + 1u;
+    m->just |= BIT(step % MUS_STEPS);
     m->his &= ~BIT(step % MUS_STEPS);
     m->reply &= ~BIT(step % MUS_STEPS);  /* (yours goes over his) */
     m->aired.any = 0;
@@ -1290,7 +1293,7 @@ static void learn(music_t *m)            /* it is his now: the tune, and home. W
     m->at[PAT_TUNE] = (uint8_t)(m->step % 16u % m->len[PAT_TUNE]);
     m->mine = 1;
     m->learn_t = m->now;
-    m->reply = m->his = 0;
+    m->reply = m->his = m->just = 0;
     m->puts.in = m->puts.out = 0;        /* (what they went into is gone) */
     for (i = 0; i < MUS_STEPS; i++)
         m->keep[i] = 0;                  /* (it is in the tune now, not over it) */
@@ -1344,6 +1347,8 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
     }
     if (!m->keep[k])
         return;
+    if (m->keep[k] <= MUS_KEEP)
+        m->just &= ~BIT(k);              /* (round once, or as good as) */
     if (m->keep[k] <= MUS_KEEP && !building && !(used >> m->drop[k] & 1u) && notes < 2u) {
         uint32_t his = m->reply >> k & 1u && m->step - m->reply_step < MUS_STEPS;
         later(m, t, EV_NOTE, NWHO, m->drop[k], 0, his ? 102u : 60u + m->keep[k] * 8u, pan_of(k), YARN_LEN);

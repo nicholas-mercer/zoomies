@@ -9,6 +9,7 @@
 #include "../app/play.h"
 
 static int fails;
+static uint32_t returned, returns;
 static uint32_t every = 1, quarter;      /* which of the slow computers: they take the longest */
 #define NEED(ok, ...) do { if (!(ok) && fails++ < 15) { printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
@@ -389,19 +390,96 @@ static void storms(void)
     }
 }
 
+/* What is thrown comes round two bars on: from a white key, the cable or the jack; slow and fast; by our own clock or somebody's; whenever in a block or a step
+ * the key goes down. In time, too. PLAY in between only makes it wait. A Start from outside begins everything again, and what hung in the air is gone, as ever */
+static void round_again(uint32_t how, double bpm, uint32_t clock, uint32_t seed)
+{
+    static music_t bare;
+    uint32_t step, k, key, b, there = 0, quiet_ = 0;
+    double from, took;
+    begin(seed, 64);
+    mus.zoom = 50;
+    visit.who = 0;
+    ms = 0;
+    next_tick[0] = next_tick[1] = 0;
+    play_tempo((uint32_t)(bpm * 10.0));
+    clock ? lead(PORT_USB, bpm, 600.0 / bpm + seed * 0.0061, 0) : quiet(600.0 / bpm + seed * 0.0061);
+    key = seed * 7u % 16u;
+    if (how)
+        play_visit(on_pkt(0, music_note(&mus, (int32_t)key) + 24u, 100), how == 1u ? PORT_USB : PORT_TRS);     /* (two octaves up: never ours coming back) */
+    else
+        play_ask(CMD_DROP, key);
+    block();
+    ms += 256000.0 / 44100.0;
+    if (!mus.nheard)
+        return;                          /* (it was his own note, coming back) */
+    step = mus.heard[mus.nheard - 1u].step;
+    k = step % MUS_STEPS;
+    bare = mus;                          /* what the tune would play there by itself */
+    bare.keep[k] = 0;
+    while (bare.step <= step + MUS_STEPS) {
+        uint32_t was = bare.step, i;
+        bare.nev = 0;
+        music_tick(&bare);
+        for (i = 0; was == step + MUS_STEPS && bare.step != was && i < MUS_WAITS; i++)
+            quiet_ |= bare.wait[i].live && bare.wait[i].kind == EV_NOTE && bare.wait[i].who != NWHO && bare.wait[i].n == mus.drop[k];
+    }
+    quiet_ |= bare.charge == CHARGE_BUILD;
+    from = ms - (double)(int32_t)(mus.now - step * MUS_TICKS) * 625.0 / bpm;
+    for (b = 0; b < 6000u && mus.step <= step + MUS_STEPS; b++) {
+        clock ? lead(PORT_USB, bpm, 0.0058, 0) : quiet(0.0058);
+        if (seed % 3u == 0u && !clock && b == 60u) {             /* a nap in the middle */
+            uint32_t now;
+            play_ask(CMD_PLAY, 0);
+            quiet(0.1);
+            now = mus.now;
+            quiet(0.5);
+            NEED(mus.now == now && mus.keep[k] == MUS_KEEP, "napping, and it goes on fading");
+            from += 600.0;
+            play_ask(CMD_PLAY, 1);
+        }
+    }
+    there = mus.rang == k && (int32_t)(mus.rang_t - (step + MUS_STEPS) * MUS_TICKS) >= 0 && mus.rang_t - (step + MUS_STEPS) * MUS_TICKS < MUS_TICKS;
+    NEED(there || quiet_, "way %u, %.0f bpm, clock %u, seed %u: two bars on, and it isn't there", how, bpm, clock, seed);
+    took = ms - from + MUS_AHEAD * 625.0 / bpm;
+    NEED(clock || fabs(took - 480000.0 / bpm) < 12.0 + 480000.0 / bpm * 0.002 + (seed % 3u ? 0.0 : 15.0),    /* (somebody else's is steered to, so only ours has a length) */
+         "way %u, %.0f bpm, clock %u, seed %u: back after %.0f ms, not %.0f", how, bpm, clock, seed, took, 480000.0 / bpm);
+    returned += there;
+    returns++;
+}
+static void round_and_round(void)
+{
+    static const double BPM[3] = {40, 124, 220};
+    uint32_t how, i, clock, seed;
+    for (i = 0; i < 3u; i++)
+        for (how = 0; how < 3u; how++)
+            for (clock = 0; clock < 2u; clock++)
+                for (seed = 1; seed <= 9u; seed++)
+                    round_again(how, BPM[i], clock, seed);
+    begin(5, 64);
+    quiet(4.0);
+    play_ask(CMD_DROP, 5);
+    quiet(0.2);
+    NEED(music_aloft(&mus, 0) == 1u && mus.just, "thrown, and it doesn't hang");
+    play_led(0xFA, PORT_USB);
+    NEED(!music_aloft(&mus, 0) && !mus.just, "a Start, and it still hangs");
+    NEED(returns > 150u, "hardly a note counted (%u)", returns);
+    printf("  thrown at 40 to 220, three ways in, two clocks: %u of %u back two bars on, and in time; the rest where the tune has it or he is coming\n", returned, returns);
+}
+
 /* midi_test    all of it
- * midi_test N  one part of it, 0 .. 3, 8 or 9: tests/run_sound.sh has them side by side. 4 .. 7: a quarter of part 0 */
+ * midi_test N  one part of it, 0 .. 3, 8, 9 or 10: tests/run_sound.sh has them side by side. 4 .. 7: a quarter of part 0 */
 int main(int argc, char **argv)
 {
-    static void (*const PARTS[6])(void) = {slow_computers, unplugged, clocks_in, asking, visitors, storms};
+    static void (*const PARTS[7])(void) = {slow_computers, unplugged, clocks_in, asking, visitors, storms, round_and_round};
     uint32_t i, which = argc > 1 ? (uint32_t)atoi(argv[1]) : 99u;
     if (which >= 4u && which < 8u) {
         every = 0;
         quarter = which & 3u;
         which = 0;
-    } else if (which == 8u || which == 9u)
+    } else if (which >= 8u && which <= 10u)
         which -= 4u;
-    for (i = 0; i < 6u; i++)
+    for (i = 0; i < 7u; i++)
         if (argc < 2 || which == i)
             PARTS[i]();
     if (fails)
