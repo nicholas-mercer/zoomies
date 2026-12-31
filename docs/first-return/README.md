@@ -146,7 +146,15 @@ version on the Play page:
 6.
 ```
 
-**No result yet.**
+### Played on 31 December 2026
+
+The owner's FM-1, the test build of `75e7b01` (`zoomies.fwsc` sha256 `aad74189…4e66`), ten minutes in BIG ROOM, BLACK FUR, RUST CLAWS, SUNBEAM and 3 AM. FX, pets in and out of bed, several drops, the knobs of every page.
+
+- **What they said:** all fine, sounding much better than before, and nothing wrong but a few clicks
+- **What the FM-1 said:** highest load 81%, no voice taken away, both cores on, no crash. 12 blocks too late. All 11 clicks they marked have one, to within the five seconds between readings
+- **Likely saves,** as [measured before](../performance/README.md): interrupts were off for up to 17.4 ms. This build doesn't say when it saves, so it isn't shown here
+- **Not answered yet:** the numbered questions above, one by one. "All fine" isn't counted as a yes to any of them
+
 
 ## What comes of it
 
