@@ -9,7 +9,7 @@ import { createInterface } from "node:readline";
 const root = new URL("..", import.meta.url).pathname, site = `${root}app/build/site`;
 const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLink, howItGoes } = await import(`${site}/js/look.js`);
 const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
-const { crc32, frame, FILES } = await import(`${site}/companion/companion.js`);
+const { crc32, frame, decode, FILES } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
 const read = (f) => new Uint8Array(readFileSync(f));
 await looker(readFileSync(`${site}/emu/app.wasm`));
@@ -92,6 +92,23 @@ for (const [what, data, why] of [["damaged", flip, WHY[4]], ["cut short", b.slic
     bytes = said();
   } catch (e) { why = e.message; }
   check("in the browser, asked before its first sound: it answers, and plays on", sum > 0 && bytes > 250, why || `${sum}, ${bytes}`);
+  // and given something before its first sound: one to play and one for box 3, as from the Play page
+  const w = (await WebAssembly.instantiate(readFileSync(`${site}/emu/app.wasm`), { wasi_snapshot_preview1: bare({ fd_prestat_get: () => 8 }), env: bare({}) })).instance.exports;
+  const p32 = (v) => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24], tell = (body) => { const f = frame(FILES, body); new Uint8Array(w.memory.buffer, w.web_sx_in_buf(), f.length).set(f); w.web_sx_in(f.length); };
+  const give = (i, d) => { tell([3, i, 0, ...p32(d.length), ...p32(crc32(d))]); tell([4, i, 0, ...p32(0), ...d]); w.web_sx_out_clear(); tell([5, i, 0]);
+    return decode(new Uint8Array(w.memory.buffer, w.web_sx_out_buf(), w.web_sx_out_len()).slice()).body[1]; };
+  w._initialize?.();
+  w.web_boot();
+  const [one, two] = ours.map((o) => o.bytes);
+  let said2 = [], stored = [], loud = 0;
+  why = "";
+  try {
+    said2 = [give(0, one), give(3, two)];
+    for (let k = 0; k < 700; k++) { w.web_render(128); loud = Math.max(loud, ...new Float32Array(w.memory.buffer, w.web_out_l(), 128)); }
+    for (let o = 0; o < w.web_nobj(); o++) { const n = w.web_store_len(o); if (n > 0) stored.push(Buffer.from(new Uint8Array(w.memory.buffer, w.web_store(o), n).slice())); }
+  } catch (e) { why = e.message; }
+  check("given a creation and a box before its first sound: both taken, the box is in what the browser keeps, and it plays", String(said2) === "0,0" && loud > 0
+    && stored.some((b) => b.includes(Buffer.from(two.slice(8, -4)))), why || `${said2}, ${loud}, ${stored.length}`);
 }
 
 // in a link
