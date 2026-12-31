@@ -16,7 +16,7 @@ In *Keep and share* on the Play page, under "Save or send", for "Zoomies on this
 - Less than two minutes yet: the button gives what there is, and says how long it is.
 - Switched off, or "An FM-1 over USB" chosen: the button isn't there. The FM-1 gets its own sentence, below.
 - Muted: it still keeps what the instrument plays, and says so beside the button.
-- The file: WAV, 16 bits, stereo, 44,100 a second. About 21 MB for two minutes. The name follows the creation's: `sleepy-mittens.wav`.
+- The file: WAV, 16 bits, stereo, at the rate the sound really runs at ([how it's made](#what-the-file-is)). About 21 MB for two minutes at 44,100 a second, 23 MB at 48,000. The name follows the creation's: `sleepy-mittens.wav`.
 
 ## How
 
@@ -25,19 +25,45 @@ Nothing in `base/` changes. Its page already calls an app's own part with the in
 | New or changed | What it does |
 | --- | --- |
 | `app/web/emu/app_worklet.js` | A second node that only listens: it passes on what it hears, a block at a time |
-| `app/web/emu/app.js` | `attach({ node, ac })`: connects it, and keeps the last two minutes going round as 16-bit samples |
+| `app/web/emu/app.js` | `attach({ node, ac })`: connects it, and keeps the last two minutes going round as 16-bit samples, made [as below](#what-the-file-is) |
 | `site/js/emu-port.js` | Hands the page around it a `take()` with the `zoomies-on` event, beside the MIDI pair it hands over now |
 | `site/js/play.js`, `site/pages/play.html` | The button, the words, a WAV header, the `download()` that is there |
 
 **What must stay true**
 
 - `take()` answers with a copy: `{ rate, frames, left, right }` or nothing. It changes nothing, and the music doesn't stop.
-- The rate in the header is the audio context's own, not one assumed.
-- Memory is set aside once, about 21 MB. Switching off lets go of it.
+- The ring's length and the header both go by `ac.sampleRate`, read when it starts. The page asks for 44,100, and a browser or a sound card may give something else.
+- The ring is set aside once: rate x 120 x 4 bytes. Switching off lets go of it.
 - If the second node can't start, the instrument plays as before and the button isn't there.
 - Nothing leaves the computer, and no microphone is asked for. Nothing is written until the button is pressed.
 
-**If listening costs too much:** the instrument is exact enough to play a session again from its log of buttons, keys and knobs. A minute with 309 of them came out with none of 2,646,016 samples different, in about a second. But the log hasn't got notes from MIDI, creations that were opened, or what was in the boxes at the start. So it is the second choice, and a very good test.
+### What the file is
+
+The page's sound is 32-bit floating point. The file is 16-bit whole numbers. So **the file can't be the same as the sound to the sample,** and nothing may call it lossless. It is the sound after this, and nothing else:
+
+| | |
+| --- | --- |
+| Each sample | `x` that isn't a number becomes 0. Held to -1..1. Then `round(x * 32767)`, halves away from zero, as signed 16 bits, low byte first |
+| What that costs | Up to half a step, 1/65,534 of full. No dither: written down, so that it is a choice. Louder than full is clipped, and how many samples were is counted and can be asked for |
+| Channels | Two, left then right. One coming in is written to both. More than two isn't expected: then there's no button |
+| Rate | `ac.sampleRate`, not converted. The same number in the header, and in bytes a second (rate x 4) |
+| Length | Whole frames. The header's two sizes are worked out from them |
+| If a block didn't arrive | It is silence of the same length, and the page says there's a gap. Never closed up |
+
+### What it costs
+
+The ring is the smallest part of it. At 44,100, in round numbers:
+
+| | |
+| --- | --- |
+| All the time | The ring, 21 MB (23 MB at 48,000) |
+| While saving | A copy of the ring, so that playing can go on over it, and the file made from that: **up to three times as much, about 64 MB,** for a moment. Building the file in pieces for a `Blob`, straight from the copy, saves a third. On top comes what the browser keeps until the link to the file is let go of: today that is a minute (`download()` in `play.js`), and it should be shorter here |
+| Messages | The audio thread works in blocks of 128 frames: 344 a second. A message for each makes garbage there, and that is what stutters. So gather 2,048 to 4,096 frames, hand the buffer over instead of copying it, and use a few buffers in turn. Shared memory would need headers the site doesn't send |
+| When the page is busy | Messages queue up, and the queue is memory too. It has a limit; beyond it is a gap, as above |
+
+Measure these on a phone before the button goes in: the most memory while saving, and the longest wait in the audio thread, with and without it.
+
+**If listening costs too much:** the instrument is exact enough to play a session again from its log of buttons, keys and knobs. A minute with 309 of them came out with none of 2,646,016 samples different (floating point against floating point, at 44,100, before any file), in about a second. But the log hasn't got notes from MIDI, creations that were opened, or what was in the boxes at the start. So it is the second choice, and a very good test.
 
 ## Tests
 
@@ -46,7 +72,10 @@ Nothing in `base/` changes. Its page already calls an app's own part with the in
 | The header, the length, left and right the right way round, loudest and quietest values | `tests/play_test.mjs` |
 | Nothing yet, half a minute, and round past two minutes: the right end of it, in order | the same |
 | Off, an FM-1 chosen, no second node: no button, and no error | the same |
-| **What is in the file is what the instrument gave out**, sample for sample, for ten seconds of a scripted session | a new one, with the built `app.wasm` |
+| **What is in the file is what the instrument gave out, after the conversion above:** ten seconds of a scripted session, converted on their own by the test, and every 16-bit number the same | a new one, with the built `app.wasm` |
+| The conversion alone: 0, both ends, just past them, half a step either side, not a number | the same |
+| 44,100 and 48,000: ring, header and length go by the rate given | the same |
+| A block that never came: silence of its length, and it says so | the same |
 | The instrument's page builds with the app's own part in it | `tests/site_test.py` |
 
 By hand, once each in Chrome, Safari and Firefox and on one phone: five minutes of playing with it on, listening for stutter; then save, and open the file in something else.
@@ -63,7 +92,8 @@ It is an audio input to a computer over USB already (`base/README.md`, "USB audi
 
 ## Done when
 
-- The tests pass, and the sample-for-sample one is in CI.
+- The tests pass, and the one that compares every 16-bit number is in CI.
+- The most memory while saving, and what listening costs the audio thread, are written down here for one computer and one phone.
 - Three browsers and a phone have been listened to, and the result is written down here.
 - In the exercise, people say what the file is and what the link is without mixing them up. If not, the words change first.
 

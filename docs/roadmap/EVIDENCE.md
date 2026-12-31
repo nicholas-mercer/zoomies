@@ -91,8 +91,8 @@ Read on [MDN](https://developer.mozilla.org/en-US/docs/Web/API) on 31 December 2
 
 | | Keeps | Leaves out | Needs |
 | --- | --- | --- | --- |
-| **Listening to the page's own sound** (step 2) | What was heard: timing, MIDI notes, opened creations | What came before it was listening | A second audio node. No permission. Memory: about 10.6 MB a minute |
-| Playing the session again | The same, sample for sample, very fast | MIDI notes, opened creations, boxes from before: the log hasn't got them | More in the log, and that log is fm1-base's |
+| **Listening to the page's own sound** (step 2) | What was heard: timing, MIDI notes, opened creations | What came before it was listening | A second audio node. No permission. Memory: about 10.6 MB a minute at 44,100, more while saving |
+| Playing the session again | The same, sample for sample before it is made into a file, very fast | MIDI notes, opened creations, boxes from before: the log hasn't got them | More in the log, and that log is fm1-base's |
 | Rendering a creation afresh | A clean version of any length | **Your performance.** It's another one, by the same pets | No permission. A length to choose |
 | [MediaRecorder](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder) | What was heard | Exactness: the format is the browser's choice, and MDN promises none | Little code |
 | An FM-1 over USB, any recorder | What came out, at MASTER | The computer's own sound | A recorder. **Untried with Zoomies** |
@@ -105,7 +105,7 @@ A creation is the instrument and where it had got to. A recording is one time it
 | From code and tests | Only by playing or watching |
 | --- | --- |
 | That the return is missing, and mended | Whether it's heard as yours, and which of the two ways is nicer |
-| That a sound file is exact | Whether anybody wants one, and tells it from a link |
+| That a sound file is the sound, turned into 16 bits as written down | Whether anybody wants one, and tells it from a link |
 | What HOME can take back | Whether people are afraid, and what they reach for |
 | That an ending lands on the beat | Whether it feels like one |
 | How much a knob changes | Whether it can be heard, and whether it matters |

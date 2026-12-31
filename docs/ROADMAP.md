@@ -37,7 +37,7 @@ When it does come back it has the tune's own voice at the tune's own loudness. W
 - **There already:** links, files, boxes, MIDI. None can be played to somebody who hasn't got Zoomies open.
 - **Smallest slice:** one button in *Keep and share*, for the browser version. On an FM-1: a paragraph about recording it over USB, once somebody has tried it.
 - **Concepts:** one, that a sound file is what you heard, and a creation is something you can go on playing. **Buttons:** one, on the website. **Pages:** none.
-- **Done when:** the file is, sample for sample, what the instrument played. **Stop when** it makes the sound stutter on an ordinary computer or phone.
+- **Done when:** the file is what the instrument played, turned into 16 bits [in one written-down way](roadmap/2-TAKE-THE-SOUND-WITH-YOU.md#what-the-file-is) and nothing else. **Stop when** it makes the sound stutter on an ordinary computer or phone.
 - **The owner decides:** whether the page may keep the last two minutes in memory from the moment it's switched on. My advice is yes: you only know it was good afterwards.
 
 ### 3. I can try things and get back
@@ -67,7 +67,7 @@ When it does come back it has the tune's own voice at the tune's own loudness. W
 | | New to learn, press or find | Source | Saves and load | Shown by |
 | --- | --- | --- | --- | --- |
 | 1 | Nothing | `music.c`, `room.h` | Neither changes | A new test that fails without it; blind listening; an FM-1 |
-| 2 | One idea, one button on the website | `app/web/emu/`, `site/` | Neither; about 21 MB in the browser | A sample-for-sample test; three browsers, a phone |
+| 2 | One idea, one button on the website | `app/web/emu/`, `site/` | Neither; in the browser about 21 MB, and three times that while saving | A test of every 16-bit number; three browsers, a phone |
 | 3 | Nothing new to press; HOME takes back more | `turn()`, `undo()` in `app.c` | No format change; undo's one slot is in RAM | `undo.txt`, `recovery.txt`; the exercise |
 | 4 | One thing PLAY does while the dog is coming | `play()`, `charge()` in `app.c`; `music.c` | No format change; a landing must cost no more than today's drop | On the beat, with every clock; people |
 | 5 | Nothing | `vibes.h`, `sound.c`, `note_of()` | **May change kept creations.** Load read on an FM-1 if sound is added | The lab's knob table; blind listening |
