@@ -107,6 +107,7 @@ typedef struct {
     aired_t aired;
     uint32_t his, rang;                  /* whose yarn hangs there, a bit each: 1 Pancake's answer, for as long as it hangs. rang: which step's sounded last .. */
     uint32_t rang_t;                     /* .. and when */
+    uint32_t just;                       /* thrown, and not been round yet, a bit each: for the screen. How long one hangs is keep's business */
     uint32_t reply, reply_step, learn_t; /* the steps where his last answer hangs, a bit each; when it starts; when a tune of yours became his */
     uint32_t treat_t, fix_t, bat_t, chord_t, lit_t, slam_t, zed_t, g_t, g_for;   /* when: yarn; Zed put a step back; a step changed; a chord; the last note; .. */
     int8_t g_semi;
@@ -136,6 +137,10 @@ void music_leash(music_t *m, uint32_t pat, uint32_t n);
 uint32_t music_most(uint32_t pat);               /* the longest it can be */
 void music_drop(music_t *m, uint32_t key, uint32_t vel);         /* a white key: sounds now, bounces, hangs in the air a while. Into what is caught it goes for good */
 uint32_t music_aloft(const music_t *m, uint32_t his);    /* yarn that still goes round, and will fade: yours, or his answer */
+static inline int music_you(const music_t *m, uint32_t s)         /* step s: yours, thrown just now, and not been round yet */
+{
+    return m->keep[s] && (m->just >> s & 1u) && !(m->his >> s & 1u) && m->now - m->treat_t < 144u;
+}
 void music_clear_air(music_t *m);                /* all of that, gone, as if never thrown: he forgets he heard it, too */
 void music_air_back(music_t *m);                 /* .. and back, where nothing else hangs by now */
 uint32_t music_rings(const music_t *m, uint32_t n);      /* the last n of puts, as they can be seen and heard: two into one step are one */

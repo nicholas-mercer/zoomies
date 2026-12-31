@@ -677,7 +677,7 @@ static void middle_room(const view_t *w)
             hoop(x, y, big, his ? v->yarn : C_WHITE, v->ground);
             if (up && m->rang == s && m->now - m->rang_t < 12u)
                 dot(x, y, big + 1, C_WHITE);             /* full: it sounds */
-            if (!his && m->keep[s] > MUS_KEEP && m->now - m->treat_t < 144u)
+            if (music_you(m, s))
                 centred(x < 14 ? 14 : x, AT(y > 66 ? y - 16 : y + 10, UI_TEXT), &UI_TEXT, "you", C_WHITE);
         }
     }
