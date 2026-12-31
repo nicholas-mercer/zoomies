@@ -1,6 +1,18 @@
 # PAWS ON in time
 
-**An experiment, 31 December 2026, from `main` at `e5f0f14` (1.7.2-beta1). It isn't in Zoomies.** `app/` has not changed by a letter. Nobody has listened to it yet, and no FM-1 has run it.
+**In 1.8.0-beta1, 31 December 2026, and switched off until you press FX on the PAWS ON page.** Without that, every sample and MIDI message is 1.7.2-beta1's. No FM-1 had run it when it came out, and nobody has done the listening page yet. How to play it: [the manual](../MANUAL.md#in-time-with-the-music).
+
+## Which button
+
+| Press | What happens |
+| --- | --- |
+| FX, FX | PAWS ON, as it always was: WOBBLE, SHINE, BLOOM, PUMP |
+| FX again | IN TIME. White 1 to 4 are PULSE, 5 to 8 SWELL. A key that is held is let go of |
+| FX again | NOT IN TIME: WOBBLE and SHINE |
+| Black key 11 held, then FX | The same switch |
+| HOME, or another page's button | Out. It's still in time when you come back, until you switch off |
+
+The owner chose this on 31 December 2026, over giving PULSE and SWELL the keys for good. FX went from PAWS ON to SPACE before. Holding FX there no longer changes whose notes count; it does everywhere else.
 
 ## Listen first
 
@@ -8,7 +20,7 @@
 python3 tools/timed/listen.py && open app/build/timed/listen/index.html
 ```
 
-Ten pairs, about ten minutes. In each, the same tune and the same hands, and only the gesture differs: the one there is, or one that knows where the beat is. The page doesn't say which. It asks which one sounds meant, which answers the hand soon enough, and which you'd rather have. Copy your answers, then open `key.html`.
+Ten pairs, about ten minutes. In each, the same tune and the same hands, and only the gesture differs: one that goes by itself, or one that knows where the beat is. The page doesn't say which. It asks which one sounds meant, which answers the hand soon enough, and which you'd rather have. Copy your answers, then open `key.html`.
 
 Both of a pair are brought to the same loudness, with one gain for the whole clip. "Untouched" is as it came. The gains and the exact command for each clip are in `key.html`. Seeds are 15001 to 15010, in order: none was picked.
 
@@ -52,11 +64,11 @@ A bar is 16 steps, and a beat 4, counted by the music itself (`mus.now` in `app/
 
 **A clock from outside has no bars in it.** Only Start says where one begins. Join a drum machine that is already running, and SWELL arrives on Zoomies' bar line, which may be the machine's second beat.
 
-**The screen says nothing about when.** In the experimental build the names are PULSE and SWELL, and that's all. In the listening page the times of each press are written beside it.
+**The screen says nothing about when.** The names are PULSE and SWELL, and that's all. In the listening page the times of each press are written beside it.
 
 ## How it is made
 
-[timed.h](../../tools/timed/timed.h) is all of it: 80 bytes, no buffer, worked out where the four gestures are. It moves the same settings, and never past where the four can already put them. [build.py](../../tools/timed/build.py) copies `app/`, puts it in, and stops if a line it changes isn't there exactly once. In that copy PULSE is on WOBBLE's keys and SWELL on SHINE's. That is only so there is something to press. It isn't a proposal: which key, if any, is for later.
+[timed.h](../../app/sound/timed.h) is all of it: under a hundred bytes, no buffer, worked out where the four gestures are. It moves the same settings, and never past where the four can already put them. `snd_timed()` says which are in time, and `play.h` tells it where the music is.
 
 ## Checked, on a computer
 
@@ -71,38 +83,33 @@ python3 tests/timed_test.py
 | Cancelled | Let go at some 40 places around a bar line: it never goes on by a hair, and it is home. A press of 0.7 ms too |
 | Clocks | 12 presses with 4 ms of jitter, half with the clock lost on the way; one taking over; Start, Stop, Continue |
 | Every place | One, the other, both, and all four together: loudest peak 0.81, at most 0.4 dB louder than without, no steps, and afterwards the very numbers the knobs alone give |
+| FX | Pressed in the middle of one, either way: the first goes home without a step, and the next press is the other kind |
 | The panel | Every way out in the table above, but the window's focus. That is tested for the released gestures (`tests/play_test.mjs`), and is a key let go of |
 | Files | Read over USB with both held: the same to the byte |
-| The released instrument | The copy with nothing in time, or nothing held, or only BLOOM and PUMP: the same in every sample and MIDI message, nine places, 40 s each |
+| Everything else | Beside 1.7.2-beta1, with nothing in time, or nothing held, or only BLOOM and PUMP: the same in every sample and MIDI message, nine places, 40 s each |
 
-Break the experiment on purpose, and these notice: Start ignored, Stop ignored, a tick late, off the beat, going on after it was let go of.
+Broken on purpose, before it went in, these noticed: Start ignored, Stop ignored, a tick late, off the beat, going on after it was let go of.
 
 **Load, on this Mac:** RUST CLAWS takes 53 µs a block and 73 at the 99th percentile, with or without either, and with all four held. The clock there counts whole microseconds. **That is not an FM-1's load.**
 
 ## Five minutes on an FM-1
 
-Only if you liked one by ear. GitHub builds two packages with every push: `zoomies-fm1-in-time-experiment`, under "Test and build". `zoomies-in-time-test-measuring.fwsc` is the one for this. It calls itself a test build, says `build = in-time-measuring`, and its PAWS ON page says PULSE and SWELL. Put it on as you did the last measuring build. To go back, install 1.7.2-beta1 again from [the website](https://ifitfitsitsits.cc/install/). Boxes and settings have the same format in both.
+Copy your boxes first: `./tools/session.sh backup --to ~/Desktop/boxes`. Then switch off and on, and either follow the table by hand, or let the Workbench read it to you: choose **PAWS ON in time** as the exercise. To measure the load as well, use `zoomies-measuring.fwsc` from GitHub's "Test and build".
 
-First `./tools/session.sh backup --to ~/Desktop/boxes`. Then switch off and on, and:
-
-```bash
-./tools/session.sh in-time --package PATH/TO/zoomies-in-time-test-measuring.fwsc
-```
-
-| When | Do | Type, then Enter |
+| When | Do | Look and listen for |
 | --- | --- | --- |
-| 0:00 | PRESETS to **RUST CLAWS**. A minute, no paws | `w` |
-| 1:00 | FX twice. Hold white 4 for four bars. Then white 8, pressed anywhere in a bar, until a bar after it arrives. Eight times | `m` |
-| 2:30 | White 4, 8, 12 and 16 together, a minute | `m` |
-| 3:30 | White 8, let go just before the bar. Five times. Does anything come after? | `m` |
-| 4:00 | A drum machine's clock into the MIDI jack, if there is one: Start, white 4, change its tempo, Stop | `m` |
+| 0:00 | PRESETS to **BIG ROOM**. FX, FX. Hold white 4, then white 8 | WOBBLE and SHINE, as before |
+| 0:30 | FX. Hold white 4 for four bars | IN TIME on the screen. Is it brightest on the beat you hear? |
+| 1:00 | White 8, pressed anywhere in a bar, until a bar after it arrives. Eight times | Does it arrive on the bar? |
+| 2:00 | White 8, let go just before the bar. Five times | Nothing comes after |
+| 2:30 | **RUST CLAWS**, white 4, 8, 12 and 16 together, a minute | Clicks, gaps, notes that go missing |
+| 3:30 | FX while white 8 is held | NOT IN TIME, and it glides home |
+| 4:00 | A drum machine's clock into the MIDI jack, if there is one: Start, white 4, change its tempo, Stop | It stays on the beat, and Stop lets go |
 
-Then the summary: RUST CLAWS' highest load and longest block against the first minute, late blocks, notes that had to go. It was 78 to 80% before PAWS ON existed. Over 88% notes go. And by ear: is the arrival on the beat you hear, through the FM-1's own delay?
+RUST CLAWS was at 78 to 80% before PAWS ON existed. Over 88% notes go.
 
-## Before it could go in
+## Still open
 
-1. **The owner's answers to the page.** If neither wins, neither goes in.
-2. **The ten minutes in [acceptance](../acceptance/README.md).** There is still no written result, so it isn't known whether the four there are are understood. This doesn't count as that.
-3. The five minutes above, on an FM-1.
-4. A decision about keys: in the place of one there is, or not at all. A fifth group isn't on offer.
-5. What a press should do while nothing plays, and whether the screen should show the bar coming.
+1. **An FM-1.** None had run it when it came out.
+2. **Are they better?** The page above asks that without saying which is which. If neither wins, they can go out again: nothing is saved with them in it.
+3. Whether the screen should show the bar coming.

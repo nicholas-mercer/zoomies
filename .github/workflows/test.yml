@@ -1,8 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Every push: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1.
+# Every pull request, and main: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1.
 # Nothing here is published. (Vercel publishes every push to main by itself: docs/VERCEL-LAUNCH.md)
 name: Test and build
-on: [push, pull_request]
+# Once for each change. A branch is tested by its pull request, so its pushes don't start a second, equal run; a tag is built and tested by release.yml. A newer push to a
+# pull request stops the run of the one before it. For a branch without a pull request: the "Run workflow" button
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -13,12 +22,11 @@ jobs:
         with:
           submodules: recursive
       - run: pip install --user --break-system-packages pillow
+      - run: git fetch -q --depth=1 origin tag v1.7.2-beta1            # (tests/timed_test.py holds this one against it)
       - run: sh tests/run_tests.sh
       # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
       - run: python3 tools/lab/lab.py quick --no-pictures
-      # an experiment that isn't in Zoomies (docs/paws-in-time/README.md): built from a copy of app/
-      - run: python3 tests/timed_test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,12 +103,4 @@ jobs:
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
-          if-no-files-found: error
-      # the experiment (docs/paws-in-time/README.md), ordinary and timing itself. On its page two gestures have other names, and it says build=in-time to a computer
-      - run: python3 tools/timed/build.py && python3 tools/timed/build.py --measuring
-      - run: sha256sum app/build/timed/*.fwsc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zoomies-fm1-in-time-experiment
-          path: app/build/timed/*.fwsc
           if-no-files-found: error

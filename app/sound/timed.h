@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* An experiment, and not in Zoomies: PAWS ON in time with the music. tools/timed/build.py puts this into a copy of app/sound/sound.c, before leans(); app/ itself has none of it.
- * What it promises, and what it can't do: docs/paws-in-time/README.md
+/* PAWS ON in time with the music: FX on its page. A part of sound.c, after leans(). What it promises, and what it can't do: docs/paws-in-time/README.md
  *
- * Two gestures, each in the place of one there is, for as long as the same keys are held:
+ * Two gestures, each in the place of one of the four, on the same keys:
  *   PULSE  for WOBBLE   the filter opens on the beat and closes between beats. Not the place's own LFO, which goes on as it was
  *   SWELL  for SHINE    the filter opens a little at once, and further until a bar line, under a growing wash of echo and room. On the bar line the wash is gone and it stays open
  *
@@ -15,7 +14,7 @@ enum { T_UP, T_ON, T_DEAD };             /* the key is up; it is held; it is hel
 
 typedef struct { uint32_t tick; float part; int playing; } where_t;
 static struct {
-    uint32_t mask;                       /* which are in time: bits of LEAN_*. 0: exactly the released instrument */
+    volatile uint32_t mask;              /* the main loop's: which are in time, bits of LEAN_*. 0: none, and nothing here touches the sound */
     where_t now, last;
     int known;                           /* last is one */
     uint8_t is[NLEANS];
@@ -27,10 +26,8 @@ static struct {
     int adrift;                          /* the beat it was in time with is gone: PULSE goes home from where it was, and follows no other */
 } timed;
 
-void snd_timed(uint32_t mask) { timed.mask = mask & (1u << LEAN_WOBBLE | 1u << LEAN_SHINE); }
+void snd_timed(uint32_t mask) { timed.mask = mask & SND_TIMED; }
 void snd_where(uint32_t tick, float part, int playing) { timed.now = (where_t){tick, part, playing}; }
-int snd_timed_state(uint32_t what) { return what < NLEANS ? timed.is[what] : 0; }
-uint32_t snd_timed_to(void) { return timed.to; }
 static int timed_is(uint32_t i) { return timed.mask >> i & 1u; }
 static float timed_level(uint32_t i) { return timed.level[i]; }
 static void timed_reset(void)            /* silence: whatever is held then has to go down again */
@@ -55,8 +52,11 @@ static void timed_leans(void)            /* after leans(), which leaves these al
     float was = cutoff_oct, to[2] = {0.0f, 0.0f}, wash = 0.0f, open;
     int cut;
     uint32_t i;
-    if (!timed.mask)
+    if (!timed.mask && timed.level[LEAN_WOBBLE] <= 0.0f && timed.level[LEAN_SHINE] <= 0.0f && timed.wash <= 0.0f) {       /* (switched off with some of it still there: it goes home first) */
+        timed.is[LEAN_WOBBLE] = timed.is[LEAN_SHINE] = T_UP;
+        timed.known = 0;
         return;
+    }
     /* where the music is has to go on from where it was. Stopped, started over from the top, or moved: that beat isn't the one that was meant, so it is let go of */
     cut = !w->playing;
     if (timed.known) {

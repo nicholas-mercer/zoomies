@@ -73,6 +73,7 @@ typedef struct {
     const char *word[4];                 /* .. in words, where a number says nothing */
     const char *next;                    /* the button that goes on from here, and to what. 0: the page dots */
     uint8_t lean[4];                     /* PAWS ON: the key held for each, 1..4, 0 none */
+    uint8_t in_time;                     /* .. PULSE and SWELL, 1, or WOBBLE and SHINE */
     uint8_t woven;                       /* .. and in the tune, to stay */
     uint8_t yours, hold;                 /* notes of yours in the air; a hold being counted, 0..100 */
     const char *big, *right, *small;     /* the foot: a name, its value, and what it is in other words */
@@ -928,7 +929,7 @@ static void middle_rules(const view_t *w)        /* each under its knob, in word
 }
 
 /* PAWS ON: the sixteen white keys as they lie, in fours, with their numbers under them. A key's filling is how far it goes. One that is held is down, white, and under a mark */
-static const char *const LEAN[4] = {"WOBBLE", "SHINE", "BLOOM", "PUMP"};
+static const char *const LEAN[2][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "BLOOM", "PUMP"}};       /* .. in time with the music */
 static const char *const LEAN_KEY[4] = {"keys 1-4", "5-8", "9-12", "13-16"};
 static void middle_paws(const view_t *w)
 {
@@ -937,7 +938,7 @@ static void middle_paws(const view_t *w)
     uint32_t i, k;
     for (i = 0; i < 4u; i++) {
         int32_t x = COLUMN(i) - 25;
-        centred(COLUMN(i), AT(60, UI_LABEL), &UI_LABEL, LEAN[i], w->lean[i] ? C_WHITE : v->yarn);
+        centred(COLUMN(i), AT(60, UI_LABEL), &UI_LABEL, LEAN[w->in_time][i], w->lean[i] ? C_WHITE : v->yarn);
         for (k = 0; k < 4u; k++) {
             int on = w->lean[i] == k + 1u;
             int32_t kx = x + (int32_t)k * 13, y = on ? 84 : 80, fill = 8 * (int32_t)(k + 1u);

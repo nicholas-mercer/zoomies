@@ -143,7 +143,7 @@ static void gestures(void)
         if (!strcmp(what, "leash")) play_ask(CMD_LEASH, (uint32_t)a << 8 | (uint32_t)b);
         if (!strcmp(what, "note")) play_visit(9u | 0x90u << 8 | (uint32_t)a << 16 | 100u << 24, PORT_TRS);           /* (the jack: what a new FM-1 listens to) */
 #endif
-#ifdef ZOOMIES_TIMED                     /* (tools/timed: the experiment's copy of app/) lean:WHAT:N, a hand on PAWS ON; tempo:N, ten times the BPM. timed=MASK says which are in time */
+#ifdef SND_TIMED                         /* (a build from before 1.8.0 has none) lean:WHAT:N, a hand on PAWS ON; tempo:N, ten times the BPM. timed=MASK says which are in time */
         if (!strcmp(what, "lean")) snd_lean((uint32_t)a, (float)b / 100.0f);
         if (!strcmp(what, "tempo")) play_ask(CMD_TEMPO, (uint32_t)a);
 #endif
@@ -270,7 +270,7 @@ int main(int argc, char **argv)
 #else
     snd_vibe(&THE_PROFILE(sound)->snd);
 #endif
-#ifdef ZOOMIES_TIMED
+#ifdef SND_TIMED
     snd_timed((uint32_t)num("timed", 0));
 #endif
     if (!num("song", 1))

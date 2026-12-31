@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""A page to choose by ear, without being told which is which: PAWS ON as it is, or in time with the music (docs/paws-in-time/README.md).
+"""A page to choose by ear, without being told which is which: PAWS ON's WOBBLE and SHINE, or PULSE and SWELL, in time with the music (docs/paws-in-time/README.md).
 
     python3 tools/timed/listen.py && open app/build/timed/listen/index.html
 
@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/build/timed/listen"
-sys.path[:0] = [str(ROOT / "tools/timed"), str(ROOT / "tests")]
-import build  # noqa: E402
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+from measuring_build import commit as built_from  # noqa: E402
 import timed_test  # noqa: E402
 
 LOUD, CEILING = -18.0, -1.0
@@ -110,7 +110,7 @@ def picture():
         if keys == 2:
             out.append(f'<polyline fill="none" stroke="#2f7f86" stroke-width="2" stroke-dasharray="5 3" points="{" ".join(f"{x(b):.1f},{top + 100 - e * 92:.1f}" for b, _, e in t[::2])}"/>')
         out.append(f'<polyline fill="none" stroke="#c2562c" stroke-width="2.2" points="{" ".join(f"{x(b):.1f},{y(c):.1f}" for b, c, _ in t[::2])}"/>')
-        out.append(f'<text x="8" y="{top + 48}" font-weight="600">{name}</text><text x="8" y="{top + 66}" font-size="11">{"as it is" if not mask else "in time"}</text>')
+        out.append(f'<text x="8" y="{top + 48}" font-weight="600">{name}</text><text x="8" y="{top + 66}" font-size="11">{"by itself" if not mask else "in time"}</text>')
     h = 4 * H + 34
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" font-family="system-ui,sans-serif" font-size="14" fill="#2b2723"><rect width="{W}" height="{h}" fill="#fffdf8"/>'
             f'<text x="8" y="20" font-size="12.5">BIG ROOM, the key held where the bar under each row is. Solid: how far the filter is open. Dashed: how much echo. Lines: beats; dark ones: bars</text>{"".join(out)}</svg>\n')
@@ -154,10 +154,9 @@ ASK = [("On purpose", "Which one moves with the music on purpose?", ("A", "B", "
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
-    build.copy(build.OUT / "app")
-    app = build.OUT / "app"
-    subprocess.run([*timed_test.CC, "-Wno-format-nonliteral", f"-I{app}", "-o", build.OUT / "render", "tools/listen/render.c", app / "sound/sound.c", app / "music/music.c", app / "save/creation.c", "-lm"], cwd=ROOT, check=True)
-    timed_test.compile_(app, build.OUT / "test")
+    app, at = ROOT / "app", OUT.parent
+    subprocess.run([*timed_test.CC, "-Wno-format-nonliteral", f"-I{app}", "-o", at / "render", "tools/listen/render.c", app / "sound/sound.c", app / "music/music.c", app / "save/creation.c", "-lm"], cwd=ROOT, check=True)
+    timed_test.compile_(app, at / "test")
     sides = [True] * (len(TRIALS) // 2) + [False] * (len(TRIALS) - len(TRIALS) // 2)
     random.Random(31122026).shuffle(sides)                                   # (A is the timed one in half of them. The answers are in key.html)
     jobs = [(n, side, a_timed == (side == "a")) for n, a_timed in enumerate(sides) for side in "ab"]
@@ -171,7 +170,7 @@ def main():
             for c in two:
                 c["gain on the page dB"] = round(to - c["LUFS"], 2)
         list(ex.map(pack, [(k, c["gain on the page dB"]) for k, c in clips.items()]))
-    commit = build.commit()
+    commit = built_from()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "app", "tools/timed", "tools/listen"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
     which = commit.rstrip("+")[:12] + ("+" if dirty else "")
     (OUT / "key.json").write_text(json.dumps({"commit": commit, "with changes not committed": dirty, "clips": clips}, indent=1))
@@ -188,15 +187,15 @@ def main():
                      f'{radios}<p class=s>Untouched: <a href="{n + 1}-a-untouched.flac">A</a>, <a href="{n + 1}-b-untouched.flac">B</a></p></section>')
     head = f'<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width"><style>{CSS}</style>'
     (OUT / "index.html").write_text(f"""{head}<title>In time, or not?</title><h1>In time, or not?</h1>
-<p>Ten pairs, about ten minutes, headphones if you have them. In each pair a hand holds a PAWS ON key at the same moments of the same tune. One is the gesture Zoomies has now, the other knows where the beat is. Which is which changes from pair to pair.</p>
+<p>Ten pairs, about ten minutes, headphones if you have them. In each pair a hand holds a PAWS ON key at the same moments of the same tune. One goes by itself, the other knows where the beat is. Which is which changes from pair to pair.</p>
 <p>Press A, then B: it goes on from the same moment. Go with the first feeling. "No difference" is an answer.</p>
 {"".join(pairs)}<section><h2>Your answers</h2><p class=s>They stay on this computer. Copy them into the conversation, and only then open <a href="key.html">which was which</a>.</p><textarea id=all rows=12 readonly aria-label="your answers"></textarea><p><button id=copy>Copy</button></p></section>
-<p class=s>Made on a computer by the instrument's own code, with the experiment in it, from {html.escape(which)}. Not a recording of an FM-1. Whoever made this can't hear it. In each pair both are brought to the same loudness, with one gain for the whole clip; "untouched" is as it came.</p>
+<p class=s>Made on a computer by the instrument's own code, from {html.escape(which)}. Not a recording of an FM-1. Whoever made this can't hear it. In each pair both are brought to the same loudness, with one gain for the whole clip; "untouched" is as it came.</p>
 <script>{JS % (json.dumps(ASK), which, which)}</script></html>""")
-    rows = "".join(f'<tr><td>{n}</td><td>{s.upper()}</td><td><b>{"in time" if c["in time"] else "as it is"}</b></td><td>{c["LUFS"]:.1f} LUFS, peak {c["true peak dBFS"]:.1f} dBFS</td><td>{c["gain on the page dB"]:+.2f} dB</td><td><code>app/build/timed/render out=x.wav {html.escape(c["render"])}</code></td></tr>'
+    rows = "".join(f'<tr><td>{n}</td><td>{s.upper()}</td><td><b>{"in time" if c["in time"] else "by itself"}</b></td><td>{c["LUFS"]:.1f} LUFS, peak {c["true peak dBFS"]:.1f} dBFS</td><td>{c["gain on the page dB"]:+.2f} dB</td><td><code>app/build/timed/render out=x.wav {html.escape(c["render"])}</code></td></tr>'
                    for n in range(1, len(TRIALS) + 1) for s in "ab" for c in [clips[f"{n}-{s}"]])
     (OUT / "key.html").write_text(f"""{head}<title>Which was which</title><style>body{{max-width:1100px}}</style><h1>Which was which</h1><p>Pairs 1 to 4: WOBBLE, or PULSE. Pairs 5 to 9: SHINE (in 8, SHINE and BLOOM), or SWELL. Pair 10: WOBBLE and SHINE, or PULSE and SWELL.</p>
-{svg}<table><tr><th>Pair<th><th>It is<th>As it came<th>Gain on the page<th>Made with</tr>{rows}</table><p class=s>All of them come from one program, the copy with the experiment in it. With <code>timed=0</code> it is the released instrument, sample for sample: tests/timed_test.py checks that. Commit {html.escape(commit)}.</p></html>""")
+{svg}<table><tr><th>Pair<th><th>It is<th>As it came<th>Gain on the page<th>Made with</tr>{rows}</table><p class=s>All of them come from one program. <code>timed=0</code> is PAWS ON as it starts, <code>timed=3</code> after FX. Commit {html.escape(commit)}.</p></html>""")
     print(f"{len(clips)} clips. open {OUT / 'index.html'}")
 
 

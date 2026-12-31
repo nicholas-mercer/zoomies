@@ -1,0 +1,40 @@
+# PAWS ON in time, on an FM-1: docs/paws-in-time/README.md. The owner does every step: the Workbench turns nothing, saves nothing and plays nothing. What a step asks goes into a
+# note (n), in the owner's own words.
+title = "PAWS ON in time"
+note = "About 6 minutes, with 1.8.0-beta1 or newer: PULSE and SWELL beside WOBBLE and SHINE. Answer each question with a note (n), also when it's fine."
+before = [
+    "Copy your boxes first: ./tools/session.sh backup --to ~/Desktop/boxes.",
+    "Close the Play page, the DAW and anything else that talks to the FM-1.",
+    "Switch off, wait five seconds, switch on, and connect again.",
+]
+
+[[step]]
+title = "As it always was"
+minutes = 1
+do = "PRESETS to BIG ROOM. FX, FX. Hold white key 4, then 8. Does it say WOBBLE and SHINE, and do they do what they did before?"
+
+[[step]]
+title = "PULSE"
+minutes = 1
+do = "FX once more: does it say IN TIME? Hold white key 4 for four bars. Is it brightest on the beat you hear?"
+
+[[step]]
+title = "SWELL"
+minutes = 1
+do = "Hold white key 8, pressed anywhere in a bar, until a bar after it arrives. Eight times. Does it arrive on the bar?"
+
+[[step]]
+title = "Let go early"
+minutes = 1
+do = "White key 8 again, and let go just before the bar. Five times. Does anything come after?"
+
+[[step]]
+title = "All four, in RUST CLAWS"
+minutes = 1
+do = "HOME, PRESETS to RUST CLAWS, FX, FX. Mark it, then hold white keys 4, 8, 12 and 16 for a minute. Any click, gap or missing note?"
+mark = "k"
+
+[[step]]
+title = "And back"
+minutes = 1
+do = "Hold white key 8 and press FX. Does it say NOT IN TIME, and does the sound glide home? Which would you rather have: WOBBLE or PULSE, SHINE or SWELL?"

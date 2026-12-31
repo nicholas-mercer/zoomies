@@ -28,6 +28,7 @@ Without the Workbench: the steps are readable in [the guide](../../tools/workben
 | HOME: says it first, never mind, out, back, older handfuls, a big change | `app/tests/recovery.txt` | `tests/accept_test.py`: a time that runs out during the hold, a note that fades during it, a tune sent during it |
 | Yarn and notes that stay, a learned tune, Start from other gear | `yours.txt`, `handfuls.txt`, `learned.txt`, `recovery.txt` | a learned tune, PAWS ON over it, then HOME back to before it |
 | PAWS ON: held or open, two in a group, four at once, a knob meanwhile, every way out | `app/tests/paws.txt` | |
+| PULSE and SWELL: FX there and back, with a key held too, every way out | `app/tests/intime.txt` | `tests/timed_test.py`: on the bar and the beat, clocks from outside, a file and a box meanwhile |
 | Saved or shared with paws on | a box packed on the panel: `paws.txt` | the file read over USB is the same to the byte, a box packed over USB, and a tune sent, with all four down |
 | The window loses focus | | `tests/play_test.mjs`: the key is let go of |
 | What it costs | `lean_test cost`, on a computer. **Not an FM-1's load** | |

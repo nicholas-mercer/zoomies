@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The experiment in tools/timed: PAWS ON in time. Compiled against the copy tools/timed/build.py makes, with the real play.h and sound.c: tests/timed_test.py.
- * Where a beat is, is not asked of the experiment but of the music: it strikes PUMP's duck on each (EV_BEAT), and that is looked for in the same 32 frames.
+/* PAWS ON in time (app/sound/timed.h), with the real play.h and sound.c: tests/timed_test.py builds it and runs its parts side by side.
+ * Where a beat is, is not asked of timed.h but of the music: it strikes PUMP's duck on each (EV_BEAT), and that is looked for in the same 32 frames.
  *   timed_test bar TEMPO(0..7) | place VIBE(0..8) | beat | let_go | rest     a part each, so that they can go side by side
- *   timed_test sum VIBE KEYS MASK    a check sum of 40 s, sound and MIDI, with KEYS (bits of LEAN_*) held for a while. -DRELEASED: from app/ as it is, where there is no MASK
+ *   timed_test sum VIBE KEYS MASK    a check sum of 40 s, sound and MIDI, with KEYS (bits of LEAN_*) held for a while. -DRELEASED: from 1.7.2-beta1, where there is no MASK
  *   timed_test trace VIBE KEYS MASK BEAT     where the filter and the echo are put, for the picture
  *   timed_test cost                  what a block takes on this computer */
 #include <math.h>
@@ -101,6 +101,7 @@ static void run(uint32_t to) { while (subs < to) { play_render(lr, SND_SUB, 1.0f
 static void start(uint32_t vibe, uint32_t bpm10)
 {
     tune_up(vibe, bpm10);
+    snd_timed(SND_TIMED);
     nhands = subs = beat_sub = beats = bar_sub = swell_sub = arrived = 0;
     duck_was = most_step = most_cut = cut_was = 0;
     memset(top, 0, sizeof top);
@@ -361,6 +362,25 @@ static void another(void)                /* a box, undo, another vibe: app.c let
     NEED(home() && timed.is[0] == T_DEAD, "silence");
 }
 
+static void switched(void)               /* FX, in the middle of one, either way: what is there goes home without a step, and what is pressed next is the other kind */
+{
+    int on;
+    for (on = 0; on < 2; on++) {
+        start(VIBE_BIG_ROOM, 0);
+        snd_timed(on ? 0 : SND_TIMED);
+        press(3000, S | P, 1.0f), press(4200, 0, 0), press(4210, S, 1.0f), press(9000, 0, 0);
+        run(4200);
+        NEED(on ? lean_[LEAN_SHINE] > 0.9f && home() : timed.level[LEAN_SHINE] > 0.2f && lean_[LEAN_SHINE] == 0.0f, "switched: the first is not what it should be");
+        run(4205);
+        snd_timed(on ? SND_TIMED : 0);
+        run(8900);
+        NEED(on ? arrived == 1 && lean_[LEAN_SHINE] == 0.0f : home() && lean_[LEAN_SHINE] > 0.99f && !arrived, "switched: the second is not what it should be");
+        NEED(most_cut < 0.06f && most_step < 0.013f, "switched: a step of %.3f octaves, %.4f of a knob", most_cut, most_step);
+        run(18000);
+        NEED(home() && lean_[LEAN_SHINE] == 0.0f && lean_[LEAN_WOBBLE] == 0.0f, "switched, and not home");
+    }
+}
+
 static double loud(uint32_t from, uint32_t to, double *peak)
 {
     double e = 0;
@@ -416,7 +436,7 @@ static void everywhere(uint32_t v)             /* every place, one, the other, b
 static int upward(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
 static void cost(void)
 {
-    static const struct { const char *name; uint32_t mask, keys; } WAY[] = {{"nothing held, as released", 0, 0}, {"nothing held", P | S, 0}, {"WOBBLE", 0, P}, {"PULSE", P | S, P}, {"SHINE", 0, S}, {"SWELL", P | S, S},
+    static const struct { const char *name; uint32_t mask, keys; } WAY[] = {{"nothing held, as released", 0, 0}, {"nothing held, in time", P | S, 0}, {"WOBBLE", 0, P}, {"PULSE", P | S, P}, {"SHINE", 0, S}, {"SWELL", P | S, S},
         {"all four, as released", 0, 15}, {"all four, two in time", P | S, 15}};
     static const uint32_t AT[] = {VIBE_BIG_ROOM, VIBE_RUST_CLAWS, VIBE_3AM};
     static double t[8][1500];
@@ -445,7 +465,7 @@ static void cost(void)
             printf("  %-20s %-28s median %5.1f us, 99th %5.1f, most %5.1f\n", VIBES[AT[v]].name, WAY[w].name, t[w][750], t[w][1485], t[w][1499]);
         }
     }
-    printf("  its own memory: %u bytes, fixed\n", (unsigned)sizeof timed);
+    printf("  timed.h's own memory: %u bytes, fixed\n", (unsigned)sizeof timed);
 }
 #endif
 
@@ -492,7 +512,7 @@ int main(int argc, char **argv)
     else if (argc > 2 && !strcmp(argv[1], "place")) everywhere((uint32_t)atoi(argv[2]) % NVIBES);
     else if (argc > 1 && !strcmp(argv[1], "beat")) on_the_beat();
     else if (argc > 1 && !strcmp(argv[1], "let_go")) let_go();
-    else if (argc > 1 && !strcmp(argv[1], "rest")) again(), tempo(), clocks(), stopped(), another();
+    else if (argc > 1 && !strcmp(argv[1], "rest")) again(), tempo(), clocks(), stopped(), another(), switched();
     else return 2;
     if (fails)
         printf("%s: %d things wrong\n", argv[1], fails);

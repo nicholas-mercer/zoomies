@@ -1,4 +1,4 @@
-# The experiment (tools/timed): PULSE on white 1-4, SWELL on 5-8, in the simulator built from its copy. Every way out of PAWS ON lets go of them, and nothing comes of it later:
+# PAWS ON in time: FX there, and PULSE is on white 1-4 and SWELL on 5-8. Every way out of PAWS ON lets go of them, and nothing comes of it later:
 # lean1 is SWELL's level, which would climb if a bar line still meant something. After each, longer than a bar at the slowest place
 wait 1200
 tap FX
@@ -6,7 +6,28 @@ wait 60
 tap FX
 wait 60
 expect page 13
+# it begins as it always was
+expect intime 0
+expect foot:FX:_in_time 1
+key w7 down
+wait 900
+expect lean1 >95
+expect foot:SHINE 1
+# FX while a key is held: that one is let go of, and the next press is the new one
+tap FX
+wait 60
+expect page 13
+expect intime 1
+expect foot:IN_TIME 1
+wait 5000
+expect lean1 0
+expect foot:FX:_not_in_time 1
+key w7 up
+wait 60
+shot page.png
 key w3 down
+wait 100
+expect foot:PULSE 1
 key w7 down
 wait 700
 expect lean0 >90
@@ -146,3 +167,36 @@ key w7 up
 wait 100
 expect yarn 0
 expect mine 0
+# FX on the page is not FX held: whose notes count stays as it was, and it is there after another vibe and another page
+expect intime 1
+# and off again, in the middle of one: that one goes home, and SHINE is back
+tap PLAY
+wait 200
+tap HOME
+wait 60
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+expect intime 1
+key w7 down
+wait 400
+expect lean1 >10
+press FX
+wait 1500
+release FX
+expect intime 0
+expect page 13
+expect lean1 <10
+key w7 up
+wait 60
+key w7 down
+wait 900
+expect lean1 >95
+expect foot:SHINE 1
+key w7 up
+tap HOME
+wait 60
+expect page 0
+expect toowide 0
