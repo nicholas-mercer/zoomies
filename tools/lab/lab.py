@@ -6,6 +6,7 @@
   lab.py full       every knob at three places in every place, folding back over the whole keyboard, and twenty minutes of each place. --minutes 480 for a night
   lab.py keep       makes the last quick run the one that later ones are compared with (app/build/lab/kept.json; only means something on the same computer)
   --no-pictures     numbers only
+  --feel 11         an experiment of app/sound/feel.h, FEEL_MOVE and FEEL_TOUCH, in app/build/lab-11 (docs/movement-and-touch/README.md)
 
 app/build/lab/NAME/: index.html, report.json, the pictures, the WAVs (24 bits, as they came) and every event with its frame. It ends with 1 if something is WRONG.
 What this can't say: whether it is good, and anything about how an FM-1 copes. It never looks for one."""
@@ -42,9 +43,11 @@ def run(*cmd):
     return subprocess.run([str(c) for c in cmd], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def build():
+def build(feel=None):
     cc = os.environ.get("CC", "cc")
     flags = "-O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-format-nonliteral -DPLAT_HOST -DLAB -ffp-contract=off -Ibase/include -Ibase/device -Iapp".split()
+    if feel:
+        flags += [f"-DFEEL_MOVE={feel[0]}", f"-DFEEL_TOUCH={feel[1]}"]
     music = ["app/save/creation.c", "app/music/music.c", "-lm"]
     LAB.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor() as pool:
@@ -364,14 +367,18 @@ def main():
     ap.add_argument("what", choices=["quick", "full", "keep"])
     ap.add_argument("--minutes", type=int, default=20)
     ap.add_argument("--no-pictures", action="store_true")
+    ap.add_argument("--feel")
     a = ap.parse_args()
+    if a.feel:
+        global LAB
+        LAB = ROOT / f"app/build/lab-{a.feel}"
     if a.what == "keep":
         (LAB / "kept.json").write_text((LAB / "quick/report.json").read_text())
         return print("kept")
     t0 = time.time()
     out = LAB / a.what
     out.mkdir(parents=True, exist_ok=True)
-    rep = {"schema": SCHEMA, "what": a.what, "made": time.strftime("%Y-%m-%d %H:%M"), "build": build(), "wrong": []}
+    rep = {"schema": SCHEMA, "what": a.what, "made": time.strftime("%Y-%m-%d %H:%M"), "build": build(a.feel), "wrong": []}
     rep["calibration"] = d.calibrate()
     rep["wrong"] += [f"a measure doesn't work: {w}" for w, ok, _ in rep["calibration"] if not ok]
     with ThreadPoolExecutor(WORK) as pool:

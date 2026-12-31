@@ -105,3 +105,13 @@ jobs:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
           if-no-files-found: error
+      # two experiments with how WIGGLE and TOUCH feel (docs/movement-and-touch/README.md), to play against the ordinary one. The ordinary one has nothing of them, and they say what they are
+      - run: |
+          ! grep -aq "feel=" app/build/zoomies.elf
+          for n in gentle lively; do python3 tools/feel/build.py $n; python3 tools/feel/build.py $n --measuring; done
+      - run: sha256sum app/build/feel/fm1/*.fwsc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-fm1-TRIALS-not-a-release
+          path: app/build/feel/fm1/*.fwsc
+          if-no-files-found: error
