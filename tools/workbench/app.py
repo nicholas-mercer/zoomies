@@ -181,6 +181,7 @@ class Workbench(App):
         self.dirty = True
         if m.kind not in ("seen", "kept"):
             self.refresh_bindings()
+            self.tick()                  # (what it is, and whether it's recording, shows at once)
 
     def news_ports(self, ports, error):
         if isinstance(self.screen, dialogs.Connect):
@@ -465,6 +466,7 @@ class Workbench(App):
         self.picture, self.heard_at, self.release = Picture(self.station.every), None, {}
         self.station.do("connect", target)
         self.dirty = True
+        self.tick()
 
     def action_disconnect(self):
         def off():
