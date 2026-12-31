@@ -711,6 +711,7 @@ static void undo_takes(const char *of)   /* the next undo is about this */
     back.of = of;
 }
 
+static const char LEARNED[] = "the learned tune";        /* (told by where it is: the FM-1 has no strcmp) */
 static void keep_for_undo(const char *of)
 {
     undo_takes(of);
@@ -1733,7 +1734,7 @@ static const char *yours_says(void)
     if (!n && step == STEP_AIR_OUT)
         return "his answer, fading. Hold HOME: out";
     if (!n)
-        return seen.mine && step == STEP_SONG && !back.undone && !strcmp(back.of, "the learned tune") ? "your tune. Hold HOME: the old one" : 0;
+        return seen.mine && step == STEP_SONG && !back.undone && back.of == LEARNED ? "your tune. Hold HOME: the old one" : 0;
     n = join(t, join(t, 0, sizeof t, "yours: "), sizeof t, num(n));
     n = join(t, n, sizeof t, air ? ", fading" : ", staying");
     if (step == STEP_AIR_OUT || step == STEP_OUT)
@@ -1977,7 +1978,7 @@ void app_frame(void)
     set.ph.len[PAT_TUNE] = cmd_r == cmd_w && !coming_new ? seen.len[PAT_TUNE] : set.ph.len[PAT_TUNE];   /* (a tune of yours can be longer) */
     if (seen.now - seen.learn_t < 96u && ui.learnt != seen.learn_t) {
         ui.learnt = seen.learn_t;
-        keep_for_undo("the learned tune");       /* (hold HOME, and the one before is back) */
+        keep_for_undo(LEARNED);       /* (hold HOME, and the one before is back) */
         back.was.ph = past.n ? past.at[(past.w - 1u) % PAST].ph : before;
         tangle_shows();
         touched();

@@ -7,7 +7,7 @@ Branch `feat/understandable-play`, from `main` at `43a84d8` (1.6.2-beta1, the re
 
 | | What | Commits |
 | --- | --- | --- |
-| **Checkpoint 1** | What is yours can be seen, and taken out again. Pages say where their button goes next. No new way to change the sound | `22c8113`, and `9d476e2` which puts one thing right |
+| **Checkpoint 1** | What is yours can be seen, and taken out again. Pages say where their button goes next. No new way to change the sound | `22c8113`, `9d476e2` which puts one thing right, and the commit after this file was first written, without which it does not build for an FM-1 |
 | **Checkpoint 2** | PAWS ON: white keys that bend the sound for as long as you hold them | `15c2c45` |
 
 `git revert 15c2c45` takes the second away and leaves the first. The sound, voices, tune-making and save format are 1.6.2's: a box or link from either opens in the other.
