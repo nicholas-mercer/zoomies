@@ -41,6 +41,8 @@ The tests run the base's own code on a made-up chip (`tests/chip.h`, `tests/save
 
 The FM-1 you've been testing with, a charged battery, its cable, headphones, and over an hour. Close the Play page, the DAW and anything else that talks to it.
 
+**Headphones in the FM-1, not in the Mac,** and don't choose the FM-1 as the Mac's sound input or output. While a computer takes its sound over USB, B rubs out in bites of 0.2 ms, which takes several times as long, and the two builds can't be compared.
+
 Once, a folder with this branch in it:
 
 ```bash
