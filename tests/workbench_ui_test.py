@@ -357,13 +357,15 @@ def terminal(*args, env=None):
 def pump(fd, secs, what=None):
     """what it draws has to be read, or it stands still"""
     import select
-    out, end = b"", time.monotonic() + secs
+    out, end, shut_ = b"", time.monotonic() + secs, False
     while time.monotonic() < end and not (what and what()):
-        if select.select([fd], [], [], 0.05)[0]:
+        if shut_:                        # (Linux says so with an error, a moment before the program itself is gone)
+            time.sleep(0.05)
+        elif select.select([fd], [], [], 0.05)[0]:
             try:
                 out += os.read(fd, 65536)
             except OSError:
-                break
+                shut_ = True
     return out
 
 
