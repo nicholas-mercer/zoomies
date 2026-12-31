@@ -1,0 +1,27 @@
+# A phrase of yours and a drop on its first time round: while he is coming it keeps still, and its rings stay. Then three times more, and it's gone.
+# Pancake is in bed and there is no song, so nobody answers and nobody else asks for a drop: docs/first-return/README.md, step 5
+wait 1000
+tapkey b1
+wait 300
+tapkey b4
+wait 8380
+tapkey w3
+wait 420
+tapkey w5
+wait 420
+tapkey w8
+wait 60
+expect yarn 3
+expect answer 0
+wait 1500
+tap REC
+wait 1400
+shot coming.png
+wait 1935
+expect you 0
+expect yarn 3
+shot landed.png
+wait 7700
+expect yarn 3
+wait 3400
+expect yarn 0

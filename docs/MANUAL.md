@@ -37,7 +37,7 @@ fades after a few rounds, and a box doesn't keep it. SEQ doesn't make it stay: w
 A small ring with ears is Pancake's answer. Everything else is theirs. A mark that turns solid white is sounding right now. The corner counts yours: with two numbers, the first ring stays and the second one fades. Catching a tune with SEQ doesn't make fading yarn stay, so you can see *caught* and *fading* together.
 
 **When do I hear it again?** Loose yarn first bounces for a moment. Two bars after you pressed the key it's back, and it comes round a few more times after that, quieter each time. It keeps still where the tune is playing that same key
-anyway, and while Mr. Pickles is on his way. PLAY makes it wait. A Start from another box, a new tune, or opening a box ends it.
+anyway, and in the bar when Mr. Pickles is on his way: that time is left out, and the next one comes when it would have. PLAY makes it wait. A Start from another box, a new tune, or opening a box ends it.
 
 **Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and it says CANCELLED: nothing changed. If things change while you hold, a note fading by itself for instance, it says NOTHING DONE. The last ones you threw go first: hold it again for the ones before. Loose yarn goes all at once, and Pancake's answer with it.
 Changed your mind? For ten seconds after the last ones are out, the line at the bottom says *Hold HOME: put back*. Only the ones you took out last come back. Your knobs stay where they are.
