@@ -26,7 +26,7 @@ The household (how well the pets know you) has a format of its own, which hasn't
 
 **1.6.0-beta1 saves as 1.5.0-beta1 does.** One spare bit of "what you have tried" is used, for a new hint; boxes and creations are untouched. (Not tried on an FM-1 yet.)
 
-**1.6.1-beta1, 1.6.2-beta1, 1.7.0-beta1, 1.7.1-beta1, 1.7.2-beta1 and 1.8.0-beta1 save as 1.6.0-beta1 does.** Nothing about it changed. (None of these packages has a recorded check on an FM-1.)
+**1.6.1-beta1, 1.6.2-beta1, 1.7.0-beta1, 1.7.1-beta1, 1.7.2-beta1, 1.8.0-beta1 and 1.8.1-beta1 save as 1.6.0-beta1 does.** Nothing about it changed. (None of these packages has a recorded check on an FM-1.)
 
 **To go back** to 1.3.0-beta1, install that again. It will call this version's boxes "from a later Zoomies" and leave them alone. **It can't save any of its own either, nor its place,** and boxes can't be put back into it: it writes over nothing newer, and there's no way yet to clear that. (Read in its code, and its reader tried on this version's boxes. Not tried on an FM-1.)
 
