@@ -267,6 +267,7 @@ try {
     navigator.requestMIDIAccess = async () => ({ inputs: new Map(), outputs: new Map([["o", port]]) });
   }`);
   await t.on();
+  await t.until(`[...document.querySelector("#frame iframe").contentDocument.querySelectorAll("button")].some((b) => b.textContent === "MIDI ports")`);     // (put there a moment after it's on)
   await t.inside(`[...d.querySelectorAll("button")].find((b) => b.textContent === "MIDI ports").click()`); await pause(50);
   await t.inside(`const s = d.querySelector('select[aria-label^="MIDI output"]'); s.value = "FM-1"; s.dispatchEvent(new Event("change"))`);
   await t.press("#look"); await pause(30); await t.quiet();
