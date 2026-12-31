@@ -172,17 +172,27 @@ $("copy").addEventListener("click", async () => {
   await job("Reading what's playing…", () => copyLink(() => place().playing()));
   byHand();
 });
-$("look").addEventListener("click", () => job("Looking in the boxes…", async () => { await lookInBoxes(); tell("Here's what's in them."); }));
+$("look").addEventListener("click", () => job("Looking in the boxes…", async () => { const odd = oddOnes(await lookInBoxes()); tell(`Here's what's in them.${odd ? ` Something is in ${odd} that can't be read. It was left alone.` : ""}`); }));
 $("all").addEventListener("click", () => job("Reading everything…", async () => {
-  const at = place(), playing = await at.anything(), boxes = await lookInBoxes();
+  const at = place(), playing = await at.anything(), boxes = await lookInBoxes(), odd = oddOnes(boxes);
+  if (odd) {                                             // (half a zip would look like a whole one)
+    sorry(`No zip was made: ${odd} can't be read, so it wouldn't be everything. Nothing was changed. The others can each be saved from the list, and so can the bytes of what can't be read, for somebody to look into.`);
+    return;
+  }
   const two = (n) => String(n).padStart(2, "0");
   const files = [{ name: `now-playing-${fileName(playing)}`, data: playing.bytes }];
   boxes.forEach((it, k) => { if (it) files.push({ name: `box-${two(k + 1)}-${fileName(it)}`, data: it.bytes }); });
   const d = new Date();
   download(zip(files, d), `zoomies-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.zip`, "application/zip");
   const n = files.length - 1;
-  tell(`Downloading ${n === 0 ? "what's playing" : `what's playing and ${n === 1 ? "one box" : `${n} boxes`}`} ${spot()}, in one zip.`);
+  tell(`Downloading ${n === 0 ? "what's playing" : `what's playing and ${n === 1 ? "one box" : `${n} boxes`}`} ${spot()}, in one zip. ${{ all: `All sixteen boxes could be read${n < 16 ? ", and the rest are empty" : ""}.`,
+    none: "No saved boxes were found. If you have packed any, they aren't in it." }[at.found] || "This version can't tell an empty box from one it can't read, so count them against what you packed."}`);
 }));
+/** the boxes something is in that can't be read, in words, or "" */
+function oddOnes(boxes) {
+  const k = boxes.flatMap((it, i) => (it && it.odd ? [i + 1] : []));
+  return k.length ? `${k.length === 1 ? "box" : "boxes"} ${k.join(", ")}` : "";
+}
 
 async function lookInBoxes() {
   try {
@@ -201,14 +211,17 @@ async function lookInBoxes() {
     if (it) {
       li.className = "full";
       const more = document.createElement("small");
-      more.textContent = it.ok ? `${it.vibe}, ${it.caught ? "caught" : "wandering"}` : "This page can't read it. You can still save it.";
+      more.textContent = it.ok ? `${it.vibe}, ${it.caught ? "caught" : "wandering"}` : it.odd ? "Not empty, but Zoomies can't open it." : "This page can't read it. You can still save it.";
       if (it.ok) li.title = inWords(it);
       li.append(more);
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = "Save";
-      b.setAttribute("aria-label", `Save box ${k + 1}, ${it.name}, to this computer`);
-      b.addEventListener("click", () => { download(it.bytes, fileName(it)); tell(`Downloading ${it.name} as ${fileName(it)}.`); });
+      b.textContent = it.odd ? "Save its bytes" : "Save";
+      b.setAttribute("aria-label", it.odd ? `Save the bytes of box ${k + 1}, which can't be read, to this computer` : `Save box ${k + 1}, ${it.name}, to this computer`);
+      b.addEventListener("click", () => {
+        download(it.bytes, it.file || fileName(it));
+        tell(it.odd ? `Downloading ${it.file}. It isn't a creation and can't be opened: it's for somebody to look into, and may hold your music.` : `Downloading ${it.name} as ${fileName(it)}.`);
+      });
       const c = document.createElement("button");
       c.type = "button";
       c.textContent = "Copy a link";
@@ -283,7 +296,11 @@ function drawCard() {
 }
 function fillBoxes() {
   const was = $("box").value;
-  $("box").replaceChildren(...seen.map((it, k) => new Option(`${k + 1}: ${it ? it.name : "empty"}`, k)));
+  $("box").replaceChildren(...seen.map((it, k) => {
+    const o = new Option(`${k + 1}: ${it ? it.name : "empty"}`, k);
+    o.disabled = !!(it && it.odd);                       // (the instrument wouldn't take it either)
+    return o;
+  }));
   const free = freeBox(seen);
   if (free < 0) $("box").prepend(new Option("Choose a box", ""));
   $("box").value = was && !seen[+was] ? was : free < 0 ? "" : String(free);

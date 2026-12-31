@@ -12,7 +12,7 @@ typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /
 /* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
  * buttons (B_*); the black keys, left to right */
 enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
-       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, NASK = ASK_PAW + 4 };
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, ASK_ODD = ASK_PAW + 4, NASK };
 static const ask_t ASK[NASK] = {
     [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
 #define KNOB(p) [ASK_KNOB + (p)]
@@ -59,6 +59,7 @@ static const ask_t ASK[NASK] = {
     [ASK_YARN] = {PANCAKE, "WHITE KEYS: YARN", {"A ring is one of yours: it", "fades in a while. Throw a", "few, stop: I throw them back.", "Twice the same: our tune!"}},
     [ASK_TAP] = {ZED, "WHITE KEYS: TAP TEMPO", {"Tap any of them in time:", "that's our speed. Hold one", "a second: speed, key, mood", "and swing go back to normal."}},
     [ASK_EMPTY] = {G, "AN EMPTY BOX", {"Press this key here, and", "the song goes in: tune,", "sound and speed.", "If it fits, it sits."}},
+    [ASK_ODD] = {G, "A BOX WE CAN'T READ", {"Something is in it that this", "Zoomies can't open. Tap:", "nothing happens. Hold: your", "song goes in, OVER it."}},
     [ASK_FULL] = {G, "A FULL BOX", {"Tap: this song comes out.", "Hold a second: yours goes", "in, OVER this one. HOME,", "held next, undoes either."}},
 #define BTN(b) [ASK_BTN + (b)]
     BTN(B_FX) = {PANCAKE, "FX: SPACE, PAWS ON", {"Echoes, the room, and PUMP.", "Again: PAWS ON, white keys", "bend the sound. Hold: whose", "notes from outside we play."}},

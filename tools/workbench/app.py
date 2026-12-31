@@ -322,6 +322,10 @@ class Workbench(App):
             row(out, name, p.said("The FM-1", name), f"{how} {over}", 23)
         if p.value("The FM-1", "Cores") == 1:
             row(out, "Second core off", p.said("The FM-1", "Second core off because"), "", 23)
+        if p.is_zoomies() and p.sample:
+            boxes = p.value("The FM-1", "Saved boxes")
+            says = "it doesn't say. One it can't read, it calls empty" if boxes is None else p.said("The FM-1", "Saved boxes") + (f" ({p.said('The FM-1', 'Boxes that can\'t be read')} of 16)" if boxes == 2 else "")
+            row(out, "Saved boxes", says, "", 23, bad=(boxes or 0) > 1)
         if p.sample:
             out.append(("Load, 0 to 100%, a mark a reading:\n"), QUIET)
             out.append(bars([v for _, v in p.load], 44, self.plain) + "\n", HOT)

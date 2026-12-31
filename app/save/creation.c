@@ -7,6 +7,7 @@
 #define TAG_PLACE TAG('Z', 'S', 'E', 'T')
 #define TAG_DEV 0x5A4D3036u              /* the builds before version 1 */
 _Static_assert(BOXES_BYTES <= 3840u, "all the boxes are one object of flash (PLAT_STORE_MAX)");
+_Static_assert(sizeof(creation_t) >= BOX_BYTES, "a box that can't be read is kept where a creation would be");
 
 static void w8(uint8_t **p, uint32_t v) { *(*p)++ = (uint8_t)v; }
 static void w16(uint8_t **p, uint32_t v) { w8(p, v), w8(p, v >> 8); }
@@ -212,6 +213,12 @@ uint32_t boxes_write(const creation_t *box, const uint8_t *full, uint8_t *to)
     w8(&p, NBOXES);
     w16(&p, CREATION_BYTES);
     for (i = 0; i < NBOXES; i++) {
+        if (full[i] == BOX_ODD) {        /* just as it was found */
+            const uint8_t *q = (const uint8_t *)&box[i];
+            for (k = 0; k < BOX_BYTES; k++)
+                w8(&p, q[k]);
+            continue;
+        }
         w8(&p, full[i] != 0u);
         if (full[i])
             put(&p, &box[i]);
@@ -240,6 +247,14 @@ int boxes_read(const uint8_t *from, uint32_t n, creation_t *box, uint8_t *full)
     for (i = 0; i < NBOXES; i++) {
         p = from + 8u + i * (1u + CREATION_BYTES);
         full[i] = r8(&p) == 1u && get(&p, &box[i]);      /* (one bad box does not cost the others) */
+        if (!full[i]) {
+            uint8_t *q = (uint8_t *)&box[i];
+            uint32_t k, any = 0;
+            p = from + 8u + i * BOX_BYTES;
+            for (k = 0; k < BOX_BYTES; k++)
+                any |= q[k] = p[k];
+            full[i] = any ? BOX_ODD : BOX_EMPTY;
+        }
     }
     return SAVE_OK;
 }

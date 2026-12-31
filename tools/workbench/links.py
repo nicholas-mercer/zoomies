@@ -199,8 +199,8 @@ class Pretend:
         self.tune = (ROOT / "site/examples/calm.zoomies").read_bytes()
         self.params = [(1, 0, "Load now", "%", []), (2, 0, "Notes at once", "", []), (3, 0, "Times a note had to go", "", []), (4, 0, "Cores", "", []),
                        (5, 0, "Second core off because", "", ["it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"]),
-                       (6, 0, "What plays", "", ["the loop", "the living band", "nothing", "four patterns"]),
-                       *((20 + i, 1, n, "%", []) for i, n in enumerate(PLACES)), *((40 + i, 2, n, "", []) for i, n in enumerate(PLACES)), (PRETEND, 3, "Pretend knob", "%", [])]
+                       (6, 0, "What plays", "", ["the loop", "the living band", "nothing", "four patterns"]), (7, 0, "Saved boxes", "", ["none found", "all read", "some can't be read", "from a later Zoomies", "can't be read"]),
+                       (8, 0, "Boxes that can't be read", "", []), *((20 + i, 1, n, "%", []) for i, n in enumerate(PLACES)), *((40 + i, 2, n, "", []) for i, n in enumerate(PLACES)), (PRETEND, 3, "Pretend knob", "%", [])]
         self.groups = ["The FM-1", "Highest load", "Blocks too late", "Only in this demo"]
 
     def now(self):
@@ -224,7 +224,7 @@ class Pretend:
                 self.late[w] += x % STAY == 30 and w != 4
         if i == PRETEND:
             return self.knob
-        return {1: self.load(t), 2: 5 if self.load(t) > 84 else 6, 3: self.fewer, 4: 2, 5: 0, 6: 3}[i] if i < 20 else (self.most if i < 40 else self.late)[i % 20]
+        return {1: self.load(t), 2: 5 if self.load(t) > 84 else 6, 3: self.fewer, 4: 2, 5: 0, 6: 3, 7: 1, 8: 0}[i] if i < 20 else (self.most if i < 40 else self.late)[i % 20]
 
     def creation(self):
         x = bytearray(self.tune[:-4])
