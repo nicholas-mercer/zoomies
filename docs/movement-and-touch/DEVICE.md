@@ -46,7 +46,7 @@ Only if something breaks up, or for the numbers. The measuring packages time the
 
 | | Package | From |
 | --- | --- | --- |
-| 1.9.0-beta1 | `zoomies-measuring.fwsc` | `zoomies-fm1-measuring-builds`, of the newest "Test and build" run on `main` |
+| 1.9.0-beta1 | `zoomies-measuring.fwsc` | [Run 53047363190](https://github.com/nicholas-mercer/zoomies/actions/runs/53047363190), `zoomies-fm1-measuring-builds` |
 | The sound before | `zoomies-measuring.fwsc` | [Run 53043837015](https://github.com/nicholas-mercer/zoomies/actions/runs/53043837015), SHA-256 `4f7df5375dfab50f507201f4de950d97aaef53c78923493d03b150a6b2673f2c` |
 
 Box C for five minutes each, then 3 AM with everything up for three. Switch off and on before each, so that the counters start at nothing.
