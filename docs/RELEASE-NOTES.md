@@ -1,30 +1,25 @@
-# Zoomies 1.8.0-beta1
+# Zoomies 1.8.1-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1), below this box. Published 31 December 2026.
-> What 1.7.2-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.2-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.1-beta1), below this box. Published 31 December 2026.
+> What 1.8.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1).
 
-**This is a beta, and no FM-1 has run it yet.** Its tests pass in the simulator. Until you press FX on the PAWS ON page, it plays and sounds as 1.7.2-beta1 does. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and this exact package hasn't been tried on an FM-1 yet.** Its tests pass in the simulator. It plays, sounds and saves as 1.8.0-beta1 does, and we have no result from an FM-1 for that one either. What bending the sound asks of an FM-1 hasn't been measured. A test build of 1.6.0-beta1 had a five-minute session on one FM-1, in BIG ROOM, 3 AM and RUST CLAWS. The hardest it worked was 78%. Some blocks of sound came too late, and every one of them came with a save: you may hear a tick then. **The other six places haven't been measured,** and a long session and the newer memory chip haven't been tried either. Please install this only if you've changed firmware before and have your way back downloaded.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.7.2-beta1
+## New since 1.8.0-beta1
 
-**PAWS ON can go in time with the music.** Press FX twice for PAWS ON, or hold the last black key. Then press FX once more, and the screen says IN TIME:
+**On the FM-1, nothing you'd see or hear.** If you have 1.8.0-beta1 and are happy, you can stay on it. What's new is for a computer beside it, and it works with 1.8.0-beta1 too:
 
-- **PULSE** is on white keys 1 to 4, where WOBBLE was. The sound opens on every beat
-- **SWELL** is on white keys 5 to 8, where SHINE was. It opens until the next bar begins, with more and more echo. There the echo drops away
-- **BLOOM and PUMP** are as they were
-- **FX again** brings WOBBLE and SHINE back. Zoomies always starts with those
+- **One pet on another synth.** [The Workbench](https://github.com/nicholas-mercer/zoomies/blob/main/docs/workbench/README.md#other-gear), a terminal app for a Mac or Linux computer, can hand on Pancake's, Zed's, G's or Mr. Pickles' notes to another instrument. It starts when you say so, and `x` stops it
+- **The notes as a MIDI file,** a track for each pet. Notes, not sound
+- **[Zoomies with other instruments](https://github.com/nicholas-mercer/zoomies/blob/main/docs/design-by-playing/EXTERNAL.md):** who is on which channel, recording in a DAW, a MicroFreak as the example, and what has been tested of it
 
-They begin when you press, and glide home when you let go. While nothing plays there's no beat, so PULSE and SWELL do nothing. [All of it, in the manual](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#in-time-with-the-music).
+It comes with the source, not with the firmware. **It was tested on one Mac with made-up ports. No real synth and no DAW has been tried yet.** If you have one, [ten minutes would help](https://github.com/nicholas-mercer/zoomies/blob/main/docs/design-by-playing/EXTERNAL.md#ten-minutes-with-a-real-one).
 
-**One button changed:** on the PAWS ON page, FX used to go to SPACE. HOME gets you out, as before. To choose whose notes from outside count, hold FX on any other page.
-
-**Are they better than the old ones?** We don't know yet. If you try them, [tell us which you'd keep](https://github.com/nicholas-mercer/zoomies/issues/new/choose). [Five minutes to try](https://github.com/nicholas-mercer/zoomies/blob/main/docs/paws-in-time/README.md#five-minutes-on-an-fm-1).
-
-**Coming from 1.7.1-beta1 or older?** [What 1.7.2-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.7.2-beta1): a box that can't be read is crossed out and left alone, and HOME does what it said, or nothing.
+**Coming from 1.7.2-beta1 or older?** [What 1.8.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.0-beta1): press FX on the PAWS ON page, and the white keys bend the sound in time with the music.
 
 [How to play](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md) has all of it.
 
@@ -70,9 +65,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.8.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.8.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.8.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.8.1-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.8.1-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.8.1-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 
