@@ -125,6 +125,8 @@ It can't go back past the start of a tune. After the oldest one comes the last t
 **Careful with full boxes.** A tap opens one. *Holding* one packs your creation over what's inside. If you didn't mean to, hold HOME right away
 and the old one comes back.
 
+**A box that's crossed out isn't empty.** Something is in it and Zoomies can't read it. A tap leaves it alone. Before you pack over it, [save what can be saved](#if-a-box-is-unreadable).
+
 You don't have to catch something before you box it. A caught tune comes back note for note. One you haven't caught carries on from the bar it was in, and then
 wanders off by itself.
 
@@ -181,7 +183,19 @@ A backup is a zip of small files, one for each creation. It's made on your compu
 2. Open **The sixteen boxes** and press **Save every box**. It says how many boxes are in the zip, and whose they are.
 3. Unzip it and count the files. `now-playing-…` is what was playing, and `box-05-…` is box 5. Empty boxes have no file. If it stops partway, you get no zip at all, so there's never half of one that looks whole.
 
-If the page can't read one of your boxes, it still goes in the zip, whole, but this page won't be able to open it.
+The page also says how sure it is. "All sixteen boxes could be read" means nothing is missing. An FM-1 with 1.7.1-beta1 or older can't tell an empty box from a damaged one, so there the page asks you to count them against what you packed.
+
+If the FM-1 hands over a box this page can't open, it still goes in the zip, whole.
+
+### If a box is unreadable
+
+It's crossed out on the screen, and the page makes no zip, because half of one would look like all of it. Nothing is changed or mended by itself.
+
+1. Under **The sixteen boxes**, save each good box from the list.
+2. The crossed-out one offers **Save its bytes**. That isn't a creation and won't open anywhere, but your music may still be in it, for somebody to look into. It isn't sent to anyone.
+3. Only then, if you want the box back: hold its key in SAVE to pack over it. Hold HOME right away and what was there comes back, still unread.
+
+If **all sixteen** are crossed out, read the line above them. "A later Zoomies packed these": update, and they open. "These can't be read": the FM-1 remembers that you packed some and can't read any. Switch it off and on once. If it still says so, don't hold a key there until you've asked, because that begins sixteen new boxes.
 
 **To put it back,** one file at a time:
 

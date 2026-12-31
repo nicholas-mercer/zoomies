@@ -4,6 +4,7 @@ For whoever answers. The aim is something that goes wrong again when you want it
 
 1. **Say thanks, and ask for one thing at most.** Usually the creation, or the exact words on the page.
 2. **Is anything lost, or won't it start?** That goes first. Ask them to leave it on and save what they can: "Save every box".
+   A crossed-out box, or "can't be read": ask for "Save its bytes" too, and that they hold no key in SAVE. [What it means](../box-integrity/README.md).
 3. **Which build?**
    - *Browser:* always what `main` was at that time. The live commit is in `/licences/SOURCES.txt` on the site, and `git log` has the rest.
    - *FM-1:* the version the Play page says. `DEV` is a test build and can't say which one. Ask where it came from.

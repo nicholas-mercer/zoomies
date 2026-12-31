@@ -363,7 +363,13 @@ static void flash(void)
     }
     NEED(olds && news, "the power was never cut in the middle (%u old, %u new)", olds, news);
     f1[8u + 3u * (1u + CREATION_BYTES) + 1u + 10u] = 200;       /* one bad box does not cost the others */
-    NEED(boxes_read(f1, n, got, back) == SAVE_OK && !back[3] && back[2] && back[5], "one bad box spoiled the rest");
+    NEED(boxes_read(f1, n, got, back) == SAVE_OK && back[3] == BOX_ODD && back[4] == BOX_EMPTY && back[2] == BOX_FULL && back[5] == BOX_FULL, "one bad box spoiled the rest, or is called empty");
+    NEED(boxes_write(got, back, f2) == n && !memcmp(f1, f2, n), "a box that can't be read is not written back as it was found");
+    for (cut = 0; cut < 256u; cut++) {           /* whatever its first byte says, and whatever is in an empty one: nothing is dropped */
+        f1[8u + 4u * BOX_BYTES] = (uint8_t)cut;
+        f1[8u + 4u * BOX_BYTES + 100u] = (uint8_t)(cut == 0u);
+        NEED(boxes_read(f1, n, got, back) == SAVE_OK && back[4] == BOX_ODD && boxes_write(got, back, f2) == n && !memcmp(f1, f2, n), "a box that begins with %u is dropped", cut);
+    }
     f1[4] = SAVE_VERSION + 1u;
     NEED(boxes_read(f1, n, got, back) == SAVE_NEWER, "a later version's boxes are not told apart");
     some(&c, 9);

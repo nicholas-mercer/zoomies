@@ -149,11 +149,12 @@ static void save_ends(uint32_t from)
 #endif
 
 /* ------------------------------------------------------- for a computer --- */
-enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ENGINE, LOAD_ONES };
+enum { LOAD_NOW, LOAD_NOTES, LOAD_FEWER, LOAD_CORES, LOAD_WHY, LOAD_ENGINE, LOAD_BOXES, LOAD_ODD, LOAD_ONES };
 
 int app_param(uint32_t i, plat_param_t *p)
 {
-    static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because", "What plays"};
+    static const char *const NAME[LOAD_ONES] = {"Load now", "Notes at once", "Times a note had to go", "Cores", "Second core off because", "What plays", "Saved boxes", "Boxes that can't be read"};
+    static const char *const FOUND[NBOXES_ARE] = {"none found", "all read", "some can't be read", "from a later Zoomies", "can't be read"};
     static const char *const WHY[6] = {"it isn't", "it misread", "it was late", "it is barred", "it faulted", "no answer"};
     static const char *const ENGINE[SAVE_ENGINE + 1u] = {"the loop", "the living band", "nothing", "four patterns"};    /* (the first three: other builds) */
     if (i >= LOAD_ONES + 2u * NVIBES + MEAS_PARAMS)
@@ -177,6 +178,12 @@ int app_param(uint32_t i, plat_param_t *p)
             p->type = PLAT_PT_ENUM;
             p->max = SAVE_ENGINE;
             p->labels = ENGINE;
+        } else if (i == LOAD_BOXES) {    /* (a build without this line calls a box it can't read empty) */
+            p->type = PLAT_PT_ENUM;
+            p->max = NBOXES_ARE - 1;
+            p->labels = FOUND;
+        } else if (i == LOAD_ODD) {
+            p->max = NBOXES;
         }
         return 0;
     }
@@ -236,6 +243,8 @@ int32_t app_param_get(uint32_t i)
     case LOAD_WHY: return 0;
 #endif
     case LOAD_ENGINE: return SAVE_ENGINE;
+    case LOAD_BOXES: return (int32_t)boxes_are();
+    case LOAD_ODD: return (int32_t)boxes_odd();
     default: break;
     }
     i -= LOAD_ONES;

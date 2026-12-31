@@ -14,6 +14,7 @@ for t in app/tests/*.txt; do
 done
 python3 tests/share_test.py > app/build/share.log 2>&1 & pids="$pids share:$!"
 python3 tests/help_test.py > app/build/ask.log 2>&1 & pids="$pids ask:$!"
+python3 tests/boxes_test.py > app/build/unread.log 2>&1 & pids="$pids unread:$!"
 python3 tests/session_test.py > app/build/session.log 2>&1 & pids="$pids session:$!"
 python3 tests/workbench_test.py > app/build/workbench.log 2>&1 & pids="$pids workbench:$!"
 python3 tests/accept_test.py > app/build/accept.log 2>&1 & pids="$pids accept:$!"

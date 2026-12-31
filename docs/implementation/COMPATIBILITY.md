@@ -12,6 +12,8 @@ One engine, one format. A creation is 238 bytes: the four patterns as they are a
    `kept()` in `tests/save_test.c` plays four creations from this version's beginning (`tests/fixtures/v5/`) for 64 bars and compares every event.
 3. **What can't be read is called what it is:** cut short, not ours, from an older Zoomies, from a newer one, damaged, or nonsense under a good checksum. Nothing is changed by any of them, and nothing is cut down to fit.
 4. A newer Zoomies' boxes in flash are left alone, and can't be written over by this one.
+5. **A box that can't be read isn't an empty one** (from the version after 1.7.1-beta1). Its bytes stay as they were found, also when other boxes are packed. Only a key held for it writes over it. The format is the same, byte for byte.
+   [What is told apart, and what can't be](../box-integrity/README.md).
 
 ## What came before is let go of, once
 
