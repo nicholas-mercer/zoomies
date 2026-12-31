@@ -8,6 +8,7 @@ import { look } from "./look.js";
 export const BOXES = 16;
 const COMMIT = 5, MAY_WRITE = 2;                         // (COMPANION.md: a file's last message, and the flag of one that can be written)
 const PLAYS = 6, VIBES = "Highest load";                 // (app/load.h: the number called "What plays", and the group with a line for each vibe)
+const SAVED = 7, FOUND = ["none", "all", "some", "later", "lost"];       // (the same: "Saved boxes")
 export class CarryError extends Error {
   constructor(code, msg) { super(msg); this.code = code; }
 }
@@ -20,6 +21,8 @@ export class Zoomies {
     this.what = what;
     this.version = "";                                   // as it says itself, once it was asked
     this.can = null;                                     // what it has, as far as it says: { engines, vibes }
+    this.numbers = true;                                 // it can be asked for one, as far as is known
+    this.found = "";                                     // how it found its boxes, when last looked at: FOUND, or "" from one that doesn't say
     this.left = this.asked = false;
     // a cable out and in again is the same port to a browser, and maybe another FM-1: once gone, this one stays gone
     this.watch = () => { this.left ||= this.input.state === "disconnected" || this.output.state === "disconnected"; };
@@ -37,6 +40,7 @@ export class Zoomies {
   /** who it is, and what it has. hello: its answer to that */
   async meet(hello) {
     this.version = hello.appVersion;
+    this.numbers = hello.services.includes("parameters");
     try {
       const all = hello.services.includes("parameters") ? await this.c.params() : [];
       const vibes = all.filter((p) => p.group === VIBES).map((p) => p.name), plays = all.find((p) => p.id === PLAYS);
@@ -83,14 +87,21 @@ export class Zoomies {
     });
   }
 
-  /** the sixteen: null an empty one, else what is in it, as open() has it */
+  /** the sixteen: null an empty one, else what is in it, as open() has it. One the instrument itself can't read is { ok: false, odd: true, bytes, name, file, why }:
+   *  not empty, and no creation either. found says how sure an empty one is */
   boxes() {
     return this.run(async () => {
       const files = await this.c.files(), out = [];
       if (files.length !== BOXES + 1) throw new CarryError("failed", `${cap(this.what)} doesn't have boxes this page can read.`);
-      if (files.some((f) => f.index && !(f.flags & MAY_WRITE)))         // (it calls them empty, and they are not)
+      this.found = this.numbers ? FOUND[(await this.c.get([SAVED])).get(SAVED)] || "" : "";
+      if (this.found === "lost")
+        throw new CarryError("lost", `Boxes were packed on ${this.what}, and it can't read any of them.`);
+      if (files.some((f) => f.index && !(f.flags & MAY_WRITE) && !f.size))      // (it calls them empty, and they are not)
         throw new CarryError("later", `The boxes on ${this.what} were packed by a later Zoomies than the one it's running, so it can't open them.`);
-      for (const f of files.slice(1)) out.push(f.size ? await this.open(f.index) : null);
+      for (const f of files.slice(1)) {
+        const it = f.size ? await this.open(f.index) : null;
+        out.push(it && !(f.flags & MAY_WRITE) ? { ok: false, odd: true, bytes: it.bytes, name: "CAN'T BE READ", file: `box-${String(f.index).padStart(2, "0")}.unread`, why: it.why } : it);
+      }
       return out;
     });
   }
@@ -146,6 +157,7 @@ export function whatNow(code, usb) {
     unread: "Try again. If that doesn't help, reload this page.",
     failed: "Nothing was changed. Its screen says why. If that's \"from a later Zoomies\", it needs an update first.",
     asis: "The box is as it was, so you can try again.", changed: "Check the list and choose again.",
+    lost: "They were left alone. Don't hold a key on its SAVE page: that begins sixteen new boxes. What's playing can still be saved by itself.",
     later: "They're still there, and come back with an update. This page left them alone." }[code];
 }
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);

@@ -17,13 +17,14 @@ let fails = 0;
 const check = (what, ok, got = "") => { console.log(`  ${ok ? "ok  " : "FAIL"} ${what}${ok || got === "" ? "" : `: ${JSON.stringify(got)}`}`); fails += !ok; };
 
 // the FM-1: base/docs/COMPANION.md's answers, from a list of files. window.fm says what it has and how it misbehaves; fm.wrote is what it kept
-const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 4, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, many: 1, deny: "", later: false };
+const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 4, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, many: 1, deny: "", later: false, found: null, odd: 0 };
 navigator.requestMIDIAccess = async () => {
   if (fm.deny) throw new DOMException("no", fm.deny);
   const C = await import("/companion/companion.js"), enc = (s) => [...new TextEncoder().encode(s), 0], p16 = (v) => [v & 255, v >> 8 & 255], p32 = (v) => [...p16(v), ...p16(v >>> 16)];
   const access = new EventTarget(); access.inputs = new Map(); access.outputs = new Map();
   const VIBES = ["BIG ROOM, SMALL CAT", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", ...(fm.sofa ? ["UNDER THE SOFA"] : [])];
   const params = [...(fm.engines > 1 ? [{ id: 6, g: 0, name: "What plays", labels: ["the loop", "the living band", "nothing", "four patterns"].slice(0, fm.engines) }] : []), ...VIBES.map((name, i) => ({ id: 20 + i, g: 1, name, labels: [] }))];
+  // fm.found: how it says it found its boxes (app/load.h), null: from before it did. fm.odd: a box it can't read
   for (let n = 0; n < fm.many; n++) {
     const input = new EventTarget(), output = new EventTarget();
     Object.assign(input, { id: "i" + n, name: "FM-1 " + n, state: "connected", open: async () => 0 });
@@ -37,10 +38,12 @@ navigator.requestMIDIAccess = async () => {
         const p = params[i];
         if (op === 0) return p ? [0, 0, ...p16(i), ...p16(params.length), ...p16(p.id), p.labels.length ? 1 : 0, p.g, 1, ...p32(0), ...p32(1), ...p32(0), ...p16(p.labels.length), ...enc(p.name), 0] : [0, 1, ...p16(i), ...p16(params.length)];
         if (op === 1) return [1, 0, ...p16(i), 0, 0, p.labels.length, ...p.labels.flatMap(enc)];
+        if (op === 3 && fm.found !== null && (b[1] | b[2] << 8) === 7) return [3, 0, 1, 7, 0, ...p32(fm.found)];
+        if (op === 3) return [3, 2, 0];
         return [op, 4];
       }
       const ok = (...x) => [op, 0, ...p16(i), ...x];
-      if (op === 0) return ok(...p16(17), 2, fm.later && i ? 9 : 15, ...p32(f && !(fm.later && i) ? f.length : 0), ...p32(512), ...enc("f" + i));
+      if (op === 0) return ok(...p16(17), 2, (fm.later && i) || (fm.odd && i === fm.odd) || (fm.found === 4 && i) ? 9 : 15, ...p32(f && !(fm.later && i) ? f.length : 0), ...p32(512), ...enc("f" + i));
       if (op === 1) { const at = b[3] | b[4] << 8; return ok(...p32(at), ...f.slice(at, at + 256)); }
       if (op === 2) return f ? ok(...p32(f.length), ...p32(C.crc32(f))) : [op, 2, ...p16(i)];
       if (op === 3) { coming = []; return ok(...p32(0)); }
@@ -201,6 +204,28 @@ try {
   check("and in it what was there, to the byte, one this page can't read too", [CALM, TOY, CALM, LATER, TOY].every((b, i) => same(b, inside[i].data)));
   check("it says how much, and whose", /what's playing and 4 boxes on your FM-1/.test(await t.text("said")), await t.text("said"));
   check("saving it all wrote nothing", await t.run("fm.wrote.length === 0"));
+  check("one from before it could say: that an empty box isn't sure is said", /can't tell an empty box/.test(await t.text("said")), await t.text("said"));
+  await t.run(`fm.found = 1; 0`); await t.press("#all"); await pause(30); await t.quiet();
+  check("one that could read them all: that is said", /All sixteen boxes could be read, and the rest are empty/.test(await t.text("said")), await t.text("said"));
+  // a box the FM-1 itself can't read: never "empty", never in a zip that looks whole, never written over
+  await t.run(`fm.found = 2; fm.odd = 5; fm.whole = fm.files[5]; fm.files[5] = new Uint8Array(239).fill(7); window.named = ""; 0`);
+  await t.press("#all"); await pause(30); await t.quiet();
+  check("a box that can't be read: no zip, and it says which", await t.run(`window.named === ""`) && /No zip was made: box 5 can't be read/.test(await t.text("wrong")) && !await t.text("said"), await t.text("wrong"));
+  check("the list calls it that, and the others can still be saved", await t.run(`(() => { const l = [...document.querySelectorAll("#list li")]; return /CAN'T BE READ/.test(l[4].textContent) && l[4].querySelectorAll("button").length === 1 && /empty/.test(l[5].textContent) && document.querySelectorAll("#list li.full").length === 4; })()`));
+  await t.run(`document.querySelector("#list li:nth-child(5) button").click(); 0`); await pause(30);
+  const raw = await kept(t);
+  check("its bytes, when asked for by name, and not called a creation", raw.name === "box-05.unread" && raw.bytes.length === 239 && raw.bytes.every((x) => x === 7) && /isn't a creation/.test(await t.text("said")), raw.name);
+  await t.run(`location.hash = ${JSON.stringify(link(CALM))}; 0`); await t.until(`!document.getElementById("card").hidden`);
+  await t.box();
+  check("and it can't be chosen to put something in", await t.run(`document.querySelector('#box option[value="4"]').disabled && document.getElementById("box").value !== "4"`));
+  await t.press("#never");
+  await t.run(`fm.found = 4; window.named = ""; 0`); await t.press("#all"); await pause(30); await t.quiet();
+  check("none can be read: no zip, no list of empty boxes", await t.run(`window.named === "" && !document.getElementById("list").children.length`) && /can't read any of them/.test(await t.text("wrong")), await t.text("wrong"));
+  await t.run(`fm.found = 0; fm.odd = 0; fm.files.fill(null, 1); 0`); await t.press("#all"); await pause(30); await t.quiet();
+  check("none found: it doesn't say there were none", /No saved boxes were found. If you have packed any/.test(await t.text("said")), await t.text("said"));
+  check("and nothing of all that wrote anything", await t.run("fm.wrote.length === 0"));
+  await t.run(`fm.found = null; 0`);
+  for (const [i, b] of [[1, TOY], [5, CALM], [9, LATER], [16, TOY]]) await t.give(`fm.files[${i}]`, b);
   await t.run(`fm.mute = 1; window.named = ""; 0`);
   await t.press("#all"); await pause(30); await t.quiet();
   check("an FM-1 that stops half way: no zip that looks whole", await t.run(`window.named === ""`) && /stopped answering/.test(await t.text("wrong")), await t.text("wrong"));

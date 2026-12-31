@@ -24,11 +24,11 @@ const still = (x) => { const y = x.slice(0, -4); for (const i of [12, 13, 14, 15
 const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => x === b[i]);
 
 /** one FM-1 in the simulator, as a Web MIDI port pair; lose(n): a filter on what it hears, to break things */
-function fm1(name) {
+function fm1(name, flash) {
   const dir = `${root}app/build/share/js-${name}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
-  const p = spawn(`${root}app/build/host/zoomies_host`, ["--serve", dir], { stdio: ["pipe", "pipe", "inherit"] });
+  const p = spawn(`${root}app/build/host/zoomies_host`, ["--serve", dir], { stdio: ["pipe", "pipe", "inherit"], env: flash ? { ...process.env, FM1B_FLASH: flash } : process.env });
   const ears = new Set(), waiting = [], watching = new Set(), of = (t) => (t === "midimessage" ? ears : watching);
   const input = { state: "connected", addEventListener: (t, f) => of(t).add(f), removeEventListener: (t, f) => of(t).delete(f) };
   const output = { state: "connected", hears: () => true, answers: () => true, send(d) {
@@ -159,13 +159,14 @@ check("one that doesn't say: no claim", Object.assign(Object.create(a.z), { can:
 }
 check("another firmware is not", /running Polly/.test(notOurs({ name: "Polly", services: ["files"] })));
 let boxes = await a.z.boxes();
-check("sixteen boxes, all empty", boxes.length === 16 && boxes.every((x) => x === null));
+check("sixteen boxes, all empty, and it says it found none", boxes.length === 16 && boxes.every((x) => x === null) && a.z.found === "none", a.z.found);
 await a.z.play(mine);
 check("play: it is what is playing", same(still((await a.z.playing()).bytes), still(b)));
 await a.z.pack(4, ours[0], null);
 await a.z.pack(15, ours[1], null);
 boxes = await a.z.boxes();
 check("two in boxes, and what is playing carried on", boxes[4].name === ours[0].name && boxes[15].name === ours[1].name && same(still((await a.z.playing()).bytes), still(b)));
+check("and now it says it can read them all", a.z.found === "all", a.z.found);
 check("a box that is not as it was: nothing is put in it", await wrong(() => a.z.pack(4, mine, null)) === "changed"
   && await wrong(() => a.z.pack(5, mine, ours[0])) === "changed" && same((await a.z.boxes())[4].bytes, ours[0].bytes));
 await a.z.pack(4, mine, ours[0]);
@@ -223,8 +224,21 @@ hearing();
   check("boxes from a later Zoomies are not called empty", await wrong(() => a.z.boxes()) === "later");
   a.z.c.files = files;
 }
+{ // flash with a box in it that the instrument can't read, and flash with boxes that are gone: made by tests/boxes_test.py's own rules, never an FM-1's
+  const { spawnSync } = await import("node:child_process");
+  const made = spawnSync("python3", [`${root}tests/boxes_test.py`, "make", `${root}app/build/share/js-flash`], { encoding: "utf8" });
+  check("flash to try it with", made.status === 0, made.stderr);
+  const from = (n) => fm1(`flash-${n}`, `${root}app/build/share/js-flash/${n}.img`);
+  let o = from("odd");
+  const list = await o.z.boxes();
+  check("a box it can't read is neither empty nor a creation", o.z.found === "some" && list[4].odd && !list[4].ok && list[4].bytes.length === 239 && list[4].file === "box-05.unread" && list[0].ok && list[1] === null, o.z.found);
+  check("it is never the box to offer", freeBox(list) === 1);
+  check("and nothing goes over it", await wrong(() => o.z.pack(4, mine, list[4])) === "failed" && same((await o.z.boxes())[4].bytes, list[4].bytes));
+  o.stop();
+  for (const [n, code] of [["crc", "lost"], ["short", "lost"], ["newer", "later"]]) { o = from(n); check(`${n}: ${code}, not empty`, await wrong(() => o.z.boxes()) === code); o.stop(); }
+}
 check("the box to offer: the first empty one, and none when all are full", freeBox([1, null, null]) === 1 && freeBox(new Array(16).fill(mine)) === -1);
-check("every way it can go wrong has something to say", ["gone", "silent", "busy", "unsure", "unread", "failed", "asis", "changed", "later"].every((c) => typeof whatNow(c, true) === "string" && typeof whatNow(c, false) === "string"));
+check("every way it can go wrong has something to say", ["gone", "silent", "busy", "unsure", "unread", "failed", "asis", "changed", "later", "lost"].every((c) => typeof whatNow(c, true) === "string" && typeof whatNow(c, false) === "string"));
 { // out while the last message was on its way
   const u = fm1("unplugged");
   let far = 0;
