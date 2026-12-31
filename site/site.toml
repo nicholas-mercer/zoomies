@@ -17,6 +17,6 @@ source_archive = false
 # The FM-1 release people can install from the site: its version without the v, and the SHA-256 beside its .fwsc in the release's SHA256SUMS.
 # Every build fetches that one from its public GitHub release and stops if it is anything else, so a change to the site can't lose the installer
 # or swap what it installs. Both empty: no installer, and the install page says there is nothing to install yet.
-# Normally only one that has been installed and played on an FM-1 (docs/PUBLISHING.md, "A release"). 1.3.0-beta1 went up before that, 1.4.0-beta1 after a first start, and 1.5.0-beta1 after a first session with its test build, all on purpose.
-release = "1.5.0-beta1"
-release_sha256 = "7f42e43403e18d3ceb0bd1bfdb224fd90df0be15d4242e7a49f7311396de7a38"
+# Normally only one that has been installed and played on an FM-1 (docs/PUBLISHING.md, "A release"). 1.3.0-beta1 went up before that, 1.4.0-beta1 after a first start, 1.5.0-beta1 after a first session with its test build, and 1.6.0-beta1 before any FM-1 result was in, all on purpose.
+release = "1.6.0-beta1"
+release_sha256 = "8e03a7f9a436f0074a5e89556a0ef13fbda8eda6b51ed5d76b067cf7bab94040"
