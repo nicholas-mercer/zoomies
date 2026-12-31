@@ -59,11 +59,14 @@ if (parent === self) {
     } catch { /* it isn't there */ }
     parent.dispatchEvent(new CustomEvent("zoomies-kept", { detail: { ok } }));
   };
+  // where the sound comes from (app/web/emu/app.js), for keeping it. Nothing listens to it until somebody asks the page to
+  let sound = null;
+  addEventListener("zoomies-sound", (e) => { sound = e.detail; });
   const start = document.getElementById("start");
   new MutationObserver((_, me) => {
     if (!start.hidden) return;
     me.disconnect();
-    parent.dispatchEvent(new CustomEvent("zoomies-on", { detail: { input, output } }));
+    parent.dispatchEvent(new CustomEvent("zoomies-on", { detail: { input, output, sound } }));
   }).observe(start, { attributes: true, attributeFilter: ["hidden"] });
   addEventListener("pagehide", () => { input.state = output.state = "disconnected"; });
 }

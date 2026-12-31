@@ -5,6 +5,7 @@ import { look, looker, fileName, inWords, howItGoes, toLink, inLink, lookInLink 
 import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
+import { Keeper, SECONDS, howLong } from "./keep.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -57,6 +58,7 @@ addEventListener("zoomies-on", (e) => {
   if (here) here.close();
   tryKeeping();
   here = new Zoomies(e.detail.input, e.detail.output, "Zoomies in this browser");
+  sound = e.detail.sound;
   $("off").disabled = false;
   if (picked("where") === "here") { unsee(); tell(card ? "" : "Zoomies is on."); }
   $("waiting").hidden = true;
@@ -66,6 +68,7 @@ addEventListener("zoomies-on", (e) => {
 function wentOff() {
   if (here) here.close();
   here = null;
+  soundOff();
   if (picked("where") === "here") unsee();
   show();
 }
@@ -104,6 +107,7 @@ function show() {
   $("never").disabled = busy;
   $("off").disabled = busy || !here;
   drawCard();
+  drawSound();
 }
 async function job(doing, f) {
   if (busy) return;
@@ -134,13 +138,14 @@ function why(e) {
 
 // ---------------------------------------------------------------------------------------------------- to a computer ---
 function download(bytes, name, type = "application/octet-stream") {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = document.createElement("a"), blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type });
+  a.href = URL.createObjectURL(blob);
   a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return a.href;
 }
 const save = () => job("Reading what's playing…", async () => {
   const it = await place().playing();
@@ -237,6 +242,97 @@ async function lookInBoxes() {
   }));
   return seen;
 }
+
+// ------------------------------------------------------------------------------------- the sound itself, as a WAV ---
+// Of the browser's Zoomies only, whichever one the rest of the page is working with, and only from when somebody presses the button until they stop it,
+// switch off or leave. Every Switch on begins without it. What was kept before a switch-off can still be saved, until it's cleared.
+let sound = null, keeper = null, starting = false, saving = false, wavAt = "", clock = 0;
+function tellSound(text, bad = false) { $("sound-said").textContent = bad ? "" : text; $("sound-wrong").textContent = bad ? text : ""; }
+function soundOff() {
+  sound = null;
+  const early = starting;
+  starting = false;                                      // (with its window gone, the start under way may never answer)
+  if (!keeper) return;
+  if (early || !keeper.take.frames) { keeper.stop(); keeper = null; } else keeper.stop("off");
+}
+function soundEnded(why) {
+  if (why !== "off") tellSound("The browser stopped the recorder. The music isn't affected, and what was kept up to then can still be saved.", true);
+  drawSound();
+}
+function drawSound() {
+  const on = !!keeper && keeper.going, kept = !!keeper && !starting, fm1 = picked("where") === "fm1";
+  $("sound-start").hidden = kept;
+  $("sound-start").disabled = starting || !sound || fm1;
+  $("sound-start").textContent = starting ? "Starting…" : "Start keeping the sound";
+  $("sound-save").hidden = $("sound-stop").hidden = !kept;
+  $("sound-save").disabled = saving || !kept || !keeper.take.frames;
+  $("sound-stop").textContent = on ? "Stop and clear" : "Clear it";
+  $("keeping").hidden = !on;
+  const time = kept ? howLong(keeper.take.seconds) : "", full = kept && keeper.take.frames === keeper.take.room;
+  const state = !kept ? (fm1 ? "This is for the Zoomies on this page. It can't record an FM-1." : sound ? "Not keeping anything." : here ? "This browser can't do it. Everything else works." : "Switch Zoomies on first.")
+    : !on ? `Stopped. ${time} from before is still here. Save it, or clear it to start again.`
+    : `${keeper.paused ? "The browser has paused the sound. " : ""}${full ? `Keeping the last ${time}.` : `Keeping the sound: ${time} so far.`}${fm1 ? " It's the Zoomies on this page, not your FM-1." : ""}`;
+  if ($("sound-state").textContent !== state) $("sound-state").textContent = state;
+  if (on && !clock) clock = setInterval(drawSound, 1000);
+  if (!on && clock) { clearInterval(clock); clock = 0; }
+}
+$("sound-start").addEventListener("click", async () => {
+  if (keeper || !sound) return;
+  const from = sound;
+  let mine = null;
+  starting = true;
+  tellSound("");
+  try {
+    mine = keeper = new Keeper(from, soundEnded);
+    drawSound();
+    if (!await mine.open(() => keeper === mine)) return;
+    starting = false;
+    tellSound(`Started. It holds up to ${howLong(SECONDS)}, and then the oldest goes.`);
+  } catch (e) {
+    if (mine && keeper !== mine) return;                 // (switched off meanwhile: that has been dealt with)
+    keeper = null;
+    console.warn("the sound can't be kept", e);
+    tellSound(e instanceof RangeError ? "There isn't enough memory free to keep the sound. Close a few tabs and try again. The music isn't affected."
+      : "The recorder didn't start. Check your connection and try again. The music isn't affected.", true);
+  } finally {
+    if (!mine || keeper === mine || !keeper) starting = false;
+    drawSound();
+    if (keeper && keeper === mine && document.activeElement === document.body) $("sound-stop").focus();
+  }
+});
+$("sound-save").addEventListener("click", async () => {
+  if (saving || !keeper) return;
+  const mine = keeper, two = (n) => String(n).padStart(2, "0");
+  saving = true;
+  try {
+    const it = await mine.wav();
+    if (keeper !== mine) return;                         // (cleared meanwhile)
+    if (!it.frames) { tellSound("There's nothing to save yet. Give it a moment."); return; }
+    await it.file.slice(0, 44).arrayBuffer();            // (a browser that couldn't find room for the file says so only when it's read)
+    if (wavAt) URL.revokeObjectURL(wavAt);               // one file at a time is enough to hold on to
+    const d = new Date(), name = `zoomies-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.wav`;
+    wavAt = download(it.file, name);
+    const muted = document.querySelector("#frame iframe")?.contentDocument?.getElementById("mute")?.getAttribute("aria-pressed") === "true";
+    tellSound([`Downloading ${howLong(it.seconds)} of sound as ${name}.`,
+      it.silent ? "There's nothing but silence in it. Is MASTER all the way down?" : mine.going && muted ? "The page is muted, but the file isn't." : "",
+      it.holes ? `The page was too busy to hear it all: ${it.missing < it.rate / 10 ? "a moment" : `about ${(it.missing / it.rate).toFixed(1)} seconds`} of it ${it.holes === 1 ? "is a gap" : `is ${it.holes} gaps`} of silence.` : "",
+      it.waits ? "The browser paused the sound along the way. The file leaves the wait out." : ""].filter(Boolean).join(" "));
+  } catch (e) {
+    console.warn("the sound can't be saved", e);
+    tellSound("The browser couldn't make the file. It may be short of memory or space. What was kept is still here, so you can try again.", true);
+  } finally {
+    saving = false;
+    drawSound();
+  }
+});
+$("sound-stop").addEventListener("click", () => {
+  if (!keeper) return;
+  keeper.stop();
+  keeper = null;
+  tellSound("Stopped and cleared. The music isn't affected.");
+  drawSound();
+  ($("sound-start").disabled ? $("sound") : $("sound-start")).focus();
+});
 
 // ------------------------------------------------------------------------------------------------- from a computer ---
 async function choose(name, get) {

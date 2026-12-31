@@ -12,7 +12,7 @@ import sys
 
 # words, pages, and what puts the website together. (The site's two jobs always run for these: they build and look at the pages)
 SITE = [r"docs/.*", r"[A-Z-]+\.md", r"LICENSE", r"\.github/ISSUE_TEMPLATE/.*", r"site/.*", r"vercel\.json", r"tools/(get_release\.py|build_vercel\.sh|measure_site\.mjs|make_readme_pictures\.py)",
-        r"tests/(site_test\.py|play_test\.mjs|share_test\.mjs|run_site\.sh)"]
+        r"tests/(site_test\.py|play_test\.mjs|keep_test\.mjs|share_test\.mjs|run_site\.sh)"]
 # .. but these are read by the instrument's tests or its build too
 NOT = [r"site/examples/.*", r"site/make_examples\.py", r"docs/img/room\.png"]
 MANUAL = r"docs/MANUAL\.md"                                        # tests/route_test.py reads its table: the workbench job has that one
@@ -44,7 +44,7 @@ def what(event):
 
 def test():
     site, bench = {**NONE, "site": True}, {**NONE, "site": True, "workbench": True}
-    for files, want in ((["docs/PLAN.md", "README.md", "site/site.toml"], site), (["site/js/home.js", "vercel.json"], site), (["docs/MANUAL.md"], bench), (["app/sound/sound.c"], ALL), (["base"], ALL),
+    for files, want in ((["docs/PLAN.md", "README.md", "site/site.toml"], site), (["site/js/home.js", "vercel.json"], site), (["site/js/keep-worklet.js", "tests/keep_test.mjs"], site), (["app/web/emu/app.js"], ALL), (["docs/MANUAL.md"], bench), (["app/sound/sound.c"], ALL), (["base"], ALL),
                         (["docs/PLAN.md", "app/app.h"], ALL), (["site/examples/calm.zoomies"], ALL), (["docs/img/room.png"], ALL), ([".github/workflows/test.yml"], ALL), (["something/new"], ALL),
                         (["build.sh"], ALL), (["tests/run_tests.sh"], ALL), (["tools/workbench/app.py"], ALL), ([], ALL)):
         assert needs(files) == want, (files, needs(files))

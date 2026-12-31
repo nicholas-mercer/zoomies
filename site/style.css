@@ -165,10 +165,14 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 .file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .file input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 6px; }
 #ours { display: inline-flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
-#said, #wrong { min-height: 1.6em; margin: 0; font-weight: 600; max-width: 44rem; }
-#said { color: var(--yarn); }
-#wrong { color: var(--bad); }
-#wrong::before { content: "Hmm. "; }
+#said, #wrong, #sound-said, #sound-wrong { min-height: 1.6em; margin: 0; font-weight: 600; max-width: 44rem; }
+#said, #sound-said { color: var(--yarn); }
+#wrong, #sound-wrong { color: var(--bad); }
+#wrong::before, #sound-wrong::before { content: "Hmm. "; }
+#sound { margin-block: 1.5rem 1rem; }
+#sound .buttons { margin-bottom: .75rem; }
+#sound-state { margin-bottom: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#sound-said:empty, #sound-wrong:empty { display: none; }
 #said:empty:not(:has(+ #wrong:empty)), #wrong:empty { display: none; }
 #card { --line: var(--yarn); --drop: #000; margin-block: 1rem 2rem; padding: 1.25rem 1.5rem 1.5rem; }
 #card h3 { font-size: var(--mid); margin-bottom: .25rem; }

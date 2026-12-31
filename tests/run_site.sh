@@ -13,9 +13,13 @@ python3 site/build.py
 python3 site/make_examples.py --check
 node tests/share_test.mjs > app/build/sharing.log 2>&1 & sharing=$!
 node tests/play_test.mjs > app/build/playing.log 2>&1 & playing=$!
+node tests/keep_test.mjs sums > app/build/keeping.log 2>&1 & sums=$!
+node tests/keep_test.mjs browser > app/build/keeping-browser.log 2>&1 & keeping=$!
 bad=0
 python3 tests/site_test.py || bad=1
 wait $sharing || bad=1
 wait $playing || bad=1
-cat app/build/sharing.log app/build/playing.log
+wait $sums || bad=1
+wait $keeping || bad=1
+cat app/build/sharing.log app/build/playing.log app/build/keeping.log app/build/keeping-browser.log
 exit $bad
