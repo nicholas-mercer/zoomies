@@ -36,7 +36,7 @@ fades after a few rounds, and a box keeps it for as long as it still hangs there
 **Which notes are mine?** The ones with a ring. A hollow ring is loose yarn of yours, and it shrinks as it fades. A ring around a dot is a note you threw into a caught tune, and that one stays.
 A small ring with ears is Pancake's answer. Everything else is theirs. A mark that turns solid white is sounding right now. The corner counts yours: with two numbers, the first ring stays and the second one fades. Catching a tune with SEQ doesn't make fading yarn stay, so you can see *caught* and *fading* together.
 
-**Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and it says CANCELLED: nothing changed. The last ones you threw go first: hold it again for the ones before. Loose yarn goes all at once, and Pancake's answer with it.
+**Want one out again?** Hold HOME. It says what it's about to do, and a line fills up. Let go early and it says CANCELLED: nothing changed. If things change while you hold, a note fading by itself for instance, it says NOTHING DONE. The last ones you threw go first: hold it again for the ones before. Loose yarn goes all at once, and Pancake's answer with it.
 Changed your mind? For ten seconds after the last ones are out, the line at the bottom says *Hold HOME: put back*. Only the ones you took out last come back. Your knobs stay where they are.
 
 **Throw the same three or more again, and it's more than an answer:** it becomes the tune. [Try it](#hear-them-listen).

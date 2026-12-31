@@ -53,6 +53,7 @@ A note from a keyboard in the MIDI jack or over USB counts as yours while the tu
 | Hold | From a quarter of a second it says what it will do, and a line fills up |
 | Let go before the line is full (0.55 s) | CANCELLED. Nothing changed |
 | Hold until it is full | The first of these that is so |
+| It changes while you hold (a note fades, the ten seconds run out) | NOTHING DONE. Since the version after 1.7.1-beta1 |
 
 1. **A big change was the last thing you did** (new tune, sound, vibe, opened or packed box, learned tune): back to before it, knobs too. Again: all of it back. If you undid it more than ten seconds ago and there are notes of yours, those go first.
 2. **Your last throw went into a caught tune:** that handful out.
@@ -90,6 +91,8 @@ White keys 1-4 WOBBLE, 5-8 SHINE, 9-12 BLOOM, 13-16 PUMP. How full a key is draw
 - No screen reader has been tried with the new words.
 
 ## Five minutes on an FM-1
+
+*(Since then: [one list, with a guide that writes the results down](../acceptance/README.md). Use that one.)*
 
 With 1.7.1-beta1 on it. Write down what you see, also where it is fine.
 

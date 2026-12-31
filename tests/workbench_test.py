@@ -295,6 +295,7 @@ links.PortsLink = was
 check("a port is opened by its whole name", opened == [("Zoomies FM-1", "Zoomies FM-1")], opened)
 
 # ---- a guide
+check("the guides, and which is offered first", [x["name"] for x in guide.all_guides()] == ["first-session", "play-acceptance"])
 said, now = [], [0]
 gd = guide.all_guides()[0]
 w = guide.Walk(gd, said.append, lambda: now[0])

@@ -1,0 +1,58 @@
+# Playing it, checked by hand: docs/acceptance/README.md, version 1. Change a step, and give both a new version. The owner does every step: the Workbench turns nothing, saves
+# nothing and plays nothing. What a step asks goes into a note (n), in the owner's own words.
+title = "Playing it, version 1"
+note = "About 10 minutes: PAWS ON, HOME, one box, and 3 AM with everything on. Answer each question with a note (n), also when it's fine."
+before = [
+    "Copy your boxes first: ./tools/session.sh backup --to ~/Desktop/boxes. You need one EMPTY box.",
+    "Close the Play page, the DAW and anything else that talks to the FM-1.",
+    "Plug out anything that sends a clock or notes. Then switch off, wait five seconds, switch on, and connect again.",
+]
+
+[[step]]
+title = "Reading PAWS ON"
+minutes = 1
+do = "At arm's length: FX, FX. Can you read the key numbers and the corner? Look again in 3 AM and in RUST CLAWS (PRESETS)."
+
+[[step]]
+title = "Which key is which"
+minutes = 1
+do = "Still there: white keys 1, 4, 5, 8, 9, 12, 13, 16, one by one. Does the same key turn white on the screen each time? Then HOME: are you out?"
+
+[[step]]
+title = "Black key 11"
+minutes = 1
+do = "Hold black key 11 and a white key. Let go of black key 11 FIRST. Are you back where you were, and does the sound come home? Is a white key a note again?"
+
+[[step]]
+title = "HOME: before, never mind, out, back"
+minutes = 2
+do = "SEQ, two white keys, wait for the rings. Hold HOME until KEEP HOLDING and let go: both still there? Hold until REMOVED. Hold again within ten seconds: NOTES RESTORED?"
+
+[[step]]
+title = "HOME: a big change"
+minutes = 1
+do = "ARP for a new tune. Hold HOME: did it say what it would do before it did it, and is the old tune back? Then tap HOME a few times: does it ever say CANCELLED by accident?"
+
+[[step]]
+title = "A knob and a box with a paw on"
+minutes = 1
+do = "FX, FX. Hold white key 8, turn KNOB 1, then press SAVE, let go, and tap an EMPTY box. No empty one? Skip this step. Open that box: is the knob where you turned it, and the sound not bent?"
+mark = "s"
+
+[[step]]
+title = "3 AM, hands off"
+minutes = 1
+do = "PRESETS to 3 AM, ALGORITHM far right. Mark it, then leave it alone for a minute. Any click?"
+mark = "w"
+
+[[step]]
+title = "3 AM, all four paws"
+minutes = 1
+do = "FX, FX. Mark it, then hold white keys 4, 8, 12 and 16 for a whole minute. Any click, gap or slip in time? Let go in another order: does a note hang?"
+mark = "k"
+
+[[step]]
+title = "Its own log"
+minutes = 0
+do = "Ask for the FM-1's own log. That sets back the longest gap it remembers, so it comes last. Skipping it costs nothing else."
+ask = "log"

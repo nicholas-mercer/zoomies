@@ -69,6 +69,7 @@ static uint8_t keep_buf[BOXES_BYTES] PLAT_POOL;
 static struct {
     uint32_t keys, btn;
     uint32_t toys, was_home, home_t, arp_t, play_t;       /* when they went down, 0 once dealt with */
+    uint32_t home_step, home_at;         /* what the screen said HOME will do: next_step() + 1, 0 not yet, and of which big change */
     uint32_t huff_t, yarn_t, sec_t, sel_t, undid, cheer, zoom_until, vibe_until, slate_t, box_t, box_k, box_at, love_t, idle_t, snug_t, lap_t, page_t;
     uint32_t tap_t, taps, tap_sum;       /* tempo, tapped */
     uint32_t seq_t, seq_back;            /* SEQ, still held since it caught; how many times round it has gone back */
@@ -1637,6 +1638,7 @@ static void input(void)
         octave_step(1);
     if (down >> B_HOME & 1u) {           /* HOME: the room at once, and from there the mischief; held, undo */
         ui.home_t = now | 1u;
+        ui.home_step = 0;
         ui.was_home = ui.page == PAGE_ROOM;
         if (!ui.was_home)
             go_page(PAGE_ROOM);
@@ -1647,6 +1649,16 @@ static void input(void)
         else if (ui.was_home)
             go_page(PAGE_MISCHIEF);
         ui.home_t = 0;
+    }
+    if (ui.home_t && held(now, ui.home_t, TAP_HOME)) {       /* it does what it said, or nothing: notes fade, the ten seconds run out, a computer sends a tune */
+        uint32_t step = next_step() + 1u;
+        if (!ui.home_step) {
+            ui.home_step = step;
+            ui.home_at = back.at;
+        } else if (step != ui.home_step || ((step == STEP_SONG + 1u || step == STEP_BOX + 1u) && back.at != ui.home_at)) {
+            ui.home_t = 0;
+            app_say("NOTHING DONE", "it changed meanwhile. Hold HOME again");
+        }
     }
     if (ui.home_t && held(now, ui.home_t, HOLD_MS)) {
         ui.home_t = 0;
