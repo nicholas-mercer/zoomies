@@ -6,7 +6,7 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
-import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, MOST } from "./recipe.js";
+import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -339,9 +339,12 @@ $("sound-stop").addEventListener("click", () => {
 });
 
 // ------------------------------------------------------------------------------------------------ just the sound ---
-// A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes the way a whole creation does (file 0, which
-// HOME undoes), made of what is playing at that very moment with only the sound knobs' numbers changed: an FM-1 is asked nothing it wasn't asked before.
-let recipe = null, onto = null, recipeFrom = null;        // the recipe; what putOn() said about what was playing when it was looked at; what was pressed to open it
+// A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes as a sound note (docs/explore/CONTRACT.md):
+// only the 28 knobs, to the very Zoomies that was looked at, which takes it only if it is still in that place with the sound the card was drawn from. The tune is
+// not sent and not touched. A Zoomies that doesn't say it takes one (1.10.1-beta1 and before) is never sent one: it is offered the old way, by that name, with what
+// that loses, and nothing is ever sent the old way unasked.
+let recipe = null, onto = null, recipeFrom = null;        // the recipe; what putOn() said about what was playing when it was looked at (with at: where that was, and
+                                                         // alone: it takes a sound by itself); what was pressed to open it
 let shelved = null, clips = null, previews = null;       // if it came off our shelf: what the shelf says of it, and its two clips made ahead of time (or { stale })
 function tellRecipe(text, bad = false) { $("recipe-said").textContent = bad ? "" : text; $("recipe-wrong").textContent = bad ? text : ""; }
 function dropRecipe() { hush(); recipe = onto = shelved = clips = null; }
@@ -413,12 +416,24 @@ function drawRecipe() {
   $("recipe-never").disabled = busy;
   $("recipe-warn").textContent = !at ? (usb ? "Connect your FM-1 first." : "Switch Zoomies on first, up at the top. Nothing changes until you choose here.")
     : !onto ? "" : !onto.ok ? `${onto.why} Nothing changed.` : onto.same ? "What's playing has this sound already."
-    : `${list.length === 1 ? "One knob" : `${list.length} knobs`} would change. The notes, the tempo, the key and what the pets have learned stay. `
-      + `It would be called ${onto.becomes} then: a name is made from everything in a creation, its sound too. ${onto.warn ? `${onto.warn} ` : ""}`
-      + "Hold HOME afterwards if you want the old sound back. Which notes were your own is forgotten, as when any creation comes from a computer.";
+    : `${list.length === 1 ? "One knob" : `${list.length} knobs`} would change. ${onto.alone
+      ? "Only the sound: the tune goes on as it is, with its notes, which of them are yours, the tempo and the key. "
+        + `${onto.warn ? `${onto.warn} ` : ""}Hold HOME afterwards if you want the old sound back. Saved to a box it would be called ${onto.becomes}: a name is made from everything in a creation, its sound too.`
+      : `The Zoomies ${spot()} is an older one that can't change only the sound. The old way sends the whole creation again: the notes, the tempo and the key stay, but which notes were your own is forgotten, `
+        + `yarn still in the air is dropped, a hand on PAWS ON is let go, and a stopped band starts. It would be called ${onto.becomes} then. ${onto.warn ? `${onto.warn} ` : ""}`
+        + "Hold HOME afterwards to go back to the creation as it was. Updating the FM-1 gets you the new way."}`;
+  $("recipe-do").textContent = onto && onto.ok && !onto.alone ? "Put it on the old way" : "Put this sound on";
 }
 /** what is playing in the place chosen, and what the recipe would do to it */
-async function aim() { onto = recipe && place() ? await putOn(await place().playing(), recipe) : null; }
+async function aim(at = place()) { onto = recipe && at ? { ...await putOn(await at.playing(), recipe), at, alone: await at.canSound() } : null; }
+/** a sound note went out and no answer came: which was it? Looked at, never sent again. -> true: it is on. false: it is as it was. Throws: it can't be said */
+async function arrived(at, o, sound) {
+  let now;
+  try { now = await putOn(await at.playing(), sound); } catch { throw at.unsure(); }
+  if (now.ok && now.same) return true;
+  if (now.ok && sameSound(now.now, o.now)) return false;
+  throw at.unsure();
+}
 async function chooseSound(name, get, from, shelf = null) {
   dropRecipe();
   recipeFrom = from;
@@ -453,12 +468,40 @@ $("recipe-do").addEventListener("click", () => job("Putting the sound on…", as
   tell("");
   const r = recipe, at = place();
   hush();
-  await aim();                                           // (what is playing now, not what was playing when the card was drawn: the tune may have wandered on)
+  const shown = onto;                                    // (what the card said it would do, which is what was agreed to)
+  await aim(at);                                         // (what is playing now, not what was playing when the card was drawn)
   if (!onto || !onto.ok || onto.same) { tellRecipe(onto && !onto.ok ? `${onto.why} Nothing changed.` : "Nothing changed.", !!onto && !onto.ok); return; }
-  await at.play({ bytes: onto.bytes, name: onto.becomes });
-  const n = onto.changes.length, name = onto.name, now = onto.becomes;
+  const o = onto, n = o.changes.length, knobs = n === 1 ? "one knob" : `${n} knobs`;
+  if (shown && shown.ok && shown.alone !== o.alone) { tellRecipe("This isn't the Zoomies the card was drawn for. Nothing changed. The card shows what it would do here.", true); return; }
+  if (!o.alone) {                                        // the old way, which the button said it was
+    await at.play({ bytes: o.bytes, name: o.becomes });
+    dropRecipe();
+    tellRecipe(`${o.name} has the sound ${r.name} now, ${spot()}, and is called ${o.becomes}: ${knobs} changed, the old way. Hold HOME if you want it back as it was.`);
+    $("recipe").focus();
+    return;
+  }
+  if (shown && shown.ok && !sameSound(shown.now, o.now)) {         // a knob was turned, or something opened, since the card was drawn: what was agreed to is not what would happen
+    tellRecipe(`The sound ${spot()} has changed since this card was drawn. Nothing was put on. The card shows what it would change now: press again if you still want it.`, true);
+    return;
+  }
+  let took;
+  try {
+    took = await at.sound(o.ask);
+  } catch (e) {
+    if (e.code !== "failed") throw e;
+    await aim(at).catch(() => { onto = null; });         // it said no, and changed nothing. Why, it says on its screen; here, by looking again
+    tellRecipe(onto && !onto.ok ? `${onto.why} Nothing changed.` : onto && !sameSound(onto.now, o.now)
+      ? `The sound ${spot()} changed just as this was sent, so it wasn't put on. The card shows what it would change now: press again if you still want it.`
+      : `The Zoomies ${spot()} didn't take the sound. Nothing changed.`, true);
+    return;
+  }
+  if (!took && !await arrived(at, o, r)) {
+    await aim(at).catch(() => { onto = null; });
+    tellRecipe(`No answer came, so this page looked: the sound ${spot()} is as it was. Nothing changed. Press again to send it.`, true);
+    return;
+  }
   dropRecipe();
-  tellRecipe(`${name} has the sound ${r.name} now, ${spot()}, and is called ${now}: ${n === 1 ? "one knob" : `${n} knobs`} changed, and the tune is as it was. Hold HOME if you want the old sound back.`);
+  tellRecipe(`${o.name} has the sound ${r.name} now, ${spot()}: ${knobs} changed, and the tune went on as it was.${took ? "" : " (No answer came, so this page looked, and it's on.)"} Hold HOME if you want the old sound back. To keep it, save it to a box.`);
   $("recipe").focus();
 }));
 // the shelf: ours, in the site itself. A list of files and what each says about itself; nothing is fetched from anywhere else (site/sounds/README.md)
@@ -555,7 +598,7 @@ $("never").addEventListener("click", () => { done(); tell("Cancelled. Nothing ch
 $("do").addEventListener("click", async () => {
   const it = card, at = place(), k = +$("box").value;
   if (picked("to") === "play") {
-    await job(`Sending ${it.name}…`, async () => { await at.play(it); done(); if (recipe) await aim().catch(() => { onto = null; }); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); done(); if (recipe) await aim(at).catch(() => { onto = null; }); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
   } else {
     await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
       const before = saves;

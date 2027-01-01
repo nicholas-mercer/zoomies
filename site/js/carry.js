@@ -22,6 +22,7 @@ export class Zoomies {
     this.version = "";                                   // as it says itself, once it was asked
     this.can = null;                                     // what it has, as far as it says: { engines, vibes }
     this.numbers = true;                                 // it can be asked for one, as far as is known
+    this.soundOnly = null;                               // it takes a sound by itself (docs/explore/CONTRACT.md): true, false, or null: not asked yet
     this.found = "";                                     // how it found its boxes, when last looked at: FOUND, or "" from one that doesn't say
     this.left = this.asked = false;
     // a cable out and in again is the same port to a browser, and maybe another FM-1: once gone, this one stays gone
@@ -40,6 +41,7 @@ export class Zoomies {
   /** who it is, and what it has. hello: its answer to that */
   async meet(hello) {
     this.version = hello.appVersion;
+    this.soundOnly = hello.extras?.sound === "1";
     this.numbers = hello.services.includes("parameters");
     try {
       const all = hello.services.includes("parameters") ? await this.c.params() : [];
@@ -126,6 +128,20 @@ export class Zoomies {
     return new CarryError("unsure", this.gone ? `${cap(this.what)} disconnected before it could say whether it has it.` : `${cap(this.what)} didn't say whether it has it.`);
   }
 
+  /** does it take a sound by itself? It says so when asked who it is (sound=1 among its tags); one that doesn't say it is never sent one. Asked once a connection */
+  async canSound() {
+    if (this.soundOnly === null) this.soundOnly = (await this.run(() => this.c.hello())).extras?.sound === "1";
+    return this.soundOnly;
+  }
+  /** only its sound: a sound note (recipe.js putOn().ask), made from what this same Zoomies was playing a moment ago. -> true: it said it has it. false: it
+   *  didn't say, and may have it or not: look at what is playing. Throws when it surely has not ("failed": it refused, and changed nothing). Sent once, whatever
+   *  comes back: the protocol underneath may repeat a frame whose answer got lost, and a commit that comes twice is done once (base/docs/COMPANION.md) */
+  sound(ask) {
+    return this.run(async () => {
+      if (!await this.canSound()) throw new CarryError("old", `The Zoomies on ${this.what} can't take a sound by itself.`);
+      return !await this.put(0, { bytes: ask });
+    });
+  }
   /** on now, in place of what is playing. HOME, held, undoes it over there */
   play(it) {
     return this.run(async () => {
@@ -155,6 +171,7 @@ export function whatNow(code, usb) {
     silent: `Nothing was changed. ${usb ? "Close anything else that's talking to it, such as a DAW or the session recorder, then try again." : "Try again, or switch it off and on."}`,
     busy: "", unsure: `It may have arrived all the same. ${usb ? "Look at its screen and in its boxes" : "Look in the boxes"} before you send it again.`,
     unread: "Try again. If that doesn't help, reload this page.",
+    old: "Nothing was changed.",
     failed: "Nothing was changed. Its screen says why. If that's \"from a later Zoomies\", it needs an update first.",
     asis: "The box is as it was, so you can try again.", changed: "Check the list and choose again.",
     lost: "They were left alone. Don't hold a key on its SAVE page: that begins sixteen new boxes. What's playing can still be saved by itself.",

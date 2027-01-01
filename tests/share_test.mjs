@@ -277,13 +277,54 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   const was = await a.z.playing(), put = await putOn(was, moved);
   await a.z.play({ bytes: put.bytes, name: put.becomes });
   const now = await a.z.playing(), differ = [...still(now.bytes)].flatMap((b, i) => (b !== still(was.bytes)[i] ? [i] : []));
-  check("put on what plays on an FM-1: those knobs, and not a note, a length, the seed, the tempo or the key", now.ok && differ.length === n && differ.every((i) => at.includes(i)) && JSON.stringify((await soundOf(now)).knobs) === JSON.stringify(moved.knobs), differ.join(" "));
+  check("the old way (a whole creation again), still there for an older Zoomies: those knobs, and not a note, a length, the seed, the tempo or the key", now.ok && differ.length === n && differ.every((i) => at.includes(i)) && JSON.stringify((await soundOf(now)).knobs) === JSON.stringify(moved.knobs), differ.join(" "));
   // HOME takes it back, as the card promises: the sound and the name it had. (What it can't bring back is which notes were your own: docs/trust-and-share/RECIPES.md)
   a.hold("HOME", 700);
   const undone = await a.z.playing();
   check("hold HOME after a sound was put on: the old sound is back, under its old name, with the same tune", BUTTONS.includes("B_HOME") && undone.ok && undone.name === was.name && undone.name !== now.name
     && String(still(undone.bytes)) === String(still(was.bytes)), `${undone.name}, was ${was.name}, with the sound ${now.name}`);
   await a.z.play({ bytes: put.bytes, name: put.becomes });  // (and on again, for what follows)
+  { // only the sound (docs/explore/CONTRACT.md): a sound note, made by the instrument's own code in the page, to the simulator over the real protocol. (Rings, yarn, a
+    // hand on PAWS ON and the MIDI that goes out are tests/sound_only_test.py's: this is the page's half)
+    const w = await a.z.playing(), mine = await soundOf(w), other = { ...mine, knobs: mine.knobs.map((v) => (v >= 50 ? v - 9 : v + 9)) }, p = await putOn(w, other);
+    check("a Zoomies of this build says it takes a sound by itself", await a.z.canSound() === true);
+    check("a sound note is 48 bytes, says what it is, and is made only for the sound it was drawn from", p.ok && p.ask.length === 48 && String.fromCharCode(...p.ask.slice(0, 4)) === "ZSND" && p.ask[8] === mine.world.id && p.ask[9] === 1
+      && String([...p.ask.slice(16, 44)]) === String(other.knobs) && (await putOn(w, other, { keep: false })).ask[9] === 0, p.ok && [...p.ask].join(" "));
+    let commits = 0;
+    a.output.hears = (d) => { const m = decode(d); commits += !!m && m.cmd === FILES && m.body[0] === 5; return true; };
+    check("sent, and it says it has it", await a.z.sound(p.ask) === true && commits === 1, commits);
+    const on = await a.z.playing();
+    check("what plays has those 28 knobs, and nothing else of it moved", String((await soundOf(on)).knobs) === String(other.knobs) && String(still(on.bytes).filter((_, i) => !(i >= 214 && i < 242))) === String(still(w.bytes).filter((_, i) => !(i >= 214 && i < 242))));
+    check("the same note again is refused: the sound it was made against is not the one playing", await wrong(() => a.z.sound(p.ask)) === "failed" && String((await soundOf(await a.z.playing())).knobs) === String(other.knobs));
+    a.hold("HOME", 700);
+    const home = await a.z.playing();
+    check("hold HOME: the sound from before, under its old name, and the tune as it was", String((await soundOf(home)).knobs) === String(mine.knobs) && home.name === w.name && String(still(home.bytes)) === String(still(w.bytes)), home.name);
+    // no answer to the commit: it is not sent again, and looking says which it was
+    const q = await putOn(home, other);
+    commits = 0;
+    a.output.answers = (d) => { const m = decode(d); return !(m && m.cmd === FILES && m.body[0] === 5); };
+    const took = await a.z.sound(q.ask);
+    a.output.answers = () => true;
+    const after = await putOn(await a.z.playing(), other);
+    check("the answer to a sound note lost: it says it doesn't know, and it was done once", took === false && after.ok && after.same, `${took} ${commits}`);
+    // the note itself lost on the way: nothing changed, and looking says so
+    a.hold("HOME", 700);
+    const r2 = await a.z.playing(), q2 = await putOn(r2, other);
+    a.output.hears = (d) => { const m = decode(d); return !(m && m.cmd === FILES && m.body[0] === 5); };
+    const lost = await a.z.sound(q2.ask).catch((e) => e.code);
+    a.output.hears = () => true;
+    const asIs = await putOn(await a.z.playing(), other);
+    check("the commit never got there: no yes, and what plays is as it was", lost !== true && asIs.ok && !asIs.same && String(asIs.now) === String(q2.now), String(lost));
+    // one that doesn't say it can: never sent
+    const old = a.z.soundOnly;
+    a.z.soundOnly = false;
+    let sent = 0;
+    a.output.hears = () => { sent++; return true; };
+    check("a Zoomies that doesn't say it takes a sound is not sent one", await wrong(() => a.z.sound(q2.ask)) === "old" && sent === 0, sent);
+    a.output.hears = () => true;
+    a.z.soundOnly = old;
+    check("what a refusal tells the player is that nothing changed", /Nothing was changed/.test(whatNow("old", true)) && /Nothing was changed/.test(whatNow("failed", true)));
+  }
   // why a whole creation won't do: it is the only other way to carry a sound, and it brings its own tune
   await a.z.play(rain);
   const gone = await a.z.playing();

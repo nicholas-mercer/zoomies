@@ -353,7 +353,7 @@ try {
   await t.sound(RAINY);
   check("a sketch for the place it's in: what would change, in the browser", /HAUNTED BISCUIT.*in this browser.*RAINY WINDOW/.test(await t.text("recipe-onto")) && /5 knobs would change/.test(await t.text("recipe-warn")), await t.text("recipe-onto") + await t.text("recipe-warn"));
   await t.press("#recipe-do"); await pause(30); await t.quiet();
-  check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser, and is called [A-Z]+ [A-Z]+: 5 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser: 5 knobs changed, and the tune went on as it was\. Hold HOME/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
   await t.press("#recipe-save"); await pause(30); await t.quiet();
   check("and what plays there has those very knobs, under the name it was told", await t.until(`got.length === 2`) && await t.run(`JSON.stringify(JSON.parse(got[1]).knobs)`) === JSON.stringify(JSON.parse(readFileSync(RAINY, "utf8")).knobs) && !/"HAUNTED BISCUIT"/.test(await t.run(`got[1]`)));
 

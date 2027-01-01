@@ -66,6 +66,12 @@ export async function soundOf(it, name = "") {
   return { [KIND]: VERSION, name: words(name, NAME) || on.name, world: { id: on.world, name: on.vibe }, engine: x.zoomies_look_engine(), mark: hex(x.zoomies_look_mark(on.world)),
     knobs: on.knobs, by: "", notes: "" };
 }
+/** the knobs that differ between two sounds of one place: [{ knob, from, to }], from a to b */
+export async function differ(a, b) {
+  const names = await knobNames();
+  return a.flatMap((from, i) => (from === b[i] ? [] : [{ knob: names[i], from, to: b[i] }]));
+}
+export const sameSound = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
 export const toText = (r) => `${JSON.stringify({ ...r, knobs: "@" }, null, 1).replace('"@"', JSON.stringify(r.knobs))}\n`;
 export const soundFileName = (r) => (r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sound") + ENDS;
 
@@ -93,10 +99,12 @@ export async function readSound(from) {
     by: words(r.by, BY), notes: words(r.notes, NOTES) } };
 }
 
-/** what putting it on this creation would do, without doing it: { ok: true, bytes, name, becomes, changes: [{ knob, from, to }], same, warn } or { ok: false, why }.
- *  bytes is the whole creation with the recipe's numbers on its sound knobs, and nothing else touched. becomes: what it is called then. A creation has no name of its
- *  own: the instrument makes one from everything in it, the sound too, so another sound is another name */
-export async function putOn(it, sound) {
+/** what putting it on this creation would do, without doing it: { ok: true, ask, bytes, name, becomes, changes: [{ knob, from, to }], same, warn, now } or
+ *  { ok: false, why }. ask is a sound note (docs/explore/CONTRACT.md): "only these knobs, on what is playing in this place with this sound", made by the instrument's
+ *  own code from `it`, which must be what the target was playing a moment ago; keep: HOME may take it back. bytes is the old way: the whole creation with the
+ *  recipe's numbers on its sound knobs, for a Zoomies that takes no sound note. becomes: what it is called then. A creation has no name of its own: the instrument
+ *  makes one from everything in it, the sound too, so another sound is another name. now: the knobs `it` has */
+export async function putOn(it, sound, { keep = true } = {}) {
   const x = await looker(), names = await knobNames();
   if (!open(x, it.bytes)) return { ok: false, why: (await look(it.bytes)).why || "It couldn't be read." };
   const on = says(x), n = on.knobs.length;
@@ -105,12 +113,13 @@ export async function putOn(it, sound) {
       + `Change the place to ${sound.world.name} first (the white keys on the home page), or open a creation that is in it.` };
   if (sound.knobs.length !== n) return { ok: false, why: `A sound has ${n} knobs, and this one doesn't.` };
   new Uint8Array(x.memory.buffer, x.zoomies_look_sound_at(), n).set(sound.knobs);
+  const asks = x.zoomies_look_sound_ask(n, keep ? 1 : 0), ask = asks ? new Uint8Array(x.memory.buffer, x.zoomies_look_at(), asks).slice() : null;
   const len = x.zoomies_look_with_sound(n);
-  if (!len) return { ok: false, why: "This Zoomies wouldn't take those numbers." };
+  if (!len || !ask) return { ok: false, why: "This Zoomies wouldn't take those numbers." };
   const bytes = new Uint8Array(x.memory.buffer, x.zoomies_look_at(), len).slice(), ok = open(x, bytes), after = ok && says(x), mark = hex(x.zoomies_look_mark(on.world));
   if (!ok || ["vibe", "bpm", "key", "mood", "caught", "song", "world"].some((k) => after[k] !== on[k]) || after.knobs.some((v, i) => v !== sound.knobs[i]))
     return { ok: false, why: "Something other than the sound would have changed, so it was left alone. Please tell us about this file." };
   const changes = on.knobs.flatMap((from, i) => (from === sound.knobs[i] ? [] : [{ knob: names[i], from, to: sound.knobs[i] }]));
-  return { ok: true, bytes, name: on.name, becomes: after.name, vibe: on.vibe, changes, same: !changes.length,
+  return { ok: true, ask, bytes, name: on.name, becomes: after.name, vibe: on.vibe, changes, same: !changes.length, now: on.knobs,
     warn: sound.mark && sound.mark !== mark ? `${sound.world.name} itself has been changed since this sound was made, so it won't sound quite as it did then.` : "" };
 }
