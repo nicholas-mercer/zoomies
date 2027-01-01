@@ -9,7 +9,7 @@
     --base-url URL       site.toml's base_url, for this build
     --repo-public        as if site.toml said repo_public = true: how the links to the source and the feedback form will look
     --package F.fwsc --version X.Y
-                         a release package: adds fm1-base's installer page and opens the install route (docs/PUBLISHING.md).
+                         a release package: adds fm1-base's installer page and opens the install route (docs/RELEASING.md).
                          Without it, the release site.toml names, if it names one: tools/get_release.py fetches it first
 
 Every link inside it is relative, so it works wherever it is put."""
@@ -37,9 +37,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import get_release  # noqa: E402  (the release site.toml names)
 
 NAV = [("play/", "Play"), ("creations/", "Creations"), ("guide/", "Guide"), ("install/", "Install"), ("about/", "About")]
-DOCS = {"MANUAL.md": "guide/", "INSTALL.md": "install/"}
+DOCS = {"MANUAL.md": "guide/", "INSTALL.md": "install/", "SUPPORT.md": "support/"}
 IMG = {"room": "docs/img/room.png", "caught": "docs/img/caught.png", "boxes": "docs/img/boxes.png",
-       "crew": "docs/img/ui/crew-after.png", "help": "docs/img/help/yarn.png"}
+       "crew": "docs/img/crew.png", "help": "docs/img/help-yarn.png"}
 
 
 # ------------------------------------------------------------- the firmware's own drawings and colours ---
@@ -544,9 +544,9 @@ class Site:
         """a beta says so where people install it, and where to read what has been tried"""
         if "-" not in (self.version or ""):
             return ""
-        notes = f' <a href="{self.repo}/releases/tag/v{html.escape(self.version)}">What\'s been tried, and what hasn\'t</a>.' if self.repo else ""
-        return ("<p><strong>This is a beta.</strong> It has been on very few FM-1s so far. Please install it only if you've changed firmware before and have your way back "
-                f"downloaded.{notes}</p>")
+        notes = f' <a href="{self.repo}/releases/tag/v{html.escape(self.version)}">What\'s in this version</a>.' if self.repo else ""
+        return ("<p><strong>This is a beta.</strong> Please install it only if you've changed firmware before and have your way back "
+                f'downloaded.{notes} <a href="../support/">Known limits, and what hasn\'t been checked yet</a>.</p>')
 
     def release_only(self):
         """said before anything is built: fm1-base's installer page takes release packages, and a push makes a development one"""
@@ -555,7 +555,7 @@ class Site:
         who = product_of(self.package.read_bytes())
         if who == prefix + "00":
             raise SystemExit(f"{self.package}: {who} is a development package, and the installer page only takes a release. To try it on your own "
-                             "FM-1, use base/tools/fm1_install.py: docs/HARDWARE-TEST-TONIGHT.md")
+                             "FM-1, use base/tools/fm1_install.py (docs/TESTING.md)")
 
     def installer(self):
         """fm1-base's own installer page with this package, made by its own tool"""
@@ -667,6 +667,10 @@ class Site:
                   "Zoomies runs on a real M-VAVE FM-1 and is still being tested, so there's nothing to install yet. Where it stands, what to back up, and the way back."), "BLACK FUR",
                  "Put Zoomies on your FM-1" if self.package else "Still trying it on the real thing.", top,
                  {"before-you-install-keep-what-you-have": "G_BOX", "go-back": "PICKLES_RUN", "if-something-goes-wrong": "PICKLES_NAP"})
+        self.doc("SUPPORT.md", "support/", "Zoomies: help, known limits, and what hasn't been checked yet",
+                 "Where to get help with Zoomies, what to do if you think you've lost something, and the known limits on an M-VAVE FM-1 and in a browser.", "RAINY WINDOW",
+                 "Help, and what to know", '<p class="lede">Where to ask, what to do if something went missing, and what we know doesn\'t work yet.</p>',
+                 {"getting-help": "ZED", "if-you-think-youve-lost-something": "PANCAKE_BOX", "on-an-fm-1": "G_BOX", "in-a-browser": "PICKLES_NAP"})
         if self.base_url:
             # (no dates: a host's copy of the history is cut short, so it can't tell when a page last changed, and a wrong date is worse than none)
             (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

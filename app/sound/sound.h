@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The sound: six notes of three kinds of voice, G's bass, Mr. Pickles' warm chord, and the effects. docs/PLAN.md, section 7.
- * snd_set, snd_scope: main loop. The rest: the audio interrupt. What each call promises, and how another voice would keep it: docs/design-by-playing/SOUND.md.
+/* The sound: six notes of three kinds of voice, G's bass, Mr. Pickles' warm chord, and the effects. docs/ARCHITECTURE.md, section 7.
+ * snd_set, snd_scope: main loop. The rest: the audio interrupt. What each call promises, and how another voice would keep it: docs/contracts/sound.md.
  * What the knobs are: params.h. */
 #pragma once
 #include <stdint.h>
@@ -23,7 +23,7 @@ enum {
 #define SND_SCOPE 256u
 #define SND_VOICES 6u                     /* notes at once, Pancake's and Zed's. The bass has one of its own, the chord three */
 
-/* What a note is made of before the fold, the filter and the loudness, which are the same for all (docs/sonic-character/SOUND.md):
+/* What a note is made of before the fold, the filter and the loudness, which are the same for all (docs/contracts/sound.md):
  * a wave, as it always was; a string, struck and left to ring, or kept going by breath; a throat, sines that bend each other, and a mouth */
 enum { MADE_WAVE, MADE_STRING, MADE_THROAT, NMADE };
 #define MADE_LEAST MADE_WAVE

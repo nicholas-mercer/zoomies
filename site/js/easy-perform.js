@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // "Shape a performance", on the Play page's big controls (site/js/easy.js): PAWS ON as the instrument has it, and nothing added to it. Four faces, which are the
 // instrument's own and are shown as it says it has them: four things to hold that bend the sound freely; four in time with the music; THE BAND, where a tap
-// asks for room or a finish; and YOUR GROOVE, where every white key is a tap of a rhythm and whoever has the tune plays it back (docs/borrow-my-groove/CONTRACT.md). Which face it is, what each is called, how far each is held, who waits for the room and how many beats are left to the bar line all
+// asks for room or a finish; and YOUR GROOVE, where every white key is a tap of a rhythm and whoever has the tune plays it back (docs/contracts/performance.md). Which face it is, what each is called, how far each is held, who waits for the room and how many beats are left to the bar line all
 // come from the instrument (bridge.now). A hand on the panel, or a controller, changes what is shown here like any press here does.
 //
 // How it is pressed (app/app.c, paws and input): black key 11 is PAWS ON for as long as it is held, and a white key with it bends the sound, or on THE BAND is a tap.

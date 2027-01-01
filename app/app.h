@@ -28,13 +28,13 @@ void app_say(const char *a, const char *b);
 #endif
 #include "trial.h"
 #if TRIAL_GROOVE == 1
-#define APP_SAYS_GROOVE "groove=1;"      /* PAWS ON has its fourth face, YOUR GROOVE, and the tune answers (docs/borrow-my-groove/CONTRACT.md) */
+#define APP_SAYS_GROOVE "groove=1;"      /* PAWS ON has its fourth face, YOUR GROOVE, and the tune answers (docs/contracts/performance.md) */
 #elif TRIAL_GROOVE
 #define APP_SAYS_GROOVE "groove=2;"      /* .. the audition's build: the low pattern's way as well, by controller 22 */
 #else
 #define APP_SAYS_GROOVE ""
 #endif
-/* what it says of itself when asked. sound=1: file 0 takes a sound note too (save/creation.h, docs/explore/CONTRACT.md) */
+/* what it says of itself when asked. sound=1: file 0 takes a sound note too (save/creation.h, docs/contracts/sound-only.md) */
 #define APP_COMPANION_EXTRAS "sound=1;" APP_SAYS_GROOVE APP_BUILD_TAGS
 int app_file_busy(void);
 int app_file(uint32_t i, plat_file_info_t *f);

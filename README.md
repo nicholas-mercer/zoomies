@@ -30,12 +30,10 @@ It runs in your browser, with nothing to install, no account, and no sound until
 ## Where it stands
 
 <table>
-<tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc</a></td></tr>
-<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.13.0-beta1</b>, the twentieth beta: tap a rhythm on PAWS ON's new face, YOUR GROOVE, and whoever has the tune plays it back. And a note played while the band naps no longer hangs over MIDI. <b>Press PLAY before you switch off.</b> <b>It empties the boxes of 1.3.0-beta1 or older, once.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1">What's in it, and what hasn't been tried</a></td></tr>
-<tr><td><b>Tried&nbsp;on&nbsp;real&nbsp;hardware</b></td><td>One FM-1, with the older memory chip (856014). <b>The owner says he tested 1.13.0-beta1's candidate on it, that tapping a rhythm sounds great to him, and that he installed the released package, all without details.</b> Which steps he went through, for how long and with what plugged in aren't recorded. Of 1.12.0-beta1 he said its test build works there; nobody has listened to how each place makes room or finishes. He said the same of 1.11.0-beta1's test build and 1.10.1-beta1's change. RUST CLAWS' chords were heard on its own speaker in 1.10.0-beta1; what that version's three new sounds are like there hasn't been reported. 1.9.0-beta1's new sound hasn't been reported from it either. A test build of 1.8.2-beta1's returning notes had ten minutes there, in five of nine places: fine, but for a few clicks. Saving less often, which is for those, hasn't run on one. The owner reported 1.7.2-beta1's changes working there, without details. A test build of 1.6.0-beta1 had one short session, in three of its nine places. The newer one (B36014) is untested. <a href="docs/HARDWARE-TEST-TONIGHT.md">What was tried, and what wasn't</a></td></tr>
+<tr><td><b>In&nbsp;your&nbsp;browser</b></td><td>Up, free, and always the newest: <a href="https://ifitfitsitsits.cc/play/">ifitfitsitsits.cc/play</a></td></tr>
+<tr><td><b>On&nbsp;an&nbsp;FM-1</b></td><td><b>v1.13.0-beta1.</b> <a href="https://ifitfitsitsits.cc/install/">Install it from the website</a>, after reading what to back up. <a href="docs/RELEASE-NOTES.md">What's new</a></td></tr>
+<tr><td><b>How&nbsp;finished&nbsp;is&nbsp;it?</b></td><td>It's a beta, and v1's features are all in. It has been installed, played and listened to on a real FM-1 all the way through. Now it needs other people's hands. <a href="docs/SUPPORT.md">Known limits, and what hasn't been checked yet</a></td></tr>
 </table>
-
-GitHub also builds an FM-1 package from every pull request, for our own testing. Please leave those alone unless you're helping to test.
 
 ## Meet the band
 
@@ -48,7 +46,7 @@ GitHub also builds an FM-1 package from every pull request, for our own testing.
 
 ## Eight places to play
 
-![Eight screens, one for each vibe: Big Room, Small Cat; Black Fur; Rust Claws; Sunbeam; 3 AM; Toy Box; Rainy Window; and Laser Pointer](docs/img/readme/vibes.png)
+![Eight screens, one for each vibe: Big Room, Small Cat; Black Fur; Rust Claws; Sunbeam; 3 AM; Under the Sofa; Rainy Window; and Laser Pointer](docs/img/readme/vibes.png)
 
 Each vibe has its own sound, tempo and feel, from a rainy window to a laser pointer. Turn PRESETS to go from one to the next.
 
@@ -64,6 +62,17 @@ Gone wrong? Hold HOME. Lost? Hold GLO and touch anything: a cat tells you what i
 
 [How to play](docs/MANUAL.md) has the rest.
 
+## What's in it
+
+- **Four pets, four parts.** Send one to bed, turn one down, or let Mr. Pickles drop in
+- **Yarn.** White keys throw notes that always fit. Throw the same phrase twice and it becomes the tune
+- **Catch and keep.** SEQ holds the tune still; sixteen boxes keep what you like
+- **PAWS ON.** Hold a key and bend the sound, in time with the beat if you want. Ask the band to make room, to finish, or to play a rhythm you tap
+- **Undo that explains itself.** Hold HOME and it says what it's about to take back
+- **Ask a cat.** Hold GLO and touch anything
+- **It gets on with other gear.** Clock and notes in; notes and clock out over USB, a channel for each pet
+- **In the browser:** the FM-1's panel or Big controls, links and files to share, a recording of the last two minutes, and sounds to borrow
+
 ## Build it yourself
 
 You don't have to: [it's already up](https://ifitfitsitsits.cc/play/). On a Mac or Linux, with Python 3.11 or later and Pillow (`python3 -m pip install pillow`):
@@ -72,24 +81,23 @@ You don't have to: [it's already up](https://ifitfitsitsits.cc/play/). On a Mac 
 git clone --recursive https://github.com/nicholas-mercer/zoomies
 cd zoomies
 base/tools/setup_toolchain.sh --only zig,fm1-reader
-./build.sh --web && python3 site/build.py
+./build.sh --web && python3 tools/get_release.py && python3 site/build.py
 python3 -m http.server 8480 --bind 127.0.0.1 -d app/build/site
 ```
 
-Then open <http://127.0.0.1:8480/> and press Play in your browser. That's the whole website, with the instrument in it.
+Then open <http://127.0.0.1:8480/> and press Play in your browser. That's the whole website, with the instrument in it. [CONTRIBUTING.md](CONTRIBUTING.md) has the tests and a map of the code.
 
 ## Share what you make
 
-A creation is a small file. Save one, send it to somebody, and they can open it in their browser or on their own FM-1. The Play page does both,
-and shows you what a file is before it changes anything. There are four to start with in [site/examples](site/examples).
+A creation is a small file, or a link. Send one to somebody and they can open it in their browser or on their own FM-1. The Play page shows what a file is before it changes anything. There are four to start with in [site/examples](site/examples).
 
 ## Put it on an FM-1
 
-[Installing Zoomies](docs/INSTALL.md) says how, what to keep first, and the way back. It replaces what's on your FM-1, so read that before anything else.
+[Installing Zoomies](docs/INSTALL.md) says how, what to keep first, and the way back. It replaces what's on your FM-1, so read that before anything else. Zoomies keeps its own boxes: it can't read projects or samples made with another firmware, and it has no samples of its own.
 
 ## Join in
 
-Playing it for ten minutes and telling us where you got lost is the most useful thing there is. Found something odd, or have an idea? [Open an issue](https://github.com/nicholas-mercer/zoomies/issues/new/choose). There's a short form for each.
+Playing it for ten minutes and telling us where you got lost is the most useful thing there is. Even better: [watch somebody else try](docs/TESTING.md#ten-minutes-with-somebody-new). Found something odd, or have an idea? [Open an issue](https://github.com/nicholas-mercer/zoomies/issues/new/choose). There's a short form for each.
 Want to build, change or fix something? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence and thanks

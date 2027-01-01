@@ -7,7 +7,7 @@
  *                      in the same order
  *   as it is now       what the player made of it: app.c's set. Nothing here ever writes there but choosing a vibe
  *
- * How to add one, or make one better: docs/implementation/VIBES.md */
+ * How to add one, or make one better: docs/contracts/places.md */
 #pragma once
 #include "music/music.h"
 #include "sound/sound.h"

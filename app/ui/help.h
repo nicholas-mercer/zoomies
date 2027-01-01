@@ -94,11 +94,11 @@ static const ask_t ASK[NASK] = {
     [ASK_PAW + 1] = {ZED, "WHITE 5 TO 8: SHINE", {"Hold: it opens up, bright.", "Further right: brighter.", "Let go: back to where the", "knobs are. As it should be."}},
     [ASK_PAW + 2] = {G, "WHITE 9 TO 12: BLOOM", {"Hold: echoes, and a bigger", "room. Further right: more.", "Let go: it drifts home,", "slowly. No hurry."}},
     [ASK_PAW + 3] = {PICKLES, "WHITE 13 TO 16: PUMP", {"Hold: everything ducks on", "each beat, and springs back!", "Further right: deeper. Let", "go: steady again. Phew."}},
-#if TRIAL_PERFORM                         /* (an experiment's: docs/little-performance/README.md) */
+#if TRIAL_PERFORM                         /* (an experiment's: docs/contracts/performance.md) */
     [ASK_ROOM] = {ZED, "WHITE 1 TO 4: ROOM", {"Tap: some of us wait, so", "the tune has room. Further", "right: more of us. Same key", "again: back, on the bar line."}},
     [ASK_ROOM + 1] = {PICKLES, "13 TO 16: FINISH", {"Tap: we play to the bar", "line, land on home, and", "stop. Tap again: never", "mind. PLAY stops at once."}},
 #endif
-#if TRIAL_GROOVE                          /* (PAWS ON's fourth face: docs/borrow-my-groove/CONTRACT.md) */
+#if TRIAL_GROOVE                          /* (PAWS ON's fourth face: docs/contracts/performance.md) */
     [ASK_GROOVE] = {PANCAKE, "ANY WHITE KEY: A TAP", {"Tap a rhythm, 3 or more,", "and rest at the bar's end.", "The tune plays it back, for", "8 bars. HOME or FX: leave."}},
 #endif
     [ASK_TIMED] = {PANCAKE, "WHITE 1 TO 4: PULSE", {"Hold: it opens on the beat", "and shuts between. Further", "right: further. Let go: back", "to the knobs. Boing!"}},

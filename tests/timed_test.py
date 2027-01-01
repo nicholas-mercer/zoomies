@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""PAWS ON in time (docs/paws-in-time/README.md). app/tests/intime.txt has the panel. Three questions:
+"""PAWS ON in time (docs/contracts/performance.md). app/tests/intime.txt has the panel. Three questions:
     is it in time, and is it safe        tests/timed_test.c
     is the rest as it was                with nothing in time, or nothing of it held, against 1.7.2-beta1: every sample and MIDI message. (With app/sound/feel.h's two at 0: what came after it changed the sound on purpose)
     is any of it in a save or a file     the same creation read over USB, with and without a hand on it

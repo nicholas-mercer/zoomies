@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The room and the ending (TRIAL_PERFORM, app/trial.h: an experiment, and at 0 not a line of it). A part of music.c, before its bar. What each promises, and what nobody has
- * heard yet: docs/little-performance/CONTRACT.md.
+ * heard yet: docs/contracts/performance.md.
  *
  *   the room    some of the band wait, and less of the rest is let through, for as long as the player says. Asked back, everybody is there again on a bar line, and the way to
  *               that bar line is the build: more is let through, step by step, as much as the place has it
@@ -10,7 +10,7 @@
  * never begins while either is on, or in the two bars after the room. So coming back is to the band as it is by then, whatever was turned, called, thrown, caught or loaded meanwhile, and there is nothing to put
  * back. All of it is whole numbers, and every loop is as long as a table. */
 
-/* what a place does with them. Nobody has listened to these rows: they are where listening starts */
+/* what a place does with them. These rows were set by reasoning, not by ear: they are where listening starts */
 static const struct {
     uint8_t order[3];                    /* the patterns that wait, first to last. Never the tune: it is what the room is for */
     uint8_t up, land;                    /* the build: how much livelier than it was it gets on the way back; and how much livelier it lands, wearing off over a few bars */

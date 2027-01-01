@@ -1,4 +1,4 @@
-# The first session of docs/performance/README.md. The owner does every step: the Workbench turns nothing, saves nothing and plays nothing.
+# The first session of docs/TESTING.md. The owner does every step: the Workbench turns nothing, saves nothing and plays nothing.
 # title, note: words. before: what to do before the recording. step: minutes it takes, title, do (what), mark (a letter of fm1_session.py MARKS, offered at
 # this step), and ask = "log" where the FM-1's own log belongs.
 title = "The first session"

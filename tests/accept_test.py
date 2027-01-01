@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""What HOME, PAWS ON, saving and sharing do to each other: the part of docs/acceptance/README.md that needs no hands. In the simulator, over its USB protocol. It looks at the
+"""What HOME, PAWS ON, saving and sharing do to each other: the part of docs/TESTING.md that needs no hands. In the simulator, over its USB protocol. It looks at the
 tune, the notes, the knobs and the boxes, and at what the screen says only where that is a promise. app/tests/recovery.txt and paws.txt have each of them by itself.
     python3 tests/accept_test.py"""
 import concurrent.futures as cf

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Keeping the sound (docs/keep-the-sound/README.md). First without a browser: the ring, the WAV, the listener, and the browser version's own app.wasm played for more
+// Keeping the sound (docs/contracts/browser.md). First without a browser: the ring, the WAV, the listener, and the browser version's own app.wasm played for more
 // than two minutes through all of them, faster than it sounds. Then the real buttons in a throwaway, muted Chrome, with a second listener that shares no code with the first.
 //   python3 site/build.py && node tests/keep_test.mjs        (Node 22, and Chrome for the second half; CHROME=/path/to/it. sums or browser: only that half)
 import { existsSync, readFileSync } from "node:fs";

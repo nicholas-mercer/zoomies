@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The app's own part of the instrument's worklet (base/web/emu/worklet.js: loaded first). Two things, both for the website's other view of the same instrument
-// (site/js/bridge.js, docs/browser-instrument/CONTRACT.md), and neither does anything until a page asks:
+// (site/js/bridge.js, docs/contracts/browser.md), and neither does anything until a page asks:
 //
 //   hands  { type: "app", keys, btn }: what that view holds down. The panel sends the instrument ALL its keys each time one changes, so a second sender would be
 //          let go of by the first; here the two are put together, and the instrument gets one set of keys and one of buttons, as it always did. What is written

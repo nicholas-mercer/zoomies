@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The music: four patterns, one a pet, each as long as it likes, over one pulse and one harmony. docs/design-by-playing/DESIGN.md has the why.
+/* The music: four patterns, one a pet, each as long as it likes, over one pulse and one harmony. docs/contracts/music.md has the why.
  *
  * A pattern is steps: a value, an accent, and whether anything sounds there. Every sixteenth each head moves on by one, and comes round when its own
  * pattern does. A step may change just before it sounds (TANGLE), never after: so what is stored is always what was last heard.
@@ -81,7 +81,7 @@ typedef struct { put_t put[MUS_PUTS]; uint8_t in, out, latest; uint32_t first, l
 typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply, his; } aired_t;      /* yarn that was taken out of the air */
 
 #if TRIAL_PERFORM
-/* The room and the ending (perform.h, docs/little-performance/CONTRACT.md). Over the music, never in it: none of this is in a phrase_t, so none of it is in a save, a box,
+/* The room and the ending (perform.h, docs/contracts/performance.md). Over the music, never in it: none of this is in a phrase_t, so none of it is in a save, a box,
  * undo or a caught time round, and a stop, a new tune or a Start from outside leaves nothing of it behind */
 enum { ROOM_OFF, ROOM_ON, ROOM_BACK };   /* BACK: on its way, and everybody is there again on the bar line `back` */
 enum { END_NO, END_ARMED, END_RINGS };   /* ARMED: it ends on the bar line `end_step`. RINGS: the last notes are held, nothing more is thought of, and then it is stopped */
@@ -97,11 +97,11 @@ typedef struct {
 #endif
 
 #if TRIAL_GROOVE
-/* Borrow my groove (groove.h, docs/borrow-my-groove/CONTRACT.md). Over the music, never in it, as the room is: none of this is in a phrase_t */
+/* Borrow my groove (groove.h, docs/contracts/performance.md). Over the music, never in it, as the room is: none of this is in a phrase_t */
 enum { GRV_OFF, GRV_LISTEN, GRV_ANSWER };        /* LISTEN: it is your turn, for as long as you like. ANSWER: one pet plays its own notes on the steps you tapped */
 #define GRV_LEAST 3u                     /* taps: two are a gap, three are a rhythm */
 #define GRV_REST 2u                      /* your last tap is this many steps before a bar line, or more (the last sixteenth is free), and that bar line is the band's */
-#define GRV_BARS 8u                      /* how long the answer stays. Nobody has listened to this number */
+#define GRV_BARS 8u                      /* how long the answer stays. Set by reasoning, not by ear */
 #define GRV_MOST 10u                     /* onsets in a bar before a run of them is thinned to every other step */
 enum { GRV_LOW = 1, GRV_TUNE };          /* who answers: whoever has the tune; or, in the audition only (TRIAL_GROOVE 2), whoever has the low pattern */
 typedef struct {

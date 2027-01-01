@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* PAWS ON in time with the music: FX on its page. A part of sound.c, after leans(). What it promises, and what it can't do: docs/paws-in-time/README.md
+/* PAWS ON in time with the music: FX on its page. A part of sound.c, after leans(). What it promises, and what it can't do: docs/contracts/performance.md
  *
  * Two gestures, each in the place of one of the four, on the same keys:
  *   PULSE  for WOBBLE   the filter opens on the beat and closes between beats. Not the place's own LFO, which goes on as it was

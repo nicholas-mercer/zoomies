@@ -37,11 +37,11 @@ interrupt never does.
 
 Four patterns go round over one pulse and one harmony: the tune, the sparkles, the bass, and a rhythm for the chords. Each has a length, a place it is at, a home, and a TANGLE of its own (`app/music/music.h`, `phrase_t`). A step is thought about
 6 ticks before it sounds, so that somebody can play a little early; what it becomes waits in a queue of 24. That is also when a step may change: just before you hear it, never in secret. All luck is a number worked out from
-the seed, the bar and the step, so the same creation plays the same way anywhere. What each place allows is a table (`app/music/worlds.h`). Why it has this shape: [the design](design-by-playing/DESIGN.md).
+the seed, the bar and the step, so the same creation plays the same way anywhere. What each place allows is a table (`app/music/worlds.h`). More: [the music](contracts/music.md), and [what a place is](contracts/places.md).
 
 A note that comes in over MIDI goes the way of a white key (`play_visit()` in `play.h`), if notes from where it came are let in (`visit_from`; hold FX): from one keyboard at a time, at most eight each half second, and never with a say over tempo or key.
 
-What the music may ask of the sound, and what any voice has to do for it: [the sound's contract](design-by-playing/SOUND.md). To measure it: [the lab](design-by-playing/LAB.md).
+What the music may ask of the sound, and what any voice has to do for it: [the sound's contract](contracts/sound.md). To measure it: [the lab](TESTING.md).
 
 ## Rules for the interrupt
 
@@ -58,7 +58,7 @@ minutes apart at least (`PLACE_APART`), and what the pets remember along with ei
 the first is left alone until the new one is whole.
 
 A creation is written byte by byte, with a version and a checksum, never as a C struct. `app/save/creation.h` has the layout.
-It holds the notes themselves, not a recipe for them, so what the code learns later doesn't change a kept tune: [the contract](implementation/COMPATIBILITY.md).
+It holds the notes themselves, not a recipe for them, so what the code learns later doesn't change a kept tune: [the contract](contracts/saves.md).
 
 ## Files and the website
 
@@ -71,7 +71,7 @@ The website uses that same protocol for both kinds of Zoomies:
 site/js/play.js    the buttons
       carry.js     read, play, pack: over fm1-base's companion.js
       look.js      what is in a file? asks app/web.c, inside the browser version's app.wasm
-      keep.js      the last two minutes as a WAV, once somebody starts it (keep-the-sound/README.md)
+      keep.js      the last two minutes as a WAV, once somebody starts it (contracts/browser.md)
 ```
 
 To an FM-1 it goes over Web MIDI. To the one in the browser, over the instrument's own USB MIDI, straight through its frame. The page has no reading of the

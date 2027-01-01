@@ -94,17 +94,21 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 | 9 to 12 | **CHOP**, for BLOOM | The tune, the sparkles and the chords are cut to pieces in time. Further right is faster: eighths, gently; eighths; sixteenths; thirty-seconds. The echoes ring on through the gaps, and G's low end is never cut |
 | 13 to 16 | **SNAG**, for PUMP | What was just played is caught and goes round for as long as you hold: the last beat, half a beat, a quarter, an eighth. G plays on under it. Let go, and the band is back at once |
 
-Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face. YOUR GROOVE, the fourth, is new in 1.13.0-beta1.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+Press FX again for THE BAND's room and finish, below, again for YOUR GROOVE, below that, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+
+**PAWS ON opens on the face you left.** Leave from IN TIME, and that's where FX, FX takes you next time, until you switch off. The top of the screen says which face you're on.
 
 - **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
 - **Let go early if you like.** It glides home, and nothing comes later
 - **Nothing is playing?** Then none of the four does anything: there's no beat. Press PLAY, then press the key again
-- **It works with black key 11 too.** Hold it, and press FX. Zoomies remembers which you chose until you switch it off, and starts with WOBBLE and SHINE
+- **It works with black key 11 too.** Hold it, and press FX
+- **CHOP and SNAG move no knob.** Nothing of them is in a box, a file or a link
+- **If a knob is already as far as a key would take it,** that key has nothing to add. PUMP needs the band to be playing
 - **Following another box's clock,** SWELL goes by Zoomies' bars. They're the other box's bars too if it sent a start
 
 ### Room, and a finish
 
-**Press FX once more on PAWS ON,** and the screen says THE BAND. Here the white keys don't bend the sound. They ask the band for two things. New in 1.12.0-beta1, and nobody has listened to how each place does them yet.
+**Press FX once more on PAWS ON,** and the screen says THE BAND. Here the white keys don't bend the sound. They ask the band for two things. (GLO's page of tempo and key is called THE BAND too. This is the one behind FX.)
 
 | Keys | | What it does |
 | --- | --- | --- |
@@ -112,7 +116,7 @@ Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once 
 | 13 to 16 | **FINISH** | Tap one: the band plays to the next bar line, lands on home, holds it, and stops. Tap again before the bar line: never mind |
 
 - **The tune never waits,** and neither does a pet you sent to bed: it stays in bed, and is still in bed afterwards
-- **The room stays on every page.** Press HOME and throw yarn into it. To bring everybody back: FX four times, and the same key. Or REC: a drop brings everybody back too
+- **The room stays on every page.** Press HOME and throw yarn into it. To bring everybody back: FX twice takes you straight back to this face, then tap the same key. Or REC: a drop brings everybody back too
 - **PLAY stops at once, as always,** room or finish or neither. After a finish, PLAY goes on from that bar line with the same tune
 - **Nothing of either is in a box, a link or undo.** They change who plays now, not the tune
 - **Over MIDI** whoever waits is silent, and a finish lets go of every note before it sends Stop
@@ -120,7 +124,7 @@ Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once 
 
 ### Your groove
 
-**Press FX once more,** and the screen says YOUR GROOVE. Here every white key is a tap. You don't need a tune: one key is enough. New in 1.13.0-beta1.
+**Press FX once more,** and the screen says YOUR GROOVE. Here every white key is a tap. You don't need a tune: one key is enough.
 
 1. **Tap a rhythm,** three taps or more, on any white keys. Each sounds, as a key does
 2. **Rest.** Leave the very end of the bar free: the screen draws the bar as sixteen steps, and the last one, drawn hollow, is the one to leave. It isn't a timer. Think for as long as you like before you start
@@ -135,10 +139,6 @@ Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once 
 - **Notes from outside count as taps here,** if you let them in (hold FX on another page)
 - **From a controller or a computer:** controller 22 above 0 asks for it on any page, and at 0 leaves. Then the white keys are taps wherever you are, and only the Play page's Big controls say so. Asked for this way it stays until 0, PLAY, or a visit to this face
 
-
-- **CHOP and SNAG move no knob.** Nothing of them is in a box, a file or a link
-
-If a knob is already as far as a key would take it, that key has nothing to add. PUMP needs the band to be playing.
 
 > **Pancake:** Whee! Again!
 
@@ -188,10 +188,10 @@ and the old one comes back.
 You don't have to catch something before you box it. A caught tune comes back note for note. One you haven't caught carries on from the bar it was in, and then
 wanders off by itself.
 
-**Your current sound** saves automatically. Each save is a short dip in the sound, so while you're playing there are at least five minutes from one to the next, and it waits until you've left
-the controls alone for about ten seconds. Switch off in between, and you're back where it last saved: **up to five minutes of knobs and tune can be gone.** Boxes save the moment you pack them.
+**Where you are** saves by itself. On an FM-1 each save is a short dip in the sound, so while you're playing there are at least five minutes from one to the next, and it waits until you've left
+the controls alone for about ten seconds. Switch off in between, and you're back where it last saved: **the last few minutes of knobs and tune can be gone,** more if you've only been listening. Press PLAY first and give it a few seconds, and nothing is. Boxes save the moment you pack them. In a browser there's no dip, and it saves within half a minute.
 
-**Before you switch off, press PLAY** so they nap, and give it a few seconds. That saves where you are.
+**Before you switch off an FM-1, press PLAY** so they nap, and give it a few seconds. That saves where you are.
 
 **If you see "not saved" in red,** the last save didn't work. Boxes you saved earlier aren't affected, and what you're hearing stays as long
 as Zoomies is on. It tries again a few times by itself. If the message is still there after that, turn a knob or pack the box again. And if it keeps
@@ -225,9 +225,8 @@ Closing the page loses what you haven't saved.
 Keep and share is laid out by what you want to keep: **the music, to keep working on it** (a creation: a file, a link or a box), **the sound, for another tune**
 (Just the sound, and a sound to come back to), and **what you played** (Keep the sound). Each part says which Zoomies it works with.
 
-The Play page also has **Big controls**, a second view of the same Zoomies that's being tried out: sliders for the room's four knobs, big keys for notes of your
-own, Catch, Hold to take back, and PAWS ON with its room, its finish and a Tap button for a rhythm of your own, in plain words. Press "Big controls" above the instrument, or "The FM-1's panel" to come
-back. Nothing restarts when you change. It plays the Zoomies on the page and never an FM-1. See [the browser instrument](browser-instrument/README.md).
+The Play page also has **Big controls**: the same Zoomies with sliders for the room's four knobs, big keys for notes of your own, Catch, Hold to take back, and PAWS ON with its room, its finish and a Tap button for a rhythm, in plain words. It's made for a thumb or a mouse. Press "Big controls" above the instrument, or "The FM-1's panel" to come
+back. Nothing restarts when you change. It plays the Zoomies on the page and never an FM-1, and it doesn't have every button: for ARP, REC, SAVE and the other pages, use the panel.
 
 **Which one am I working with?** The page says so under "Working with": the Zoomies in this browser, or your FM-1 and the version it says it has. The buttons only ever read or change that one.
 
@@ -253,7 +252,7 @@ A backup is a zip of small files, one for each creation. It's made on your compu
 2. Open **The sixteen boxes** and press **Save every box**. It says how many boxes are in the zip, and whose they are.
 3. Unzip it and count the files. `now-playing-…` is what was playing, and `box-05-…` is box 5. Empty boxes have no file. If it stops partway, you get no zip at all, so there's never half of one that looks whole.
 
-The page also says how sure it is. "All sixteen boxes could be read" means nothing is missing. An FM-1 with 1.7.1-beta1 or older can't tell an empty box from a damaged one, so there the page asks you to count them against what you packed.
+The page also says how sure it is. "All sixteen boxes could be read" means nothing is missing. An FM-1 with a Zoomies older than 1.7.2-beta1 can't tell an empty box from a damaged one, so there the page asks you to count them against what you packed.
 
 If the FM-1 hands over a box this page can't open, it still goes in the zip, whole.
 
@@ -323,7 +322,7 @@ They never change the key or the tempo, and they don't wake anyone up. If two ke
 
 **Don't send its own notes back to it.** That is why notes over USB don't count until you say so. With USB on, if your DAW passes what Zoomies plays back in, it hears its own tune as yours. It ignores a note it has only just sent, but it can't recognize one that comes back late. Switch that track's MIDI monitoring or "thru" off.
 
-**With another synth.** The MIDI jack is input only, so notes go out over USB, through a computer. [How to try it](design-by-playing/EXTERNAL.md).
+**With another synth.** The MIDI jack is input only, so notes go out over USB, through a computer. [How to set it up](OTHER-INSTRUMENTS.md).
 
 ## Get to know the household
 
@@ -353,6 +352,7 @@ you'd rather keep their moods out of the music, hold SEL.
 | "A LATER ZOOMIES" | A newer version packed these boxes, so this one won't touch them. Update Zoomies to open them |
 | The browser forgot everything | Clearing the site's data does that, and so does closing a private window. [What else can](#back-up-your-boxes). Save your favorites to your computer |
 | The page can't find your FM-1 | Use Chrome or Edge, a USB cable that carries data, and close anything else that's using the FM-1 |
+| Something else | [Help, and what to know](SUPPORT.md) |
 
 > **Mr. Pickles:** Did somebody say drop?
 
@@ -367,11 +367,11 @@ You don't need to memorize any of this. Hold GLO and ask.
 | PRESETS | Changes the vibe. If you've changed the sound, it asks for a second turn. A caught tune comes with you |
 | SELECT | Moves to the next page of knobs, or the one before |
 | MASTER | Volume |
-| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On THE BAND page, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box. On PAWS ON, they bend the sound: WOBBLE, SHINE, BLOOM and PUMP, or PULSE and SWELL for the first two after FX |
+| White keys | Throw yarn. The same three notes or more, twice and in the same rhythm, become the tune. On GLO's page, THE BAND, tap one to set the tempo, or hold one to go back to the vibe's own tempo, key, mood and swing. On the boxes page, each key is a box. On PAWS ON, they bend the sound, ask the band for room or a finish, or tap a rhythm, by which face FX has chosen |
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, THE BAND, YOUR GROOVE (where they are taps of a rhythm), or not in time. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, THE BAND, YOUR GROOVE (where they are taps of a rhythm), or not in time. Let go of black key 11, and they're yarn again |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |

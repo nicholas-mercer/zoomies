@@ -3,8 +3,8 @@
  * render_block, device/storage.c st_save, bsp/chip/fm1_flash.h. The model's clock is made up, so it is the same every time. It knows the truth, and what the build
  * counts is held against it. It is a model: it shows what these rules lead to, not what an FM-1 did.
  *   late_test          the checks
- *   late_test odds     how often one save makes a late block, by load: docs/performance/README.md
- *   late_test trial    a rub-out whole and in bites (FM1B_ERASE_SLICED), counted and heard: docs/performance/TRIAL.md */
+ *   late_test odds     how often one save makes a late block, by load: docs/TESTING.md
+ *   late_test trial    a rub-out whole and in bites (FM1B_ERASE_SLICED), counted and heard: docs/TESTING.md */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

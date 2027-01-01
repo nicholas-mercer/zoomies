@@ -596,7 +596,7 @@ static inline float drive(float u, drive_t *d)
 }
 
 /* GROWL. A saw's edge pushed through a fold is a new edge, and those can't be drawn at this rate: they came back down 30 to 50 dB under the note, in no key. So the edges go
- * round the fold and only what is round goes through it. (tools/lab/fold.py has it against the real thing at 16 times the rate, and against twice the rate, which costs more
+ * round the fold and only what is round goes through it. (Measured against the real thing at 16 times the rate, and against twice the rate, which costs more
  * and mends less) */
 static inline float growls(float x, float *lp, float c, fold_t *f, float q, float per, float push, float mix)
 {
@@ -662,7 +662,7 @@ static inline float line_at(const float *line, uint32_t at, float back)      /* 
 }
 
 /* and through six. A short line goes round thousands of times a second, and what four points lose between two frames, a little more or less for each note, took everything but the
- * note itself away in a tenth of a second from note 96 on. Long ones never notice (tools/lab/strings.py) */
+ * note itself away in a tenth of a second from note 96 on. Long ones never notice */
 #define SHORT_LINE 48.0f
 static inline float short_at(const float *line, uint32_t at, float back)
 {

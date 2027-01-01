@@ -1,4 +1,4 @@
-# Playing it, checked by hand: docs/acceptance/README.md, version 1. Change a step, and give both a new version. The owner does every step: the Workbench turns nothing, saves
+# Playing it, checked by hand: docs/TESTING.md, version 1. Change a step, and give both a new version. The owner does every step: the Workbench turns nothing, saves
 # nothing and plays nothing. What a step asks goes into a note (n), in the owner's own words.
 title = "Playing it, version 1"
 note = "About 10 minutes: PAWS ON, HOME, one box, and 3 AM with everything on. Answer each question with a note (n), also when it's fine."

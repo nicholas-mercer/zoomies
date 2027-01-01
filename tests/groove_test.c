@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Borrow my groove (app/music/groove.h, an experiment: -DTRIAL_GROOVE=1), with the real play.h and sound.c, and a pretend computer that writes down every MIDI message and
- * when, as tests/perform_test.c has it. tests/groove_test.py builds it and runs its parts side by side. What it holds them to is docs/borrow-my-groove/CONTRACT.md.
+ * when, as tests/perform_test.c has it. tests/groove_test.py builds it and runs its parts side by side. What it holds them to is docs/contracts/performance.md.
  *   groove_test place VIBE(0..8)   the phrase underneath is never touched; the answer is on the steps that were tapped, by the one that was asked, and nobody else changes;
  *                                  it is given back, and then it is the band it would have been
  *   groove_test rest               when a turn is over, and when it is not; what is too little, too much, too old; a tap over the answer; bed, the room, the song, PLAY,

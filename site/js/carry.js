@@ -22,7 +22,7 @@ export class Zoomies {
     this.version = "";                                   // as it says itself, once it was asked
     this.can = null;                                     // what it has, as far as it says: { engines, vibes }
     this.numbers = true;                                 // it can be asked for one, as far as is known
-    this.soundOnly = null;                               // it takes a sound by itself (docs/explore/CONTRACT.md): true, false, or null: not asked yet
+    this.soundOnly = null;                               // it takes a sound by itself (docs/contracts/sound-only.md): true, false, or null: not asked yet
     this.found = "";                                     // how it found its boxes, when last looked at: FOUND, or "" from one that doesn't say
     this.left = this.asked = false;
     // a cable out and in again is the same port to a browser, and maybe another FM-1: once gone, this one stays gone

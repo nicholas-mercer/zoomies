@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What the instrument says of itself to the page around it (app/web.c: zoomies_about, zoomies_now; docs/browser-instrument/CONTRACT.md), asked of the browser's
+// What the instrument says of itself to the page around it (app/web.c: zoomies_about, zoomies_now; docs/contracts/browser.md), asked of the browser's
 // own build with no browser: keys, buttons and knobs go in where the panel's go, time passes, and what it says is held against what was done. Nothing here
 // reaches into its memory for anything but the two answers.
 //   ./build.sh --web && python3 site/build.py && node tests/now_test.mjs

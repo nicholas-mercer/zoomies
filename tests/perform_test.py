@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The room and the ending (docs/little-performance/README.md), in the ordinary build since 1.12.0-beta1: app/trial.h's TRIAL_PERFORM is 1. Four questions:
+"""The room and the ending (docs/contracts/performance.md), in the ordinary build since 1.12.0-beta1: app/trial.h's TRIAL_PERFORM is 1. Four questions:
     does it do what it says                                 tests/perform_test.c: the real play.h and sound.c, and every MIDI message they send
     without it, is it still 1.11.0-beta1's instrument       TRIAL_PERFORM 0: tools/lab/steady.py, the whole simulator; and tools/listen/render.c, every sample and everything the sound was asked
     with it, is it that instrument until it is asked        the same renders, with it built in and never asked for; and not the same once it is

@@ -33,7 +33,7 @@ navigator.requestMIDIAccess = async () => {
       if (op === 3) { coming = []; return ok(...p32(0)); }
       if (op === 4) { coming.push(...b.slice(7)); return ok(...p32(coming.length)); }
       if (op === 5) { if (!coming) return [op, 7, ...p16(i)]; const c = Uint8Array.from(coming); coming = null; if (fm.no) return [op, 6, ...p16(i)];
-        if (String.fromCharCode(...c.slice(0, 4)) === "ZSND") {      // a sound note (docs/explore/CONTRACT.md): taken only by one that says it takes them, for this place, over the sound it names
+        if (String.fromCharCode(...c.slice(0, 4)) === "ZSND") {      // a sound note (docs/contracts/sound-only.md): taken only by one that says it takes them, for this place, over the sound it names
           const f0 = fm.files[0], said = (c[12] | c[13] << 8 | c[14] << 16 | c[15] << 24) >>> 0;
           fm.notes.push([...c]);
           if (!fm.sound || i || c.length !== 48 || c[8] !== f0[18] || said !== C.crc32(f0.slice(214, 242))) return [op, 6, ...p16(i)];

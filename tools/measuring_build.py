@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""A build that times itself, for docs/implementation/FM1-MEASURING.md: a copy of app/ with app/measure.h turned on and the stacks marked. The
+"""A build that times itself, for docs/TESTING.md: a copy of app/ with app/measure.h turned on and the stacks marked. The
 ordinary build is left alone, and never has any of it.
 
     python3 tools/measuring_build.py                    # the FM-1: app/build/measuring/zoomies-measuring.fwsc (needs what ./build.sh needs)
     python3 tools/measuring_build.py --one-core         # the same on one core: zoomies-measuring-one-core.fwsc
-    python3 tools/measuring_build.py --sliced           # the trial's (docs/performance/TRIAL.md): zoomies-measuring-sliced.fwsc. A save rubs flash out in bites of a
+    python3 tools/measuring_build.py --sliced           # the trial's (docs/TESTING.md): zoomies-measuring-sliced.fwsc. A save rubs flash out in bites of a
                                                         # millisecond, with interrupts let in between. In no other build, and never in a release
     python3 tools/measuring_build.py --host             # the simulator, to see that it runs. Its times are this computer's, not an FM-1's
 """

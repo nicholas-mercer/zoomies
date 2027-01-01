@@ -2,7 +2,7 @@
 """What Zoomies' numbers mean, in words. The FM-1 gives each number's name, group, unit and range itself (app/load.h); this adds what it can't say.
 
 To add one: a line in KNOWN, by the group and name the firmware uses. A number that isn't here is still shown, as "not explained here".
-The long version of all of it: docs/performance/README.md, "What the numbers mean"."""
+The long version of all of it: docs/TESTING.md, "What the numbers mean"."""
 from . import S
 
 # how a number behaves

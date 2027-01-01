@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Zoomies: the controls, what is kept, and the screen. docs/PLAN.md has the design. Part of fm1-base's single compile,
+/* Zoomies: the controls, what is kept, and the screen. docs/ARCHITECTURE.md has the design. Part of fm1-base's single compile,
  * after the platform: its gfx.c and announce.c are in scope. */
 #include "play.h"
 #include "pets/pets.h"
@@ -45,13 +45,13 @@ static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_C
     [PAGE_RULES] = "SEL: CREW", [PAGE_BAND] = "GLO: ASK", [PAGE_SPACE] = "FX: PAWS ON", [PAGE_PAWS] = "HOME: exit"};
 /* HOUSE RULES: what holding a button has always changed, where it can be seen and turned */
 #define PAWS_HELD "release black 11"
-#if TRIAL_PERFORM                        /* (an experiment: PAWS ON has a third face, THE BAND. docs/little-performance/README.md) */
+#if TRIAL_PERFORM                        /* (an experiment: PAWS ON has a third face, THE BAND. docs/contracts/performance.md) */
 #define SAYS_IN_TIME "hold a white key. FX: the band"
 #define SAYS_BAND "1-4 tap: ROOM. 13-16: FINISH"
 #else
 #define SAYS_IN_TIME "hold a white key. FX: not in time"
 #endif
-#if TRIAL_GROOVE                         /* (PAWS ON's fourth face, YOUR GROOVE: music/groove.h, docs/borrow-my-groove/CONTRACT.md) */
+#if TRIAL_GROOVE                         /* (PAWS ON's fourth face, YOUR GROOVE: music/groove.h, docs/contracts/performance.md) */
 #undef SAYS_BAND
 #define SAYS_BAND "1-4: ROOM. 13-16: FINISH. FX: groove"
 #define SAYS_GROOVE "tap 3 or more, then rest. HOME: exit"
@@ -232,8 +232,9 @@ static void keep_by(uint32_t k, uint32_t wait, uint32_t apart)           /* in w
 }
 
 /* While it plays every write is heard, so your place is written once you have left things alone for ten seconds (if you never
- * do, after two minutes), and at least five minutes after the last time. So that is what switching off can cost: five minutes of
- * knobs and tune, never a box. Napping, it is written at once */
+ * do, after two minutes), and at least five minutes after the last time. Only a control arms a write, so switching off costs what has
+ * happened since the last one, knobs and tune, never a box: usually under five minutes, more after a long listen with hands off.
+ * Napping, it is written at once */
 #define PLACE_APART 300000u
 static uint32_t note_at, note_last;      /* when to look how far the tune has got (snap), 0 not to: in memory, so not heard */
 static void touched(void)
@@ -791,7 +792,7 @@ static void box_put(uint32_t k, const creation_t *c, uint32_t full)      /* full
 
 /* Only the sound: the knobs before the mischief, all of them at one block of the audio or none (the interrupt is held off while its 28 targets are written:
  * a few dozen stores). From there each glides as a turned knob does. The music is asked nothing and told nothing: no play_become, nothing in the queue, and
- * a hand on PAWS ON stays on, over the new sound. docs/explore/CONTRACT.md */
+ * a hand on PAWS ON stays on, over the new sound. docs/contracts/sound-only.md */
 static void sound_put(const uint8_t *p)
 {
     uint32_t i, f;
@@ -2381,7 +2382,7 @@ static int box_now(uint32_t k, const creation_t *c)      /* a box from the compu
     return 0;
 }
 
-/* A sound note (save/creation.h, docs/explore/CONTRACT.md): the sound knobs of what is playing, and nothing else of it. Checked whole, then against what is
+/* A sound note (save/creation.h, docs/contracts/sound-only.md): the sound knobs of what is playing, and nothing else of it. Checked whole, then against what is
  * playing, before one knob moves. 0: it is on, or was already; -1: refused, and nothing at all changed */
 static int sound_in(const uint8_t *from, uint32_t n)
 {

@@ -21,28 +21,17 @@ Forgot `--recursive`? `git submodule update --init --recursive`.
 
 | Command | What you get |
 | --- | --- |
-| `./tests/run_tests.sh` | Every test of the instrument, in the simulator. Under a minute. **Run this before you send anything** |
-| `./tests/run_site.sh` | Builds the browser version and the website, then tests sharing and every link |
-| `python3 tools/lab/lab.py quick` | The sound, measured: clicks, gates, tuning, timing. Ten seconds. [The lab](docs/design-by-playing/LAB.md) |
-| `sh tools/listen/short.sh` | A page of short clips to listen to, from the code as it is. Needs ffmpeg |
-| `sh tools/audition.sh` | Two pages to listen to: [what one loudspeaker loses](docs/trust-and-share/MONO.md) in each place, and the shelf's sounds before and after. A minute |
+| `./tests/run_tests.sh` | Every test of the instrument, in the simulator. A few minutes. **Run this before you send anything** |
+| `./tests/run_site.sh` | Builds the browser version and the website, then tests sharing, the Play page and every link |
 | `./build.sh --host` | The simulator, `app/build/host/zoomies_host` |
 | `./build.sh --web` | The browser version, `app/build/emu` |
-| `python3 site/build.py` | The website with the browser version in it, `app/build/site` |
-| `./build.sh --rfm1` | A package for the RemoteFM1 app, `app/build/rfm1`. This is **not** for an FM-1 |
-| `./build.sh` | The real FM-1 package, `app/build/zoomies.fwsc` |
-| `./tools/session.sh NAME` | Writes down an FM-1's counters and your notes while you play it. It only reads. [How, and what the numbers mean](docs/performance/README.md) |
-| `python3 tools/lab/steady.py v1.6.0-beta1 now` | Are two builds the same instrument, sample for sample? Under a minute |
-| `./tools/workbench.sh` | [The Workbench](docs/workbench/README.md): all of this in one window of your terminal. An FM-1, the simulator, or a demo that needs neither. It also hands one pet's notes on to [another synth](docs/design-by-playing/EXTERNAL.md) |
-| `./tools/session.sh bundle DIR --to FILE.zip` | Makes a small zip of a recorded session to show somebody. It needs no FM-1 and sends nothing. Without `--to` it only says what would be in it |
-| `python3 tools/measuring_build.py` | An FM-1 package that times itself, for [an evening of measuring](docs/implementation/FM1-MEASURING.md), and says [when a block was late](docs/performance/README.md#what-the-numbers-mean) |
-
-The last two need the chip maker's compiler, which only runs on x86-64 Linux. On a Mac it runs through Docker or podman, after
-`base/tools/setup_toolchain.sh --only jieli,ac79-sdk`. Or let GitHub do it: every push builds one, under "Test and build".
-
-To see how heavy the website is and how soon it shows: `node tools/measure_site.mjs` (Node 22 and Chrome; about a minute and a half). `--page /play/` measures one page.
+| `python3 tools/get_release.py && python3 site/build.py` | The website with the browser version in it, `app/build/site` |
+| `python3 tools/lab/lab.py quick` | The sound, measured: clicks, gates, tuning, timing. Ten seconds |
+| `./tools/workbench.sh` | [The Workbench](docs/workbench/README.md): the simulator, an FM-1 or a demo in one terminal window |
 
 To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/build/site`, then <http://127.0.0.1:8480/>.
+
+The real FM-1 package (`./build.sh`) needs the chip maker's compiler, which only runs on x86-64 Linux. You don't need it: GitHub builds one for every pull request that touches the instrument. [Testing and measuring](docs/TESTING.md) has that, the listening pages, how to compare two builds sample for sample, and how to read an FM-1's own counters.
 
 ## Find your way around
 
@@ -55,31 +44,33 @@ To look at the website: `python3 -m http.server 8480 --bind 127.0.0.1 -d app/bui
 | `app/pets/` | How well the household knows you, and how they feel |
 | `app/ui/` | The room, the pages, the sprites, and everything a cat says (`help.h`) |
 | `app/app.c` | Buttons and knobs, pages, boxes, undo, files over USB |
-| `app/vibes.h` | The vibes: sound, feel, colours, and which eight are on the shelf |
+| `app/vibes.h`, `app/music/worlds.h` | The places (vibes): sound, colours, which eight are on the shelf, and what kinds of tune each allows |
 | `app/web.c` | The one thing only the website asks: what is in this file? |
 | `app/tests/`, `tests/` | Simulator scripts, and the rest |
 | `site/` | The website |
+| `site/js/` | The Play page: sharing (`play.js`, `carry.js`), Big controls (`easy*.js`, `bridge.js`), recipes (`recipe.js`), recording (`keep*.js`) |
 | `tools/workbench/` | The Workbench. [How it is put together](docs/workbench/ARCHITECTURE.md) |
+| `tools/lab/`, `tools/listen/` | Measuring the sound, and pages of clips to listen to |
 | `base/` | fm1-base, which does the hardware. A pinned submodule: please don't change it here |
 
-[ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one key press through all of it.
+[ARCHITECTURE.md](docs/ARCHITECTURE.md) follows one key press through all of it. What has to stay true, for saves, sound, music, places, PAWS ON, recipes and the browser, is in [docs/contracts](docs/contracts). [AGENTS.md](AGENTS.md) is the short list of rules for anyone, person or program, changing the code.
 
 ## Good first changes
 
 - **A cat explains something badly.** The words are in `app/ui/help.h`. A test checks that they fit the screen.
 - **A sprite could be better.** They are drawn in letters, in `app/ui/sprites.h`, and the website uses the same ones.
-- **A page or a doc is unclear.** `docs/MANUAL.md` and `docs/INSTALL.md` are also pages of the website.
+- **A page or a doc is unclear.** `docs/MANUAL.md`, `docs/INSTALL.md` and `docs/SUPPORT.md` are also pages of the website.
 - **Something isn't tested.** Copy a script from `app/tests/`. They read like instructions: press this, wait, expect that.
 
 Bigger things, such as a new vibe, a new control or a different save format, are worth an issue first, so you don't build something we can't take.
 
 ## What we hold on to
 
-- **Never a wrong note, never a lost creation.** Every surprise can be undone, and anything being replaced says so first.
-- **Old saves still open.** What a seed sounds like is part of the save format too: change either, and `SAVE_VERSION` goes up and the old one is still read.
+- **Never a wrong note, and nothing lost without a warning.** Big changes (a new tune, a new place, a box or a file opened, a box packed over) can be taken back by holding HOME, one step. Knob turns can't: turn it back. Anything about to be replaced says so first.
+- **Creations keep opening.** Everything saved since 1.4.0-beta1 opens, and a change to the format or to how a kept tune plays needs a new version that still reads the old one. (Boxes from 1.3.0-beta1 and older were let go, once, and that is not to happen again.) A creation keeps its knob positions, not its audio, so changing a sound changes old creations too: that's a decision, never a side effect. [The contract](docs/contracts/saves.md).
 - **No waiting in the audio interrupt.** [ARCHITECTURE.md](docs/ARCHITECTURE.md) has the rules.
 - **Plain words first.** Say what it does, then be funny if there's room.
-- **Say what you know.** A simulator isn't an FM-1. If you haven't tried it on one, write that.
+- **Say what you know.** A simulator isn't an FM-1. Say which one you tried, once, where it matters. Known limits live in [SUPPORT.md](docs/SUPPORT.md), not on every page.
 
 ## Send it
 

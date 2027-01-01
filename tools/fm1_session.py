@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Writes down what an FM-1 says about itself while somebody plays it. It only reads: no knob is turned, nothing is saved
-or started over on the FM-1, nothing leaves this computer. What the numbers mean: docs/performance/README.md
+or started over on the FM-1, nothing leaves this computer. What the numbers mean: docs/TESTING.md
 
     fm1_session.py start NAME                                  the short way: tools/session.sh NAME
     fm1_session.py record --package FILE.fwsc --commit SHA     every 5 seconds, until q or Ctrl-C
@@ -512,7 +512,7 @@ def summary_of(given, log):
         out += ["**This was the simulator, not an FM-1. It says nothing about how an FM-1 keeps up,** and its clock stands still between questions, so what it says was left out means nothing.", ""]
     out += [f"- Began {given['began']}. Lasted {log[-1]['s'] / 60:.1f} minutes, {len(samples)} readings, one every {given['every']} s" if log else "- Nothing was written",
             f"- Ended: {log[-1]['how'] if log and log[-1]['kind'] == 'end' else 'without an end: it was cut off'}",
-            "- What the words and numbers mean: `docs/performance/README.md`. Every reading, with its time: `log.jsonl`"]
+            "- What the words and numbers mean: `docs/TESTING.md`. Every reading, with its time: `log.jsonl`"]
     out += ["", "## Which build", "", "| Who says so | What |", "| --- | --- |"]
     worked = given.get("worked_out") if isinstance(given.get("worked_out"), dict) else {}
     d, ps = (about["device"], about["params"]) if about else (None, [])
@@ -931,7 +931,7 @@ def record(a):
     try:
         print(f"{how}. {at / 'summary.md'}", flush=True)
         if a.what == "start" and s.last:
-            print(f"\nTo hand it over, paste this to Claude:\n\n  Read the FM-1 session in {at}: summary.md, then log.jsonl. docs/performance/README.md says what the numbers mean. What does it show, and what doesn't it?\n", flush=True)
+            print(f"\nTo hand it over, paste this to Claude:\n\n  Read the FM-1 session in {at}: summary.md, then log.jsonl. docs/TESTING.md says what the numbers mean. What does it show, and what doesn't it?\n", flush=True)
     except OSError:                                      # (its window is gone)
         pass
     leave(0 if how in ("you ended it", "Ctrl-C", "the time was up") else 1)          # (from here: on the way back the port would be closed)

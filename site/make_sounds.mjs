@@ -22,7 +22,7 @@ const OWNER = "The owner of Zoomies, to the two clips on this card, 31 December 
 const SKETCH = [
   { file: "soft-rain", name: "SOFT RAIN", from: "calm", move: { BRIGHT: -8, SOFT: 15, TAIL: 12, ROOMY: 10, ECHO: 6 }, intent: "Darker and slower to arrive, longer to leave, with more room and echo", heard: OWNER },
   { file: "warm-wood", name: "WARM WOOD", from: "warm", move: { METAL: -15, SHAPE: -10, SNAP: 12, GRIT: 6 }, intent: "Less bell and more knock: a rounder note with a harder front and a little dirt", heard: OWNER },
-  // Examples that show one thing each (docs/explore/EXAMPLES.md): one knob, or two that do the same job, moved far enough to notice. teaches: what happens, in plain
+  // Examples that show one thing each (docs/contracts/sound-only.md): one knob, or two that do the same job, moved far enough to notice. teaches: what happens, in plain
   // words first, and only then the word other instruments have for it. It says who follows the knob only as app/sound/params.h does (checked below). Nobody has
   // listened to these: they have no `heard`, so the page says so, and only a person who listened may add one
   { file: "creep-in", name: "CREEP IN", from: "warm", move: { SOFT: 50 }, intent: "One knob, to show what SOFT does: notes that fade in instead of landing",

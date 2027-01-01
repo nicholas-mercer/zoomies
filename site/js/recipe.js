@@ -2,7 +2,7 @@
 // A sound recipe: the sound's knobs of one creation, to put on another in the same place. Not a creation: it has no notes, no seed, no tempo and no key, and
 // nothing learned. What a knob is called, how many there are, and the creation with other numbers on them all come from the instrument's own code
 // (app/web.c), so this file has no idea of the format of a creation. What it does know is its own small file, and it trusts nothing in one.
-// docs/character-and-performance/RECIPES.md
+// docs/contracts/sound-only.md
 import { look, looker } from "./look.js";
 
 export const KIND = "zoomies-sound", VERSION = 1, MOST = 4096, ENDS = ".zoomies-sound";
@@ -22,7 +22,7 @@ export function readShelf(list) {
     const heard = words(s.heard, NOTES);
     return [{ file: s.file, name: words(s.name, NAME) || "A SOUND", world: words(s.world, PLACE), by: words(s.by, BY), licence: words(s.licence, LICENCE), listened: s.listened === true && !!heard, heard,
       intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES),
-      // an example that shows one thing (docs/explore/EXAMPLES.md): what it shows, in plain words; which knobs were moved to show it; and the example creation it was made from
+      // an example that shows one thing (docs/contracts/sound-only.md): what it shows, in plain words; which knobs were moved to show it; and the example creation it was made from
       teaches: words(s.teaches, TEACHES), moves: (Array.isArray(s.moves) ? s.moves : []).filter((k) => typeof k === "string" && /^[A-Z]{2,12}$/.test(k)).slice(0, MOVES), example: words(s.example, NAME) }];
   });
 }
@@ -117,7 +117,7 @@ export async function readSound(from) {
 }
 
 /** what putting it on this creation would do, without doing it: { ok: true, ask, bytes, name, becomes, changes: [{ knob, from, to }], same, warn, now } or
- *  { ok: false, why }. ask is a sound note (docs/explore/CONTRACT.md): "only these knobs, on what is playing in this place with this sound", made by the instrument's
+ *  { ok: false, why }. ask is a sound note (docs/contracts/sound-only.md): "only these knobs, on what is playing in this place with this sound", made by the instrument's
  *  own code from `it`, which must be what the target was playing a moment ago; keep: HOME may take it back. bytes is the old way: the whole creation with the
  *  recipe's numbers on its sound knobs, for a Zoomies that takes no sound note. becomes: what it is called then. A creation has no name of its own: the instrument
  *  makes one from everything in it, the sound too, so another sound is another name. now: the knobs `it` has */

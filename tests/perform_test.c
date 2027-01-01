@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The room and the ending (app/music/perform.h, an experiment: -DTRIAL_PERFORM=1), with the real play.h and sound.c, and a pretend computer that writes down every MIDI
- * message and when. tests/perform_test.py builds it and runs its parts side by side. What it holds them to is docs/little-performance/CONTRACT.md.
+ * message and when. tests/perform_test.py builds it and runs its parts side by side. What it holds them to is docs/contracts/performance.md.
  *   perform_test place VIBE(0..8)   the phrase underneath is never touched; who waits, and who never does; back on a bar line; the ending, its notes, its order and its length
  *   perform_test rest               PLAY, clocks, a new tune, a slow or absent computer, the drop, CHOP and SNAG held through it all, the two controllers
  *   perform_test cost               what it takes: bytes, and a tick on this computer */

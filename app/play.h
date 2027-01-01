@@ -485,7 +485,7 @@ static void play_visit(uint32_t pkt, int port)
 
 #if TRIAL_PERFORM
 /* The experiment's own way in, so that it can be played with a mouse, one hand or any controller while the keys it may one day have are still to be chosen
- * (docs/little-performance/CONTRACT.md): controller 20 is the room, 0 back and 1 to 4 how deep; controller 21 the ending, 64 and up end it, under that never mind.
+ * (docs/contracts/performance.md): controller 20 is the room, 0 back and 1 to 4 how deep; controller 21 the ending, 64 and up end it, under that never mind.
  * Any channel, USB or the jack, whatever NOTES IN says: these are no notes. Called in the audio interrupt, which the music is: so they are done on the spot. 1: it was one */
 #define CC_ROOM 20u
 #define CC_END 21u
@@ -503,7 +503,7 @@ static int play_perform(uint32_t pkt)
 #endif
 
 #if TRIAL_GROOVE
-/* Borrow my groove from outside, for a controller or one hand (docs/borrow-my-groove/CONTRACT.md): controller 22, on any channel, USB or the jack. 0 leaves, anything
+/* Borrow my groove from outside, for a controller or one hand (docs/contracts/performance.md): controller 22, on any channel, USB or the jack. 0 leaves, anything
  * else asks, and whoever has the tune answers. (PAWS ON's fourth face is its place on the instrument: app.c.) In the audition's build (TRIAL_GROOVE 2) it is 0 leave,
  * 1 the low pattern answers, 2 the tune does, and anything else is left alone. In the audio interrupt, as the room's are. 1: it was one */
 #define CC_GROOVE 22u

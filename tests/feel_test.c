@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The experiments of app/sound/feel.h, from the inside of the sound: built with -DFEEL_MOVE= and -DFEEL_TOUCH= by tests/feel_test.py. What is asked is what feel.h and
- * docs/movement-and-touch/README.md say of them, in numbers. Whether it is nicer is for ears.  feel_test FROM TO: those places only */
+ * docs/contracts/sound.md say of them, in numbers. Whether it is nicer is for ears.  feel_test FROM TO: those places only */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

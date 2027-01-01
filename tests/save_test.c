@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* What is kept comes back: everything in it, and it plays the same notes, as loud, at the same moments, after a file, a box or a restart. What an older
  * Zoomies kept is called that, and changes nothing; what is damaged never opens; and a write cut short anywhere leaves the old boxes or the new ones,
- * whole. The flash is base/device/storage.c itself on a pretend chip. And the trial's rub-out in small bites (docs/performance/TRIAL.md): the base's own
+ * whole. The flash is base/device/storage.c itself on a pretend chip. And the trial's rub-out in small bites (docs/TESTING.md): the base's own
  * driver on a chip that takes its time, with the power gone at any moment of it. */
 #include <setjmp.h>
 #include <stdio.h>
@@ -293,7 +293,7 @@ static uint32_t slurp(const char *name, uint8_t *to, uint32_t max)
 }
 
 /* What the versions before this one wrote (the builds' own files: 1.1.0-beta1's, and those before version 1): each is called older, and nothing is changed by looking.
- * They can't be played by this engine, and nobody but the owner had any: docs/implementation/COMPATIBILITY.md */
+ * They can't be played by this engine, and nobody but the owner had any: docs/contracts/saves.md */
 static void old_saves(void)
 {
     static const char *const FILES[8] = {"v1/calm.zoomies", "v1/playful.zoomies", "v1/warm.zoomies", "v1/wild.zoomies", "v1/vibe1-caught.zoomies", "v1/vibe5-caught.zoomies",
@@ -520,7 +520,7 @@ static void kept(void)
     printf("  the four kept from this version's beginning open, and play as they did\n");
 }
 
-/* A sound note (docs/explore/CONTRACT.md): what is written is read back the same; any byte of it changed, and it is not read and what was there is untouched;
+/* A sound note (docs/contracts/sound-only.md): what is written is read back the same; any byte of it changed, and it is not read and what was there is untouched;
  * and whether it fits is a matter of the place and of the sound it was made against, never of the tune */
 static void sound_notes(void)
 {
