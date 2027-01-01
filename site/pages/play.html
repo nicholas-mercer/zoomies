@@ -9,11 +9,91 @@ script: play.js
 
 <p id="waiting" class="note" role="status" hidden></p>
 
-<div class="bench">
+<div id="views" role="group" aria-label="Two ways to play the same Zoomies" hidden>
+  <button type="button" id="view-panel" aria-pressed="true">The FM-1's panel</button>
+  <button type="button" id="view-easy" aria-pressed="false">Big controls <small>new, being tried out</small></button>
+</div>
+<div class="bench" id="bench">
 <div id="instrument">
   <div id="elsewhere" class="note" hidden><p><strong>Zoomies is already open in another tab.</strong> Two at once would fight over the same
   boxes. Close the other one, then come back here.</p><p><button type="button" id="retry">Try again</button></p></div>
   <div id="frame"></div>
+  <div id="easy" hidden>
+    <p class="whom">These controls play <strong>the Zoomies on this page</strong>, the same one as the FM-1's panel shows. They never reach an FM-1 over USB.</p>
+    <div id="easy-off" class="panel">
+      <p id="easy-why">Switch it on and the pets start playing. Sound starts when you do.</p>
+      <p class="buttons"><button type="button" id="easy-on" class="button">Switch on</button>
+      <button type="button" id="easy-to-panel" hidden>Use the FM-1's panel</button></p>
+    </div>
+    <div id="easy-live" hidden>
+      <div class="stage">
+        <canvas id="easy-screen" width="240" height="240" role="img" aria-label="The instrument's screen: the pets, and the notes as they go round"></canvas>
+        <div class="how">
+          <p id="easy-state"><span id="easy-mark" aria-hidden="true"></span> <span id="easy-state-text"></span></p>
+          <p id="easy-beat" aria-hidden="true"><i></i><i></i><i></i><i></i></p>
+          <p id="easy-said"></p>
+          <p class="buttons"><button type="button" id="easy-play" aria-describedby="easy-state-text">Pause</button>
+          <button type="button" id="easy-mute" aria-pressed="false">Mute</button></p>
+          <p class="term">PLAY on an FM-1. They nap, and carry on where they were.</p>
+          <p id="easy-audio" class="note" role="alert" hidden><span id="easy-audio-text"></span> <button type="button" id="easy-resume">Let it sound</button></p>
+        </div>
+      </div>
+      <p id="easy-away" class="note" hidden><span id="easy-away-text"></span> <button type="button" id="easy-back">Back to the room</button></p>
+
+      <section aria-labelledby="easy-h-place">
+        <h2 id="easy-h-place">Choose a feeling</h2>
+        <p class="term">Eight places, each with its own sound and tune. PRESETS on an FM-1.</p>
+        <div class="place">
+          <button type="button" id="easy-prev" aria-describedby="easy-vibe"><span aria-hidden="true">&lt;</span> <span id="easy-prev-name"></span></button>
+          <p id="easy-vibe"><span class="sr">You are in </span><strong id="easy-vibe-name"></strong></p>
+          <button type="button" id="easy-next" aria-describedby="easy-vibe"><span id="easy-next-name"></span> <span aria-hidden="true">&gt;</span></button>
+        </div>
+        <p id="easy-warn" role="status"></p>
+      </section>
+
+      <section aria-labelledby="easy-h-sound">
+        <h2 id="easy-h-sound">Shape the sound</h2>
+        <p class="term">The four knobs of the room. KNOB 1 to 4 on an FM-1. 50 is the middle, which adds nothing.</p>
+        <div id="easy-knobs"></div>
+      </section>
+
+      <section aria-labelledby="easy-h-keys">
+        <h2 id="easy-h-keys">Add notes of your own</h2>
+        <p class="term">Each key throws a ball of yarn: a note that fits, low on the left. It comes round again and fades. The white keys on an FM-1.</p>
+        <div id="easy-keys" role="group" aria-labelledby="easy-h-keys" aria-describedby="easy-keys-how"></div>
+        <p id="easy-keys-how" class="term">With a keyboard: press one of these first, then Q to I play the first eight and A to K the rest.</p>
+        <p id="easy-yours" role="status"></p>
+      </section>
+
+      <section aria-labelledby="easy-h-keep">
+        <h2 id="easy-h-keep">Hold it still, or take something back</h2>
+        <div class="pairs">
+          <div>
+            <p class="buttons"><button type="button" id="easy-catch" aria-pressed="false" aria-describedby="easy-catch-how">Catch this bit</button></p>
+            <p id="easy-catch-how"></p>
+            <p class="term">SEQ on an FM-1.</p>
+          </div>
+          <div>
+            <p class="buttons"><button type="button" id="easy-undo" class="hold" aria-describedby="easy-undo-how">Hold to take back</button></p>
+            <p id="easy-undo-bar" aria-hidden="true"><i></i></p>
+            <p id="easy-undo-how"></p>
+            <p class="term">HOME, held, on an FM-1. It says what it will do before it does it: let go early and nothing changes. It takes back your notes first, then the
+            last big change (a new place, a new tune, something you opened). It isn't an undo for every knob.</p>
+          </div>
+        </div>
+      </section>
+
+      <details id="easy-more">
+        <summary>What's only on the FM-1's panel</summary>
+        <p>ALGORITHM (calm to chaos), the drop (REC), a new tune or sound (ARP), the sixteen boxes on the instrument (SAVE), sending a pet to bed, the five toys on the black keys,
+        going back four bars (SEQ, held), the other pages of knobs, MISCHIEF, tempo and key, octaves, asking a cat (GLO), MASTER and MIDI ports. It's the same Zoomies:
+        switch over, use one, and switch back. Nothing restarts.</p>
+        <p class="buttons"><button type="button" id="easy-to-panel-2">Show the FM-1's panel</button></p>
+      </details>
+      <p><a href="#keep">Keep this, or come back to it later</a></p>
+    </div>
+    <p id="easy-live-say" class="sr" aria-live="polite"></p>
+  </div>
 </div>
 <div class="pokes">
   <h2>Things to poke</h2>
