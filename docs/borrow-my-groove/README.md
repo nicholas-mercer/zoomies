@@ -193,8 +193,8 @@ of what you tap.
 
 | | |
 | --- | --- |
-| RAM | 28 bytes in `music_t` (`groove_t`), which the instrument has twice: 56. On an FM-1: FM1_RAM |
-| Flash | FM1_FLASH |
+| RAM | 28 bytes in `music_t` (`groove_t`), which the instrument has twice: 56. On an FM-1, from CI's build of f2617b6: 76 bytes, 51,340 of 98,304 against the ordinary build's 51,264. Code kept in RAM is the same (3,668 bytes), and so is the pool (264,460 of 344,064) |
+| Flash | 2,908 bytes, from the same build: an image of 254,664 against 251,756. The package file is the same size either way (616,895 bytes), as it is padded |
 | In a save, a box, undo, a shared link | nothing. `phrase_t` is 220 bytes with or without it, and no format has a new version |
 | A tick of the music | on this Mac, 15.9 ns without taps and 16.3 ns with a rhythm being answered (`groove_test cost`). That says nothing about an FM-1 |
 | The most work in one step | one more note than the pattern it replaces would have asked for, at most; at a bar line, three loops of 32 or fewer. Nothing is searched, allocated or waited for |
