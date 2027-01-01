@@ -75,7 +75,7 @@ def simulator():
         d.mkdir(parents=True, exist_ok=True)
         s = subprocess.run([host, f, d], capture_output=True, text=True)
         said = [x for x in (s.stdout + s.stderr).splitlines() if x.startswith("FAIL") or "unknown" in x]
-        got.append((f"{f.name}, in the experiment's simulator: the third face of PAWS ON, the room held and let go, the ending armed, called off and played, PLAY at once, the two controllers",
+        got.append((f"{f.name}, in the experiment's simulator: the third face of PAWS ON, the room tapped on, kept through HOME and yarn, and tapped off, the ending armed, called off and played, PLAY at once, the two controllers",
                     not s.returncode and not said and "simulated" in s.stdout + s.stderr, said[:6] or s.stdout[-500:]))
     Z.HOST, Z.OUT = host, OUT / "usb"
     Z.buttons()
@@ -90,11 +90,15 @@ def simulator():
     for _ in range(4):                   # (PAWS ON, and its third face)
         z.button("FX")
     z.link.cmd(f"key {Z.WHITE[2]} 100")
+    z.wait(100)
+    z.link.cmd(f"key {Z.WHITE[2]} 0")    # (a tap: it stays)
     z.wait(1500)
     on = z.get("room"), z.get("waits")
     held = z.c.read(0)
     z.c.write(4, held)
     boxed = z.c.read(4)
+    z.link.cmd(f"key {Z.WHITE[2]} 100")  # (the same key again: everybody back)
+    z.wait(100)
     z.link.cmd(f"key {Z.WHITE[2]} 0")
     z.wait(6000)
     got += [("the room is three deep and somebody waits while the creation is read", on[0] == 3 and on[1] > 0 and z.get("intime") == 2, on), ("the file is the knobs' creation, to the byte", Z.still(held) == Z.still(was), ""),

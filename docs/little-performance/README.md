@@ -4,7 +4,7 @@ An experiment, on the branch `feat/little-performance`. Nothing here is in an or
 With it at 0 the instrument is 1.11.0-beta1 to the sample and to the MIDI message, which `tests/perform_test.py` asks every time.
 
 - [AUDIT.md](AUDIT.md): what a player can already mean with the controls there are, and what is missing.
-- [CONTRACT.md](CONTRACT.md): what the two new things do, what they never do, every edge, and the two mappings held against each other.
+- [CONTRACT.md](CONTRACT.md): what the two new things do, what they never do, every edge, and the three mappings held against each other.
 
 ## What it is
 
@@ -59,9 +59,9 @@ SHA-256. They are built, and have never run on an FM-1.
 **Ten minutes with one, if you want to** (nothing here is needed before the listening):
 
 1. Put `zoomies-trial-perform.fwsc` on the way you put a test build on. The Workbench should show `TRIAL perform`.
-2. Let it play. Press FX four times: SPACE, PAWS ON, IN TIME, THE BAND. The screen should say `1-4 hold: ROOM. 13-16: FINISH`.
-3. Hold white key 2. The screen says `ROOM 2` and who waits, and their lights go dark. Let go: `COMING BACK`, then `EVERYBODY`.
-4. Hold white 4, then press HOME with it held. You are on the first page and the band comes back by itself.
+2. Let it play. Press FX four times: SPACE, PAWS ON, IN TIME, THE BAND. The screen should say `1-4 tap: ROOM. 13-16: FINISH`.
+3. Tap white key 2. The screen says `ROOM 2` and who waits, and their lights go dark. It stays. Tap white 2 again: `COMING BACK`, then `EVERYBODY`.
+4. Tap white 4, then press HOME. You are on the first page, the room is still on, and a white key throws yarn into it. FX four times and white 4 again brings them back.
 5. Back on THE BAND, tap white 14. `FINISH`. Tap it again before the bar line: `PLAYING ON`.
 6. Tap white 14 and wait. Last notes, then `THE END`, and the PLAY light goes out. Press PLAY: it goes on.
 7. Tap white 14 and press PLAY at once. It stops there and then.
@@ -94,16 +94,18 @@ Not checked by anybody: how any of it sounds. An FM-1. A real phone. A screen re
 
 - **The ending: keep.** It is the one with evidence that does not need ears: nothing is cut, it is on home, and a synth on the other end is told properly. Its open
   question is only how long each place holds.
-- **The room: simplify, after listening.** Four depths is a guess that there are four things to hear. I expect two: some of them wait, and only the tune. The build on
+- **The room: listen to the four depths.** They stay four by the owner's choice. My guess was that two would be heard: some of them wait, and only the tune. The build on
   the way back is the least certain part of all, and may not be heard as one.
 - **Drop nothing yet.** Nothing here has been listened to.
 
-## For you to decide
+## Decided
 
-1. **Do they stay?** (a) both, to the next round; (b) the ending only; (c) neither.
-2. **How many rooms?** (a) four, as built; (b) two; (c) one.
-3. **Where does it live on the FM-1?** (a) THE BAND, held, as built: costs nothing that exists, but no yarn while the room is held; (b) THE BAND, but a tap and it stays
-   until tapped again, so HOME and yarn are free: my pick; (c) only from outside, by controller and the browser; (d) somewhere else that you name.
-4. **RAINY WINDOW's last chord**: (a) two bars, as built; (b) one bar; (c) your number.
+By the owner, on 2027-01-01, before listening:
 
-Until 3 is answered, no existing key does anything new, and nothing is on by default anywhere.
+1. Both stay, to the next round.
+2. Four rooms, as built.
+3. On the FM-1 the room lives on THE BAND as a tap that stays until the same key is tapped again. HOME, FX and yarn are free while it is on. (Built after this answer;
+   it was held before.)
+4. RAINY WINDOW's last chord is two bars, as built.
+
+Still nobody has listened, and nothing is on by default anywhere. No existing key does anything new.

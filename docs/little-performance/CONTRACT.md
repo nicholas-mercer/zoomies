@@ -54,7 +54,7 @@ alone, step for step, in every place.
 
 | State | On the FM-1's screen | On the audition page |
 | --- | --- | --- |
-| room on | `ROOM 2` and who waits, as it changes; on THE BAND's face for as long as it lasts; the waiting pets' lights go dark | the button stays down; "Room 2: some of the band wait" |
+| room on | `ROOM 2` and who waits, as it changes; on THE BAND's face for as long as it lasts; on every page the waiting pets' lights are dark | the button stays down; "Room 2: some of the band wait" |
 | coming back | `COMING BACK, on the next bar line` | "coming back at the bar line, in 3 beats" |
 | back | `EVERYBODY, the band is back` | "Everybody plays" |
 | ending armed | `FINISH, on the next bar line. PLAY: now` | "Finish is armed … Never mind calls it off" |
@@ -70,10 +70,10 @@ reader; the simulator only shows that the words are sent.
 | --- | --- |
 | The same room asked twice | nothing the second time |
 | Room and back, again and again, as fast as a hand can | each is honoured; a room shorter than a bar earns no lively landing; 6000 random asks leave no state that does not exist and no note on (`the_rest`) |
-| Two room keys held | the room is as deep as the furthest; letting that one go is the room of the one still held |
-| A room key held, and FX, HOME or a page change | the key is let go of for you: everybody back on the bar line |
-| A room key held, and PLAY | stopped; nothing of the room is left when it starts again |
-| A room latched from a controller, and a page change | it stays: it was not held by a key |
+| Another room key tapped on THE BAND | that depth, at once. The same key again: back |
+| The room on, and FX, HOME or a page change | it stays. White keys on the other pages are yarn, into the room |
+| The room on, and PLAY | stopped; nothing of the room is left when it starts again |
+| Two room buttons held on the audition page, set to "only while held" | as deep as the further; letting that one go is the room of the one still held |
 | The browser page loses the keyboard or is hidden while a room is held there | it is let go of. A latched one stays |
 | A clock from outside takes over, or goes away | the room and an armed ending go on, on the bar lines of whichever clock it is |
 | Start, Stop or Continue from outside | a Stop ends both, at once. A Start begins from the top with neither on. A Continue after a Stop finds neither on; one that arrives while it plays changes nothing (read from `play.h`; the test sends Start and Stop) |
@@ -88,25 +88,24 @@ reader; the simulator only shows that the words are sent.
 
 - **Two MIDI controllers**, on any channel, USB or the jack: 20 is the room (0 back, 1 to 4 how deep), 21 the ending (64 and up: end; under: never mind). This is what
   the audition page uses, and any controller or DAW can.
-- **PAWS ON's third face, THE BAND**: FX there goes NOT IN TIME, IN TIME, THE BAND. White 1 to 4 held are the room, 13 to 16 tapped are the ending and tapped again never mind.
+- **PAWS ON's third face, THE BAND**: FX there goes NOT IN TIME, IN TIME, THE BAND. White 1 to 4 tapped are the room, which stays until the same key is tapped again; 13 to 16 tapped are the ending and tapped again never mind.
   Ask a cat has a card for each.
 
 No existing key does anything new. SEL, REC, PLAY and the pets' keys are what they were.
 
-## Two mappings, held against each other
+## Three mappings, held against each other
 
-Neither is chosen. A is built so that there is something to press; B is on paper only.
+The owner chose the third on 2027-01-01, and it is the one now built. The first was built before it; the second was only ever on paper.
 
-| | A: THE BAND, a third face of PAWS ON | B: hold REC for the room, hold PLAY to finish |
-| --- | --- | --- |
-| Found by | the screen says it, FX cycles to it, Ask a cat explains it | nothing on the panel says so: it would have to be learned |
-| Costs today's player | one more FX press to get round to NOT IN TIME | REC's drop could no longer start on the press, only on the release, or a hold would always start one. PLAY could no longer stop on the press |
-| Yarn while the room is on | **no**: on PAWS ON the white keys throw none. The room makes space and the hand that made it can't fill it | yes |
-| One hand | yes, but that hand is holding | yes, but that hand is holding |
-| Risk | PAWS ON grows a face that is not about the sound | two of the most-used buttons change how they feel |
+| | THE BAND, held | Hold REC for the room, hold PLAY to finish | **THE BAND, tapped, and it stays** |
+| --- | --- | --- | --- |
+| Found by | the screen, FX, Ask a cat | nothing on the panel | the screen, FX, Ask a cat |
+| Costs today's player | one more FX press to get round to NOT IN TIME | REC's drop could only start on the release; PLAY could no longer stop on the press | one more FX press |
+| Yarn while the room is on | no: on PAWS ON the white keys throw none | yes | yes: HOME, and the keys are yarn |
+| One hand | yes, and it is busy holding | yes, and it is busy holding | yes, and it is free |
+| Its own fault | the room makes space and the hand that made it can't fill it | two of the most-used buttons change how they feel | a room can be left on and forgotten: off THE BAND only the dark lights say so |
 
-B breaks a promise PLAY makes, and changes REC for everybody. A costs nothing that exists, and has one real fault, the yarn. The fault goes away if the room on THE BAND
-stays until tapped again, as it can on the audition page: that is a third option, and the one I would try next.
+The last cell is the thing to watch for when it is played: whether a room that was left on is noticed.
 
 ## What nobody knows yet
 

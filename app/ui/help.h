@@ -95,7 +95,7 @@ static const ask_t ASK[NASK] = {
     [ASK_PAW + 2] = {G, "WHITE 9 TO 12: BLOOM", {"Hold: echoes, and a bigger", "room. Further right: more.", "Let go: it drifts home,", "slowly. No hurry."}},
     [ASK_PAW + 3] = {PICKLES, "WHITE 13 TO 16: PUMP", {"Hold: everything ducks on", "each beat, and springs back!", "Further right: deeper. Let", "go: steady again. Phew."}},
 #if TRIAL_PERFORM                         /* (an experiment's: docs/little-performance/README.md) */
-    [ASK_ROOM] = {ZED, "WHITE 1 TO 4: ROOM", {"Hold: some of us wait, so", "the tune has room. Further", "right: more of us. Let go:", "back in, on the bar line."}},
+    [ASK_ROOM] = {ZED, "WHITE 1 TO 4: ROOM", {"Tap: some of us wait, so", "the tune has room. Further", "right: more of us. Same key", "again: back, on the bar line."}},
     [ASK_ROOM + 1] = {PICKLES, "13 TO 16: FINISH", {"Tap: we play to the bar", "line, land on home, and", "stop. Tap again: never", "mind. PLAY stops at once."}},
 #endif
     [ASK_TIMED] = {PANCAKE, "WHITE 1 TO 4: PULSE", {"Hold: it opens on the beat", "and shuts between. Further", "right: further. Let go: back", "to the knobs. Boing!"}},

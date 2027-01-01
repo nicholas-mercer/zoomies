@@ -47,7 +47,7 @@ static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_C
 #define PAWS_HELD "release black 11"
 #if TRIAL_PERFORM                        /* (an experiment: PAWS ON has a third face, THE BAND. docs/little-performance/README.md) */
 #define SAYS_IN_TIME "hold a white key. FX: the band"
-#define SAYS_BAND "1-4 hold: ROOM. 13-16: FINISH"
+#define SAYS_BAND "1-4 tap: ROOM. 13-16: FINISH"
 #else
 #define SAYS_IN_TIME "hold a white key. FX: not in time"
 #endif
@@ -99,9 +99,6 @@ static struct {
     uint32_t guard_until;                /* a page just went by itself: the knobs wait a moment */
     uint16_t lean_keys;                  /* PAWS ON: the white keys that went down there and still are, a bit each */
     uint8_t in_time;                     /* .. PULSE and SWELL for WOBBLE and SHINE: until FX says otherwise, or it is switched off. (2, with TRIAL_PERFORM: THE BAND) */
-#if TRIAL_PERFORM
-    uint8_t band_keys;                   /* .. and there, which of white 1 to 4 are held: the room is as deep as the furthest */
-#endif
     uint8_t paws_back;                   /* it is there for as long as black key 11 is held, and then back to this page, + 1. 0: it stays */
     uint8_t out_n;                       /* .. how many */
     uint32_t out_t;                      /* what is yours was taken out, just now: it can go back in */
@@ -153,25 +150,10 @@ static void lean(void)
     for (i = 0; i < NLEANS; i++)
         snd_lean(i, lean_at(i) ? 0.25f + 0.1875f * (float)lean_at(i) : 0.0f);
 }
-#if TRIAL_PERFORM
-static uint32_t band_depth(void)         /* 1..4, 0: none of the four is held */
-{
-    uint32_t k = ui.band_keys, n = 0;
-    for (; k; k >>= 1)
-        n++;
-    return n;
-}
-#endif
 static void lean_drop(void)              /* let go of all of it, whatever is still held down: a key counts again once it goes down again */
 {
     ui.lean_keys = 0;
     lean();
-#if TRIAL_PERFORM
-    if (ui.band_keys) {                  /* (a room that a key held: everybody back, on the bar line) */
-        ui.band_keys = 0;
-        play_ask(CMD_ROOM, 0);
-    }
-#endif
 }
 
 /* ---------------------------------------------------------------- sound --- */
@@ -1607,15 +1589,10 @@ static void input(void)
         lit |= 1u << WHITE[i];
         if (ui.page == PAGE_PAWS) {      /* no yarn, so nobody hears a phrase in it */
 #if TRIAL_PERFORM
-            if (ui.in_time == 2u) {      /* THE BAND: 1 to 4 held are the room, 13 to 16 tapped the ending and tapped again never mind. The eight between do nothing */
-                if (i < 4u && ui.band_keys >> i & 1u && !(keys >> WHITE[i] & 1u)) {
-                    ui.band_keys &= (uint8_t)~(1u << i);
-                    play_ask(CMD_ROOM, band_depth());
-                }
-                if (hit >> WHITE[i] & 1u && i < 4u && ui.playing) {
-                    ui.band_keys |= (uint8_t)(1u << i);
-                    play_ask(CMD_ROOM, band_depth());
-                } else if (hit >> WHITE[i] & 1u && i >= 12u && ui.playing && seen.perf.end != END_RINGS)
+            if (ui.in_time == 2u) {      /* THE BAND: 1 to 4 tapped are the room, and it stays, on any page, until the same key is tapped again; 13 to 16 tapped the ending and tapped again never mind. The eight between do nothing */
+                if (hit >> WHITE[i] & 1u && i < 4u && ui.playing)
+                    play_ask(CMD_ROOM, seen.perf.room == ROOM_ON && seen.perf.depth == i + 1u ? 0u : i + 1u);
+                else if (hit >> WHITE[i] & 1u && i >= 12u && ui.playing && seen.perf.end != END_RINGS)
                     play_ask(CMD_END, seen.perf.end == END_NO);
                 else if (hit >> WHITE[i] & 1u && !ui.playing)
                     app_say("NAPPING", "PLAY wakes them");
@@ -2089,7 +2066,7 @@ static void draw(uint32_t now)
 #if TRIAL_PERFORM
         if (ui.page == PAGE_PAWS && ui.in_time == 2u)        /* what it is doing now, for as long as it does it; or what the keys are */
             view.small = seen.perf.end == END_RINGS ? "last notes. PLAY: stop now" : seen.perf.end == END_ARMED ? "FINISH at the bar line. 13-16: no"
-                         : seen.perf.room == ROOM_ON ? "ROOM. Let go: back at the bar line" : seen.perf.room == ROOM_BACK ? "coming back at the bar line" : SAYS_BAND;
+                         : seen.perf.room == ROOM_ON ? "ROOM. Same key: back at the bar line" : seen.perf.room == ROOM_BACK ? "coming back at the bar line" : SAYS_BAND;
 #endif
     }
     snd_scope(view.scope);
@@ -2520,7 +2497,7 @@ int app_expect(const char *what, int *got)
 #if TRIAL_PERFORM
         FITS(&UI_TEXT, SAYS_BAND, 240 - 2 * INSET);
         FITS(&UI_TEXT, "FINISH at the bar line. 13-16: no", 240 - 2 * INSET);
-        FITS(&UI_TEXT, "ROOM. Let go: back at the bar line", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "ROOM. Same key: back at the bar line", 240 - 2 * INSET);
         FITS(&UI_TEXT, "on the next bar line. PLAY: now", 240 - 2 * INSET);
         FITS(&UI_TEXT, "Zed, G, Mr. Pickles wait", 240 - 2 * INSET);
         FITS(&UI_TEXT, "PLAY: on from this bar line", 240 - 2 * INSET);
