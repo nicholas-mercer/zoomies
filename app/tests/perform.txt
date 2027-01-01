@@ -15,7 +15,7 @@ tap FX
 wait 300
 expect intime 2
 expect foot:THE_BAND 1
-expect foot:1-4_tap:_ROOM 1
+expect foot:1-4:_ROOM 1
 shot band.png
 # the room: a tap, as deep as the key, and it stays with no key down. Somebody waits, nothing of PAWS ON's sound moves, and no yarn is thrown
 key w1 down

@@ -103,7 +103,7 @@ enum { GRV_OFF, GRV_LISTEN, GRV_ANSWER };        /* LISTEN: it is your turn, for
 #define GRV_REST 2u                      /* your last tap is this many steps before a bar line, or more (the last sixteenth is free), and that bar line is the band's */
 #define GRV_BARS 8u                      /* how long the answer stays. Nobody has listened to this number */
 #define GRV_MOST 10u                     /* onsets in a bar before a run of them is thinned to every other step */
-enum { GRV_LOW = 1, GRV_TUNE };          /* who answers: whoever has the low pattern, or whoever has the tune */
+enum { GRV_LOW = 1, GRV_TUNE };          /* who answers: whoever has the tune; or, in the audition only (TRIAL_GROOVE 2), whoever has the low pattern */
 typedef struct {
     uint8_t state, way, len, n;          /* GRV_*; GRV_LOW or GRV_TUNE; the rhythm's steps, 16 or 32; how many of them sound */
     uint32_t taps, last;                 /* what you tapped in the last two bars, a bit a step (step % 32); the step of the latest */

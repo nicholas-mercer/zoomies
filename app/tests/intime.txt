@@ -186,8 +186,11 @@ expect lean1 >10
 press FX
 wait 1500
 release FX
-# (a third face comes between: THE BAND, app/tests/band.txt. Round to the first)
+# (two more faces come between: THE BAND, app/tests/perform.txt, and YOUR GROOVE, app/tests/groove.txt. Round to the first)
 expect intime 2
+tap FX
+wait 60
+expect intime 3
 tap FX
 wait 60
 expect intime 0

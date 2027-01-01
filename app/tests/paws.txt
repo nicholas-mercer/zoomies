@@ -258,6 +258,8 @@ tap FX
 wait 60
 tap FX
 wait 60
+tap FX
+wait 60
 expect intime 0
 key w3 down
 wait 80

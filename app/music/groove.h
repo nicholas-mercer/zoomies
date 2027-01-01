@@ -28,6 +28,9 @@ void music_groove(music_t *m, uint32_t way)
     }
     if (m->groove.state == GRV_OFF)
         m->groove.state = GRV_LISTEN;
+#if TRIAL_GROOVE < 2
+    way = GRV_TUNE;                      /* (the one way there is) */
+#endif
     m->groove.way = (uint8_t)way;        /* (the other way while it answers: the same rhythm, from the next step, by the other one) */
 }
 
@@ -126,7 +129,8 @@ static void groove_played(music_t *m)    /* a note of the answer has sounded: th
 
 static uint32_t groove_len(uint32_t ticks) { return ticks == YARN_LEN ? ticks + 1u : ticks; }    /* (a ball's length is how a ball is told from a note) */
 
-/* Way 1. The low pattern's own notes on your steps: the root where you lean, what it has on that step of its own pattern elsewhere. The notes are played as the pet's,
+#if TRIAL_GROOVE > 1
+/* Way 1, in the audition only. The low pattern's own notes on your steps: the root where you lean, what it has on that step of its own pattern elsewhere. The notes are played as the pet's,
  * on its channel, but nobody is asked whether it is resting for the song: it has come in to answer */
 static void groove_low(music_t *m)
 {
@@ -147,7 +151,11 @@ static void groove_low(music_t *m)
           0, loud(m, acc) + (m->flat ? 0u : 4u), len / MUS_TICKS + 1u, len);
 }
 
-/* Way 2. The tune on your steps: the note it is on by now, or the last one it had, over the chord as it is. So the notes still go where the tune goes, and only when is yours */
+#else
+static void groove_low(music_t *m) { (void)m; }
+#endif
+
+/* The tune on your steps (the audition's way 2): the note it is on by now, or the last one it had, over the chord as it is. So the notes still go where the tune goes, and only when is yours */
 static void groove_tune(music_t *m, uint32_t *used)
 {
     const world_t *w = world(m->made);

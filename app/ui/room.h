@@ -936,10 +936,18 @@ static void middle_rules(const view_t *w)        /* each under its knob, in word
 #define LEAN_FACES 2
 #define LEAN_BAND
 #endif
-#if TRIAL_PUNCH                           /* (app/trial.h, sound/punch.h: a trial's in time has two more. Never an ordinary build's) */
-static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "CHOP", "SNAG"} LEAN_BAND};
+#if TRIAL_GROOVE                          /* (music/groove.h: a fourth face, YOUR GROOVE, where every white key is a tap) */
+#undef LEAN_FACES
+#define LEAN_FACES 4
+#define FACE_GROOVE 3u
+#define LEAN_GROOVE , {"TAP", "TAP", "TAP", "TAP"}
 #else
-static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "BLOOM", "PUMP"} LEAN_BAND};       /* .. in time with the music */
+#define LEAN_GROOVE
+#endif
+#if TRIAL_PUNCH                           /* (app/trial.h, sound/punch.h: a trial's in time has two more. Never an ordinary build's) */
+static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "CHOP", "SNAG"} LEAN_BAND LEAN_GROOVE};
+#else
+static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "BLOOM", "PUMP"} LEAN_BAND LEAN_GROOVE};       /* .. in time with the music */
 #endif
 static const char *const LEAN_KEY[4] = {"keys 1-4", "5-8", "9-12", "13-16"};
 static void middle_paws(const view_t *w)
@@ -964,6 +972,37 @@ static void middle_paws(const view_t *w)
         sit(WHO[i], COLUMN(i) - 20, FLOOR_Y, !w->m->playing || (i != 3u && !music_awake(w->m, i)), v->soft);
     }
 }
+
+#if TRIAL_GROOVE
+/* PAWS ON's fourth face, YOUR GROOVE: the bar as sixteen steps. While it is your turn, the steps you tapped in this bar, where the music is, and the last step
+ * marked: leave that one free and the answer begins on the bar line. While one of them answers, the steps it plays, which are yours */
+static void middle_groove(const view_t *w)
+{
+    static const uint8_t WHO[4] = {PANCAKE, ZED, G, PICKLES};
+    const vibe_t *v = w->v;
+    const groove_t *g = &w->m->groove;
+    uint32_t at = w->m->now / MUS_TICKS, here = at % 16u, half = at / 16u % 2u, i, steps;
+    int answers = w->m->playing && g->state == GRV_ANSWER;
+    if (answers)
+        steps = g->on >> (at / 16u * 16u - g->from) % g->len & 0xFFFFu;
+    else
+        steps = w->m->playing && g->state == GRV_LISTEN ? g->taps >> 16u * half & 0xFFFFu : 0u;
+    centred(120, AT(60, UI_LABEL), &UI_LABEL, answers ? w->word[0] : "YOUR GROOVE", answers ? C_WHITE : v->yarn);
+    for (i = 0; i < 16u; i++) {
+        int32_t x = 13 + (int32_t)i * 13 + (int32_t)(i / 4u) * 2;        /* (in fours, as the beats are) */
+        int on = steps >> i & 1u, rest = !answers && i == 15u;
+        if (w->m->playing && i == here)
+            cv_rect(x + 3, 76, 5, 2, C_WHITE);
+        cv_rect(x, 82, 11, 30, on ? (answers ? C_WHITE : v->yarn) : mix(v->ground, v->soft, 6));
+        if (rest && !on) {               /* the one to leave free: hollow */
+            cv_rect(x + 1, 83, 9, 28, v->ground);
+        }
+    }
+    centred(120, AT(131, UI_TEXT), &UI_TEXT, answers ? "these are your steps" : "any white key. Leave the last step free", ink_of(v));
+    for (i = 0; i < 4u; i++)
+        sit(WHO[i], COLUMN(i) - 20, FLOOR_Y, !w->m->playing || (i != 3u && !music_awake(w->m, i)), v->soft);
+}
+#endif
 
 static void middle_band(const view_t *w)
 {
@@ -1157,7 +1196,11 @@ static void screen_draw(const view_t *w)
         case PAGE_BOXES: middle_boxes(w); break;
         case PAGE_PETS: middle_pets(w); break;
         case PAGE_RULES: middle_rules(w); break;
+#if TRIAL_GROOVE
+        case PAGE_PAWS: if (w->in_time == FACE_GROOVE) middle_groove(w); else middle_paws(w); break;
+#else
         case PAGE_PAWS: middle_paws(w); break;
+#endif
         case PAGE_HELP: help_draw(w->help, w); break;
         default: middle_band(w); break;
         }

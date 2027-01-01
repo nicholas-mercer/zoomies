@@ -1,0 +1,198 @@
+# YOUR GROOVE, the fourth face of PAWS ON: every white key is a tap, three or more and a rest are a rhythm, and whoever has the tune plays it back for eight bars.
+# It is on for as long as the face is up. docs/borrow-my-groove/CONTRACT.md (the music's side of it: tests/groove_test.c)
+wait 3000
+expect playing 1
+expect groove 0
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+tap FX
+wait 60
+tap FX
+wait 300
+expect intime 2
+expect foot:FX:_groove 1
+tap FX
+wait 400
+expect intime 3
+expect groove 1
+expect foot:YOUR_GROOVE 1
+expect foot:tap_3_or_more 1
+wait 2600
+shot groove.png
+# three taps on one key. Each sounds, none is a ball of yarn, none bends the sound, and nothing is learned from them
+tapkey w5
+wait 240
+tapkey w5
+wait 240
+tapkey w5
+wait 200
+expect gtaps 3
+expect yarn 0
+expect lean0 0
+expect lean1 0
+# .. and within two bars, on a bar line, the tune has it (a bar is 2 s or so here)
+wait 4600
+expect groove 2
+expect grounds 1
+expect foot:bars_left 1
+expect yarn 0
+shot answering.png
+# a tap over the answer: it stops, and it is your turn
+tapkey w9
+wait 300
+expect groove 1
+expect foot:YOUR_TURN 1
+# asking a cat is not leaving: the card is the face's own, and nothing is tapped meanwhile
+press GLO
+wait 800
+release GLO
+wait 200
+expect page 10
+tapkey w3
+wait 300
+expect foot:ANY_WHITE_KEY 1
+shot asked.png
+expect gtaps 4
+tap GLO
+wait 300
+expect page 13
+expect intime 3
+expect groove >0
+# the tune caught (SEQ) while one of them answers: what is kept is the tune as it was, and the answer is nobody's tune
+tapkey w5
+wait 240
+tapkey w5
+wait 240
+tapkey w5
+wait 4600
+expect groove 2
+tap SEQ
+wait 400
+expect caught 1
+expect mine 0
+wait 2500
+tap SEQ
+wait 400
+expect caught 0
+expect mine 0
+# HOME leaves the face, and with it the groove: the white keys are yarn again at once, and no answer comes afterwards
+tap HOME
+wait 400
+expect page 0
+expect groove 0
+expect foot:GROOVE_OFF 1
+tapkey w8
+wait 600
+expect yarn >0
+wait 5000
+expect groove 0
+# black key 11 held is the face for as long as it is held; let go, and it is off
+key b10 down
+wait 300
+expect page 13
+expect intime 3
+expect groove 1
+tapkey w4
+wait 200
+expect gtaps 1
+key b10 up
+wait 300
+expect page 0
+expect groove 0
+# PLAY while one of them answers: stopped at once, nothing of it left; PLAY again and the face listens anew, and the old rhythm is not answered
+tap FX
+wait 60
+tap FX
+wait 300
+expect page 13
+expect intime 3
+expect groove 1
+tapkey w5
+wait 240
+tapkey w5
+wait 240
+tapkey w5
+wait 4600
+expect groove 2
+tap PLAY
+wait 300
+expect playing 0
+expect groove 0
+wait 2600
+expect foot:napping 1
+shot napping.png
+tap PLAY
+wait 600
+expect playing 1
+expect groove 1
+expect gtaps 0
+wait 5000
+expect groove 1
+expect grounds 0
+# napping, a tap wakes them, and is the first tap of a rhythm, not a ball of yarn (the one thrown on the home page a moment ago is still in the air, as it would be)
+tap PLAY
+wait 300
+expect playing 0
+tapkey w5
+wait 400
+expect playing 1
+expect groove 1
+expect gtaps 1
+# an ending (controller 21, as THE BAND's FINISH is on another face) while one of them answers: it ends, and the answer with it
+tapkey w5
+wait 240
+tapkey w5
+wait 4600
+expect groove 2
+midi USB B0 15 7F
+wait 6000
+expect playing 0
+expect groove 0
+tap PLAY
+wait 600
+expect groove 1
+expect grounds 0
+# somebody else's Start and Stop: nothing of a rhythm is carried over either
+tapkey w5
+wait 240
+tapkey w5
+wait 240
+tapkey w5
+wait 300
+midi USB FA 00 00
+clock 100 25
+expect playing 1
+expect gtaps 0
+midi USB FC 00 00
+wait 300
+expect playing 0
+expect groove 0
+# FX goes on round to the first face, and that is leaving too
+tap PLAY
+wait 2000
+expect groove 1
+tap FX
+wait 400
+expect intime 0
+expect groove 0
+# from outside, on any page: controller 22 asks (anything but 0) and leaves (0). The white keys there are taps while it is on, and yarn after
+tap HOME
+wait 300
+expect page 0
+midi USB B0 16 7F
+wait 300
+expect groove 1
+tapkey w6
+wait 300
+expect gtaps 1
+expect yarn 0
+midi USB B0 16 00
+wait 300
+expect groove 0
+tapkey w6
+wait 600
+expect yarn >0
+expect toowide 0

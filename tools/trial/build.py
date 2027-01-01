@@ -8,7 +8,7 @@ app/ itself, and what comes of it says what it is and can't be taken for a relea
     python3 tools/trial/build.py punch                  only CHOP and SNAG
     python3 tools/trial/build.py mono                   the ordinary build, and RUST CLAWS' chords kept on one loudspeaker: an experiment (docs/trust-and-share/MONO.md)
     python3 tools/trial/build.py perform                the ordinary build, and the room and the ending (TRIAL_PERFORM 1): an experiment (docs/little-performance/README.md)
-    python3 tools/trial/build.py groove                 the ordinary build, and borrow my groove (TRIAL_GROOVE 1): an experiment (docs/borrow-my-groove/README.md)
+    python3 tools/trial/build.py groove                 the ordinary build, and the audition's second way, where the low pattern answers (TRIAL_GROOVE 2): an experiment (docs/borrow-my-groove/README.md)
     python3 tools/trial/build.py finalist --measuring   the same, timing itself (docs/implementation/FM1-MEASURING.md): zoomies-trial-finalist-measuring.fwsc
     python3 tools/trial/build.py finalist --host | --web   the simulator; the browser version
     python3 tools/trial/build.py 2 0                    TRIAL_WORLDS 2 (only 3 AM) and TRIAL_PUNCH 0, or any other two
@@ -45,7 +45,7 @@ def prepare(name, worlds, punch, measuring=False, where="fm1", perform=0, groove
             sys.exit(f"app/trial.h has no {k}")
     # what a computer is told when it asks (base/docs/COMPANION.md), where an ordinary build says DEV, or a release its number: the Workbench and the website show both
     swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_VERSION "TRIAL {name}"\n'
-         f'#define APP_BUILD_TAGS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};{"perform=1;" if perform else ""}{"groove=1;" if groove else ""}commit={of}"')
+         f'#define APP_BUILD_TAGS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};{"perform=1;" if perform else ""}{f"groove={groove};" if groove else ""}commit={of}"')
     if measuring:                        # (as tools/measuring_build.py does it)
         swap(app / "measure.h", "#define ZOOMIES_MEASURE 0", "#define ZOOMIES_MEASURE 1")
         swap(app / "fm1.toml", "companion = true", "crash_history = true               # (marks the stacks)\ncompanion = true")
@@ -60,7 +60,7 @@ def main():
     worlds, punch = NAMED[args[0]] if len(args) == 1 else map(int, args)
     name = args[0] if len(args) == 1 else f"w{worlds}p{punch}"
     how = next((f[2:] for f in flags if f != "--measuring"), "fm1")
-    groove = int(name == "groove")
+    groove = 2 * int(name == "groove")         # (2: the audition's. The ordinary build's 1 is ./build.sh; the older names here are from before it, and have none)
     perform = int(name == "perform" or groove)
     app, of = prepare(name, worlds, punch, "--measuring" in flags, how, perform, groove)
     subprocess.run([sys.executable, ROOT / "base/tools/build.py", app, *([f"--{how}"] if how != "fm1" else [])], check=True, env={**os.environ})
@@ -79,7 +79,7 @@ def main():
     shutil.copy(app / "build/zoomies.fwsc", to)
     book = to.parent / "PACKAGES.json"
     all_ = json.loads(book.read_text()) if book.exists() else {}
-    all_[to.name] = {"what": f"EXPERIMENTAL, not a release: TRIAL {name}" + (", timing itself" if flags else ""), "worlds": worlds, "punch": punch, **({"perform": 1} if perform else {}), **({"groove": 1} if groove else {}), "measuring": bool(flags), "commit": of,
+    all_[to.name] = {"what": f"EXPERIMENTAL, not a release: TRIAL {name}" + (", timing itself" if flags else ""), "worlds": worlds, "punch": punch, **({"perform": 1} if perform else {}), **({"groove": groove} if groove else {}), "measuring": bool(flags), "commit": of,
                      "bytes": to.stat().st_size, "sha256": hashlib.sha256(to.read_bytes()).hexdigest()}
     book.write_text(json.dumps(dict(sorted(all_.items())), indent=1) + "\n")
     print(to)

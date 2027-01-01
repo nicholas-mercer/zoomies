@@ -47,7 +47,7 @@ def do(taps, *more):
 
 def renderer():
     to = OUT / "render"
-    subprocess.run([os.environ.get("CC", "cc"), *CFLAGS, "-DTRIAL_GROOVE=1", "-o", to, "tools/listen/render.c", "app/sound/sound.c", "app/save/creation.c", "app/music/music.c", "-lm"], cwd=ROOT, check=True)
+    subprocess.run([os.environ.get("CC", "cc"), *CFLAGS, "-DTRIAL_GROOVE=2", "-o", to, "tools/listen/render.c", "app/sound/sound.c", "app/save/creation.c", "app/music/music.c", "-lm"], cwd=ROOT, check=True)
     return to
 
 

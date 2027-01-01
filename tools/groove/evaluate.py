@@ -102,7 +102,7 @@ def span(xs, digits=0):
 
 
 def main():
-    t0, t1 = probe(0), probe(1)
+    t0, t1 = probe(0), probe(2)          # (2: the audition's build, which has both ways)
     md = "--md" in sys.argv
     runs = [(v, s) for v, _, _ in PLACES for s in SEEDS]
     out = []

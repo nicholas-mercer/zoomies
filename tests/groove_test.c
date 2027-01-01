@@ -14,7 +14,7 @@
 #include "sound/sound.c"
 #include "play.h"
 #if !TRIAL_GROOVE
-#error "an experiment's test: -DTRIAL_GROOVE=1"
+#error "-DTRIAL_GROOVE=2 for all of it (the audition's two ways), or as app/trial.h has it for `one`"
 #endif
 
 uint32_t plat_lock(void) { return 0; }
@@ -539,6 +539,44 @@ static void cost(void)
     printf("a tick of the music on this computer, LASER POINTER with ZOOMIES at 100: %.1f ns as it is, %.1f ns with a key every 37 ticks being taken and answered. (This says nothing about an FM-1)\n", ns[0], ns[1]);
 }
 
+/* The ordinary build (TRIAL_GROOVE 1) has one way: whatever is asked for, whoever has the tune answers, and the low pattern is nobody's to borrow */
+static void the_one(void)
+{
+#if TRIAL_GROOVE == 1
+    uint32_t mask, v;
+    doing = "the one way";
+    for (v = 1; v < 128u; v = v == 1u ? 2u : v == 2u ? 64u : v == 64u ? 127u : 128u) {
+        tune_up(7, 81, 0, 0);
+        until_step(16u);
+        keep();
+        tune_up(7, 81, 0, 0);
+        cc(CC_GROOVE, v);
+        NEED(mus.groove.state == GRV_LISTEN && mus.groove.way == GRV_TUNE, "controller 22 at %u: state %u, way %u", (unsigned)v, mus.groove.state, mus.groove.way);
+        taps(2, SIX, 6, 6);
+        until_step(5u * 16u + 1u);
+        ons(0, 4u * 16u, 5u * 16u, &mask, 4u * 16u);
+        NEED(mus.groove.state == GRV_ANSWER && mus.groove.way == GRV_TUNE && mask == mus.groove.on, "at %u the tune plays %x of %x (state %u)", (unsigned)v, (unsigned)mask, (unsigned)mus.groove.on, mus.groove.state);
+        cc(CC_GROOVE, 0);
+        gone("left");
+    }
+    tune_up(7, 82, 0, 0);                /* the low pattern, the chords and the sparkles under an answer are what the same seed plays left alone */
+    until_step(12u * 16u);
+    keep();
+    tune_up(7, 82, 0, 0);
+    ask(CMD_GROOVE, GRV_LOW);            /* (even asked by name, through the queue the face uses) */
+    for_subs(2);
+    NEED(mus.groove.way == GRV_TUNE, "the low way was had: way %u", mus.groove.way);
+    taps(2, SIX, 6, 6);
+    until_step(10u * 16u);
+    NEED(mus.groove.state == GRV_ANSWER && !differs(1, 0, 9u * 16u) && !differs(2, 0, 9u * 16u) && !differs(3, 0, 9u * 16u),
+         "under the tune's answer (state %u) the others changed: %u, %u, %u notes", mus.groove.state, (unsigned)differs(1, 0, 9u * 16u), (unsigned)differs(2, 0, 9u * 16u), (unsigned)differs(3, 0, 9u * 16u));
+    if (!fails)
+        printf("the one way: controller 22 at 1, 2, 64 and 127 asks, and the tune answers on the tapped steps; 0 leaves; the low pattern, the chords and the sparkles are as they were\n");
+#else
+    printf("the one way: this is the audition's build, which has two\n");
+#endif
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 2 && !strcmp(argv[1], "place"))
@@ -547,6 +585,8 @@ int main(int argc, char **argv)
         the_rest();
     else if (argc > 1 && !strcmp(argv[1], "cost"))
         cost();
+    else if (argc > 1 && !strcmp(argv[1], "one"))
+        the_one();
     else
         return 2;
     if (fails)
