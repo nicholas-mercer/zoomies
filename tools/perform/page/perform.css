@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The audition page of tools/perform/audition.py: on one computer only, never put up. Its own few rules, so that nothing of site/ depends on it */
+:root { color-scheme: dark; --ground: #16110d; --panel: #241b14; --line: #4a3a2c; --white: #f8f2e8; --soft: #b9a995; --yarn: #ffb454; --on: #7fd6c2; --bad: #7a2d12; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--white); font: 400 1.0625rem/1.55 system-ui, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 72rem; margin: 0 auto; padding: 1rem 1.25rem 4rem; }
+.flag { margin: 0; padding: .5rem 1.25rem; background: var(--bad); font-weight: 600; font-size: .9375rem; }
+h1 { font-size: 2rem; line-height: 1.15; margin: 1.5rem 0 .5rem; text-wrap: balance; }
+h2 { font-size: 1.375rem; margin: 2.5rem 0 .75rem; }
+h3 { font-size: 1rem; margin: 0 0 .5rem; color: var(--yarn); text-transform: uppercase; letter-spacing: .06em; }
+.lede { max-width: 40rem; color: var(--soft); margin: 0; }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.25rem; align-items: start; }
+#frame { overflow-x: auto; }
+iframe { width: 100%; min-width: 24rem; height: 46rem; border: 1px solid var(--line); background: #000; display: block; }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 1rem; position: sticky; top: .75rem; }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 1rem 0 0; padding: .75rem 0 0; min-width: 0; }
+legend { padding: 0 .5rem 0 0; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; min-width: 2.75rem; padding: .5rem .9rem; color: var(--white); background: #33261b; border: 1px solid var(--soft); border-radius: 4px; cursor: pointer; touch-action: manipulation; }
+#rooms button[data-room] { flex: 1 1 0; min-width: 0; padding-inline: .25rem; white-space: nowrap; }
+button:hover:not(:disabled) { border-color: var(--yarn); }
+button[aria-pressed="true"] { background: var(--on); color: #10231f; border-color: var(--on); }
+button.armed { background: var(--yarn); color: #2a1a05; border-color: var(--yarn); }
+button:disabled { color: #7d6f60; border-color: var(--line); cursor: default; }
+:focus-visible { outline: 3px solid var(--white); outline-offset: 3px; }
+#status { margin: 0; min-height: 3.1em; font-weight: 600; }
+#beat { display: flex; gap: .35rem; margin: .5rem 0 0; }
+#beat span { flex: 1; height: .5rem; background: var(--line); }
+#beat span.now { background: var(--yarn); }
+#beat span.now:first-child { background: var(--white); }
+.how, .keys, details, #keep-says { font-size: .9375rem; color: var(--soft); margin: .6rem 0 0; }
+.how label { display: block; }
+kbd { font: 600 .85em/1.3 ui-monospace, Menlo, monospace; background: #33261b; border: 1px solid var(--line); border-radius: 3px; padding: 0 .35em; }
+.note { max-width: 46rem; color: var(--soft); border-left: 3px solid var(--yarn); padding-left: .9rem; }
+.steps { max-width: 44rem; padding-left: 1.4rem; }
+.steps li { margin: .45rem 0; }
+.steps input, .how input, #matched { inline-size: 1.1rem; block-size: 1.1rem; vertical-align: -.15rem; margin-right: .35rem; accent-color: var(--yarn); }
+.pair { background: var(--panel); border: 1px solid var(--line); padding: 1rem; margin: 1rem 0; }
+.pair h3 span { color: var(--soft); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.clips p { margin: 0 0 .25rem; font-weight: 600; }
+audio { width: 100%; }
+.asks { display: grid; gap: .35rem; margin-top: .9rem; }
+.asks div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; }
+.asks b { flex: 1 1 18rem; font-weight: 400; }
+.asks label { white-space: nowrap; }
+table { border-collapse: collapse; margin-top: .9rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .2rem .9rem .2rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--soft); font-weight: 600; }
+@media (max-width: 56rem) { .bench { grid-template-columns: 1fr; } .panel { position: static; } }
+@media (prefers-reduced-motion: no-preference) { button { transition: background-color .08s; } }

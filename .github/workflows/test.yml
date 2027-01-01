@@ -88,6 +88,10 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: base/tools/setup_toolchain.sh --only zig,fm1-reader   # each checked against base/tools/toolchain.lock
       - run: sh tests/run_site.sh
+      # an experiment's own page, never put up (docs/little-performance/README.md): the browser's Zoomies with the room and the ending in it, and a panel to ask for them.
+      # Only when the instrument or its tools changed: a change to the website's words leaves it out
+      - if: needs.changed.outputs.instrument == 'true'
+        run: python3 tools/perform/audition.py --build && node tests/perform_test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: zoomies-site
