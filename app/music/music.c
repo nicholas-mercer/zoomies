@@ -66,6 +66,13 @@ static uint32_t one_of(uint32_t bits, uint32_t h)        /* one of the bits that
 }
 
 static int32_t within(int32_t v, int32_t lo, int32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
+#if TRIAL_PERFORM
+static void perform_clear(music_t *m);
+#define PLAYS(m, who) music_plays(m, who)
+#else
+#define perform_clear(m) ((void)0)
+#define PLAYS(m, who) music_awake(m, who)
+#endif
 static const world_t *world(uint32_t which) { return &WORLD[which < NWORLDS ? which : 0u]; }
 
 int32_t music_worlds_wrong(void)
@@ -558,6 +565,7 @@ void music_top(music_t *m)
     forget(m);
     m->out = m->held ? m->out : (uint8_t)rests(&m->ph);
     m->reply_step = 0u - 1000u;
+    perform_clear(m);
     m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = m->learn_t = m->zed_t = m->g_t = m->rang_t = 0u - 100000u;
     unlog(m, 1);
     on_our_way(m);
@@ -568,6 +576,7 @@ void music_seed(music_t *m, uint32_t seed)
     m->seed = seed;
     premise(&m->ph, m->feel);
     forget(m);
+    perform_clear(m);
     unlog(m, 1);
     m->charge = CHARGE_NO;
     m->surge = 0;
@@ -600,6 +609,7 @@ void music_put(music_t *m, const phrase_t *from)
     if (!m->held)
         m->out = (uint8_t)rests(&m->ph);
     forget(m);
+    perform_clear(m);
     unlog(m, 1);
     on_our_way(m);
 }
@@ -682,6 +692,10 @@ void music_call(music_t *m, uint32_t who)
     } else {
         m->bed &= (uint8_t)~BIT(who);
         m->out &= (uint8_t)~BIT(who);    /* called while the song has them resting: up at once */
+#if TRIAL_PERFORM
+        m->perf.spare |= (uint8_t)BIT(who);              /* .. and while the room has them waiting, too: a key that was pressed is not overruled */
+        m->perf.rest &= (uint8_t)~BIT(who);
+#endif
     }
 }
 
@@ -731,7 +745,7 @@ static void now_due(music_t *m)          /* what has waited long enough, in the 
         if (!w->live || (int32_t)(m->now - w->due) < 0)
             continue;
         w->live = 0;
-        if (w->who < NWHO && !music_awake(m, w->who))    /* sent to bed in the meantime */
+        if (w->who < NWHO && !PLAYS(m, w->who))          /* sent to bed in the meantime */
             continue;
         switch (w->kind) {
         case EV_NOTE: case EV_SPARK:
@@ -1366,12 +1380,20 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
     }
 }
 
+#if TRIAL_PERFORM
+#include "perform.h"
+#endif
+
 /* ------------------------------------------------------------- the bar --- */
 static void write_down(music_t *m)       /* a bar has ended: so has a time round, every so often. The steps in it are as they last sounded */
 {
     pass_t *p = &m->log->pass[m->log->at];
     if (m->charge != CHARGE_NO || m->surge || m->caught || p->ph.section != m->section || p->ph.song != m->song)
         p->whole = 0;
+#if TRIAL_PERFORM
+    if (perform_busy(m))                 /* (not as it is written down: somebody was waiting who is not resting) */
+        p->whole = 0;
+#endif
     if (++m->inround < MUS_ROUND)
         return;
     if (p->whole) {
@@ -1421,6 +1443,9 @@ static void new_bar(music_t *m)
         }
         if (!m->caught)
             m->cheer = m->cheer_next;
+#if TRIAL_PERFORM
+        if (!perform_holds(m))           /* (the song's own drop never begins over the room or an ending, or in the two bars after the room: those are the player's) */
+#endif
         if (m->song && !m->held && PART[m->section].drop && m->left == 1u && m->bed != 15u && luck(m->seed, L_NIGHT, 100u + m->chapter) % 3u)
             music_charge(m);
     }
@@ -1438,6 +1463,9 @@ static void new_bar(music_t *m)
         m->toy_from = 0;
         m->toy_step = m->step;
         m->strike = slam = 1;
+#if TRIAL_PERFORM
+        perform_through(m);
+#endif
     } else if (m->charge == CHARGE_RUN && m->step - m->charge_step >= 32u) {
         m->charge = CHARGE_NO;
         if (!m->held)
@@ -1470,11 +1498,18 @@ static void think(music_t *m)            /* one step, a little before it is due 
 {
     uint32_t used = 0, half, s, building, was = m->chord, k;
     int32_t z;
+#if TRIAL_PERFORM
+    if (m->step % 16u == 0u && perform_bar(m))
+        return;
+#endif
     if (m->step % 16u == 0u)
         new_bar(m);
     if (m->surge && m->step % 2u == 0u)
         m->surge--;
     z = (int32_t)m->zoom + m->surge + (m->song ? PART[m->section].lift : 0);
+#if TRIAL_PERFORM
+    z = perform_stir(m, z);
+#endif
     m->stir = (uint8_t)within(z, 0, 100);
     building = m->charge == CHARGE_BUILD;
     if (m->nheard && (int32_t)(m->step - m->heard[m->nheard - 1u].step) >= MUS_PAUSE)
@@ -1488,17 +1523,17 @@ static void think(music_t *m)            /* one step, a little before it is due 
     if (building) {
         build(m);
     } else {
-        if (music_awake(m, m->led ? WHO_G : WHO_PANCAKE))
+        if (PLAYS(m, m->led ? WHO_G : WHO_PANCAKE))
             tune(m, s, half, &used);
-        if (music_awake(m, m->led ? WHO_PANCAKE : WHO_G))
+        if (PLAYS(m, m->led ? WHO_PANCAKE : WHO_G))
             bass(m);
-        if (music_awake(m, WHO_PICKLES))
+        if (PLAYS(m, WHO_PICKLES))
             chords(m, m->chord != was);
         else
             m->strike = 1;
     }
     yarn(m, used, building);
-    if (!building && music_awake(m, WHO_ZED))
+    if (!building && PLAYS(m, WHO_ZED))
         sparkles(m);
     for (k = 0; k < 3u; k++)
         m->at[k] = (uint8_t)((m->at[k] + 1u) % m->len[k]);
@@ -1509,6 +1544,14 @@ void music_tick(music_t *m)
 {
     if (!m->playing)
         return;
+#if TRIAL_PERFORM
+    if (m->perf.end == END_RINGS) {      /* the last notes: they sound and are let go, and that is all */
+        now_due(m);
+        if ((int32_t)(++m->now - m->perf.until) >= 0)
+            perform_over(m);
+        return;
+    }
+#endif
     if (m->now % (4u * MUS_TICKS) == 0u)
         emit(m, EV_BEAT, 0, 0, 0, 0);
     if ((int32_t)(m->now + MUS_AHEAD - m->step * MUS_TICKS) >= 0)

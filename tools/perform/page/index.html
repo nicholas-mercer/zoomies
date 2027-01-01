@@ -1,0 +1,84 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EXPERIMENT: a little performance. Zoomies</title>
+<link rel="stylesheet" href="perform.css">
+</head>
+<body>
+<p class="flag" role="note">EXPERIMENTAL, not a release. This page runs on your computer only. Nothing you do here is sent anywhere.</p>
+<main>
+<h1>A little performance</h1>
+<p class="lede">Two new things to ask the band for: <strong>room</strong>, and a <strong>finish</strong>. Play them first, then listen blind.
+Allow about fifteen minutes.</p>
+
+<section id="play" aria-labelledby="play-h">
+<h2 id="play-h">1. Play it</h2>
+<div class="bench">
+  <div id="frame"><iframe title="Zoomies, the instrument (experimental build)" src="emu/" allow="autoplay; midi"></iframe></div>
+  <div class="panel" id="panel">
+    <h3>The band</h3>
+    <p id="status" role="status" aria-live="polite">Switch Zoomies on first.</p>
+    <p id="beat" aria-hidden="true"><span></span><span></span><span></span><span></span></p>
+    <fieldset id="rooms" disabled>
+      <legend>Room</legend>
+      <div class="row">
+        <button type="button" data-room="1" aria-pressed="false">Room 1</button>
+        <button type="button" data-room="2" aria-pressed="false">Room 2</button>
+        <button type="button" data-room="3" aria-pressed="false">Room 3</button>
+        <button type="button" data-room="4" aria-pressed="false">Room 4</button>
+      </div>
+      <div class="row"><button type="button" id="back">Everybody back</button></div>
+      <p class="how"><label><input type="radio" name="mode" value="latch" checked> Stays until you say back</label>
+      <label><input type="radio" name="mode" value="hold"> Only while held</label></p>
+    </fieldset>
+    <fieldset id="ends" disabled>
+      <legend>Finish</legend>
+      <div class="row"><button type="button" id="finish" aria-pressed="false">Finish</button> <button type="button" id="never" disabled>Never mind</button></div>
+    </fieldset>
+    <p class="keys">Keys, with this panel in focus: <kbd>1</kbd> to <kbd>4</kbd> room, <kbd>0</kbd> back, <kbd>F</kbd> finish, <kbd>N</kbd> never mind.</p>
+    <details><summary>What this panel knows</summary>
+    <p>It sends two MIDI controllers to the instrument beside it: 20 for the room, 21 for the finish. What it shows is what it asked
+    for and what the instrument's clock says since. It can't see a room asked for on the instrument's own keys.</p></details>
+    <fieldset id="keep" disabled>
+      <legend>Keep what you play</legend>
+      <div class="row"><button type="button" id="keep-start">Start keeping the sound</button> <button type="button" id="keep-save" disabled>Save a WAV</button></div>
+      <p id="keep-says" role="status">Not keeping anything.</p>
+    </fieldset>
+  </div>
+</div>
+<p class="note">On the instrument itself: press <kbd>FX</kbd> four times for PAWS ON's third face, THE BAND. White keys 1 to 4 tapped are the room, and it stays until you tap the same key again; 13 to 16 tapped are the finish.
+<kbd>PLAY</kbd> always stops at once.</p>
+</section>
+
+<section aria-labelledby="try-h">
+<h2 id="try-h">2. Things to try</h2>
+<ol class="steps">
+  <li><label><input type="checkbox"> Switch on and let it play for eight bars. Do nothing.</label></li>
+  <li><label><input type="checkbox"> Ask for Room 2. Who stopped? Could you tell without looking?</label></li>
+  <li><label><input type="checkbox"> Go to Room 4 and stay a while. Throw some yarn into the space.</label></li>
+  <li><label><input type="checkbox"> Say everybody back just after a bar line, so the wait is long. Is the wait a build, or just a wait?</label></li>
+  <li><label><input type="checkbox"> Send a cat to bed with its black key, then ask for Room 3 and back. Did the cat stay in bed?</label></li>
+  <li><label><input type="checkbox"> Ask for a finish, then never mind. Then finish for real.</label></li>
+  <li><label><input type="checkbox"> Press <kbd>PLAY</kbd>. Did it go on from the bar line with the same tune?</label></li>
+  <li><label><input type="checkbox"> Ask for a finish and press <kbd>PLAY</kbd> before it lands. It should stop at once.</label></li>
+  <li><label><input type="checkbox"> Change the vibe to RAINY WINDOW and finish there. Is the last note too long?</label></li>
+</ol>
+</section>
+
+<section aria-labelledby="listen-h">
+<h2 id="listen-h">3. Listen blind</h2>
+<p>Each pair is the same tune from the same seed, with a hand doing the same thing at the same moment. One uses the keys Zoomies has today.
+The other uses the new ask. Which is X and which is Y changes every time this page loads.</p>
+<p><label><input type="checkbox" id="matched"> Play both at the same loudness (the louder one is turned down, by one number for the whole clip)</label></p>
+<div id="pairs"><p>Loading the clips…</p></div>
+<p class="row"><button type="button" id="reveal">Show which was which</button> <button type="button" id="answers">Save my answers</button></p>
+<p id="told" role="status"></p>
+</section>
+</main>
+<script type="module" src="perform.js"></script>
+</body>
+</html>

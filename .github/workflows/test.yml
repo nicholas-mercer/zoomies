@@ -42,6 +42,7 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: git fetch -q --depth=1 origin tag v1.7.2-beta1            # (tests/timed_test.py holds this one against it)
       - run: git fetch -q --depth=1 origin tag v1.9.0-beta1            # (tests/trial_test.py: with app/trial.h's two numbers at 0 it is still that instrument)
+      - run: git fetch -q --depth=1 origin tag v1.11.0-beta1           # (tests/perform_test.py: with app/trial.h's TRIAL_PERFORM at 0 it is still that instrument)
       - run: sh tests/run_tests.sh
       # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
@@ -87,6 +88,10 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: base/tools/setup_toolchain.sh --only zig,fm1-reader   # each checked against base/tools/toolchain.lock
       - run: sh tests/run_site.sh
+      # the room and the ending's own page, never put up (docs/little-performance/README.md): the browser's Zoomies, and a panel to ask for them.
+      # Only when the instrument or its tools changed: a change to the website's words leaves it out
+      - if: needs.changed.outputs.instrument == 'true'
+        run: python3 tools/perform/audition.py --build && node tests/perform_test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: zoomies-site

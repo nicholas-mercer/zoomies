@@ -20,11 +20,11 @@ SHELF = [0, 1, 2, 3, 4, 8, 6, 7]                                     # app/vibes
 FLAGS = "-O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -Wno-format-nonliteral -DPLAT_HOST -DLAB -ffp-contract=off -Ibase/include -Ibase/device".split()
 
 
-def compile_(worlds=0, punch=0, app=ROOT / "app"):
-    """-> render, with TRIAL_WORLDS and TRIAL_PUNCH as given. (0, 0) is the ordinary instrument"""
+def compile_(worlds=0, punch=0, app=ROOT / "app", perform=0):
+    """-> render, with TRIAL_WORLDS, TRIAL_PUNCH and TRIAL_PERFORM as given. (0, 0) is the instrument of before them; (15, 1) the ordinary one"""
     OUT.mkdir(parents=True, exist_ok=True)
-    to = OUT / f"render-w{worlds}p{punch}"
-    cmd = [os.environ.get("CC", "cc"), *FLAGS, f"-DTRIAL_WORLDS={worlds}", f"-DTRIAL_PUNCH={punch}", f"-I{app}", "-o", to, "tools/listen/render.c", app / "sound/sound.c", app / "save/creation.c",
+    to = OUT / (f"render-w{worlds}p{punch}" + "-perform" * perform)
+    cmd = [os.environ.get("CC", "cc"), *FLAGS, f"-DTRIAL_WORLDS={worlds}", f"-DTRIAL_PUNCH={punch}", *([f"-DTRIAL_PERFORM={perform}"] if perform else []), f"-I{app}", "-o", to, "tools/listen/render.c", app / "sound/sound.c", app / "save/creation.c",
            app / "music/music.c", "-lm"]
     was, now = to.with_suffix(".from"), hashlib.sha256(repr(cmd).encode())
     for f in sorted([*app.glob("*.h"), *(f for d in ("sound", "music", "save", "trial") for f in (app / d).glob("*.[ch]")), *(ROOT / "tools/listen").glob("*.[ch]")]):

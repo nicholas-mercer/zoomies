@@ -21,7 +21,7 @@ expect intime 1
 expect foot:IN_TIME 1
 wait 5000
 expect lean1 0
-expect foot:FX:_not_in_time 1
+expect foot:FX:_the_band 1
 key w7 up
 wait 60
 shot page.png
@@ -186,6 +186,10 @@ expect lean1 >10
 press FX
 wait 1500
 release FX
+# (a third face comes between: THE BAND, app/tests/band.txt. Round to the first)
+expect intime 2
+tap FX
+wait 60
 expect intime 0
 expect page 13
 expect lean1 <10

@@ -9,7 +9,8 @@
  *     log=FILE (built with -DLAB, by tools/lab): everything that happened and when, to the frame; and once a second how it is. bits=24: nothing is rounded away
  *     say=SECS:WHO:NOTE:VEL:LONG,... (-DLAB): no music, only these notes (and :PAN, 0..1, if it matters), asked of sound.h directly: lead, spark, bass, chord (0 as loud: off), knob (NOTE is which, VEL where), vibe, rest, slam. dry=1: no echo, no room, nothing by chance
  *     only=1: of what is thrown, only what comes round. No bounces, and Pancake doesn't answer or learn: for hearing whether a return is known again
- *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N */
+ *     do=: gestures, at a bar (4 or 4.5): tangle:PART:N, leash:PART:N (PART 4: everybody), catch:0|1, key:0..15, note:MIDI, call:WHO, drop, zoom:N
+ *     and with app/trial.h's TRIAL_PERFORM: room:N (1 to 4 how deep, 0 back), finish:1 (0: never mind). They come in as the two controllers do (play_perform) */
 #include "tune.h"
 #include <math.h>
 #ifdef LAB
@@ -143,6 +144,10 @@ static void gestures(void)
         if (!strcmp(what, "tangle")) play_ask(CMD_TANGLE, (uint32_t)a << 8 | (uint32_t)b);
         if (!strcmp(what, "leash")) play_ask(CMD_LEASH, (uint32_t)a << 8 | (uint32_t)b);
         if (!strcmp(what, "note")) play_visit(9u | 0x90u << 8 | (uint32_t)a << 16 | 100u << 24, PORT_TRS);           /* (the jack: what a new FM-1 listens to) */
+#endif
+#if defined TRIAL_PERFORM && TRIAL_PERFORM
+        if (!strcmp(what, "room")) play_perform(11u | 0xB0u << 8 | CC_ROOM << 16 | (uint32_t)a << 24);
+        if (!strcmp(what, "finish")) play_perform(11u | 0xB0u << 8 | CC_END << 16 | (a ? 127u : 0u) << 24);
 #endif
 #ifdef SND_TIMED                         /* (a build from before 1.8.0 has none) lean:WHAT:N, a hand on PAWS ON; tempo:N, ten times the BPM. timed=MASK says which are in time */
         if (!strcmp(what, "lean")) snd_lean((uint32_t)a, (float)b / 100.0f);

@@ -50,7 +50,7 @@ def notes(worlds, v):
 def steady():
     if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", BEFORE + "^{commit}"], capture_output=True).returncode:
         return None
-    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_WORLDS=0,TRIAL_PUNCH=0"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_WORLDS=0,TRIAL_PUNCH=0,TRIAL_PERFORM=0"], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -104,7 +104,8 @@ def main():
                               cwd=ROOT, check=True) for w in (0, 7))]:
             t.result()
     h = (ROOT / "app/trial.h").read_text()
-    check("in app/ both are what was chosen: the four places' new sounds, and CHOP and SNAG", re.findall(r"^#define (TRIAL_\w+) (\d+)$", h, re.M) == [("TRIAL_WORLDS", "15"), ("TRIAL_PUNCH", "1")])
+    check("in app/ both are what was chosen: the four places' new sounds, and CHOP and SNAG; and the room and the ending (tests/perform_test.py), on since 1.12.0-beta1",
+          re.findall(r"^#define (TRIAL_\w+) (\d+)$", h, re.M) == [("TRIAL_WORLDS", "15"), ("TRIAL_PUNCH", "1"), ("TRIAL_PERFORM", "1")])
     with cf.ThreadPoolExecutor(max((os.cpu_count() or 4) * 3 // 4, 2)) as ex:
         same = ex.submit(steady)
         whole = ex.submit(finalist)
@@ -133,7 +134,7 @@ def main():
             print(f"  no {BEFORE} in this checkout: whether the build with both numbers at 0 is still that instrument has not been asked")
         else:
             print("".join(f"    {x}\n" for x in got[1].splitlines()), end="")
-            check(f"with both numbers of app/trial.h at 0 it is {BEFORE}'s instrument: the whole simulator, every sample and MIDI message", not got[0], "see above")
+            check(f"with all three numbers of app/trial.h at 0 it is {BEFORE}'s instrument: the whole simulator, every sample and MIDI message", not got[0], "see above")
     return bad != 0
 
 

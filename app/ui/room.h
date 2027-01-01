@@ -929,10 +929,17 @@ static void middle_rules(const view_t *w)        /* each under its knob, in word
 }
 
 /* PAWS ON: the sixteen white keys as they lie, in fours, with their numbers under them. A key's filling is how far it goes. One that is held is down, white, and under a mark */
-#if TRIAL_PUNCH                           /* (app/trial.h, sound/punch.h: a trial's in time has two more. Never an ordinary build's) */
-static const char *const LEAN[2][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "CHOP", "SNAG"}};
+#if TRIAL_PERFORM                         /* (app/trial.h, music/perform.h: an experiment's third face, THE BAND. Never an ordinary build's) */
+#define LEAN_FACES 3
+#define LEAN_BAND , {"ROOM", "", "", "FINISH"}
 #else
-static const char *const LEAN[2][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "BLOOM", "PUMP"}};       /* .. in time with the music */
+#define LEAN_FACES 2
+#define LEAN_BAND
+#endif
+#if TRIAL_PUNCH                           /* (app/trial.h, sound/punch.h: a trial's in time has two more. Never an ordinary build's) */
+static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "CHOP", "SNAG"} LEAN_BAND};
+#else
+static const char *const LEAN[LEAN_FACES][4] = {{"WOBBLE", "SHINE", "BLOOM", "PUMP"}, {"PULSE", "SWELL", "BLOOM", "PUMP"} LEAN_BAND};       /* .. in time with the music */
 #endif
 static const char *const LEAN_KEY[4] = {"keys 1-4", "5-8", "9-12", "13-16"};
 static void middle_paws(const view_t *w)

@@ -94,13 +94,30 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 | 9 to 12 | **CHOP**, for BLOOM | The tune, the sparkles and the chords are cut to pieces in time. Further right is faster: eighths, gently; eighths; sixteenths; thirty-seconds. The echoes ring on through the gaps, and G's low end is never cut |
 | 13 to 16 | **SNAG**, for PUMP | What was just played is caught and goes round for as long as you hold: the last beat, half a beat, a quarter, an eighth. G plays on under it. Let go, and the band is back at once |
 
-Press FX again to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+Press FX again for THE BAND, below, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face, and one press went back.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
 
 - **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
 - **Let go early if you like.** It glides home, and nothing comes later
 - **Nothing is playing?** Then none of the four does anything: there's no beat. Press PLAY, then press the key again
 - **It works with black key 11 too.** Hold it, and press FX. Zoomies remembers which you chose until you switch it off, and starts with WOBBLE and SHINE
 - **Following another box's clock,** SWELL goes by Zoomies' bars. They're the other box's bars too if it sent a start
+
+### Room, and a finish
+
+**Press FX once more on PAWS ON,** and the screen says THE BAND. Here the white keys don't bend the sound. They ask the band for two things. New in 1.12.0-beta1, and nobody has listened to how each place does them yet.
+
+| Keys | | What it does |
+| --- | --- | --- |
+| 1 to 4 | **ROOM** | Tap one: some of the band wait, and less of the rest is let through, so the tune has room. Further right, more of them wait; at 4 there is little but the tune. The screen says who waits, and their lights go dark. **It stays.** Tap the same key again, and everybody is back on the next bar line, a little livelier on the way |
+| 13 to 16 | **FINISH** | Tap one: the band plays to the next bar line, lands on home, holds it, and stops. Tap again before the bar line: never mind |
+
+- **The tune never waits,** and neither does a pet you sent to bed: it stays in bed, and is still in bed afterwards
+- **The room stays on every page.** Press HOME and throw yarn into it. To bring everybody back: FX four times, and the same key. Or REC: a drop brings everybody back too
+- **PLAY stops at once, as always,** room or finish or neither. After a finish, PLAY goes on from that bar line with the same tune
+- **Nothing of either is in a box, a link or undo.** They change who plays now, not the tune
+- **Over MIDI** whoever waits is silent, and a finish lets go of every note before it sends Stop
+- **From a controller or a computer:** controller 20 is the room (0 back, 1 to 4 how deep) and controller 21 the finish (64 and up: finish; under: never mind), on any channel, over USB or the jack
+
 
 - **CHOP and SNAG move no knob.** Nothing of them is in a box, a file or a link
 
@@ -330,14 +347,14 @@ You don't need to memorize any of this. Hold GLO and ask.
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, or not. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, THE BAND, or not in time. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to take out the notes you threw last or, if there are none, to undo; then keep holding for a clean slate. The screen says which before it happens |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX switches between WOBBLE, SHINE, BLOOM and PUMP, and PULSE, SWELL, CHOP and SNAG, in time with the music. Hold FX on any other page to choose whose notes from outside count |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX goes round three: WOBBLE, SHINE, BLOOM and PUMP; PULSE, SWELL, CHOP and SNAG, in time with the music; and THE BAND, with ROOM and FINISH. Hold FX on any other page to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD, and once more for HOUSE RULES. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |

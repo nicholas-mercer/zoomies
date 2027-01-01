@@ -119,7 +119,11 @@ def main():
     ap.add_argument("b")
     ap.add_argument("--load", action="append", help="30, 95@5-10/30 or clock. Again for another")
     ap.add_argument("--only", help="one script, by its name")
+    ap.add_argument("--out", type=Path, help="where to build and play them, if not app/build/steady: two of these at once need a place each")
     a = ap.parse_args()
+    global OUT
+    if a.out:
+        OUT = a.out.resolve()
     scripts = [s for s in sorted((ROOT / "app/tests").glob("*.txt")) if not a.only or s.stem == a.only]
     (OUT).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(2) as pool:
@@ -141,7 +145,7 @@ def main():
                 bad += 1
             if x[0] or y[0]:
                 print(f"  {s.stem}: its own checks failed ({x[0]}, {y[0]})")
-                bad += load != "clock" and y[0] != 0
+                bad += load != "clock" and y[0] != 0 and x[0] != y[0]      # (both alike: the script is of a later instrument than either, such as one with another face behind FX. The same hands all the same, and what they play is held against each other above)
         few = " and ".join(str(sum(line.split()[1] != "6" for x in who for line in x[1])) for who in (one, two))
         print(f"load {load}: {a.a} and {a.b}, {len(scripts)} scripts, {sum(len(x[1]) for x in one) * 172 * 256 / 44100 / 60:.0f} minutes, {sum(len(x[2]) for x in one)} MIDI messages, "
               f"{few} seconds with fewer than six notes: " + ("every sample and message the same" if not bad else "NOT the same"))

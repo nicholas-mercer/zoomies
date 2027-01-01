@@ -8,6 +8,7 @@
  * bar and the place: a key pressed or a screen drawn uses up nobody's luck. Every loop is as long as a pattern, a table or a queue, never longer. */
 #pragma once
 #include <stdint.h>
+#include "../trial.h"
 
 #define MUS_TICKS 24                     /* a sixteenth */
 #define MUS_STEPS 32                     /* the most steps a pattern has, and the two bars your yarn hangs in */
@@ -79,6 +80,22 @@ typedef struct { uint8_t step, was, home, is; } put_t;   /* cells */
 typedef struct { put_t put[MUS_PUTS]; uint8_t in, out, latest; uint32_t first, last; } puts_t;  /* latest: 1, nothing loose was thrown since; first: which of them begin a handful, a bit each; last: the step of the latest */
 typedef struct { uint8_t drop[MUS_STEPS], keep[MUS_STEPS], any; uint32_t reply, his; } aired_t;      /* yarn that was taken out of the air */
 
+#if TRIAL_PERFORM
+/* The room and the ending (perform.h, docs/little-performance/CONTRACT.md). Over the music, never in it: none of this is in a phrase_t, so none of it is in a save, a box,
+ * undo or a caught time round, and a stop, a new tune or a Start from outside leaves nothing of it behind */
+enum { ROOM_OFF, ROOM_ON, ROOM_BACK };   /* BACK: on its way, and everybody is there again on the bar line `back` */
+enum { END_NO, END_ARMED, END_RINGS };   /* ARMED: it ends on the bar line `end_step`. RINGS: the last notes are held, nothing more is thought of, and then it is stopped */
+#define EV_LOW_OFF (EV_LIFT + 1u)        /* G lets go of what he holds: he has been asked to wait */
+typedef struct {
+    uint8_t room, depth;                 /* ROOM_*; 1..4 */
+    uint8_t rest, spare;                 /* who waits while it is on, a bit each (WHO_*): chosen as it begins. spare: called up by hand meanwhile, so not made to wait */
+    uint8_t end, ended;                  /* END_*; it has just ended by itself, and whoever plays it has not been told yet (play.h) */
+    uint32_t from, back_from, back;      /* steps: when the room began; when it was asked back; the bar line it is back on */
+    uint32_t landed;                     /* .. and the one it came back on, + 1: the song's own drop waits two bars after it. 0: never */
+    uint32_t end_step, until;            /* the bar line it ends on, a step; the tick its last notes have been let go by */
+} perform_t;
+#endif
+
 typedef struct {
     passes_t *log;                       /* 0: nobody writes it down */
     uint32_t now, step;                  /* ticks since the start; the next step to think about */
@@ -121,6 +138,9 @@ typedef struct {
     mevent_t ev[MUS_EVENTS];             /* what happened since the caller last emptied it */
     uint16_t ev_len[MUS_EVENTS];         /* how many ticks a note is meant to last */
     uint8_t nev;
+#if TRIAL_PERFORM
+    perform_t perf;
+#endif
 } music_t;
 
 typedef struct { int32_t deg; uint32_t acc, on; } step_t;        /* for the screen */
@@ -167,3 +187,10 @@ int music_in_mood(const music_t *m, uint32_t note);
 int music_in_scale(uint32_t mood, int32_t semi);         /* the seven notes the bass and the chords have: the mood's five among them */
 uint32_t music_bass(const music_t *m);           /* the chord's root, a MIDI note */
 int32_t music_worlds_wrong(void);        /* the first row of worlds.h that makes no sense, or -1 */
+#if TRIAL_PERFORM
+void music_room(music_t *m, uint32_t depth);     /* 1..4: make room, now, that deep. 0: come back, on the next bar line that is a beat away or more. Asked again before that: it stays */
+void music_end(music_t *m, uint32_t on);         /* 1: end on the next bar line that is a beat away or more. 0, before it has: never mind */
+void music_halt(music_t *m);                     /* it is being stopped by hand: nothing of the room or the ending is left, and nothing that was still to sound */
+int music_plays(const music_t *m, uint32_t who); /* awake, and not waiting for the room */
+int32_t music_perform_wrong(void);               /* the first row of perform.h's table that makes no sense, or -1 */
+#endif
