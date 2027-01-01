@@ -603,6 +603,7 @@ class Site:
         shutil.copy(BASE / "web" / "fm1ports.js", out)
         shutil.copytree(HERE / "js", out / "js", ignore=shutil.ignore_patterns("emu-port.js"))
         shutil.copytree(HERE / "examples", out / "examples")
+        shutil.copytree(HERE / "sounds", out / "sounds", ignore=shutil.ignore_patterns("*.md"))
         shutil.copy(HERE / "style.css", out)
         (out / "img").mkdir()
         for name, src in IMG.items():
