@@ -12,6 +12,7 @@
 #include "music/music.h"
 #include "sound/sound.h"
 #include "save/creation.h"
+#include "trial.h"
 
 enum { VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM,
        VIBE_3AM, VIBE_TOY_BOX, VIBE_RAINY_WINDOW, VIBE_LASER,
@@ -92,7 +93,12 @@ static const profile_t PROFILE[NVIBES] = {
             .voice = {.body = 0.85f, .twin = 0.008f, .drive = 2.5f, .talk = 1.6f, .scoop = 2.5f, .room = 0.4f}, .pancake = {MADE_STRING, 0.2f, 0.55f, 0.0f, 1.21f}, .zed = {MADE_THROAT, 0.2f, 0.5f, 0.0f, 0.76f} FEEL(1.0f, 0.19f, 1.0f, -0.4f, 0.54f, 0.16f, 1.8f)},
         .p = {50, 50, 50, 50,   10, 26, 24, 0,   4, 36, 12, 34,   16, 54, 58, 22,   12, 26, 34, 34,   30, 70, 54, 0,   84, 68, 82, 58,   0, 22, 6, 0}},
 };
+#if TRIAL_WORLDS
+#include "trial/worlds.h"
+static inline const profile_t *profile(uint32_t vibe) { return candidate(vibe % NVIBES) ? candidate(vibe % NVIBES) : &PROFILE[vibe % NVIBES]; }
+#else
 static inline const profile_t *profile(uint32_t vibe) { return &PROFILE[vibe % NVIBES]; }
+#endif
 
 #define NSHELF 8u
 static const uint8_t SHELF[NSHELF] = {VIBE_BIG_ROOM, VIBE_BLACK_FUR, VIBE_RUST_CLAWS, VIBE_SUNBEAM, VIBE_3AM, VIBE_SOFA, VIBE_RAINY_WINDOW, VIBE_LASER};

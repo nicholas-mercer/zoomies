@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""An FM-1 package, a simulator or a browser version with the experiments of app/trial.h in it, for playing them against the ordinary one. A copy of app/ is changed, never
+app/ itself, and what comes of it says what it is and can't be taken for a release (docs/character-and-performance/README.md).
+
+    python3 tools/trial/build.py finalist               app/build/trial/fm1/zoomies-trial-finalist.fwsc (needs what ./build.sh needs): the three candidate worlds, CHOP and SNAG
+    python3 tools/trial/build.py worlds                 only the three candidate worlds
+    python3 tools/trial/build.py punch                  only CHOP and SNAG
+    python3 tools/trial/build.py finalist --measuring   the same, timing itself (docs/implementation/FM1-MEASURING.md): zoomies-trial-finalist-measuring.fwsc
+    python3 tools/trial/build.py finalist --host | --web   the simulator; the browser version
+    python3 tools/trial/build.py 2 0                    TRIAL_WORLDS 2 (only 3 AM) and TRIAL_PUNCH 0, or any other two
+
+The ordinary instrument, which these are held against, is ./build.sh. Each package is put down in app/build/trial/fm1/PACKAGES.json: what is in it, the commit, its size and
+its SHA-256."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from measuring_build import commit, swap  # noqa: E402
+
+NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1)}
+
+
+def prepare(name, worlds, punch, measuring=False, where="fm1"):
+    """-> the changed copy of app/, and the commit it says it is of"""
+    app = ROOT / "app/build/trial" / where / (name + "-measuring" * measuring) / "app"
+    of = os.environ.get("TRIAL_COMMIT") or commit()      # (TRIAL_COMMIT: for a build in a place that has the files and no checkout)
+    shutil.rmtree(app, ignore_errors=True)
+    shutil.copytree(ROOT / "app", app, ignore=shutil.ignore_patterns("build", "tests"))
+    swap(app / "trial.h", "#define TRIAL_WORLDS 0", f"#define TRIAL_WORLDS {worlds}")
+    swap(app / "trial.h", "#define TRIAL_PUNCH 0", f"#define TRIAL_PUNCH {punch}")
+    # what a computer is told when it asks (base/docs/COMPANION.md), where an ordinary build says DEV, or a release its number: the Workbench and the website show both
+    swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_VERSION "TRIAL {name}"\n'
+         f'#define APP_COMPANION_EXTRAS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};commit={of}"')
+    if measuring:                        # (as tools/measuring_build.py does it)
+        swap(app / "measure.h", "#define ZOOMIES_MEASURE 0", "#define ZOOMIES_MEASURE 1")
+        swap(app / "fm1.toml", "companion = true", "crash_history = true               # (marks the stacks)\ncompanion = true")
+    return app, of
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    flags = set(sys.argv[1:]) - set(args)
+    if flags - {"--measuring", "--host", "--web"} or len(flags) > 1 or not (len(args) == 1 and args[0] in NAMED or len(args) == 2 and args[0] in "01234567" and args[1] in "01" and all(len(a) == 1 for a in args)):
+        raise SystemExit(__doc__)
+    worlds, punch = NAMED[args[0]] if len(args) == 1 else map(int, args)
+    if not worlds and not punch:
+        raise SystemExit("0 0 is the ordinary instrument: ./build.sh")
+    name = args[0] if len(args) == 1 else f"w{worlds}p{punch}"
+    how = next((f[2:] for f in flags if f != "--measuring"), "fm1")
+    app, of = prepare(name, worlds, punch, "--measuring" in flags, how)
+    subprocess.run([sys.executable, ROOT / "base/tools/build.py", app, *([f"--{how}"] if how != "fm1" else [])], check=True, env={**os.environ})
+    if how == "web":                     # its page says what it is, at the top and in its tab: nobody should take it for the website's
+        page = app / "build/emu/index.html"
+        says = f"EXPERIMENTAL, not a release: ZOOMIES TRIAL {name} (candidate worlds {worlds}, CHOP and SNAG {punch}), from {of[:12]}{'+' if of.endswith('+') else ''}"
+        swap(page, "<title>ZOOMIES in the browser</title>", f"<title>TRIAL {name}: ZOOMIES, experimental</title>")
+        text = page.read_text()
+        at = text.index(">", text.index("<body")) + 1
+        page.write_text(text[:at] + f'<p id="trial" role="note" style="margin:0;padding:.5rem 1rem;background:#7a2d12;color:#fff;font:600 14px/1.4 system-ui,sans-serif">{says}</p>' + text[at:])
+    if how != "fm1":
+        return print(app / "build")
+    if f"trial={name};".encode() not in (app / "build/zoomies.elf").read_bytes():
+        raise SystemExit("it doesn't say what it is")
+    to = ROOT / "app/build/trial/fm1" / f"zoomies-trial-{name}{'-measuring' if flags else ''}.fwsc"
+    shutil.copy(app / "build/zoomies.fwsc", to)
+    book = to.parent / "PACKAGES.json"
+    all_ = json.loads(book.read_text()) if book.exists() else {}
+    all_[to.name] = {"what": f"EXPERIMENTAL, not a release: TRIAL {name}" + (", timing itself" if flags else ""), "worlds": worlds, "punch": punch, "measuring": bool(flags), "commit": of,
+                     "bytes": to.stat().st_size, "sha256": hashlib.sha256(to.read_bytes()).hexdigest()}
+    book.write_text(json.dumps(dict(sorted(all_.items())), indent=1) + "\n")
+    print(to)
+
+
+if __name__ == "__main__":
+    main()
