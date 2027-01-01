@@ -168,6 +168,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         else if (play_perform(pkt))
             ;
 #endif
+#if TRIAL_GROOVE
+        else if (play_groove(pkt))
+            ;
+#endif
         else
             play_visit(pkt, port);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */

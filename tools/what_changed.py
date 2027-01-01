@@ -48,7 +48,7 @@ def test():
                         (["docs/PLAN.md", "app/app.h"], ALL), (["site/examples/calm.zoomies"], ALL), (["docs/img/room.png"], ALL), ([".github/workflows/test.yml"], ALL), (["something/new"], ALL),
                         (["build.sh"], ALL), (["tests/run_tests.sh"], ALL), (["tools/trial/build.py"], ALL), (["app/trial/worlds.h", "docs/character-and-performance/README.md"], ALL), (["tests/trial_test.py"], ALL),
                         (["site/js/easy.js", "tests/easy_test.mjs", "tests/now_test.mjs", "tests/fake_fm1.mjs", "docs/browser-instrument/CONTRACT.md"], site), (["app/web/emu/app_worklet.js"], ALL),
-                        (["site/sounds/shelf.json", "site/js/recipe.js", "site/make_sounds.mjs"], site), (["app/web.c"], ALL), (["tools/workbench/app.py"], ALL), ([], ALL)):
+                        (["site/sounds/shelf.json", "site/js/recipe.js", "site/make_sounds.mjs"], site), (["app/music/groove.h", "tests/groove_test.py", "tools/groove/probe.c", "docs/borrow-my-groove/README.md"], ALL), (["app/web.c"], ALL), (["tools/workbench/app.py"], ALL), ([], ALL)):
         assert needs(files) == want, (files, needs(files))
     print("what_changed: as it should")
 

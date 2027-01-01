@@ -489,6 +489,21 @@ static int play_perform(uint32_t pkt)
 }
 #endif
 
+#if TRIAL_GROOVE
+/* Borrow my groove's way in, while it has no key of its own (docs/borrow-my-groove/CONTRACT.md): controller 22, on any channel, USB or the jack. 0 leave; 1 the low
+ * pattern answers; 2 the tune does. Anything else is left alone. In the audio interrupt, as the room's are. 1: it was one */
+#define CC_GROOVE 22u
+static int play_groove(uint32_t pkt)
+{
+    uint32_t cc = pkt >> 16 & 0x7Fu, v = pkt >> 24 & 0x7Fu;
+    if ((pkt & 15u) != 11u || (pkt >> 12 & 15u) != 11u || cc != CC_GROOVE)
+        return 0;
+    if (v <= GRV_TUNE)
+        music_groove(&mus, v);
+    return 1;
+}
+#endif
+
 static void play_render(int32_t *lr, uint32_t n, float gain)
 {
     /* ticks in SND_SUB frames, in 1/65536: bpm / 60 * 96 ticks a second, so bpm10 * 7.60871 (no 64-bit divide: the

@@ -66,7 +66,11 @@ static void perform_clear(music_t *m)
     m->perf = PERFORM_NONE;
 }
 
-void music_halt(music_t *m) { perform_clear(m); }
+void music_halt(music_t *m)
+{
+    perform_clear(m);
+    groove_clear(m);
+}
 
 static uint32_t perform_rest(const music_t *m)   /* who waits for the room now. Nobody, if that would leave nobody playing: an empty room is not a quiet one */
 {

@@ -228,6 +228,18 @@ __attribute__((used, visibility("default"))) const char *zoomies_now(void)
     now_num("lands", !seen.playing ? 0u : seen.perf.end == END_ARMED && seen.perf.end_step > seen.step ? (seen.perf.end_step - seen.step + 3u) / 4u
             : seen.perf.room == ROOM_BACK && seen.perf.back > seen.step ? (seen.perf.back - seen.step + 3u) / 4u : 0u);
 #endif
+#if TRIAL_GROOVE                          /* (an experiment: docs/borrow-my-groove/CONTRACT.md. Only its audition page reads these) */
+    now_key("groove");
+    now_c('{');
+    now_num("state", seen.groove.state);                 /* GRV_*: 0 off, 1 it is your turn, 2 one of them answers */
+    now_num("way", seen.groove.way);
+    now_num("taps", seen.groove.heard);                  /* since it was asked for: it goes up with every tap that was taken */
+    now_num("n", seen.groove.state == GRV_ANSWER ? seen.groove.n : 0u);
+    now_num("bars", seen.groove.state == GRV_ANSWER ? seen.groove.len / 16u : 0u);
+    now_num("left", seen.groove.state == GRV_ANSWER && seen.groove.from + GRV_BARS * 16u > seen.step ? (seen.groove.from + GRV_BARS * 16u - seen.step + 15u) / 16u : 0u);   /* bars until it is given back */
+    now_num("round", seen.groove.round);
+    now_c('}');
+#endif
     now_num("beat", seen.playing ? seen.step % 16u / 4u + 1u : 0u);          /* 1..4 of the bar the music is in; 0: there is no beat */
     now_num("led", led);
     for (k = 0; k < NWHO; k++)

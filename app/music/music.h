@@ -96,6 +96,23 @@ typedef struct {
 } perform_t;
 #endif
 
+#if TRIAL_GROOVE
+/* Borrow my groove (groove.h, docs/borrow-my-groove/CONTRACT.md). Over the music, never in it, as the room is: none of this is in a phrase_t */
+enum { GRV_OFF, GRV_LISTEN, GRV_ANSWER };        /* LISTEN: it is your turn, for as long as you like. ANSWER: one pet plays its own notes on the steps you tapped */
+#define GRV_LEAST 3u                     /* taps: two are a gap, three are a rhythm */
+#define GRV_REST 2u                      /* steps left free before a bar line, and that bar line is the band's */
+#define GRV_BARS 8u                      /* how long the answer stays. Nobody has listened to this number */
+#define GRV_MOST 10u                     /* onsets in a bar before a run of them is thinned to every other step */
+enum { GRV_LOW = 1, GRV_TUNE };          /* who answers: whoever has the low pattern, or whoever has the tune */
+typedef struct {
+    uint8_t state, way, len, n;          /* GRV_*; GRV_LOW or GRV_TUNE; the rhythm's steps, 16 or 32; how many of them sound */
+    uint32_t taps, last;                 /* what you tapped in the last two bars, a bit a step (step % 32); the step of the latest */
+    uint32_t on, strong;                 /* the rhythm that is answered, a bit a step from its bar line; which of those are leaned on */
+    uint32_t from;                       /* the bar line the answer began on, a step */
+    uint16_t heard, round;               /* taps taken since it was asked for; answers begun. For whoever shows it */
+} groove_t;
+#endif
+
 typedef struct {
     passes_t *log;                       /* 0: nobody writes it down */
     uint32_t now, step;                  /* ticks since the start; the next step to think about */
@@ -140,6 +157,9 @@ typedef struct {
     uint8_t nev;
 #if TRIAL_PERFORM
     perform_t perf;
+#endif
+#if TRIAL_GROOVE
+    groove_t groove;
 #endif
 } music_t;
 
@@ -193,4 +213,7 @@ void music_end(music_t *m, uint32_t on);         /* 1: end on the next bar line 
 void music_halt(music_t *m);                     /* it is being stopped by hand: nothing of the room or the ending is left, and nothing that was still to sound */
 int music_plays(const music_t *m, uint32_t who); /* awake, and not waiting for the room */
 int32_t music_perform_wrong(void);               /* the first row of perform.h's table that makes no sense, or -1 */
+#endif
+#if TRIAL_GROOVE
+void music_groove(music_t *m, uint32_t way);     /* GRV_LOW or GRV_TUNE: listen for a rhythm, and that one answers it. 0: leave, and nothing of it is left */
 #endif
