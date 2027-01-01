@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Keeping the sound: the last two minutes of what the browser's Zoomies played, and a WAV of them. It listens beside the instrument and is in nobody's way: if any
-// of this fails, the music goes on. Nothing here starts by itself, is written anywhere, or leaves the page. (docs/keep-the-sound/README.md)
+// of this fails, the music goes on. Nothing here starts by itself, is written anywhere, or leaves the page. (docs/contracts/browser.md)
 export const SECONDS = 120;
 const BLOCK = 4096, BUFFERS = 64;                        // frames in one, and how many go round: a megabyte, or six seconds of a page too busy to listen
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Borrow my groove (docs/borrow-my-groove/CONTRACT.md): PAWS ON's fourth face, on in the ordinary build (app/trial.h's TRIAL_GROOVE is 1: whoever has the tune answers).
+"""Borrow my groove (docs/contracts/performance.md): PAWS ON's fourth face, on in the ordinary build (app/trial.h's TRIAL_GROOVE is 1: whoever has the tune answers).
 The audition's build (2) has the low pattern's way as well. Five questions:
     does the music do what it says                          tests/groove_test.c at 2, the real play.h and sound.c and every MIDI message they send; and its `one` at 1:
                                                             the ordinary build has the tune's way and no other, whatever it is asked

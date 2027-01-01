@@ -297,7 +297,7 @@ try {
   check("the card is gone", await t.run(`document.getElementById("recipe-card").hidden`));
   await t.sound(`${root}site/examples/calm.zoomies`);
   check("a creation chosen as a sound: not opened, and it says what it is", /whole creation/.test(await t.text("recipe-wrong")) && await t.run(`document.getElementById("recipe-card").hidden`), await t.text("recipe-wrong"));
-  // ---- only the sound (docs/explore/CONTRACT.md), and a sound to come back to (docs/explore/REFERENCE.md), with an FM-1 that says it takes a sound note
+  // ---- only the sound (docs/contracts/sound-only.md), and a sound to come back to (docs/contracts/sound-only.md), with an FM-1 that says it takes a sound note
   const tweak = (f, k, to) => { const n = Uint8Array.from(f); n[214 + k] = to; const sum = crc32(n.slice(0, -4)); n.set([sum & 255, sum >> 8 & 255, sum >> 16 & 255, sum >>> 24], n.length - 4); return n; };
   const fmKnobs = () => t.run(`[...fm.files[0].slice(214, 242)]`), wood = JSON.parse(readFileSync(WOOD, "utf8")).knobs, doSays = () => t.run(`document.getElementById("recipe-do").textContent`);
   t = await page();
@@ -527,7 +527,7 @@ try {
   await shelfed("warm-wood");
   check("no clips at all: the card is as it was, without them", await t.run(`document.getElementById("recipe-clips").hidden && !document.getElementById("recipe-card").hidden`) && /Meant to be/.test(await t.text("recipe-about")));
 
-  // an example that shows one thing (docs/explore/EXAMPLES.md): words only. Opening its card plays nothing, sends nothing and starts nothing
+  // an example that shows one thing (docs/contracts/sound-only.md): words only. Opening its card plays nothing, sends nothing and starts nothing
   await t.run(`window.before = { made, played: played.length, sent: performance.getEntriesByType("resource").length }`);
   await shelfed("creep-in");
   check("an example that shows one thing is marked so on its button, and the two that were listened to are not", await t.run(`[...document.querySelectorAll("#recipe-shelf button")].filter((b) => b.textContent.endsWith(", shows one thing)")).map((b) => b.dataset.sound).join()`) === "creep-in.zoomies-sound,slow-sway.zoomies-sound,bare-floor.zoomies-sound");

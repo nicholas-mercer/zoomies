@@ -21,7 +21,7 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_bpm(void) { r
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_engine(void) { return SAVE_ENGINE; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_song(void) { return look.ph.caught && look.ph.song && !look.ph.held; }
 
-/* A sound recipe (site/js/recipe.js, docs/character-and-performance/RECIPES.md): the sound's knobs of the creation that was looked at, which are all of them before the
+/* A sound recipe (site/js/recipe.js, docs/contracts/sound-only.md): the sound's knobs of the creation that was looked at, which are all of them before the
  * mischief, and the same creation with other numbers on those knobs. Nothing but those bytes and the check sum differs in what comes back: the notes, the seed, who has learned
  * what, the tempo and the key are the creation's, and a recipe has none. This is the website's; an FM-1 only ever gets a whole creation, as it always did */
 #define LOOK_KNOBS ((uint32_t)P_TANGLE)
@@ -88,7 +88,7 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_is_sound(uint
 }
 
 /* ---------------------------------------------------------------------------------------- how it is, for a page to show ---
- * The website's other view of the instrument (site/js/easy.js, docs/browser-instrument/CONTRACT.md) plays it through the keys, buttons and knobs it has, and shows
+ * The website's other view of the instrument (site/js/easy.js, docs/contracts/browser.md) plays it through the keys, buttons and knobs it has, and shows
  * what it is doing from here: never from what the page itself remembers having pressed. So a press on the panel, a controller or a clock can't leave the page
  * wrong. Both are text (JSON), read by the page's side of the emulator (app/web/emu/app_worklet.js) a few times a second and passed on only when it differs.
  * Nothing here changes anything: every line reads what app.c already has, and says it the way the screen says it. */
@@ -228,7 +228,7 @@ __attribute__((used, visibility("default"))) const char *zoomies_now(void)
     now_num("lands", !seen.playing ? 0u : seen.perf.end == END_ARMED && seen.perf.end_step > seen.step ? (seen.perf.end_step - seen.step + 3u) / 4u
             : seen.perf.room == ROOM_BACK && seen.perf.back > seen.step ? (seen.perf.back - seen.step + 3u) / 4u : 0u);
 #endif
-#if TRIAL_GROOVE                          /* (docs/borrow-my-groove/CONTRACT.md: what the big controls and the audition page show of it) */
+#if TRIAL_GROOVE                          /* (docs/contracts/performance.md: what the big controls and the audition page show of it) */
     now_key("groove");
     now_c('{');
     now_num("state", seen.groove.state);                 /* GRV_*: 0 off, 1 it is your turn, 2 one of them answers */

@@ -6,7 +6,7 @@
  *   the boxes   "ZBOX", version, 16, u16 CREATION_BYTES, then for each box a byte (1: something in it) and a creation. An empty one is all zeros
  *   your place  "ZSET", version, starts asleep, u16 tried, moods off, engine, 0 0, a creation
  *   a sound note "ZSND", 1, engine, u16 36, place, flags, 0 0, u32 CRC-32 of the sound it is to replace, the SOUND_KNOBS sound knobs, CRC-32 of all before it.
- *               Never kept anywhere: a computer's request to change the sound of what is playing and nothing else (docs/explore/CONTRACT.md)
+ *               Never kept anywhere: a computer's request to change the sound of what is playing and nothing else (docs/contracts/sound-only.md)
  *
  * Flash keeps the last two, each in two copies with a CRC-32 of the platform's (base/device/storage.c). Everything read is checked whole, bounds too,
  * before any of it is used, and what is not ours to read is called what it is: from an older Zoomies, from a later one, damaged, or not ours at all.
@@ -52,7 +52,7 @@ uint32_t place_write(const creation_t *c, const prefs_t *pr, uint8_t *to);
 int place_read(const uint8_t *from, uint32_t n, creation_t *c, prefs_t *pr);
 uint32_t save_crc(const uint8_t *p, uint32_t n);         /* zlib's CRC-32 */
 
-/* Only the sound (docs/explore/CONTRACT.md). The knobs before the mischief are the sound's, and a note has those and no others */
+/* Only the sound (docs/contracts/sound-only.md). The knobs before the mischief are the sound's, and a note has those and no others */
 #define SOUND_KNOBS ((uint32_t)P_TANGLE)
 #define SOUND_VERSION 1u
 #define SOUND_BYTES (16u + SOUND_KNOBS + 4u)

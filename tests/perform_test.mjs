@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The audition page of the room and the ending (tools/perform/audition.py, docs/little-performance/README.md), in a throwaway, muted Chrome: its panel pressed with a mouse,
+// The audition page of the room and the ending (tools/perform/audition.py, docs/contracts/performance.md), in a throwaway, muted Chrome: its panel pressed with a mouse,
 // with keys and with a finger, each by itself, and held against what the experimental instrument in the frame then sends over MIDI; an ending kept as sound; and the blind pairs.
 // A made-up finger in a desktop Chrome is not a phone, and none of this is a screen reader or an FM-1.
 //   python3 tools/perform/audition.py --build && node tests/perform_test.mjs        (Node 22 and Chrome; CHROME=/path/to/it)

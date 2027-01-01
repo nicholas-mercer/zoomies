@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""One loudspeaker (docs/trust-and-share/MONO.md). Three questions, and none of them is about taste:
+"""One loudspeaker (docs/contracts/sound.md). Three questions, and none of them is about taste:
     does the check see cancellation, and leave a wide sound alone      tools/mono/ears.py on sound made for it
     are any chords gone when left and right are added                  only where that is known and written down: RUST CLAWS and TOY BOX. A third place would be news
     is what was changed for RUST CLAWS only that                       its chords are kept, its notes are the same, and every other place is the same to the sample
@@ -77,7 +77,7 @@ def main():
         check("every place's chords are heard with two ears", "silent" not in said.values(), said)
         gone = {p for p, s in said.items() if s == "gone"}
         check(f"added into one loudspeaker, the chords are gone in {' and '.join(sorted(KNOWN))}, as is written down, and in no other place", gone == KNOWN,
-              f"{sorted(gone)}. If a place was mended, or made this way on purpose, say so in docs/trust-and-share/MONO.md and in KNOWN here")
+              f"{sorted(gone)}. If a place was mended, or made this way on purpose, say so in docs/contracts/sound.md and in KNOWN here")
         n = crossed.result()
         check(f"in 1.10.0-beta1's RUST CLAWS with SWIRL a third of the way up, which crosses the two sides, some of the chords were back: {n['mono loss dB']} dB lost", ears.verdict(n) == "kept", n)
         n, w = now[RUST], was.result()

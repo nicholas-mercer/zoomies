@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* What the band does with something tapped, written down: probe VIBE SEED BARS [taps=TICK:KEY[:VEL],...] [arm=TICK:WAY,...] [song=1] [zoom=N] [bed=BITS] [visit=1]
- * (docs/borrow-my-groove/README.md). Only the music, as tools/listen/events.c has it: no sound, no app. Ticks are from the start, 24 a sixteenth, 384 a bar, and a tap may be
+ * (docs/contracts/performance.md). Only the music: no sound, no app. Ticks are from the start, 24 a sixteenth, 384 a bar, and a tap may be
  * anywhere between two steps, as a hand is. arm=: only with -DTRIAL_GROOVE=1, WAY 1 (the low pattern answers) or 2 (the tune does), 0 leaves (groove.h).
  *
  *   n TICK KIND NOTE VEL LEN    a note: KIND 0 tune, 1 sparkles, 2 bass, 3 chord, 4 yarn (a ball's length: your key, its bounces, what hangs, Pancake's answer)

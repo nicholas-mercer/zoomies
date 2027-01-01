@@ -33,13 +33,13 @@ The top line always says which it is, whether it's being recorded, and how old t
 - **Highest load** and **late** count since the FM-1 was switched on. **New late** is only what came while you watched, and never across a gap or a restart.
 - **Commit:** a measuring build says its own. For a release it is worked out from the version, and marked likely. For any other build it isn't known, and says so.
 
-What each number means: `?` in the Workbench, or [the long version](../performance/README.md#what-the-numbers-mean).
+What each number means: `?` in the Workbench, or [the long version](../TESTING.md#what-the-numbers-mean).
 
 ## Session
 
 ![A recording with its steps](img/session.svg)
 
-A name, with steps or without, **Start recording**. The steps are those of [the first session](../performance/README.md#the-first-session), one at a time. You do them; the Workbench only shows them and writes down when each was done or skipped.
+A name, with steps or without, **Start recording**. The steps are those of [the first session](../TESTING.md#does-an-fm-1-keep-up), one at a time. You do them; the Workbench only shows them and writes down when each was done or skipped.
 
 | Key | |
 | --- | --- |
@@ -78,7 +78,7 @@ One pet's notes, to another synth on the same computer. Choose whose, choose whe
 
 ![Sending one pet to another synth. Made up, like all of these](img/gear-on.svg)
 
-It starts only by that button: not by itself at the start, not after a cable was out. When it stops, each note that is on over there gets its end, as long as there is a cable to send it through. [From the first cable to a hanging note](../design-by-playing/EXTERNAL.md), with a MicroFreak as the example.
+It starts only by that button: not by itself at the start, not after a cable was out. When it stops, each note that is on over there gets its end, as long as there is a cable to send it through. [From the first cable to a hanging note](../OTHER-INSTRUMENTS.md), with a MicroFreak as the example.
 
 It needs a real FM-1. No check can start while it sends, because that would disturb the timing.
 
@@ -120,7 +120,7 @@ Worth writing down: the version, what `4` sounded like, and anything that needed
 | macOS 26, Apple's MIDI, a pretend FM-1 that plays and a **pretend** synth | Sending, stopping, either port gone and back, the Workbench killed, a MIDI file. **No real synth yet** |
 | macOS 26, the simulator and the demo, 60x18 to 140x50 | All of it |
 | Ubuntu, in GitHub's checks | The demo and the simulator. No MIDI port there |
-| **A real FM-1** | The owner reported on 31 December 2026 that it works fine there. No recording or details came with that, so whether the readings can be heard, and how a pulled cable goes, are still open |
+| **A real FM-1** | Used with one, and it works there. How it behaves when the cable is pulled in the middle of a recording hasn't been written down |
 | Real MIDI on Linux; Windows | Not tried. The launcher is a shell script, so Windows would need WSL |
 | Screen readers | Not tried, so nothing is promised. Nothing is said by colour alone, `NO_COLOR` works, and `--plain` keeps to simple marks |
 

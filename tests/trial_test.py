@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The experiments of app/trial.h (docs/character-and-performance/README.md). Four questions:
+"""The experiments of app/trial.h (docs/contracts/places.md). Four questions:
     is the ordinary build still 1.9.0-beta1's instrument     tools/lab/steady.py: the whole simulator, every sample and MIDI message. Needs the tag (without it, it says so)
     is a trial the ordinary one wherever it isn't used       with nothing in time, or nothing held; and every place but the three that have a candidate sound
     are CHOP and SNAG safe, and do they give the band back   tests/punch_test.c

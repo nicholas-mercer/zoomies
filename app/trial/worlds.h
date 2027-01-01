@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The sounds three places have since 1.10.0-beta1, in place of the ones in app/vibes.h (TRIAL_WORLDS, app/trial.h; at 0 they have those again). Each is the place's own row of
- * app/vibes.h with a few numbers changed: those are named beside it, and tools/trial/worlds.py prints them from the two rows themselves, so the list can't drift from the code.
+ * app/vibes.h with a few numbers changed: those are named beside it.
  * Tempo, key, mood, swing, zoom and all 32 knobs are the place's own, so a kept creation's numbers mean what they meant, and no tune is different: worlds.h isn't touched.
- * What each is after, what was measured and what nobody has heard: docs/character-and-performance/WORLDS.md. Whoever wrote these can't hear them. */
+ * What each is after and what was measured: docs/contracts/places.md. */
 #pragma once
 #define TRIAL_BIG_ROOM 1
 #define TRIAL_3AM 2
 #define TRIAL_SOFA 4
-#define TRIAL_RUST_MONO 8                /* chosen by the owner after listening, and in the ordinary build since: docs/trust-and-share/MONO.md. In 1.10.1-beta1 */
+#define TRIAL_RUST_MONO 8                /* chosen by ear, and in the ordinary build since: docs/contracts/sound.md. In 1.10.1-beta1 */
 
 static const profile_t CANDIDATE[] = {
     /* BIG ROOM: the chords are the glow. They open further when struck and close again, sit wider, and the line ends where its note ends, so the pump and the echoes have

@@ -206,7 +206,7 @@ int file_read(const uint8_t *from, uint32_t n, creation_t *c)
 }
 
 /* A sound note. Everything in it is checked before any of it is believed, as with a creation: one byte wrong and it is none of it */
-_Static_assert(SOUND_KNOBS == 28u && SOUND_BYTES == 48u, "docs/explore/CONTRACT.md has the bytes written out");
+_Static_assert(SOUND_KNOBS == 28u && SOUND_BYTES == 48u, "docs/contracts/sound-only.md has the bytes written out");
 int sound_is(const uint8_t *from, uint32_t n) { return tag_of(from, n) == TAG_SOUND; }
 uint32_t sound_sum(const uint8_t *p) { return save_crc(p, SOUND_KNOBS); }
 

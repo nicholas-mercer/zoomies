@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Where the time goes, in a measuring build only (tools/measuring_build.py, docs/implementation/FM1-MEASURING.md). In every other build
+/* Where the time goes, in a measuring build only (tools/measuring_build.py, docs/TESTING.md). In every other build
  * all of this is nothing: not a byte and not a cycle. Written in the audio interrupt, read by the main loop. */
 #pragma once
 #define ZOOMIES_MEASURE 0

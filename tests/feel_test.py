@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""How WIGGLE and TOUCH answer a hand: app/sound/feel.h (docs/movement-and-touch/README.md). Four questions:
+"""How WIGGLE and TOUCH answer a hand: app/sound/feel.h (docs/contracts/sound.md). Four questions:
     is the ordinary instrument the one chosen       both are 2 in app/, nothing asks for anything else; and with both at 0 no word of either is left
     does each kind do what it says                  tests/feel_test.c
     can the music or a save notice                  the code of both is the same to the byte with and without; the same creation read over USB; and written to the other kind and back

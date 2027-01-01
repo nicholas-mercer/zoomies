@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """An FM-1 package, a simulator or a browser version with the experiments of app/trial.h in it, for playing them against the ordinary one. A copy of app/ is changed, never
-app/ itself, and what comes of it says what it is and can't be taken for a release (docs/character-and-performance/README.md).
+app/ itself, and what comes of it says what it is and can't be taken for a release (docs/contracts/places.md).
 
     python3 tools/trial/build.py finalist               app/build/trial/fm1/zoomies-trial-finalist.fwsc (needs what ./build.sh needs): the three candidate worlds, CHOP and SNAG
     python3 tools/trial/build.py worlds                 only the three candidate worlds
     python3 tools/trial/build.py punch                  only CHOP and SNAG
-    python3 tools/trial/build.py mono                   the ordinary build, and RUST CLAWS' chords kept on one loudspeaker: an experiment (docs/trust-and-share/MONO.md)
-    python3 tools/trial/build.py perform                the ordinary build, and the room and the ending (TRIAL_PERFORM 1): an experiment (docs/little-performance/README.md)
-    python3 tools/trial/build.py groove                 the ordinary build, and the audition's second way, where the low pattern answers (TRIAL_GROOVE 2): an experiment (docs/borrow-my-groove/README.md)
-    python3 tools/trial/build.py finalist --measuring   the same, timing itself (docs/implementation/FM1-MEASURING.md): zoomies-trial-finalist-measuring.fwsc
+    python3 tools/trial/build.py mono                   the ordinary build, and RUST CLAWS' chords kept on one loudspeaker: an experiment (docs/contracts/sound.md)
+    python3 tools/trial/build.py perform                the ordinary build, and the room and the ending (TRIAL_PERFORM 1): an experiment (docs/contracts/performance.md)
+    python3 tools/trial/build.py groove                 the ordinary build, and the audition's second way, where the low pattern answers (TRIAL_GROOVE 2): an experiment (docs/contracts/performance.md)
+    python3 tools/trial/build.py finalist --measuring   the same, timing itself (docs/TESTING.md): zoomies-trial-finalist-measuring.fwsc
     python3 tools/trial/build.py finalist --host | --web   the simulator; the browser version
     python3 tools/trial/build.py 2 0                    TRIAL_WORLDS 2 (only 3 AM) and TRIAL_PUNCH 0, or any other two
 

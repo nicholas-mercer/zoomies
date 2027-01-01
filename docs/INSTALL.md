@@ -1,15 +1,14 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The twentieth beta is out: [v1.13.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
-Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
+**The newest is [v1.13.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1).** [Install it from the website](https://ifitfitsitsits.cc/install/).
 <!-- /no installer -->
 
 Here's how it works, what to back up, and how to get back to the firmware you have now.
 
 ## What you need
 
-- **An M-VAVE FM-1.** There are two memory chips around, 856014 and B36014. The build is made for both, and the release notes will say which have been tested.
+- **An M-VAVE FM-1.** There are two memory chips around, 856014 and B36014. The build is made for both. It has been played on 856014; [B36014 hasn't been verified yet](SUPPORT.md#on-an-fm-1).
 - **Chrome or Edge on a computer.** The installer uses MIDI to talk to the FM-1, and not every browser supports that.
 - **A USB cable that carries data,** plugged straight into the computer rather than a hub.
 - **A charged battery** and about ten minutes when you won't need to unplug anything.
@@ -21,8 +20,8 @@ Installing replaces the firmware on your FM-1. It can also overwrite sounds and 
 1. **Get a copy of your current firmware.** M-VAVE's own is on [their download page](https://www.m-vave.com/download). For anything else, get the installer
    or package from whoever makes it.
 2. **Back up your sounds and songs** using that firmware's own tool, if it has one. Open the backup and check your work is really in there.
-3. **Updating Zoomies?** Save the FM-1's boxes first. On the Play page, under "Working with", choose **An FM-1 over USB** and press Connect. Then press "Save every box", and check that it says "on your FM-1". Count the files against the boxes on your SAVE screen: up to 1.7.1-beta1, a damaged box looks like an empty one.
-   Without that step you'd be saving the boxes in your browser. [Backing up and putting back](MANUAL.md#back-up-your-boxes). **Coming from 1.3.0-beta1 or older, the sixteen boxes are emptied, once,** and the new version can't open those tunes.
+3. **Updating Zoomies?** Save the FM-1's boxes first. On the Play page, under "Working with", choose **An FM-1 over USB** and press Connect. Then press "Save every box", and check that it says "on your FM-1". Count the files against the boxes on your SAVE screen.
+   Without that step you'd be saving the boxes in your browser. [Backing up and putting back](MANUAL.md#back-up-your-boxes).
 
 > **You need both kinds of backup.** A zip of your boxes holds your creations, but can't bring back a firmware. A firmware package does the opposite.
 
@@ -65,4 +64,5 @@ Save your boxes first, because another firmware may overwrite them.
 - **It installed but won't start.** Switch it off and on again. If it still won't start, switch it on with REC held. That's the chip's own update mode, and a Mac or Linux
   computer can restore M-VAVE's firmware through it. (Don't hold OCT- and OCT+ instead, as you would on some other firmware. In Zoomies that opens the panel's calibration.) You'll need to be comfortable with a terminal: [recovering an FM-1 that won't start](https://github.com/hugelton/felucca-bsp/tree/main/tools). It saves
   a copy of the whole memory before it writes anything.
+- **Something else?** [Help, and what to know](SUPPORT.md).
 - **It crashed while playing.** Leave it switched on, connect it, and press "Read the crash report" at the bottom of the installer page.

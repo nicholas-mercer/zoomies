@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""What the baseline, the evaluation and the listening page share: the rhythms, the places, the probe (docs/borrow-my-groove/README.md).
+"""What the baseline, the evaluation and the listening page share: the rhythms, the places, the probe (docs/contracts/performance.md).
 
 Every rhythm here was made up for this: steps of a sixteenth from where the hand begins, a white key each. None is from a record, a book or a collection."""
 import os

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* How WIGGLE and TOUCH answer a hand: docs/movement-and-touch/README.md. The owner chose 2 and 2 by ear, on 31 December 2026: every ordinary build and every release has
+/* How WIGGLE and TOUCH answer a hand: docs/contracts/sound.md. 2 and 2 were chosen by ear, on 31 December 2026: every ordinary build and every release has
  * them. With both at 0 not a line of this is in it, and the sound is 1.8.2-beta1's, to the last bit (tests/feel_test.py): for comparing.
  *
  *   FEEL_MOVE   1  WHERE glides from one thing to the next. A wiggle of the brightness finds room below when there is none above. The first half of AMOUNT is heard on the pitch

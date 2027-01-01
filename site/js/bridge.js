@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// One instrument, and one way for the page around it to play it and to know how it is (docs/browser-instrument/CONTRACT.md). The instrument is the one in the
+// One instrument, and one way for the page around it to play it and to know how it is (docs/contracts/browser.md). The instrument is the one in the
 // Play page's frame, and no other is ever made here. Whatever is pressed through this goes in where the panel's own keys and buttons go (app/web/emu/app_worklet.js
 // puts the two together), and what this says of the instrument is what the instrument said of itself a moment ago (app/web.c, zoomies_now): nothing here remembers
 // "caught", "playing" or "the room is on" by itself, so a press on the panel, a controller or a clock can't leave it wrong.

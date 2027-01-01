@@ -4,8 +4,7 @@
 # after X0X's (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 #
 # A version tag builds, signs and checks a release, and leaves it a DRAFT. Nobody sees it until a person publishes it, after
-# the go or no-go list in docs/PUBLISHING.md. It cannot get that far yet: --release refuses while app/fm1.toml has no
-# install page, and signing needs the repository to be public.
+# playing that very package on an FM-1 (docs/RELEASING.md).
 name: Build and attest firmware
 
 on:

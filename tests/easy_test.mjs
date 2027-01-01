@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Play page's big controls (site/js/easy.js, docs/browser-instrument/), pressed in a throwaway, muted Chrome. What it holds them to: there is one instrument
+// The Play page's big controls (site/js/easy.js, docs/contracts/browser.md), pressed in a throwaway, muted Chrome. What it holds them to: there is one instrument
 // and changing the view makes no other; what the view shows is what the instrument says, whoever pressed; a press that can't be let go of where it was made is
 // let go of; and it plays the Zoomies on the page and never an FM-1 (one made up in the page, tests/fake_fm1.mjs: no MIDI port of this computer is opened).
 // Touch here is Chrome's own made-up touch, which is not a finger on a phone.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # The website with a published release's installer in it, to look at: unzip the artifact. Only when a person starts it. It publishes nothing:
-# Vercel is the one place the website goes up from (docs/VERCEL-LAUNCH.md).
+# Vercel is the one place the website goes up from (docs/RELEASING.md).
 name: Try the website with a release
 on:
   workflow_dispatch:

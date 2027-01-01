@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Two more for a hand on PAWS ON, in time (TRIAL_PUNCH, app/trial.h; in the ordinary build since 1.10.0-beta1, and at 0 not a line of it). A part of sound.c, after timed.h. What each promises, and what nobody has
- * heard yet: docs/character-and-performance/PUNCH.md. In time's other two keep their keys; these have BLOOM's and PUMP's there, and FX brings those back as it always did.
+ * heard yet: docs/contracts/performance.md. In time's other two keep their keys; these have BLOOM's and PUMP's there, and FX brings those back as it always did.
  *
  *   CHOP  for BLOOM  the tune, the sparkles and the chords are cut to pieces on the music's own grid, and the echoes and the room ring on through the gaps. G's low end is
  *                    never cut. Keys 1 to 4: eighths, not all the way; eighths; sixteenths; thirty-seconds

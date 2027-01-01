@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* A tune to listen to or to count: a seed in a vibe, as app.c would have it. Only for this computer.
- * -DBASELINE: the same, for the build before this engine (26194ca, 1.3.0-beta1 as released), compiled in a checkout of its own: tools/listen/make.sh. So both are
+ * -DBASELINE: the same, for the build before this engine (26194ca, 1.3.0-beta1 as released), compiled in a checkout of its own. So both are
  * played by the same program and written down in the same way. */
 #pragma once
 #include <stdio.h>

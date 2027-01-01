@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""What one loudspeaker has of a stereo clip, if it adds left and right. Nothing to install: tests/mono_test.py uses this as it is. docs/trust-and-share/MONO.md
+"""What one loudspeaker has of a stereo clip, if it adds left and right. Nothing to install: tests/mono_test.py uses this as it is. docs/contracts/sound.md
 
 The fold-down here is one and is written down: mono = (left + right) / 2, sample by sample, and nothing after it. That is what a browser does when it plays two channels
 into one (Web Audio's "speakers" down-mix) and what many phones and one-speaker boxes do. It is NOT known to be what an FM-1's own loudspeaker does: the

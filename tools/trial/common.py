@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """What the tools here share: the renderer of tools/listen built from this app/ with the numbers of app/trial.h in it, a phrase that is the same in every place, and what can be
-measured of a clip. docs/character-and-performance/README.md"""
+measured of a clip. docs/contracts/places.md"""
 import hashlib
 import os
 import subprocess

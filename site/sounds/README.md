@@ -1,10 +1,10 @@
 # Sounds to try
 
-Sound recipes the Play page offers under "Just the sound". What a recipe is: [docs/character-and-performance/RECIPES.md](../../docs/character-and-performance/RECIPES.md).
+Sound recipes the Play page offers under "Just the sound". What a recipe is: [docs/contracts/sound-only.md](../../docs/contracts/sound-only.md).
 
-The first two here are sketches made from numbers by `site/make_sounds.mjs`. The owner listened to their clips afterwards and kept them, so they are marked
-`"listened": true` with who and to what; a third was listened to and taken off. Kept is not the same as recommended, and the page doesn't say it is. Three more each move a knob or two to show what it does, and nobody has listened to those:
-[docs/explore/EXAMPLES.md](../../docs/explore/EXAMPLES.md). What the card shows and how the clips in `previews/` are made: [docs/trust-and-share/RECIPES.md](../../docs/trust-and-share/RECIPES.md).
+The first two here are sketches made from numbers by `site/make_sounds.mjs`, listened to and kept, so they are marked `"listened": true` with who heard them and what they
+heard. Kept is not the same as recommended, and the page doesn't say it is. Three more each move a knob or two to show what it does; those haven't been
+listened to, and their cards say so. What the card shows and how the clips in `previews/` are made: [docs/contracts/sound-only.md](../../docs/contracts/sound-only.md).
 
 ## Adding one
 

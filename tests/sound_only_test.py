@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Only the sound (docs/explore/CONTRACT.md), in the simulator, through base/tools/fm1_companion.py. A sound note changes the 28 sound knobs of what is playing
+"""Only the sound (docs/contracts/sound-only.md), in the simulator, through base/tools/fm1_companion.py. A sound note changes the 28 sound knobs of what is playing
 and nothing else: not the tune, not whose notes are whose, not a hand on PAWS ON, not whether it plays; a note with anything wrong in it changes nothing at all;
 HOME takes back the sound and only the sound. And first, what the old way (the whole creation again) loses, measured, so that the difference is on record.
 
@@ -53,7 +53,7 @@ for f in (ROOT / "base").rglob("*.h"):
 
 
 def note(world, base, knobs, flags=0, version=1, engine=3, spare=0, seal=True):
-    """docs/explore/CONTRACT.md's table. base: the 28 knobs it is to replace"""
+    """docs/contracts/sound-only.md's table. base: the 28 knobs it is to replace"""
     body = b"ZSND" + bytes([version, engine]) + struct.pack("<H", 8 + len(knobs)) + bytes([world, flags]) + struct.pack("<HI", spare, zlib.crc32(bytes(base))) + bytes(knobs)
     return body + struct.pack("<I", zlib.crc32(body) if seal else 0)
 
@@ -168,7 +168,7 @@ def main():
     a = Zoomies("a")
     h = a.c.hello()
     check("it says it takes a sound by itself (sound=1 among its tags)", h["extras"].get("sound") == "1", h["extras"])
-    check("and that PAWS ON has its fourth face, YOUR GROOVE, with the tune's answer and no other (groove=1: docs/borrow-my-groove/CONTRACT.md)", h["extras"].get("groove") == "1", h["extras"])
+    check("and that PAWS ON has its fourth face, YOUR GROOVE, with the tune's answer and no other (groove=1: docs/contracts/performance.md)", h["extras"].get("groove") == "1", h["extras"])
     check("and still has seventeen files, as every page and tool expects", len(a.c.files()) == 17)
     tune(a)
     was, before = a.music(), a.playing()

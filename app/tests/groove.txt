@@ -1,5 +1,5 @@
 # YOUR GROOVE, the fourth face of PAWS ON: every white key is a tap, three or more and a rest are a rhythm, and whoever has the tune plays it back for eight bars.
-# It is on for as long as the face is up. docs/borrow-my-groove/CONTRACT.md (the music's side of it: tests/groove_test.c)
+# It is on for as long as the face is up. docs/contracts/performance.md (the music's side of it: tests/groove_test.c)
 wait 3000
 expect playing 1
 expect groove 0

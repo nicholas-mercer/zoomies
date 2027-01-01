@@ -278,13 +278,13 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   await a.z.play({ bytes: put.bytes, name: put.becomes });
   const now = await a.z.playing(), differ = [...still(now.bytes)].flatMap((b, i) => (b !== still(was.bytes)[i] ? [i] : []));
   check("the old way (a whole creation again), still there for an older Zoomies: those knobs, and not a note, a length, the seed, the tempo or the key", now.ok && differ.length === n && differ.every((i) => at.includes(i)) && JSON.stringify((await soundOf(now)).knobs) === JSON.stringify(moved.knobs), differ.join(" "));
-  // HOME takes it back, as the card promises: the sound and the name it had. (What it can't bring back is which notes were your own: docs/trust-and-share/RECIPES.md)
+  // HOME takes it back, as the card promises: the sound and the name it had. (What it can't bring back is which notes were your own: docs/contracts/sound-only.md)
   a.hold("HOME", 700);
   const undone = await a.z.playing();
   check("hold HOME after a sound was put on: the old sound is back, under its old name, with the same tune", BUTTONS.includes("B_HOME") && undone.ok && undone.name === was.name && undone.name !== now.name
     && String(still(undone.bytes)) === String(still(was.bytes)), `${undone.name}, was ${was.name}, with the sound ${now.name}`);
   await a.z.play({ bytes: put.bytes, name: put.becomes });  // (and on again, for what follows)
-  { // only the sound (docs/explore/CONTRACT.md): a sound note, made by the instrument's own code in the page, to the simulator over the real protocol. (Rings, yarn, a
+  { // only the sound (docs/contracts/sound-only.md): a sound note, made by the instrument's own code in the page, to the simulator over the real protocol. (Rings, yarn, a
     // hand on PAWS ON and the MIDI that goes out are tests/sound_only_test.py's: this is the page's half)
     const w = await a.z.playing(), mine = await soundOf(w), other = { ...mine, knobs: mine.knobs.map((v) => (v >= 50 ? v - 9 : v + 9)) }, p = await putOn(w, other);
     check("a Zoomies of this build says it takes a sound by itself", await a.z.canSound() === true);
@@ -353,7 +353,7 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   check("a whole creation opened instead brings its own notes and its own place", gone.vibe !== was.vibe && still(gone.bytes).filter((b, i) => b !== still(was.bytes)[i]).length > 28);
   const shelf = JSON.parse(readFileSync(`${site}/sounds/shelf.json`));
   const sketches = await Promise.all(shelf.map((s) => readSound(read(`${site}/sounds/${s.file}`))));
-  // two were listened to and kept; three are examples that show one thing (docs/explore/EXAMPLES.md), and nobody has listened to those
+  // two were listened to and kept; three are examples that show one thing (docs/contracts/sound-only.md), and nobody has listened to those
   const kept2 = shelf.filter((s) => s.listened === true), shown = shelf.filter((s) => s.listened !== true), fitsOf = async (s) => (await Promise.all(ours.map((o) => putOn(o, s.sound)))).filter((p) => p.ok && !p.same).length;
   check("the sketches on the shelf open, the two kept ones say they were made by numbers and listened to afterwards, and each fits at least one of the examples", shelf.length === 5 && kept2.length === 2 && sketches.every((s) => s.ok && /made by numbers\./.test(s.sound.notes))
     && sketches.slice(0, 2).every((s) => /Listened to afterwards, and kept/.test(s.sound.notes)) && kept2.every((s) => s.heard && s.licence) && (await Promise.all(sketches.map(fitsOf))).every((k) => k >= 1));

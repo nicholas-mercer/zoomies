@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The measuring build (tools/measuring_build.py) in the simulator: it builds, plays the same creation as the ordinary one, and answers with
-every number docs/implementation/FM1-MEASURING.md asks for. The ordinary build has none of them. The times themselves are this computer's."""
+every number docs/TESTING.md asks for. The ordinary build has none of them. The times themselves are this computer's."""
 import os
 import subprocess
 import sys
@@ -48,7 +48,7 @@ fm1.check("a save is counted, and timed", two["Saving", "Saves"] == one["Saving"
 fm1.check("the simulator has no late blocks, and doesn't make any up", not any(v for (g, _), v in two.items() if g == "Too late, by when"))
 plain.link.close()
 timed.link.close()
-# the trial's (docs/performance/TRIAL.md): the measuring build but for the rub-out, what it calls itself, and one number. The simulator has no flash to rub out, so
+# the trial's (docs/TESTING.md): the measuring build but for the rub-out, what it calls itself, and one number. The simulator has no flash to rub out, so
 # what the bites do is late_test.c's and save_test.c's
 fm1.HOST = ROOT / "app/build/measuring/app-sliced/build/host/zoomies_host"
 trial = fm1.Zoomies("sliced")

@@ -28,7 +28,7 @@ function tidy() {
   }).observe(bar, { childList: true });
   ports.hidden = true;
   byId("speak").after(more);
-  document.querySelector(".turn").textContent = "The panel is wider than your phone. Slide it sideways, or turn your phone for bigger controls.";
+  document.querySelector(".turn").textContent = "The panel is wider than your phone. Slide it sideways by its screen or the grey between the buttons, or turn your phone for bigger controls.";
 }
 try { tidy(); } catch (e) { console.warn("the instrument's page has changed; its tools stay where they are", e); }
 

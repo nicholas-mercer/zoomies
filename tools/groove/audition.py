@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Borrow my groove, to play and to listen to: one page, on this computer only (docs/borrow-my-groove/README.md). An experiment, never a release: nothing here is put up
+"""Borrow my groove, to play and to listen to: one page, on this computer only (docs/contracts/performance.md). An experiment, never a release: nothing here is put up
 anywhere, and site/ has none of it.
 
     python3 tools/groove/audition.py             build it and open the door: http://127.0.0.1:8378/   (Ctrl-C shuts it)
@@ -157,7 +157,7 @@ def page():
     shutil.copy(ROOT / "tools/perform/page/perform.css", OUT / "base.css")      # (the look of the other experiment's page, and a few rules of its own)
     for f in (ROOT / "tools/groove/page").iterdir():
         shutil.copy(f, OUT)
-    shutil.copy(ROOT / "site/js/bridge.js", OUT)         # (the one way a page plays the instrument and knows how it is: docs/browser-instrument/CONTRACT.md)
+    shutil.copy(ROOT / "site/js/bridge.js", OUT)         # (the one way a page plays the instrument and knows how it is: docs/contracts/browser.md)
 
 
 def main():

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The audition page of borrow my groove (tools/groove/audition.py, docs/borrow-my-groove/README.md), in a throwaway, muted Chrome: who answers chosen with a mouse and with
+// The audition page of borrow my groove (tools/groove/audition.py, docs/contracts/performance.md), in a throwaway, muted Chrome: who answers chosen with a mouse and with
 // keys, a rhythm tapped on the pad with a mouse, with Space and with a made-up finger, and held against what the experimental instrument in the frame then sends over MIDI;
 // a tap over the answer; Leave; and the blind clips. A made-up finger in a desktop Chrome is not a phone, and none of this is a screen reader, an FM-1 or anybody listening.
 //   python3 tools/groove/audition.py --build && node tests/groove_test.mjs        (Node 22 and Chrome; CHROME=/path/to/it)

@@ -6,7 +6,7 @@ and the same hands, with the knobs where the place starts and in three other pos
     python3 tools/mono/check.py             numbers, then app/build/mono/index.html to listen to. About half a minute; needs numpy and scipy (tools/lab/requirements.txt)
     python3 tools/mono/check.py --numbers   only the numbers
 
-What "mono" means here, and what it can't say about an FM-1's own speaker: tools/mono/ears.py and docs/trust-and-share/MONO.md. Everything is written as it was rendered:
+What "mono" means here, and what it can't say about an FM-1's own speaker: tools/mono/ears.py and docs/contracts/sound.md. Everything is written as it was rendered:
 nothing is made louder, and the untouched stereo file is beside every fold-down. This never fails a build; tests/mono_test.py does, and only for sound that is gone."""
 import html
 import json

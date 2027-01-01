@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# The website from a bare checkout, as Vercel builds it (vercel.json, docs/VERCEL-LAUNCH.md): -> app/build/site
+# The website from a bare checkout, as Vercel builds it (vercel.json, docs/RELEASING.md): -> app/build/site
 #   bash tools/build_vercel.sh
 # Everything it fetches is pinned: the submodules by this commit; uv, Zig, Pillow and the screen reader by base/tools/toolchain.lock and
 # base/uv.lock, whose hashes are checked before anything is unpacked. It builds the browser version only. The FM-1's installer offers the
@@ -54,7 +54,7 @@ rm -rf app/build/emu app/build/gen app/build/site
 [ -s app/build/emu/reader/espeak/espeak.wasm ] || die "the screen reader is not in the browser version"
 # A words file that is only made here would be gone with the next words: it has to be in the repository
 new=$(git status --porcelain --untracked-files=all -- app/web/words)
-[ -z "$new" ] || die "commit the words files first (app/web/words, docs/PUBLISHING.md): $new"
+[ -z "$new" ] || die "commit the words files first (app/web/words, docs/RELEASING.md): $new"
 python3 tools/get_release.py
 python3 site/build.py
 python3 tests/site_test.py

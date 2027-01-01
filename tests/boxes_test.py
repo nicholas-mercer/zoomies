@@ -183,7 +183,7 @@ def main():
     after, got = played("crc.hold", *hold, "? boxes", "? boxesare", "power", "wait 1000", "? boxes", "? boxesare")
     check("none can be read, and a key held: sixteen boxes again, one of them full", got == [1, READ, 1, READ], got)
 
-    # what nobody can tell, written down so that it isn't claimed (docs/box-integrity/README.md)
+    # what nobody can tell, written down so that it isn't claimed (docs/contracts/saves.md)
     z = of("gone-new")
     check("NOT KNOWN: damaged before the household wrote down that one was packed. It says none found, not none packed", z.get("boxesare") == NONE)
     z.link.close()

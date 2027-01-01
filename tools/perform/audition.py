@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The room and the ending, to play and to listen to: one page, on this computer only (docs/little-performance/README.md). An experiment, never a release: nothing here is
+"""The room and the ending, to play and to listen to: one page, on this computer only (docs/contracts/performance.md). An experiment, never a release: nothing here is
 put up anywhere, and site/ has none of it.
 
     python3 tools/perform/audition.py             build it and open the door: http://127.0.0.1:8377/   (Ctrl-C shuts it)

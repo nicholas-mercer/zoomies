@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Borrow my groove (TRIAL_GROOVE, app/trial.h: an experiment, 0 in the ordinary build, and at 0 not a line of it). A part of music.c, after the room and the ending. What it
- * promises, and what nobody has heard yet: docs/borrow-my-groove/CONTRACT.md.
+/* Borrow my groove (TRIAL_GROOVE, app/trial.h: 1 in the ordinary build, and at 0 not a line of it). A part of music.c, after the room and the ending. What it
+ * promises: docs/contracts/performance.md.
  *
  *   asked for    with a way: 1, whoever has the low pattern takes your rhythm (G; under the sofa, what Pancake says back); 2, whoever has the tune does
  *   listening    a white key sounds, once, and is written down as a step of the last two bars. Which key it was is not: a rhythm needs no notes. It does not bounce, hang,

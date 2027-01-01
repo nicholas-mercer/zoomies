@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* What sound.h and params.h promise to the music, and to whoever writes the next voice: docs/design-by-playing/SOUND.md. Each promise is tried, not read.
+/* What sound.h and params.h promise to the music, and to whoever writes the next voice: docs/contracts/sound.md. Each promise is tried, not read.
  *   contract_test owners FROM TO   every knob in vibes FROM .. TO - 1: whom it touches
  *   contract_test                  the rest: gates, taking over, times */
 #include <math.h>

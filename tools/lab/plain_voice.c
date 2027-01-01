@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Another sound behind sound.h, for the lab and never for an FM-1: a sine for each note, exactly as long as it was asked to be, exactly in tune, no effects.
  * It is here for two reasons. What the music asks can be measured without a real voice in the way: start, length and pitch are known to the frame. And it shows that sound.h
- * is all a voice has to be: nothing in music/ or play.h knows which one it has. (docs/design-by-playing/SOUND.md) */
+ * is all a voice has to be: nothing in music/ or play.h knows which one it has. (docs/contracts/sound.md) */
 #include <math.h>
 #include <string.h>
 #include "sound/sound.h"
