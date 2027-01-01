@@ -12,6 +12,7 @@ python3 tools/get_release.py
 python3 site/build.py
 python3 site/make_examples.py --check
 node site/make_sounds.mjs --check
+node tests/now_test.mjs
 node tests/share_test.mjs > app/build/sharing.log 2>&1 & sharing=$!
 node tests/play_test.mjs > app/build/playing.log 2>&1 & playing=$!
 node tests/keep_test.mjs sums > app/build/keeping.log 2>&1 & sums=$!
