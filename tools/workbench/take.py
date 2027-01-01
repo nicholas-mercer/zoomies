@@ -59,6 +59,7 @@ class Take(threading.Thread):
         self.t1 = self.why = None
         self.error, self.full, self.taken = "", False, 0
         self.n = collections.Counter()   # notes, not_ours, cut, lost
+        self.last = 0                    # notes the end itself cut short: whole()
         self.on = collections.Counter()  # (channel, note) -> how often it is on
         self.head = Track("Zoomies, as it was heard")
         self.head.b += b"\0\xFF\x51\x03" + (500_000).to_bytes(3, "big") + b"\0" + words(1, "1 tick is 1 ms of real time. 120 is a ruler, not the tune's tempo. Nothing was moved to a grid.")
@@ -123,6 +124,7 @@ class Take(threading.Thread):
 
     def whole(self):
         """the file as it is now, every note with an end"""
+        over = self.t1 is not None       # (asked once: end() comes from another thread, and may come while this runs)
         ms, was = round(self.seconds() * 1000), self.n["cut"]
         ends = []
         for t in (self.head, *self.tracks):
@@ -130,8 +132,7 @@ class Take(threading.Thread):
             c.b, c.at = bytearray(t.b), t.at
             ends.append(c)
         self.cut(ms, ends[1:], self.on.copy())
-        if self.t1 is None:
-            self.n["cut"] = was          # (only this copy's)
+        self.last, self.n["cut"] = (self.n["cut"] - was if over else 0), was       # (only this copy's, and counted once however often the end is written)
         ends[0].add(ms, words(6, f"the end: {self.why or 'not yet'}"))
         if self.n["lost"]:
             ends[0].add(ms, words(6, f"{self.n['lost']} messages found no room"))
@@ -153,4 +154,4 @@ class Take(threading.Thread):
             self.error = str(e)
 
     def counts(self):
-        return {k: self.n[k] for k in ("notes", "cut", "not_ours", "lost")}
+        return {k: self.n[k] + (self.last if k == "cut" else 0) for k in ("notes", "cut", "not_ours", "lost")}
