@@ -16,6 +16,7 @@ class Keep extends AudioWorkletProcessor {
     this.now = null;                                     // the one being filled
     this.from = this.n = this.next = this.loud = 0;      // its first frame on the context's clock, how many are in it, the frame due next, samples past full
     this.on = true;
+    this.heard = false;                                  // whether the instrument's wire has reached here yet
     this.port.onmessage = ({ data: m }) => {
       if (m.take) this.free.push(new Int16Array(m.take));
       if (m.flush) { this.give(); this.port.postMessage({ flushed: m.flush, end: this.next }); }
@@ -32,6 +33,10 @@ class Keep extends AudioWorkletProcessor {
   process(inputs, outputs) {
     if (!this.on) return false;
     const n = outputs[0][0].length, l = inputs[0][0], r = inputs[0][1] || l;      // (nothing coming in at all is silence)
+    // .. but not before anything ever has. This runs from the moment it is made, and the page connects the instrument to it a moment later (keep.js open(): two calls,
+    // and a busy page can be slow between them). What came before that is not silence the instrument played: the take begins with the first frame that arrived
+    if (!this.heard && !l) return true;
+    this.heard = true;
     if (currentFrame !== this.next) this.give();         // never joined over a hole: the page sees where the next one begins
     this.next = currentFrame + n;
     for (let i = 0; i < n; i++) {
