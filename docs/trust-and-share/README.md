@@ -37,14 +37,14 @@ TOY BOX was not asked about and is as it was.
 
 **What the RUST CLAWS change means.** Something kept in RUST CLAWS sounds different from now on: the chords are 2.1 dB quieter in each ear, less wide, and in the
 echo and the room. Its notes and its bytes are the same. It is in the browser's Zoomies as soon as this is merged, because the website is published from `main`; an
-FM-1 has it only after a release, which is a number, notes and the owner's word, and is not part of this pull request. A line for those notes:
+FM-1 has it with 1.10.1-beta1, which the owner asked for on 1 January 2027. From its notes:
 
 > **RUST CLAWS' chords no longer vanish on one speaker.** On a phone or anything else that adds left and right they were gone; now they are there, quieter. On
 > headphones they are a little narrower and sit in the room. Something you kept in RUST CLAWS sounds different; the notes are the same.
 
 ## What is still not known
 
-- **The new RUST CLAWS on an FM-1.** He heard it in the browser's clips, and heard 1.10.0-beta1's on the FM-1. No FM-1 has run this build.
+- **The new RUST CLAWS on an FM-1.** He heard it in the browser's clips, and heard 1.10.0-beta1's on the FM-1. On 1 January 2027 he said he had tested it on his FM-1 and it ran; which build, which places and how it sounded there weren't said.
 - **A phone, Safari, Firefox, a screen reader.** The site's tests are Chrome, on a computer, with Chrome's phone-sized screen. That is not a phone.
 - **Whether CI's one failed recorder run was the fault that was fixed.** Its log wasn't kept.
 

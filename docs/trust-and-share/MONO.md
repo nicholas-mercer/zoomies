@@ -9,7 +9,7 @@ The last sprint found, by reading the numbers, that RUST CLAWS' and TOY BOX's ch
 >   and right, and nothing was wrong there. Heard, not measured, on one FM-1.
 > - **The experiment is RUST CLAWS' sound now** (`TRIAL_WORLDS` 15 in `app/trial.h`), for the places that do add the two: a browser or a phone on one
 >   speaker, a recording played on one. He took it as it is, and the chords in the echo and the room are fine by him.
-> - **It is in no release yet.** 1.10.0-beta1, the installer's, still has RUST CLAWS as it was. TOY BOX is as it was and stays so.
+> - **It is 1.10.1-beta1's,** on his word (1 January 2027). 1.10.0-beta1 has RUST CLAWS as it was. TOY BOX is as it was and stays so.
 >
 > The rest of this page is as it was written before he listened: "as it is" means 1.10.0-beta1's, and "the experiment" is what he chose.
 

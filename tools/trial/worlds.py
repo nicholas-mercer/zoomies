@@ -81,7 +81,7 @@ def main():
     for name, row in zip(ORDER, rows):
         at = vibes.index(f"[{name}] = ")
         a, b = dict(named(flat(braces(vibes, vibes.index("{", at))))), dict(named(flat(row)))
-        print(name.replace("VIBE_", "").replace("_", " ") + (" (TRIAL_WORLDS bit 8: chosen after listening, in no release yet)" if name == "VIBE_RUST_CLAWS" else ""))
+        print(name.replace("VIBE_", "").replace("_", " ") + (" (TRIAL_WORLDS bit 8: chosen after listening, in 1.10.1-beta1)" if name == "VIBE_RUST_CLAWS" else ""))
         for w in [w for w in b if w in a] + [w for w in b if w not in a] + [w for w in a if w not in b]:
             if a.get(w) != b.get(w):
                 print(f"  {w:22} {a.get(w, '(0: not set)'):>14}  ->  {b.get(w, '(0: not set)')}")

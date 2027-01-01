@@ -23,8 +23,8 @@ import ears  # noqa: E402
 from common import FS, PLACE, compile_, phrase, render  # noqa: E402
 
 OUT = ROOT / "app/build/mono"
-ORDINARY, EXPERIMENT = (7, 1), (15, 1)   # app/trial.h TRIAL_WORLDS and TRIAL_PUNCH. ORDINARY: 1.10.0-beta1, the release that is out. EXPERIMENT: RUST CLAWS as the owner chose it
-                                         # after listening to this page, which is the ordinary build now and in no release yet. The names are from before he chose
+ORDINARY, EXPERIMENT = (7, 1), (15, 1)   # app/trial.h TRIAL_WORLDS and TRIAL_PUNCH. ORDINARY: 1.10.0-beta1. EXPERIMENT: RUST CLAWS as the owner chose it
+                                         # after listening to this page, which is the ordinary build now, and 1.10.1-beta1. The names are from before he chose
 RUST, TOY = 2, 5
 OWN = dict(seed=16001, secs=24, do="4:key:5,6:catch:1")                  # the place's own music: a key thrown at bar 4, the tune caught at bar 6
 # sound.h: P_WIDE 5, P_SWIRL 19, P_ECHO 20, P_ROOMY 22, P_PICKLES 27

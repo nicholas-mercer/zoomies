@@ -7,7 +7,7 @@
 #define TRIAL_BIG_ROOM 1
 #define TRIAL_3AM 2
 #define TRIAL_SOFA 4
-#define TRIAL_RUST_MONO 8                /* chosen by the owner after listening, and in the ordinary build since: docs/trust-and-share/MONO.md. No release has it yet */
+#define TRIAL_RUST_MONO 8                /* chosen by the owner after listening, and in the ordinary build since: docs/trust-and-share/MONO.md. In 1.10.1-beta1 */
 
 static const profile_t CANDIDATE[] = {
     /* BIG ROOM: the chords are the glow. They open further when struck and close again, sit wider, and the line ends where its note ends, so the pump and the echoes have

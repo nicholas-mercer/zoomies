@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Four places' sounds and two gestures that began as experiments: docs/character-and-performance/README.md, and for RUST CLAWS docs/trust-and-share/MONO.md. Both numbers
- * are what the ordinary build has, on the owner's word: 7 and 1 since 1.10.0-beta1, 15 since he listened to RUST CLAWS' chords (no release has that yet). With both at 0 not a line of either is in it, and its sound is 1.9.0-beta1's to the last bit (tests/trial_test.py):
+ * are what the ordinary build has, on the owner's word: 7 and 1 since 1.10.0-beta1, 15 since he listened to RUST CLAWS' chords, which is 1.10.1-beta1. With both at 0 not a line of either is in it, and its sound is 1.9.0-beta1's to the last bit (tests/trial_test.py):
  * that is what a change is held against. tools/trial/build.py makes a build with other numbers, and it says so when a computer asks.
  *
  *   TRIAL_WORLDS  bits: 1 BIG ROOM, 2 3 AM, 4 UNDER THE SOFA have the sound of app/trial/worlds.h in place of the one they had

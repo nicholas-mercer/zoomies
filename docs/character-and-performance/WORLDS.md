@@ -115,4 +115,4 @@ speaker before anyone decides whether it is a fault or the hollow sound it was m
 
 **Since then:** rendered, measured and made listenable, with one experiment for RUST CLAWS, in [docs/trust-and-share/MONO.md](../trust-and-share/MONO.md). It is exact
 cancellation wherever left and right are added. The owner has since heard the chords on his FM-1's own speaker, so it doesn't add them, and chose the
-experiment as RUST CLAWS' sound for the places that do (31 December 2026; in no release yet).
+experiment as RUST CLAWS' sound for the places that do (31 December 2026; in 1.10.1-beta1).
