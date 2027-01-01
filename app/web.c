@@ -233,6 +233,9 @@ __attribute__((used, visibility("default"))) const char *zoomies_now(void)
     now_c('{');
     now_num("state", seen.groove.state);                 /* GRV_*: 0 off, 1 it is your turn, 2 one of them answers */
     now_num("way", seen.groove.way);
+    k = music_does(&seen.ph, seen.groove.way == GRV_TUNE ? (uint32_t)PAT_TUNE : (uint32_t)PAT_BASS);
+    now_str("who", WHO[k]);                              /* who has the pattern that answers, in this place */
+    now_num("can", !(seen.bed >> k & 1u) && !(music_awake(&seen, k) && !music_plays(&seen, k)));        /* 0: in bed, or waiting for the room: they answer nothing */
     now_num("taps", seen.groove.heard);                  /* since it was asked for: it goes up with every tap that was taken */
     now_num("n", seen.groove.state == GRV_ANSWER ? seen.groove.n : 0u);
     now_num("bars", seen.groove.state == GRV_ANSWER ? seen.groove.len / 16u : 0u);

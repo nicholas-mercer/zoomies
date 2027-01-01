@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The audition page of tools/groove/audition.py, over the other experiment's rules (base.css is tools/perform/page/perform.css): on one computer only, never put up */
+#pad { width: 100%; min-height: 7.5rem; font-size: 1.5rem; letter-spacing: .04em; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#pad.down { background: var(--yarn); color: #2a1a05; border-color: var(--yarn); }
+#ways button { flex: 1 1 8rem; }
+#turn { margin: .6rem 0 0; padding: .5rem .7rem; border-left: .35rem solid var(--line); min-height: 4.6em; }
+#turn.yours { border-color: var(--yarn); }
+#turn.theirs { border-color: var(--on); }
+#turn b { display: block; }
+#turn span { color: var(--soft); font-size: .9375rem; }
+.item { background: var(--panel); border: 1px solid var(--line); padding: 1rem; margin: 1rem 0; }
+.item h3 span { color: var(--soft); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.item .clips p { color: var(--soft); font-weight: 400; }
+.item .clips p b { color: var(--white); }
+.part > p { max-width: 46rem; }
+textarea { width: 100%; max-width: 46rem; min-height: 4.5rem; font: inherit; color: var(--white); background: #1b140f; border: 1px solid var(--soft); border-radius: 4px; padding: .5rem; }
+.key { color: var(--on); font-weight: 600; margin: .6rem 0 0; }

@@ -390,6 +390,21 @@ static void the_rest(void)
     cc(CC_GROOVE, 1);
     gone("asked while napping");
 
+    /* only the sound changes (app.c, sound_put: every knob before the mischief, and the music told nothing): the answer goes on, on the same steps, to its eighth bar */
+    tune_up(7, 72, 0, 0);
+    cc(CC_GROOVE, 1);
+    taps(4, SIX, 6, 6);
+    until_step(7u * 16u);
+    was = mus.groove.on;
+    NEED(mus.groove.state == GRV_ANSWER && was, "no answer to change the sound under");
+    for (i = 0; i < NPARAM; i++)
+        snd_set(i, (float)profile(6)->p[i] / 100.0f);
+    until_step(9u * 16u + 1u);
+    ons(2, 8u * 16u, 9u * 16u, &mask, 8u * 16u);
+    NEED(mus.groove.state == GRV_ANSWER && mus.groove.on == was && mask == was, "another sound, and the answer is %x of %x (state %u)", (unsigned)mask, (unsigned)was, mus.groove.state);
+    until_step(13u * 16u + 1u);
+    NEED(mus.groove.state == GRV_LISTEN, "another sound, and it was not given back after eight bars");
+
     /* a time round in which one of them answered is not one that can be caught as it was heard: it was in no pattern */
     tune_up(7, 69, 0, 0);
     until_step(8u * 16u + 1u);
@@ -441,7 +456,7 @@ static void the_rest(void)
     cc(CC_GROOVE, 0);
     gone("controller 22 at 0");
     printf("the rest: nothing is timed; two taps are not a rhythm, and old ones are forgotten; the last sixteenth keeps the bar line; two halves and a lead-in; a wall of taps, handfuls;\n"
-           "  a tap over the answer; bed, the room, the song; PLAY, Stop, Start, another creation, a new tune, a finish; a time round not caught; ordinary play as it was; the controller\n");
+           "  a tap over the answer; bed, the room, the song; PLAY, Stop, Start, another creation, a new tune, a finish; only the sound changed; a time round not caught; ordinary play as it was; the controller\n");
 }
 
 static void cost(void)

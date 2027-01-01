@@ -1,0 +1,91 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EXPERIMENT: borrow my groove. Zoomies</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="groove.css">
+</head>
+<body>
+<p class="flag" role="note">EXPERIMENTAL, not a release. This page runs on your computer only. Nothing you do here is sent anywhere.</p>
+<main>
+<h1>Borrow my groove</h1>
+<p class="lede">Tap a rhythm on one key. One of the pets plays its own notes on your rhythm for eight bars, then goes back to its own.
+Play it first, then listen blind. Allow about twenty-five minutes for both.</p>
+
+<section id="play" aria-labelledby="play-h">
+<h2 id="play-h">1. Play it</h2>
+<div class="bench">
+  <div id="frame"><iframe title="Zoomies, the instrument (experimental build)" src="emu/" allow="autoplay; midi"></iframe></div>
+  <div class="panel" id="panel">
+    <h3>Your rhythm</h3>
+    <p id="status" role="status" aria-live="polite">Switch Zoomies on first.</p>
+    <p id="beat" aria-hidden="true"><span></span><span></span><span></span><span></span></p>
+    <fieldset id="ways" disabled>
+      <legend>Who answers</legend>
+      <div class="row">
+        <button type="button" data-way="1" aria-pressed="false">The low one</button>
+        <button type="button" data-way="2" aria-pressed="false">The tune</button>
+      </div>
+      <div class="row"><button type="button" id="leave" disabled>Leave</button></div>
+    </fieldset>
+    <fieldset id="taps" disabled>
+      <legend>Tap here</legend>
+      <button type="button" id="pad">TAP</button>
+      <div id="turn"><b id="turn-big"></b><span id="turn-small"></span></div>
+    </fieldset>
+    <p class="keys">Keys, with this panel in focus: <kbd>Space</kbd> tap, <kbd>1</kbd> the low one, <kbd>2</kbd> the tune, <kbd>0</kbd> leave.
+    The instrument's own white keys are taps too.</p>
+    <details><summary>What this panel knows</summary>
+    <p>It asks with one MIDI controller, 22 (0 leave, 1 the low one, 2 the tune), and the pad presses one of the instrument's white keys.
+    Everything it shows is what the instrument says of itself a moment later, so a key pressed on the instrument is counted too.</p></details>
+  </div>
+</div>
+<p class="note">The rule: when the last two sixteenths before a bar line are free and you have tapped three times or more in the last two bars,
+the answer begins on that bar line. Tap over the answer and it stops: it is your turn again.</p>
+</section>
+
+<section aria-labelledby="try-h">
+<h2 id="try-h">2. Ten minutes of things to try</h2>
+<p>Use one key only for the first five. You don't need to choose notes.</p>
+<ol class="steps">
+  <li><label><input type="checkbox"> Switch on and listen for eight bars. Do nothing.</label></li>
+  <li><label><input type="checkbox"> Press <b>The low one</b>. Tap a short rhythm on the pad, then stop. Did somebody take it up? Who?</label></li>
+  <li><label><input type="checkbox"> Let the eight bars run out. Did you notice it being given back?</label></li>
+  <li><label><input type="checkbox"> Tap another rhythm, and tap once more in the middle of the answer. Did it get out of your way?</label></li>
+  <li><label><input type="checkbox"> Tap half a rhythm, wait a bar while you think, tap the other half. What did it make of that?</label></li>
+  <li><label><input type="checkbox"> Press <b>The tune</b> and tap the same rhythm again. Which of the two sounds more like yours?</label></li>
+  <li><label><input type="checkbox"> Send G to bed with his black key, press <b>The low one</b> and tap. Nothing should answer. Is that clear from the panel?</label></li>
+  <li><label><input type="checkbox"> Mash the keys for a bar. Is what comes back a mess?</label></li>
+  <li><label><input type="checkbox"> Press <b>Leave</b> in the middle of an answer. Is the band what it was?</label></li>
+  <li><label><input type="checkbox"> Press <kbd>PLAY</kbd> on the instrument in the middle of an answer, then <kbd>PLAY</kbd> again. It should come back with nothing of the rhythm left.</label></li>
+</ol>
+<p><label for="notes">Anything you noticed</label><br><textarea id="notes"></textarea></p>
+</section>
+
+<section aria-labelledby="listen-h">
+<h2 id="listen-h">3. Listen blind</h2>
+<p>About fifteen minutes. Some clips are Zoomies as it is today and some are the experiment. Nothing on the page says which until you ask at the end.
+A hand tapped one key in every clip; it was the same hand, a little early and a little late.</p>
+<p><label><input type="checkbox" id="matched"> Play the clips of a question at the same loudness (the louder ones are turned down, by one number for the whole clip)</label></p>
+<div class="part"><h3>A. Which rhythm did it come from?</h3>
+<p>First the band, four bars, just after somebody tapped a rhythm you don't hear. Then three rhythms the hand might have tapped. Which was it?</p>
+<div id="which"><p>Loading the clips…</p></div></div>
+<div class="part"><h3>B. Which one is answering this rhythm?</h3>
+<p>A rhythm, and then two bands. One heard that rhythm. The other heard a different one with as many taps.</p>
+<div id="control"></div></div>
+<div class="part"><h3>C. The hand, and then the band</h3>
+<p>The same hand in the same tune, twice. You hear the taps and the five bars after them.</p>
+<div id="feel"></div></div>
+<div class="part"><h3>D. Two minutes of back and forth</h3>
+<div id="session"></div></div>
+<p class="row"><button type="button" id="reveal">Show which was which</button> <button type="button" id="answers">Save my answers</button></p>
+<p id="told" role="status"></p>
+</section>
+</main>
+<script type="module" src="groove.js"></script>
+</body>
+</html>

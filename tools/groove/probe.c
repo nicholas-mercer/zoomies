@@ -5,6 +5,7 @@
  *
  *   n TICK KIND NOTE VEL LEN    a note: KIND 0 tune, 1 sparkles, 2 bass, 3 chord, 4 yarn (a ball's length: your key, its bounces, what hangs, Pancake's answer)
  *   g TICK STATE LEN            with the experiment: it listens (1), answers a rhythm LEN steps long (2), or is off (0)
+ *   m EVENTS WAITS              at the end: the most that happened in one tick (of MUS_EVENTS), and the most that waited to sound at once (of MUS_WAITS)
  *   b BAR MINE NHEARD REPLY ALOFT HASH [GROOVE..]   at the end of each bar: the tune is yours; notes he has heard; steps his answer hangs on; yarn in the air; the patterns */
 #include "../listen/tune.h"
 
@@ -24,7 +25,7 @@ int main(int argc, char **argv)
     static struct { uint32_t t, key, vel; } tap[256];
     static struct { uint32_t t, way; } arm[16];
     creation_t c;
-    uint32_t vibe, seed, bars, ntap = 0, narm = 0, t, i, song = 0, visit = 0, bed = 0, was = 0;
+    uint32_t vibe, seed, bars, ntap = 0, narm = 0, t, i, song = 0, visit = 0, bed = 0, was = 0, most_ev = 0, most_wait = 0, live;
     int a, zoom = -1;
     (void)was;
     if (argc < 4)
@@ -74,6 +75,10 @@ int main(int argc, char **argv)
                     music_drop(&m, tap[i].key, tap[i].vel);
             }
         music_tick(&m);
+        most_ev = m.nev > most_ev ? m.nev : most_ev;
+        for (i = 0, live = 0; i < MUS_WAITS; i++)
+            live += m.wait[i].live;
+        most_wait = live > most_wait ? live : most_wait;
         for (i = 0; i < m.nev; i++)
             if (m.ev[i].kind <= EV_CHORD)
                 printf("n %u %u %u %u %u\n", t, m.ev[i].kind == EV_NOTE && m.ev_len[i] == MUS_TICKS * 5u / 4u ? 4u : m.ev[i].kind, m.ev[i].note, m.ev[i].vel, m.ev_len[i]);
@@ -91,5 +96,6 @@ int main(int argc, char **argv)
             printf("\n");
         }
     }
+    printf("m %u %u\n", most_ev, most_wait);
     return 0;
 }

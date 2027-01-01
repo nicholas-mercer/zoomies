@@ -93,6 +93,9 @@ jobs:
       # Only when the instrument or its tools changed: a change to the website's words leaves it out
       - if: needs.changed.outputs.instrument == 'true'
         run: python3 tools/perform/audition.py --build && node tests/perform_test.mjs
+      # borrow my groove's own page, never put up (docs/borrow-my-groove/README.md): the browser's Zoomies with the experiment in it, a pad to tap, and the blind clips
+      - if: needs.changed.outputs.instrument == 'true'
+        run: python3 tools/groove/audition.py --build && node tests/groove_test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: zoomies-site
@@ -137,4 +140,15 @@ jobs:
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
+          if-no-files-found: error
+      # an experiment, never a release: the ordinary build with borrow my groove in it (app/trial.h's TRIAL_GROOVE, docs/borrow-my-groove/README.md), and the same timing itself.
+      # Each says what it is when a computer asks; PACKAGES.json has what is in them, the commit and the check sums. Nobody has put either on an FM-1
+      - run: python3 tools/trial/build.py groove && python3 tools/trial/build.py groove --measuring
+      - run: sha256sum app/build/trial/fm1/*.fwsc && cat app/build/trial/fm1/PACKAGES.json && ls -l app/build/zoomies.fwsc app/build/trial/fm1/*.fwsc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-fm1-EXPERIMENT-borrow-my-groove
+          path: |
+            app/build/trial/fm1/*.fwsc
+            app/build/trial/fm1/PACKAGES.json
           if-no-files-found: error

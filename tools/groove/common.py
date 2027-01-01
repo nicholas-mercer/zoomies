@@ -20,6 +20,7 @@ RHYTHMS = {
     "one key, six taps": [(0, 4), (3, 4), (5, 4), (8, 4), (11, 4), (14, 4)],
     "one key, with a breath": [(0, 4), (2, 4), (3, 4), (9, 4), (11, 4), (12, 4)],          # six steps of nothing in the middle, and meant
     "one key, then thinking": [(0, 4), (2, 4), (3, 4), (13, 4), (15, 4), (16, 4)],         # ten steps of nothing: is it one thing said, or two?
+    "one key, on and off the beat": [(0, 4), (4, 4), (6, 4), (7, 4), (10, 4), (12, 4)],
     "sparse, three taps": [(0, 6), (6, 6), (12, 6)],
     "very sparse, two taps": [(0, 6), (10, 6)],
     "a burst, all over the keys": [(i, k) for i, k in enumerate([2, 5, 7, 4, 9, 6, 3, 8, 10, 5, 7, 2, 4, 6])],
@@ -74,7 +75,7 @@ def run(tool, vibe, seed, bars, tapped=(), arm=(), **more):
     if arm:
         args.append("arm=" + ",".join(f"{t}:{w}" for t, w in arm))
     args += [f"{k}={v}" for k, v in more.items()]
-    notes, ends, signs, head = [], [], [], None
+    notes, ends, signs, head, most = [], [], [], None, (0, 0)
     for line in subprocess.run(args, check=True, capture_output=True, text=True).stdout.splitlines():
         f = line.split()
         if f[0] == "n":
@@ -83,9 +84,11 @@ def run(tool, vibe, seed, bars, tapped=(), arm=(), **more):
             ends.append((int(f[1]), int(f[2]), int(f[3]), int(f[4]), int(f[5]), f[6], *map(int, f[7:])))
         elif f[0] == "g":
             signs.append(tuple(map(int, f[1:])))
+        elif f[0] == "m":
+            most = tuple(map(int, f[1:]))
         else:
             head = list(map(int, f[1:]))
-    return notes, ends, signs, head
+    return notes, ends, signs, (head, most)
 
 
 def extra(notes, plain, kinds=range(5), since=0):
