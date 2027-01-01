@@ -4,7 +4,8 @@ One sprint, four rounds, on `feat/explore-keep-your-place` from `main` at 480dc4
 back to the one you liked, save and reopen, without the tune being reset on the way. Not a sound or effects sprint: no knob, place, engine, timing or note
 was changed.
 
-**Nothing here is released, tagged, merged or on an FM-1.** The firmware changed (one new request), so an FM-1 has none of it until a build is put on one.
+**Released as 1.11.0-beta1 on 1 January 2027**, on the owner's word that the test build ran fine on his FM-1; which steps of the exercise below he did wasn't said.
+What follows is as it was handed over, before that.
 
 | # | Commit | What | Where |
 |---|---|---|---|
