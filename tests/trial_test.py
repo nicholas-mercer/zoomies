@@ -50,7 +50,7 @@ def notes(worlds, v):
 def steady():
     if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", BEFORE + "^{commit}"], capture_output=True).returncode:
         return None
-    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_WORLDS=0,TRIAL_PUNCH=0,TRIAL_PERFORM=0", "--let-go"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_WORLDS=0,TRIAL_PUNCH=0,TRIAL_PERFORM=0,TRIAL_GROOVE=0", "--let-go"], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 

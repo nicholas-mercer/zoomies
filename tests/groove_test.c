@@ -570,6 +570,36 @@ static void the_one(void)
     until_step(10u * 16u);
     NEED(mus.groove.state == GRV_ANSWER && !differs(1, 0, 9u * 16u) && !differs(2, 0, 9u * 16u) && !differs(3, 0, 9u * 16u),
          "under the tune's answer (state %u) the others changed: %u, %u, %u notes", mus.groove.state, (unsigned)differs(1, 0, 9u * 16u), (unsigned)differs(2, 0, 9u * 16u), (unsigned)differs(3, 0, 9u * 16u));
+    {                                    /* saved while one of them answers, as SAVE and the computer's copy do it (the music's phrase into a creation, app.c), and loaded again:
+                                          * the file is byte for byte the one the same tune gives left alone, and what comes back has no rhythm and nobody answering */
+        static uint8_t file[2][FILE_BYTES];
+        creation_t c[2], back;
+        uint32_t k, n[2];
+        for (k = 0; k < 2u; k++) {
+            tune_up(7, 83, 0, 0);
+            if (k) {
+                cc(CC_GROOVE, 1);
+                taps(2, SIX, 6, 6);
+            }
+            until_step(10u * 16u);
+            memset(&c[k], 0, sizeof c[k]);
+            creation_fresh(&c[k], 7);
+            c[k].vibe = 7, c[k].zoom = profile(7)->zoom, c[k].bpm10 = 2000, c[k].key = profile(7)->key, c[k].mood = profile(7)->mood, c[k].swing = profile(7)->swing;
+            memcpy(c[k].p, profile(7)->p, NPARAM);
+            music_take(&mus, &c[k].ph);
+            n[k] = file_write(&c[k], file[k]);
+        }
+        NEED(mus.groove.state == GRV_ANSWER, "it was not answering when it was saved: state %u", mus.groove.state);
+        NEED(n[0] == n[1] && n[1] == FILE_BYTES && !memcmp(file[0], file[1], FILE_BYTES), "a save made while it answers is not the save of the tune left alone (%u and %u bytes)", (unsigned)n[0], (unsigned)n[1]);
+        NEED(file_read(file[1], n[1], &back) == SAVE_OK, "that save does not read back");
+        play_become(&back, 0);
+        for_subs(8);
+        NEED(mus.groove.state == GRV_OFF && !mus.groove.on && !mus.groove.heard, "loaded again, something of it was left: state %u, rhythm %x, %u taps", mus.groove.state, (unsigned)mus.groove.on, mus.groove.heard);
+        until_step(mus.step + 3u * 16u);
+        NEED(mus.groove.state == GRV_OFF && !mus.groove.round, "and an answer came after the load: state %u, %u answers", mus.groove.state, mus.groove.round);
+    }
+    if (!fails)
+        printf("saved while it answers and loaded again: the file is the tune's, byte for byte, and nothing of a rhythm comes back\n");
     if (!fails)
         printf("the one way: controller 22 at 1, 2, 64 and 127 asks, and the tune answers on the tapped steps; 0 leaves; the low pattern, the chords and the sparkles are as they were\n");
 #else

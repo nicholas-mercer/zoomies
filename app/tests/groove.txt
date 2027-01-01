@@ -195,4 +195,44 @@ expect groove 0
 tapkey w6
 wait 600
 expect yarn >0
+# a note from outside (the jack's are let in to begin with) is a tap on the face, as a white key is
+tap FX
+wait 60
+tap FX
+wait 60
+tap FX
+wait 60
+tap FX
+wait 60
+tap FX
+wait 400
+expect page 13
+expect intime 3
+expect groove 1
+expect gtaps 0
+midi TRS 90 40 64
+wait 100
+midi TRS 80 40 00
+wait 200
+expect gtaps 1
+tap HOME
+wait 300
+expect groove 0
+# asked for from outside, and then the face is come to: it is the face's from then on, and leaving the face ends it
+midi USB B0 16 7F
+wait 300
+expect groove 1
+tap FX
+wait 60
+tap FX
+wait 400
+expect page 13
+expect intime 3
+expect groove 1
+tap HOME
+wait 400
+expect page 0
+expect groove 0
+wait 4500
+expect groove 0
 expect toowide 0

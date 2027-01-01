@@ -8,7 +8,8 @@ import { perform } from "./easy-perform.js";
 const $ = (id) => document.getElementById(id);
 // the keys of a keyboard that the panel itself takes for the sixteen white keys (site/js/emu-port.js says so on the page)
 const CODES = ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyA", "KeyS", "KeyD", "KeyF", "KeyG", "KeyH", "KeyJ", "KeyK"];
-const THERE = { box: "open and pack boxes", tempo: "tap the tempo", bend: "bend the sound", band: "ask the band for room or a finish", ask: "be explained" };
+const NOTES = new Set(["yarn", "groove"]);             // what the white keys are when they sound: notes of your own, or (YOUR GROOVE) taps of a rhythm, which sound too
+const THERE = { groove: "be taps of a rhythm", box: "open and pack boxes", tempo: "tap the tempo", bend: "bend the sound", band: "ask the band for room or a finish", ask: "be explained" };
 
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const txt = (e, s) => { if (e.textContent !== s) e.textContent = s; };
@@ -95,7 +96,7 @@ export function views(bridge) {
     const b = el("button", { type: "button", className: "key", textContent: String(i + 1) });
     b.setAttribute("aria-label", `Note ${i + 1}${i === 0 ? ", the lowest" : i === 15 ? ", the highest" : ""}`);
     b.setAttribute("aria-pressed", "false");
-    holdable(b, `key${i}`, () => (bridge.ready && now().white === "yarn" ? { keys: 1 << about().white[i] } : null), { click: 90 });
+    holdable(b, `key${i}`, () => (bridge.ready && NOTES.has(now().white) ? { keys: 1 << about().white[i] } : null), { click: 90 });
     $("easy-keys").append(b);
     return b;
   });
@@ -105,7 +106,7 @@ export function views(bridge) {
     const i = CODES.indexOf(ev.code);
     if (i < 0 || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     ev.preventDefault();
-    if (ev.repeat || typed.has(ev.code) || !bridge.ready || now().white !== "yarn") return;
+    if (ev.repeat || typed.has(ev.code) || !bridge.ready || !NOTES.has(now().white)) return;
     if (bridge.hold(`typed:${ev.code}`, { keys: 1 << about().white[i] })) typed.set(ev.code, i);
   });
   const untype = (code) => { if (typed.delete(code)) bridge.release(`typed:${code}`); };
@@ -181,7 +182,7 @@ export function views(bridge) {
     if (away) {
       txt($("easy-away-text"), ask ? "The instrument is answering questions (ASK A CAT, opened on the FM-1's panel). Anything pressed now is explained and not played."
         : `The instrument is on its ${s.pname || "other"} page, opened on the FM-1's panel.${s.macros ? "" : ` The four sliders would turn ${s.knobs.map((k) => k.n).filter(Boolean).join(", ")} there, so they rest.`}`
-          + `${s.white === "yarn" ? "" : ` The note keys would ${THERE[s.white] || "do something else"} there, so they rest too.`}`);
+          + `${NOTES.has(s.white) ? "" : ` The note keys would ${THERE[s.white] || "do something else"} there, so they rest too.`}`);
       txt($("easy-back"), ask ? "Carry on playing" : "Back to the room");
     }
 
@@ -211,9 +212,9 @@ export function views(bridge) {
     // notes of your own: what is down, whoever pressed it; what is sounding; and how many of yours go round
     keys.forEach((b, i) => {
       const bit = 1 << a.white[i];
-      off(b, s.white !== "yarn");
-      attr(b, "aria-pressed", String(!!(s.keys & bit) && s.white === "yarn"));
-      b.classList.toggle("lit", !!(s.lit & bit) && s.white === "yarn");
+      off(b, !NOTES.has(s.white));
+      attr(b, "aria-pressed", String(!!(s.keys & bit) && NOTES.has(s.white)));
+      b.classList.toggle("lit", !!(s.lit & bit) && NOTES.has(s.white));
     });
     txt($("easy-yours"), [s.kept ? `${many(s.kept, "note of yours is", "notes of yours are")} in the caught tune, and ${s.kept === 1 ? "stays" : "stay"}.` : "",
       s.air ? `${many(s.air, "note of yours is", "notes of yours are")} going round, fading a little each time.` : ""].filter(Boolean).join(" "));

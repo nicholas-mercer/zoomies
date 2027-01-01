@@ -1,7 +1,11 @@
 # Borrow my groove: what it does, and what it never does
 
-An experiment: `app/trial.h` has `TRIAL_GROOVE 0`, and the ordinary build has none of this. The code is `app/music/groove.h`. Every line below that says "always" or
-"never" is asked by `tests/groove_test.c` against the real `play.h` and `sound.c`, unless it says otherwise. Nobody has listened to any of it.
+A candidate for the next beta, in no release yet: `app/trial.h` has `TRIAL_GROOVE 1`, which is PAWS ON's fourth face, YOUR GROOVE, where whoever has the tune
+answers. The second way below, where the low pattern answers, is only in the experiment's audition build (`TRIAL_GROOVE 2`, `tools/groove/audition.py`). The code is
+`app/music/groove.h`, and the face is in `app/app.c` and `app/ui/room.h`. Every line below that says "always" or "never" is asked by `tests/groove_test.c` against the
+real `play.h` and `sound.c`, or for the face by `app/tests/groove.txt` in the simulator, unless it says otherwise.
+
+The owner reports that the experiment sounded great to him on the audition page and on an FM-1 (1 January 2027). That is his report, and all of it: which build it was, which FM-1, for how long, how busy the music was and what was plugged in are not known, and no blind-test score was kept. It was the experiment as it then was, asked for by controller 22, before the face below existed. I have not heard any of it.
 
 ## Where it sits
 
@@ -18,14 +22,17 @@ box, undo and a caught time round are made of. It writes no step, length, head o
 
 ## The five things you do
 
-1. **Enter.** Ask for a way: 1, whoever has the low pattern answers; 2, whoever has the tune. Only MIDI controller 22 asks (0, 1, 2; any other value is ignored), on
-   the audition page or from any controller. Asked of a band that naps, nothing happens: there are no bar lines to answer on.
+1. **Enter.** Go to PAWS ON's fourth face: FX until the screen says YOUR GROOVE (from the room, five presses: SPACE, PAWS ON, IN TIME, THE BAND, YOUR GROOVE), or
+   hold black key 11 and press FX until it does. On the Play page's Big controls: "Your rhythm". There is one way: whoever has the tune answers. While the band naps
+   it is not on, since there are no bar lines to answer on; a tap on the face wakes them and is the first tap.
+   *In the audition build only:* controller 22 at 1 asks for the low pattern's way and at 2 for the tune's.
 2. **Contribute.** Tap white keys. Each sounds once, at once, as it does today, and is written down as a step. It does not bounce, hang, go into a caught tune, or
    reach what Pancake answers and learns.
 3. **Hear.** Leave the end of a bar free. On that bar line the pet begins, on your steps, for eight bars.
 4. **Refine.** Tap again, any time. The answer stops there and it is your turn; what you tapped in the last two bars is still yours to add to. Asking for the other
    way during an answer moves the same rhythm to the other pet from the next step.
-5. **Leave.** Controller 22 at 0, or any of the things under "What ends it". The band is what it would have been.
+5. **Leave.** HOME, FX on round to the first face, any other page's button, or black key 11 let go if that is what holds the face. On Big controls: Leave, another
+   face, or shutting "Shape a performance". Or any of the things under "What ends it". The band is what it would have been, and the white keys are yarn again.
 
 ## When your turn is over
 
@@ -82,27 +89,54 @@ Then what is answered is those two bars:
 
 ## What ends it
 
-Leave; PLAY; Stop or Start from outside; a load; a new tune; the ending. After any of them the state is "not asked for", with no taps and no rhythm.
+Leave; PLAY; Stop or Start from outside; a load; a new tune; the ending. After any of them the state is "not asked for", with no taps and no rhythm. On the face it
+is then asked for afresh as soon as the band plays, so the face always means what it says: your turn, with nothing carried over.
+
+## The face, and everything else on the instrument
+
+| | On YOUR GROOVE |
+| --- | --- |
+| White keys | Taps. They sound as keys do, bend nothing, throw no yarn, and teach nobody a tune |
+| FX | On to the first face, which leaves |
+| HOME, and every other page's button | As everywhere: the room, or that page. Leaving the face is leaving the groove |
+| Black key 11 | If it is what holds PAWS ON up, letting go leaves. Held on the face, a white key is still a tap |
+| GLO held (ask a cat) | Opens help over the face without leaving it. A key touched there is explained, not tapped: the card is the face's own. GLO again: back, still on |
+| PLAY | Stops at once; nothing of a rhythm is left. PLAY again: your turn, from nothing |
+| SEQ (catch) | Catches the tune as it is without the answer. An answer is never a caught tune, a box, a link or an undo |
+| ROOM and FINISH | They are on THE BAND, one FX press back, which leaves this face. A room that is on stays on here; the tune never waits in a room, so the answer has it. If whoever has the tune is in bed, or waits its turn in the song, nobody answers and the screen says so. A finish from outside (controller 21) ends an answer with the music |
+| Knobs, SAVE, REC, ARP, the other black keys | What they are on PAWS ON's other faces. A new tune (ARP) ends an answer |
+| Notes from outside | If they are let in (FX held, on another page), each is a tap, as a white key is |
+| Clock, Start and Stop from outside | Start and Stop end it, as PLAY does. Led by a clock, bar lines are the clock's |
+| Controller 22 | Anything above 0 asks, 0 leaves, on any page. Off the face the instrument's own screen does not say it is on; Big controls do. The face takes it over: leaving the face ends it |
+
+Nothing was moved: every key and button does what it did on every other page and face, and the holds behind SEL are where they were.
+
+**The pause, in the face's own words.** The screen draws the bar as sixteen steps and the last one hollow, with "Leave the last step free" under it; after three
+taps the corner says "now rest: the answer comes on the bar". The rule itself is unchanged from the experiment: the last sixteenth before a bar line, free.
 
 ## HOME
 
-Nothing here is lost that HOME has to find. If you don't know what is going on: tap once and any answer stops; ask to leave and the band is the band. PLAY twice is
-the band from a clean state. The audition page says which of these states it is in, in words, all the time. If the instrument is on a page where the white keys
-are not the ball of yarn, a tap would be something else, so the pad is off and the panel says: press HOME there to tap.
+HOME leaves: the room, GROOVE OFF, yarn. Nothing here is lost that HOME has to find. If you don't know what is going on: tap once and any answer stops; HOME and the
+band is the band. PLAY twice is the band from a clean state. The face, Big controls and the audition page each say which of these states it is in, in words, all the
+time.
 
 ## States, and how each is told
 
-| State | On the audition page | On an FM-1 |
-| --- | --- | --- |
-| not asked for | "Choose who answers, then tap a rhythm." | nothing: the ordinary instrument |
-| your turn, no taps | "It is your turn. Tap a rhythm. Take your time." and the rule | nothing (no screen work was done) |
-| your turn, taps | "Listening: 4 taps so far." | nothing |
-| answering | "The band's turn. Pancake is playing your rhythm. 6 steps over one bar. Given back in 6 bars." | nothing |
-| the pet can't answer | who it is and why (in bed, or waiting for the room) | nothing |
-| the band naps | the panel is off, and says to press PLAY | as today |
+| State | On the FM-1's screen, on the face | On Big controls | On the audition page |
+| --- | --- | --- | --- |
+| not asked for | not this face: the ordinary instrument | "It's off, and the keys are notes." | "Choose who answers, then tap a rhythm." |
+| your turn, no taps | YOUR GROOVE, the bar, "tap 3 or more, then rest. HOME: exit" | "Your turn. Tap three times or more, then stop for a moment…" | "It is your turn. Tap a rhythm. Take your time." and the rule |
+| your turn, taps | the tapped steps light; under three "3 taps or more, then rest", then "now rest: the answer comes on the bar" | the same line | "Listening: 4 taps so far." |
+| answering | *PANCAKE HAS IT*, "these are your steps", the steps, "6 bars left. Tap: your turn. HOME: exit" | "Pancake is playing your rhythm. 6 bars left…" | "The band's turn. Pancake is playing your rhythm…" |
+| given back | GIVEN BACK, "the tune is its own again. Tap for more" | "Your turn…" | your turn |
+| the pet can't answer | NOBODY ANSWERS, and "Pancake is in bed: nobody answers" (or "waits") | who it is, and what to do | who it is and why |
+| the band naps | "napping. A tap wakes them" | "They're napping. A tap wakes them, and is your first." | the panel is off, and says to press PLAY |
+| left | GROOVE OFF, "the white keys are notes again" | "It's off, and the keys are notes." | "Choose who answers…" |
+
+A screen reader is told the same words as the screen's two lines (`app_say`); nobody has tried it with one.
 
 ## What it does not do
 
 No new sound, effect or voice. No microphone, no listening to audio. No drums. No MIDI out beyond the notes a pet already sends on its own channel. No new saved
-format, flag or version. No change to any key, page or screen of the FM-1, to the Play page, or to Big controls. No model of any kind: it is whole numbers and a few
+format, flag or version. No key or button of the FM-1 does anything other than it did outside the one new face. No model of any kind: it is whole numbers and a few
 loops the length of a pattern. Nothing you tap is kept after it ends, written to a file, or sent anywhere.

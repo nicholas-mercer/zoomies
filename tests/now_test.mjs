@@ -25,7 +25,7 @@ console.log("what the instrument says of itself:");
   const z = await one(), a = z.about(), x = z.x;
   let s = z.now();
   check("which bit is which: sixteen white keys, eleven black, six buttons, and none twice", a.v === 1 && a.white.length === 16 && a.black.length === 11 && new Set([...a.white, ...a.black]).size === 27
-    && ["fx", "home", "seq", "play", "rec", "glo"].every((b) => Number.isInteger(a.btn[b])) && new Set(Object.values(a.btn)).size === 6 && a.faces === 3, a);
+    && ["fx", "home", "seq", "play", "rec", "glo"].every((b) => Number.isInteger(a.btn[b])) && new Set(Object.values(a.btn)).size === 6 && a.faces === 4, a);
   check("how long HOME takes is the instrument's to say", a.tap > 0 && a.hold > a.tap && a.slate > a.hold, [a.tap, a.hold, a.slate]);
   check("switched on: playing, in the room, in the first place, nothing caught", s.v === 1 && s.on === 1 && s.room === 1 && s.white === "yarn" && s.caught === 0 && s.vibe === "BIG ROOM, SMALL CAT" && s.macros === 1, s);
   check("the four knobs are the room's, by name, with a word on each", s.knobs.map((k) => k.n).join() === "BRIGHT,FUZZY,BOUNCY,DREAMY" && s.knobs.every((k) => k.v >= 0 && k.v <= 100 && k.w.length > 3), s.knobs);
@@ -117,6 +117,24 @@ console.log("what the instrument says of itself:");
   check("a finish: on the bar line, and it says in how many beats", s.end === 1 && s.lands >= 1 && s.lands <= 4 && s.on === 1, s);
   s = tap(12);
   check("never mind: called off, and they play on", s.end === 0 && s.on === 1, s);
+  // YOUR GROOVE, the fourth face: on for as long as the face is up, and what it says of itself is what the big controls show
+  s = face();
+  check("FX again: YOUR GROOVE, where the keys are taps", s.face === 3 && s.white === "groove" && s.paws === 1, s);
+  check("let go: the face is remembered, the room is the page, and it is off", z.now().face === 3 && z.now().room === 1 && z.now().groove.state === 0 && z.now().white === "yarn", z.now());
+  x.web_keys(b11); z.run(300);
+  s = z.now();
+  check("held up again: it is your turn, with no taps, and it says who has the tune", s.groove.state === 1 && s.groove.n === 0 && s.groove.way === 2 && typeof s.groove.who === "string" && s.groove.who.length > 0 && s.groove.can === 1, s.groove);
+  for (let i = 0; i < 3; i++) { x.web_keys(b11 | 1 << a.white[5]); z.run(80); x.web_keys(b11); z.run(170); }
+  const thrown = z.now().air;
+  z.run(5000);
+  s = z.now();
+  check("three taps and a rest: it answers, says how many bars are left, and none of the taps was yarn", s.groove.state === 2 && s.groove.left >= 1 && s.groove.left <= 8 && s.groove.round === 1 && thrown === 0, [s.groove, thrown]);
+  x.web_keys(0); z.run(300);
+  s = z.now();
+  check("let go while it answers: off at once, in the room, and no answer five seconds later", s.groove.state === 0 && s.room === 1 && s.white === "yarn" && (z.run(5000), z.now().groove.state === 0 && z.now().groove.round === 0), s.groove);
+  face(); face();
+  s = face();
+  check("and FX three times more is THE BAND again", s.face === 2 && s.white === "band", s);
   tap(12); z.run(14000);
   s = z.now();
   check("a finish left alone ends: nobody plays, and it says THE END", s.on === 0 && s.end === 0 && s.say.a === "THE END", s);

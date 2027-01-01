@@ -1,7 +1,14 @@
 # Borrow my groove
 
-**An experiment. Off in the ordinary build, in no release, on no FM-1, and nobody has listened to it.** `app/trial.h` has `TRIAL_GROOVE 0`, and at 0 not a line of it is
-compiled: `tests/groove_test.py` holds that build against 1.12.0-beta1 sample for sample.
+**A candidate for the next beta, in no release yet.** It began as an experiment, and this page is the experiment's record. Since then: `app/trial.h` has
+`TRIAL_GROOVE 1`, PAWS ON has a fourth face, YOUR GROOVE, and the tune answers. What the candidate is, how to try it in five minutes, and the order it would go out
+in: [CANDIDATE.md](CANDIDATE.md). At 0 not a line of it is compiled, and `tests/groove_test.py` holds that build against 1.12.0-beta1: every sample, and every MIDI
+message but one note-off that is no longer late.
+
+The owner reports that the experiment sounded great to him on the audition page and on an FM-1 (1 January 2027). That is his report, and all of it: which build it was, which FM-1, for how long, how busy the music was and what was plugged in are not known, and no blind-test score was kept. It was the experiment as it then was, asked for by controller 22, before the face below existed. I have not heard any of it.
+
+Below, "the experiment" is what was built first: two ways, asked for only by controller 22. The second way (the low pattern answers) is still in the audition build
+and nowhere else.
 
 The idea it tries: *I tap a rhythm. The pets make something of it. I can hear that it came from me.* One key is enough. No melody is needed.
 
@@ -205,12 +212,11 @@ of what you tap.
 
 CI builds two for this branch, as the artifact `zoomies-fm1-EXPERIMENT-borrow-my-groove`: `zoomies-trial-groove.fwsc` and the same timing itself,
 `zoomies-trial-groove-measuring.fwsc`. Each says `TRIAL groove` and `groove=1` and its commit when a computer asks, and `PACKAGES.json` beside them has their sizes and
-SHA-256. **They compile. Neither has been on an FM-1, and neither is a release.** On an FM-1 the experiment can only be asked for with MIDI controller 22 over USB (0
-leave, 1, 2); the white keys are then the taps. No key, page or screen of the FM-1 was changed, and its screen says nothing about it.
+SHA-256. They say `groove=2` now: the audition's build, with both ways by controller 22 (0 leave, 1, 2) and the face as well. **Neither is a release.** The owner
+reports having had the experiment on an FM-1; which package that was is not recorded, and the ones CI builds from a newer commit have been on none.
 
-**A mapping is proposed, not built,** and only if the listening says keep: one more face of PAWS ON, beside the room and the ending, where the keys that face
-already gives choose who answers and leave, the white keys stay the taps, and the screen's line says whose turn it is. No key that does something today would do
-something else outside that face. It needs the owner's eye on the hardware first, and a beginner's.
+**The mapping is built:** PAWS ON's fourth face, in the ordinary build, with the tune's way only. [CONTRACT.md](CONTRACT.md) has what every key does there, and
+[CANDIDATE.md](CANDIDATE.md) what was checked of it. Nobody has seen it on the hardware yet, and no beginner has tried it.
 
 ## Checkpoints
 
@@ -230,13 +236,14 @@ Checked here: the engine in all nine places against every MIDI message it sends,
 minutes, 45,486 MIDI messages, all the same); the page in Chrome with a mouse, with keys and with a made-up finger (`tests/groove_test.mjs`, 19 checks); `tests/run_tests.sh`
 and `tests/run_site.sh` whole.
 
-Not checked by anybody: **how any of it sounds.** I cannot listen, and did not. An FM-1. A real phone. A screen reader. Safari or Firefox. Somebody who has never played
-Zoomies. Whether eight bars, one free sixteenth or three taps are the right numbers: each is a guess with a reason, in `app/music/music.h`.
+Not checked by me: **how any of it sounds.** I cannot listen, and did not; the owner has, and his report is at the top. Not checked by anybody, as far as is
+recorded: the face on an FM-1, a real phone, a screen reader, Safari or Firefox, somebody who has never played Zoomies. Whether eight bars, one free sixteenth or three taps are the right numbers: each is a guess with a reason, in `app/music/music.h`.
 
 ## Found on the way, in the ordinary instrument
 
 A white key pressed while the band naps (or in the same moment as PLAY stops it) leaves its note on over USB MIDI until PLAY is pressed again: the notes waiting to be
-let go are only looked at while it plays. It is in 1.12.0-beta1, it is not the experiment's, and it is not fixed here. A synth on the other end would hold that note.
+let go are only looked at while it plays. It is in 1.12.0-beta1 and it is not the experiment's. A synth on the other end would hold that note. **Fixed since,** in
+its own change (pull request 65, `tests/stopped_test.c`), which the candidate has in it.
 
 ## Who did what
 
@@ -256,6 +263,9 @@ hear that it came from me" is the whole point, and nothing here has been heard. 
 instrument, keep neither.
 
 ## Left for the owner to decide
+
+*As it stood when the experiment was handed over. Since then the owner asked for the recommended candidate to be built: one way, the tune, on a face of PAWS ON.
+That was an instruction to build it, not a blind-test result. Points 3 and 4 are still open, and 5 is done.*
 
 1. Keep neither, refine, or go on to a mapping on the FM-1. (a/b/c, after the ten minutes and the blind page.)
 2. One way or two. My guess is one, the tune.

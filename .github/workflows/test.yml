@@ -43,7 +43,7 @@ jobs:
       - run: git fetch -q --depth=1 origin tag v1.7.2-beta1            # (tests/timed_test.py holds this one against it)
       - run: git fetch -q --depth=1 origin tag v1.9.0-beta1            # (tests/trial_test.py: with app/trial.h's two numbers at 0 it is still that instrument)
       - run: git fetch -q --depth=1 origin tag v1.11.0-beta1           # (tests/perform_test.py: with app/trial.h's TRIAL_PERFORM at 0 it is still that instrument)
-      - run: git fetch -q --depth=1 origin tag v1.12.0-beta1           # (tests/groove_test.py: with app/trial.h's TRIAL_GROOVE at 0 it is still that instrument)
+      - run: git fetch -q --depth=1 origin tag v1.12.0-beta1           # (tests/groove_test.py: with app/trial.h's TRIAL_GROOVE at 0 it is still that instrument, but for a note-off that is no longer late)
       - run: sh tests/run_tests.sh
       # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
@@ -141,8 +141,9 @@ jobs:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
           if-no-files-found: error
-      # an experiment, never a release: the ordinary build with borrow my groove in it (app/trial.h's TRIAL_GROOVE, docs/borrow-my-groove/README.md), and the same timing itself.
-      # Each says what it is when a computer asks; PACKAGES.json has what is in them, the commit and the check sums. Nobody has put either on an FM-1
+      # an experiment, never a release: the audition's build, where the low pattern can answer too (app/trial.h's TRIAL_GROOVE at 2, docs/borrow-my-groove/README.md), and the same timing itself.
+      # (The ordinary build above has YOUR GROOVE with the tune's answer, and the measuring builds are that build timing itself.)
+      # Each says what it is when a computer asks; PACKAGES.json has what is in them, the commit and the check sums. The owner has had an earlier one on his FM-1; these, of this commit, have been on none
       - run: python3 tools/trial/build.py groove && python3 tools/trial/build.py groove --measuring
       - run: sha256sum app/build/trial/fm1/*.fwsc && cat app/build/trial/fm1/PACKAGES.json && ls -l app/build/zoomies.fwsc app/build/trial/fm1/*.fwsc
       - uses: actions/upload-artifact@v4

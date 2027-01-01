@@ -168,6 +168,7 @@ def main():
     a = Zoomies("a")
     h = a.c.hello()
     check("it says it takes a sound by itself (sound=1 among its tags)", h["extras"].get("sound") == "1", h["extras"])
+    check("and that PAWS ON has its fourth face, YOUR GROOVE, with the tune's answer and no other (groove=1: docs/borrow-my-groove/CONTRACT.md)", h["extras"].get("groove") == "1", h["extras"])
     check("and still has seventeen files, as every page and tool expects", len(a.c.files()) == 17)
     tune(a)
     was, before = a.music(), a.playing()
