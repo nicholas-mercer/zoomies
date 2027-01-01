@@ -9,11 +9,114 @@ script: play.js
 
 <p id="waiting" class="note" role="status" hidden></p>
 
-<div class="bench">
+<div id="views" role="group" aria-label="Two ways to play the same Zoomies" hidden>
+  <button type="button" id="view-panel" aria-pressed="true">The FM-1's panel</button>
+  <button type="button" id="view-easy" aria-pressed="false">Big controls <small>new, being tried out</small></button>
+</div>
+<div class="bench" id="bench">
 <div id="instrument">
   <div id="elsewhere" class="note" hidden><p><strong>Zoomies is already open in another tab.</strong> Two at once would fight over the same
   boxes. Close the other one, then come back here.</p><p><button type="button" id="retry">Try again</button></p></div>
   <div id="frame"></div>
+  <div id="easy" hidden>
+    <p class="whom">These controls play <strong>the Zoomies on this page</strong>, the same one as the FM-1's panel shows. They never reach an FM-1 over USB.</p>
+    <div id="easy-off" class="panel">
+      <p id="easy-why">Switch it on and the pets start playing. Sound starts when you do.</p>
+      <p class="buttons"><button type="button" id="easy-on" class="button">Switch on</button>
+      <button type="button" id="easy-to-panel" hidden>Use the FM-1's panel</button></p>
+    </div>
+    <div id="easy-live" hidden>
+      <div class="stage">
+        <canvas id="easy-screen" width="240" height="240" role="img" aria-label="The instrument's screen: the pets, and the notes as they go round"></canvas>
+        <div class="how">
+          <p id="easy-state"><span id="easy-mark" aria-hidden="true"></span> <span id="easy-state-text"></span></p>
+          <p id="easy-beat" aria-hidden="true"><i></i><i></i><i></i><i></i></p>
+          <p id="easy-said"></p>
+          <p class="buttons"><button type="button" id="easy-play" aria-describedby="easy-state-text">Pause</button>
+          <button type="button" id="easy-mute" aria-pressed="false">Mute</button></p>
+          <p class="term">PLAY on an FM-1. They nap, and carry on where they were.</p>
+          <p id="easy-audio" class="note" role="alert" hidden><span id="easy-audio-text"></span> <button type="button" id="easy-resume">Let it sound</button></p>
+        </div>
+      </div>
+      <p id="easy-away" class="note" hidden><span id="easy-away-text"></span> <button type="button" id="easy-back">Back to the room</button></p>
+
+      <section aria-labelledby="easy-h-place">
+        <h2 id="easy-h-place">Choose a feeling</h2>
+        <p class="term">Eight places, each with its own sound and tune. PRESETS on an FM-1.</p>
+        <div class="place">
+          <button type="button" id="easy-prev" aria-describedby="easy-vibe"><span aria-hidden="true">&lt;</span> <span id="easy-prev-name"></span></button>
+          <p id="easy-vibe"><span class="sr">You are in </span><strong id="easy-vibe-name"></strong></p>
+          <button type="button" id="easy-next" aria-describedby="easy-vibe"><span id="easy-next-name"></span> <span aria-hidden="true">&gt;</span></button>
+        </div>
+        <p id="easy-warn" role="status"></p>
+      </section>
+
+      <section aria-labelledby="easy-h-sound">
+        <h2 id="easy-h-sound">Shape the sound</h2>
+        <p class="term">The four knobs of the room. KNOB 1 to 4 on an FM-1. 50 is the middle, which adds nothing.</p>
+        <div id="easy-knobs"></div>
+      </section>
+
+      <section aria-labelledby="easy-h-keys">
+        <h2 id="easy-h-keys">Add notes of your own</h2>
+        <p class="term">Each key throws a ball of yarn: a note that fits, low on the left. It comes round again and fades. The white keys on an FM-1.</p>
+        <div id="easy-keys" role="group" aria-labelledby="easy-h-keys" aria-describedby="easy-keys-how"></div>
+        <p id="easy-keys-how" class="term">With a keyboard: press one of these first, then Q to I play the first eight and A to K the rest.</p>
+        <p id="easy-yours" role="status"></p>
+      </section>
+
+      <section aria-labelledby="easy-h-keep">
+        <h2 id="easy-h-keep">Hold it still, or take something back</h2>
+        <div class="pairs">
+          <div>
+            <p class="buttons"><button type="button" id="easy-catch" aria-pressed="false" aria-describedby="easy-catch-how">Catch this bit</button></p>
+            <p id="easy-catch-how"></p>
+            <p class="term">SEQ on an FM-1.</p>
+          </div>
+          <div>
+            <p class="buttons"><button type="button" id="easy-undo" class="hold" aria-describedby="easy-undo-how">Hold to take back</button></p>
+            <p id="easy-undo-bar" aria-hidden="true"><i></i></p>
+            <p id="easy-undo-how"></p>
+            <p class="term">HOME, held, on an FM-1. It says what it will do before it does it: let go early and nothing changes. It takes back your notes first, then the
+            last big change (a new place, a new tune, something you opened). It isn't an undo for every knob.</p>
+          </div>
+        </div>
+      </section>
+
+      <details id="easy-perform">
+        <summary>Shape a performance</summary>
+        <p class="term">PAWS ON, on an FM-1. None of this is kept in a creation, a box or a link: it's for playing now.</p>
+        <div id="easy-faces" role="group" aria-label="Which four"></div>
+        <p id="easy-face-how" role="status"></p>
+        <div id="easy-bend"></div>
+        <div id="easy-band" hidden>
+          <p id="easy-band-state" role="status"></p>
+          <fieldset id="easy-rooms"><legend>Room</legend>
+            <span id="easy-room-keys"></span>
+            <button type="button" id="easy-room-back">Everybody back</button>
+          </fieldset>
+          <p class="term">Tap one: some of the band wait, and the tune has room. Further right, more of them wait. It stays while you play the rest of this page, until you
+          say back, and then everybody is there again on the next bar line.</p>
+          <fieldset id="easy-ends"><legend>Finish</legend>
+            <button type="button" id="easy-finish" aria-pressed="false">Finish on the next bar line</button>
+            <button type="button" id="easy-never">Never mind</button>
+            <button type="button" id="easy-stop">Stop now</button>
+          </fieldset>
+          <p class="term">A finish plays to the bar line, lands on home, holds it, and stops. Stop now is PLAY: it always stops at once.</p>
+        </div>
+      </details>
+
+      <details id="easy-more">
+        <summary>What's only on the FM-1's panel</summary>
+        <p>ALGORITHM (calm to chaos), the drop (REC), a new tune or sound (ARP), the sixteen boxes on the instrument (SAVE), sending a pet to bed, the five toys on the black keys,
+        going back four bars (SEQ, held), the other pages of knobs, MISCHIEF, tempo and key, octaves, asking a cat (GLO), MASTER and MIDI ports. It's the same Zoomies:
+        switch over, use one, and switch back. Nothing restarts.</p>
+        <p class="buttons"><button type="button" id="easy-to-panel-2">Show the FM-1's panel</button></p>
+      </details>
+      <p><a href="#keep">Keep this, or come back to it later</a></p>
+    </div>
+    <p id="easy-live-say" class="sr" aria-live="polite"></p>
+  </div>
 </div>
 <div class="pokes">
   <h2>Things to poke</h2>
@@ -39,6 +142,14 @@ play, but save what you like to your computer before you close the page.</p>
 <section id="keep">
 <h2>Keep and share</h2>
 <div class="keep">
+  <nav id="keep-ways" aria-label="What to keep">
+    <p>What do you want to keep?</p>
+    <ul>
+      <li><a href="#keep-music">The music, to keep working on it</a> <span>a creation: a file, a link, or a box</span></li>
+      <li><a href="#keep-sound">The sound, for another tune</a> <span>its 28 sound knobs, or a reference for now</span></li>
+      <li><a href="#keep-played">What I played, to listen to</a> <span>a recording, as a WAV file</span></li>
+    </ul>
+  </nav>
   <fieldset id="where"><legend>Working with</legend>
     <label><input type="radio" name="where" value="here" checked> <span>Zoomies on this page</span></label>
     <label><input type="radio" name="where" value="fm1"> <span>An FM-1 over USB</span></label>
@@ -70,35 +181,38 @@ play, but save what you like to your computer before you close the page.</p>
     <button type="button" id="never">Cancel</button></p>
   </div>
 
+  <section id="keep-music" class="outcome" aria-labelledby="keep-music-name">
+    <h3 id="keep-music-name">Keep working on this music</h3>
+    <p class="target">A <strong>creation</strong> is all of it: the tune, the sound, the tempo, what the pets have learned. Open one again and you carry on where you were.
+    These work with the Zoomies <span class="whose">in this browser</span>.</p>
   <div class="two">
     <div>{{sit:PANCAKE_BOX}}<div>
-      <h3>Save or send</h3>
+      <h4>Save or send</h4>
       <p>Download what's playing <span class="whose">in this browser</span> as a small file, or copy a link with all of it inside. The music doesn't stop.</p>
       <p class="buttons"><button type="button" id="save">Save to this computer</button>
       <button type="button" id="copy">Copy a link</button></p>
     </div></div>
     <div>{{sit:ZED_NAP}}<div>
-      <h3>Open</h3>
+      <h4>Open</h4>
       <p>Choose a <code>.zoomies</code> file. You'll see what's in it before anything changes.</p>
       <p><label class="file"><input type="file" id="file" accept=".zoomies"><span>Open a creation</span></label></p>
       <p>Or try one of ours:<br><span id="ours">{{example_buttons}}</span></p>
     </div></div>
   </div>
 
-  <div id="sound" role="group" tabindex="-1" aria-labelledby="sound-name">
-    <h3 id="sound-name">Keep the sound</h3>
-    <p>A creation can be played on and changed. This is a recording of what you just played, up to two minutes of it, as a WAV file. Most phones and computers
-    can open one. It has only the Zoomies on this page in it: MASTER counts, Mute doesn't. Nothing is kept until you start, and closing the page loses it.</p>
-    <p id="sound-state"></p>
-    <p class="buttons"><button type="button" id="sound-start" aria-describedby="sound-state">Start keeping the sound</button>
-    <button type="button" id="sound-save" aria-describedby="sound-state" hidden>Save the sound</button>
-    <button type="button" id="sound-stop" hidden>Stop and clear</button></p>
-    <p id="sound-said" role="status"></p>
-    <p id="sound-wrong" role="alert"></p>
-  </div>
+  <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>
+    <p>See what's in each one, save them one at a time, or take the lot.</p>
+    <p class="buttons"><button type="button" id="look">Look in the boxes</button>
+    <button type="button" id="all">Save every box</button></p>
+    <ol id="list"></ol>
+  </details>
+  </section>
 
+  <section id="keep-sound" class="outcome" aria-labelledby="keep-sound-name">
+    <h3 id="keep-sound-name">Keep this sound for another tune</h3>
+    <p class="target">Only how it sounds, to put on other music, or to come back to while you try things. These work with the Zoomies <span class="whose">in this browser</span>.</p>
   <div id="recipe" role="group" tabindex="-1" aria-labelledby="recipe-name">
-    <h3 id="recipe-name">Just the sound</h3>
+    <h4 id="recipe-name">Just the sound</h4>
     <p>A creation is everything: the notes, the tempo, what the pets have learned. A sound is only its 28 sound knobs, how loud each pet is included, as a small file.
     Put one on another creation <strong>in the same place</strong> and the tune stays as it is. The four MISCHIEF knobs are music, so they stay too.</p>
     <p class="buttons"><button type="button" id="recipe-save">Save this sound</button>
@@ -106,7 +220,7 @@ play, but save what you like to your computer before you close the page.</p>
     <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since. Choosing one only shows it.
     Those marked "shows one thing" move a knob or two, to show what that does: there if you're curious, and nothing you have to do.<br><span id="recipe-shelf"></span></p>
     <div id="recipe-card" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-card-name" aria-describedby="recipe-from recipe-onto recipe-warn">
-      <h4 id="recipe-card-name"></h4>
+      <h5 id="recipe-card-name"></h5>
       <p id="recipe-from"></p>
       <p id="recipe-about"></p>
       <div id="recipe-lesson" hidden>
@@ -127,7 +241,7 @@ play, but save what you like to your computer before you close the page.</p>
       <button type="button" id="recipe-never">Cancel</button></p>
     </div>
     <form id="recipe-mine" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-mine-name" aria-describedby="recipe-mine-what">
-      <h4 id="recipe-mine-name">Save this sound</h4>
+      <h5 id="recipe-mine-name">Save this sound</h5>
       <p id="recipe-mine-what"></p>
       <p class="fields"><label for="recipe-mine-title">A name for the sound</label><input type="text" id="recipe-mine-title" maxlength="28" autocomplete="off" spellcheck="false" placeholder="A SOUND">
       <label for="recipe-mine-by">Made by</label><input type="text" id="recipe-mine-by" maxlength="40" autocomplete="off" placeholder="a name or a handle, or nothing">
@@ -141,7 +255,7 @@ play, but save what you like to your computer before you close the page.</p>
     <p id="recipe-said" role="status"></p>
     <p id="recipe-wrong" role="alert"></p>
     <div id="ref" role="group" tabindex="-1" aria-labelledby="ref-name" aria-describedby="ref-state">
-      <h4 id="ref-name">A sound to come back to</h4>
+      <h5 id="ref-name">A sound to come back to</h5>
       <p>Like the sound that's playing? Keep it as your reference, then turn knobs or try other sounds, and come back to it whenever you want. Only the sound goes
       to and fro: the tune plays on, so you're comparing over music that keeps moving. The reference is kept while this page stays open and connected, and nowhere else.
       To keep a sound for good, save it as a file here, or save the creation to a box.</p>
@@ -157,11 +271,23 @@ play, but save what you like to your computer before you close the page.</p>
     </div>
   </div>
 
-  <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>
-    <p>See what's in each one, save them one at a time, or take the lot.</p>
-    <p class="buttons"><button type="button" id="look">Look in the boxes</button>
-    <button type="button" id="all">Save every box</button></p>
-    <ol id="list"></ol>
-  </details>
+  </section>
+
+  <section id="keep-played" class="outcome" aria-labelledby="keep-played-name">
+    <h3 id="keep-played-name">Keep what I played</h3>
+    <p class="target">A recording to listen to or send, which can't be opened and played on. <strong>Always the Zoomies on this page</strong>, never an FM-1, whichever is chosen above.</p>
+  <div id="sound" role="group" tabindex="-1" aria-labelledby="sound-name">
+    <h4 id="sound-name">Keep the sound</h4>
+    <p>A creation can be played on and changed. This is a recording of what you just played, up to two minutes of it, as a WAV file. Most phones and computers
+    can open one. It has only the Zoomies on this page in it: MASTER counts, Mute doesn't. Nothing is kept until you start, and closing the page loses it.</p>
+    <p id="sound-state"></p>
+    <p class="buttons"><button type="button" id="sound-start" aria-describedby="sound-state">Start keeping the sound</button>
+    <button type="button" id="sound-save" aria-describedby="sound-state" hidden>Save the sound</button>
+    <button type="button" id="sound-stop" hidden>Stop and clear</button></p>
+    <p id="sound-said" role="status"></p>
+    <p id="sound-wrong" role="alert"></p>
+  </div>
+
+  </section>
 </div>
 </section>

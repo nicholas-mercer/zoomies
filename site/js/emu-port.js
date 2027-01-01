@@ -62,6 +62,8 @@ if (parent === self) {
   // where the sound comes from (app/web/emu/app.js), for keeping it. Nothing listens to it until somebody asks the page to
   let sound = null;
   addEventListener("zoomies-sound", (e) => { sound = e.detail; });
+  // how the instrument says it is (app/web/emu/app_worklet.js), as it came: only the Play page's bridge reads it (site/js/bridge.js), and only while it asks
+  addEventListener("zoomies-now", (e) => parent.dispatchEvent(new CustomEvent("zoomies-now", { detail: e.detail })));
   const start = document.getElementById("start");
   new MutationObserver((_, me) => {
     if (!start.hidden) return;

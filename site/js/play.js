@@ -6,6 +6,8 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
+import { Bridge } from "./bridge.js";
+import { views } from "./easy.js";
 import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, differ, named, knobList, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +20,7 @@ let busy = false, opener = null;                         // opener: what was pre
 let saves = 0, keeps = true;                             // how often the browser's Zoomies has saved, and whether the last one is really in the browser
 let missed = false;                                      // a link came in while something else was going on
 
+const bridge = new Bridge();                             // the one way to play the Zoomies in the frame from this page, and to know how it is (bridge.js)
 const place = () => (picked("where") === "fm1" ? fm1 : here);
 const picked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
 const spot = () => (picked("where") === "fm1" ? "on your FM-1" : "in this browser");
@@ -40,6 +43,7 @@ function putFrame() {
   f.addEventListener("load", () => {
     const body = f.contentDocument && f.contentDocument.body;
     if (here && here.gone) { wentOff(); tell("Zoomies is off."); }     // (Factory reset loads the instrument's page again, by itself)
+    bridge.frame(f);
     if (body) new ResizeObserver(() => { f.style.height = `${Math.ceil(body.getBoundingClientRect().height) + 8}px`; }).observe(body);
   });
   $("frame").replaceChildren(f);
@@ -60,6 +64,7 @@ addEventListener("zoomies-on", (e) => {
   tryKeeping();
   here = new Zoomies(e.detail.input, e.detail.output, "Zoomies in this browser");
   sound = e.detail.sound;
+  bridge.on(sound);
   $("off").disabled = false;
   if (picked("where") === "here") { unsee(); tell(card ? "" : "Zoomies is on."); }
   $("waiting").hidden = true;
@@ -71,6 +76,7 @@ function wentOff() {
   if (here) here.close();
   here = null;
   onto = null;
+  bridge.off();
   soundOff();
   if (picked("where") === "here") unsee();
   show();
@@ -840,6 +846,7 @@ function forget() { if (!missed && inLink(location.hash)) history.replaceState(n
 function ready(text) { $("waiting").textContent = text; $("waiting").hidden = false; }
 addEventListener("hashchange", () => { if (inLink(location.hash)) fromLink().then(sayReady); });
 
+views(bridge);                                           // the panel, or the big controls: two views of the one in the frame
 const asked = inLink(location.hash) || new URLSearchParams(location.search).get("try");
 start();
 show();

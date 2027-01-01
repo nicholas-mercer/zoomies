@@ -87,6 +87,180 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_is_sound(uint
     return n <= sizeof look_buf && sound_read(look_buf, n, &a) == SAVE_OK;
 }
 
+/* ---------------------------------------------------------------------------------------- how it is, for a page to show ---
+ * The website's other view of the instrument (site/js/easy.js, docs/browser-instrument/CONTRACT.md) plays it through the keys, buttons and knobs it has, and shows
+ * what it is doing from here: never from what the page itself remembers having pressed. So a press on the panel, a controller or a clock can't leave the page
+ * wrong. Both are text (JSON), read by the page's side of the emulator (app/web/emu/app_worklet.js) a few times a second and passed on only when it differs.
+ * Nothing here changes anything: every line reads what app.c already has, and says it the way the screen says it. */
+static char now_buf[2048];
+static uint32_t now_n;
+static void now_c(char c) { if (now_n + 1u < sizeof now_buf) now_buf[now_n++] = c; }
+static void now_s(const char *s)
+{
+    for (; s && *s; s++) {
+        if (*s == '"' || *s == '\\')
+            now_c('\\');
+        if ((uint8_t)*s >= 32u && (uint8_t)*s < 127u)
+            now_c(*s);
+    }
+}
+static void now_r(const char *s) { for (; *s; s++) now_c(*s); }         /* as it is: a piece of the text itself */
+static void now_u(uint32_t v)
+{
+    char t[10];
+    uint32_t n = 0;
+    do
+        t[n++] = (char)('0' + v % 10u);
+    while (v /= 10u);
+    while (n)
+        now_c(t[--n]);
+}
+static void now_key(const char *k)                                      /* (the first in its braces has no comma before it) */
+{
+    if (now_n && now_buf[now_n - 1u] != '{')
+        now_c(',');
+    now_c('"'); now_s(k); now_c('"'); now_c(':');
+}
+static void now_num(const char *k, uint32_t v) { now_key(k); now_u(v); }
+static void now_str(const char *k, const char *v) { now_key(k); now_c('"'); now_s(v); now_c('"'); }
+static void now_list(const char *k, const uint8_t *v, uint32_t n)
+{
+    uint32_t i;
+    now_key(k);
+    now_c('[');
+    for (i = 0; i < n; i++) {
+        if (i)
+            now_c(',');
+        now_u(v[i]);
+    }
+    now_c(']');
+}
+static const char *now_done(void) { now_c('}'); now_buf[now_n] = 0; return now_buf; }
+
+/* what never changes while it is on: which bit is which, and how long a press is a tap */
+__attribute__((used, visibility("default"))) const char *zoomies_about(void)
+{
+    static const uint8_t WHITE[16] = PLAT_WHITE_KEYS, BLACK[11] = PLAT_BLACK_KEYS;
+    now_n = 0;
+    now_r("{\"v\":1");
+    now_list("white", WHITE, 16);
+    now_list("black", BLACK, 11);
+    now_key("btn");
+    now_c('{');
+    now_num("fx", B_FX); now_num("home", B_HOME); now_num("seq", B_SEQ); now_num("play", B_PLAY); now_num("rec", B_REC); now_num("glo", B_GLO);
+    now_c('}');
+    now_key("enc");
+    now_c('{');
+    now_num("k1", EN_K1); now_num("preset", EN_PRESET); now_num("algo", EN_ALGO);
+    now_c('}');
+    now_num("tap", TAP_HOME);            /* HOME let go before this is a tap: it goes somewhere. After it, and before `hold`: never mind */
+    now_num("hold", HOLD_MS);
+    now_num("slate", SLATE_MS);
+    now_num("faces", LEAN_FACES);        /* of PAWS ON: 3 with THE BAND */
+    return now_done();
+}
+
+/* how it is now. What a white key would do is said here and nowhere else (input(), its four branches): a page that offered yarn on the boxes page would pack a box */
+__attribute__((used, visibility("default"))) const char *zoomies_now(void)
+{
+    static const char *const WHO[NWHO] = {[WHO_PANCAKE] = "Pancake", [WHO_ZED] = "Zed", [WHO_G] = "G", [WHO_PICKLES] = "Mr. Pickles"};
+    uint32_t now = plat_ms(), page = ui.page, kp = knob_page(), k, some = 0, bed = 0, pct;
+    const char *big = "", *small = "", *yours;
+    now_n = 0;
+    now_r("{\"v\":1");
+    now_num("on", ui.playing);
+    now_num("page", page);
+    now_str("pname", PAGE[page].name ? PAGE[page].name : "");
+    now_str("white", page == PAGE_PAWS ? (ui.in_time == 2u ? "band" : "bend") : page == PAGE_BOXES ? "box" : page == PAGE_BAND ? "tempo" : page == PAGE_HELP ? "ask" : "yarn");
+    now_num("room", page == PAGE_ROOM);
+    now_num("macros", kp == PAGE_ROOM && page != PAGE_HELP);     /* the four knobs are the room's own, and a turn is a turn */
+    now_str("vibe", VIBES[set.vibe].name);
+    now_str("prev", VIBES[shelf_next(set.vibe, -1)].name);
+    now_str("next", VIBES[shelf_next(set.vibe, 1)].name);
+    now_num("edited", ui.edited);
+    now_num("warn", ui.edited && now < ui.warn_until);           /* PRESETS said TURN AGAIN, and a second turn now goes */
+    now_num("caught", set.ph.caught);
+    now_num("zoom", set.zoom);
+    now_key("knobs");
+    now_c('[');
+    for (k = 0; k < 4u; k++) {
+        uint32_t p = kp * 4u + k;
+        if (k)
+            now_c(',');
+        now_r("{\"n\":\"");
+        now_s(page == PAGE_RULES ? RULE[k] : PARAM[p].name);
+        now_r("\",\"w\":\"");
+        now_s(page == PAGE_RULES ? "" : param_what(p));
+        now_r("\",\"v\":");
+        now_u(knob_value(k));
+        now_c('}');
+    }
+    now_c(']');
+    /* PAWS ON: which four, whether it stays by itself, and how far each is held */
+    now_num("face", ui.in_time);
+    now_num("paws", page == PAGE_PAWS ? (ui.paws_back ? 1u : 2u) : 0u);      /* 1: for as long as black key 11 is held. 2: it stays until HOME */
+    now_key("lean");
+    now_c('[');
+    for (k = 0; k < 4u; k++) {
+        if (k)
+            now_c(',');
+        now_r("{\"n\":\"");
+        now_s(LEAN[ui.in_time % LEAN_FACES][k]);
+        now_r("\",\"at\":");
+        now_u(lean_at(k));
+        now_c('}');
+    }
+    now_c(']');
+#if TRIAL_PERFORM
+    now_num("space", seen.perf.room);    /* ROOM_*: 0 off, 1 on, 2 on its way back */
+    now_num("depth", seen.perf.room == ROOM_ON ? seen.perf.depth : 0u);
+    now_key("waits");
+    now_c('[');
+    for (k = 0; k < NWHO; k++)
+        if (seen.perf.room != ROOM_OFF && music_awake(&seen, k) && !music_plays(&seen, k)) {
+            if (some++)
+                now_c(',');
+            now_c('"'); now_s(WHO[k]); now_c('"');
+        }
+    now_c(']');
+    now_num("end", seen.perf.end);       /* END_*: 0 no, 1 on the next bar line, 2 the last notes */
+    /* beats to the bar line it is waiting for, from the music's own step: 0 when it waits for none */
+    now_num("lands", !seen.playing ? 0u : seen.perf.end == END_ARMED && seen.perf.end_step > seen.step ? (seen.perf.end_step - seen.step + 3u) / 4u
+            : seen.perf.room == ROOM_BACK && seen.perf.back > seen.step ? (seen.perf.back - seen.step + 3u) / 4u : 0u);
+#endif
+    now_num("beat", seen.playing ? seen.step % 16u / 4u + 1u : 0u);          /* 1..4 of the bar the music is in; 0: there is no beat */
+    now_num("led", led);
+    for (k = 0; k < NWHO; k++)
+        bed |= (uint32_t)!music_awake(&seen, k) << k;
+    now_num("bed", bed);
+    /* what is yours, and what HOME, held, would do about it next: the very words the screen has */
+    yours = yours_says();
+    now_str("yours", yours ? yours : "");
+    now_num("air", music_aloft(&seen, 0));
+    now_num("kept", music_rings(&seen, seen.puts.in));
+    now_num("step", next_step());
+    now_str("undo", step_says());
+    pct = holding(now, &big, &small);
+    now_key("hold");
+    now_c('{');
+    now_num("pct", pct);
+    now_str("what", ui.home_t ? "home" : ui.slate_t ? "slate" : ui.arp_t ? "arp" : ui.box_t ? "box" : "");
+    now_str("big", big);
+    now_str("small", small);
+    now_c('}');
+    now_key("say");
+    now_c('{');
+    now_num("id", ui.say_until);         /* another number for every new thing said */
+    now_num("live", now < ui.say_until);
+    now_str("a", ui.say);
+    now_str("b", ui.sub);
+    now_c('}');
+    now_num("keys", held_keys);          /* what is down right now, whoever pressed it; and what is lit */
+    now_num("btn", held_btn);
+    now_num("lit", lit_keys);
+    return now_done();
+}
+
 /* A browser has no environment to look in, and the page's stand-in for one says it looked without saying what it found: the C library
  * then took whatever was in memory for its size, and stopped the instrument at its first sound (when it had been asked for a file
  * before that). So nothing is looked up */

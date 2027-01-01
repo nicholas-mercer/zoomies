@@ -175,7 +175,7 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 #sound-said:empty, #sound-wrong:empty, #recipe-said:empty, #recipe-wrong:empty, #ref-said:empty, #ref-wrong:empty, #ref-state:empty { display: none; }
 #recipe { margin-block: 1.5rem 1rem; }
 #recipe-card, #recipe-mine { margin-block: 1rem; }
-#recipe-mine h4 { font-size: var(--mid); margin: 0 0 .25rem; }
+#recipe-mine h5 { font-size: var(--mid); margin: 0 0 .25rem; }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; max-width: 32rem; }
 .fields label { font-weight: 600; margin-top: .5rem; }
 .fields input, .fields textarea { font: inherit; color: inherit; background: var(--ground); border: 2px solid var(--line, currentColor); border-radius: 6px; padding: .5rem .6rem; min-height: 2.75rem; width: 100%; box-sizing: border-box; }
@@ -188,7 +188,7 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 #recipe-lesson { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--line, currentColor); }
 #recipe-lesson p { margin-block: 0 .5rem; }
 #recipe-lesson p:last-child { margin-bottom: 0; }
-#recipe-card h4, #ref h4 { font-size: var(--mid); margin: 0 0 .25rem; }
+#recipe-card h5, #ref h5 { font-size: var(--mid); margin: 0 0 .25rem; }
 #ref { margin-block: 1.5rem 1rem; padding-top: 1rem; border-top: 1px solid var(--line, currentColor); }
 #recipe-changes, #ref-changes { columns: 12rem 3; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
 #recipe-changes:empty, #ref-changes:empty { display: none; }
@@ -323,3 +323,119 @@ details[open] > summary::before { transform: rotate(90deg); }
 }
 @media (max-width: 22rem) { .room, .bosses { --n: 2; } }
 @media print { body { background: #fff; color: #000; } }
+
+/* ---- play: the other view of the same Zoomies (site/js/easy.js). Big things to press, in plain words; the panel is one button away and nothing restarts */
+#views { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .9rem; }
+#views button[aria-pressed="true"] { background: var(--white); color: var(--ground); --line: var(--white); }
+#views small { font: 600 .8rem/1 "Barlow", sans-serif; margin-left: .4rem; }
+#bench[data-view="easy"] { grid-template-columns: minmax(0, 62rem); }
+#bench[data-view="easy"] #frame, #bench[data-view="easy"] .pokes { display: none; }
+#easy { --gap: 1.25rem; }
+#easy section, #easy details { margin-top: 1.75rem; }
+#easy h2 { font-size: var(--mid); color: var(--yarn); margin-bottom: .2rem; }
+#easy p { max-width: 44rem; }
+#easy .term { font-size: 1rem; line-height: 1.45; color: color-mix(in srgb, var(--white) 78%, var(--ground)); margin-bottom: .75rem; }
+#easy .whom { font-size: 1rem; margin-bottom: .9rem; }
+#easy button[aria-disabled="true"] { color: var(--soft); background: var(--ground); --line: color-mix(in srgb, var(--soft) 45%, var(--ground)); --drop: transparent; cursor: default; }
+#easy button[aria-pressed="true"] { background: var(--yarn); color: var(--ground); --line: var(--white); }
+/* (pressed is also a thicker line and a mark, for whoever can't tell the colours apart) */
+#easy button[aria-pressed="true"]::before { content: "\25A0\A0"; }
+#easy .key[aria-pressed="true"]::before { content: none; }
+.stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; }
+#easy-screen { display: block; width: 240px; height: 240px; image-rendering: pixelated; background: #000; margin: 2px;
+  box-shadow: 0 -2px 0 var(--quiet), 0 2px 0 var(--quiet), -2px 0 0 var(--quiet), 2px 0 0 var(--quiet); }
+#easy-state { font-weight: 600; font-size: 1.25rem; line-height: 1.4; margin-bottom: .4rem; display: flex; gap: .7rem; align-items: baseline; }
+#easy-mark { flex: none; width: 15px; height: 15px; background: var(--yarn); forced-color-adjust: none; transform: translateY(1px);
+  clip-path: polygon(0 0, 5px 0, 5px 3px, 10px 3px, 10px 6px, 15px 6px, 15px 9px, 10px 9px, 10px 12px, 5px 12px, 5px 15px, 0 15px); }      /* playing: a wedge */
+.is-off #easy-mark, .is-stopped #easy-mark { clip-path: polygon(0 0, 6px 0, 6px 15px, 0 15px, 0 0, 9px 0, 15px 0, 15px 15px, 9px 15px, 9px 0); background: var(--soft); }   /* not: two bars */
+.is-stopped #easy-mark { background: var(--bad); }
+#easy-beat { display: flex; gap: 6px; margin-bottom: .6rem; }
+#easy-beat i { width: 18px; height: 9px; background: var(--quiet); }
+#easy-beat i.now { background: var(--yarn); height: 15px; margin-top: -6px; }
+#easy-said { min-height: 3.2em; margin-bottom: .5rem; font: 400 var(--small)/1.3 var(--pixel); color: var(--yarn); }
+#easy-audio, #easy-away { margin-block: 1rem; }
+#easy-audio button, #easy-away button { margin-top: .5rem; }
+.place { display: grid; grid-template-columns: 1fr auto 1fr; gap: .75rem 1rem; align-items: center; max-width: 52rem; }
+.place button { min-height: 3.5rem; }
+#easy-prev { justify-self: start; } #easy-next { justify-self: end; }
+#easy-vibe { margin: 0; text-align: center; font: 400 var(--mid)/1.2 var(--pixel); color: var(--yarn); }
+#easy-vibe strong { font-weight: 400; }
+#easy-warn { min-height: 1.6em; font-weight: 600; margin: .6rem 0 0; }
+#easy-warn:empty, #easy-yours:empty, #easy-face-how:empty, #easy-said:empty::after { display: none; }
+#easy-knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem 2rem; }
+@media (max-width: 60rem) { #easy-knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { #easy-knobs { grid-template-columns: minmax(0, 1fr); } }
+.knob { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1rem; }
+.knob label { font: 400 var(--small)/1.25 var(--pixel); color: var(--yarn); }
+.knob output { font: 600 1.25rem/1 "Barlow", sans-serif; font-variant-numeric: tabular-nums; }
+.knob input, .knob p { grid-column: 1 / -1; }
+.knob p { margin: 0; }
+.knob input { appearance: none; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.knob input::-webkit-slider-runnable-track { height: 9px; background: var(--quiet); }
+.knob input::-moz-range-track { height: 9px; background: var(--quiet); }
+.knob input::-webkit-slider-thumb { appearance: none; width: 21px; height: 33px; margin-top: -12px; background: var(--yarn); border: 3px solid var(--ground); border-radius: 0; }
+.knob input::-moz-range-thumb { width: 15px; height: 27px; background: var(--yarn); border: 3px solid var(--ground); border-radius: 0; }
+.knob input:disabled { cursor: default; }
+.knob input:disabled::-webkit-slider-thumb { background: var(--soft); }
+.knob input:disabled::-moz-range-thumb { background: var(--soft); }
+.knob input:focus-visible { outline-offset: 0; }
+#easy-keys { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 9px 6px; max-width: none; margin-bottom: .6rem; }
+#easy .key { min-height: 5.5rem; padding: .4rem 0; display: flex; align-items: flex-end; justify-content: center; background: var(--white); color: var(--ground); --line: var(--white);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#easy .key[aria-pressed="true"] { background: var(--yarn); --line: var(--yarn); transform: translate(var(--px), var(--px)); --drop: transparent; }
+#easy .key.lit { box-shadow: 0 calc(var(--px) * -1) 0 var(--yarn), 0 var(--px) 0 var(--yarn), calc(var(--px) * -1) 0 0 var(--yarn), var(--px) 0 0 var(--yarn), inset 0 -12px 0 var(--yarn); }
+#easy .key[aria-disabled="true"] { background: var(--quiet); color: var(--ground); --line: var(--quiet); }
+#easy-yours { font-weight: 600; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.5rem; }
+.pairs .buttons { margin-bottom: .5rem; }
+.pairs p { margin-bottom: .5rem; }
+#easy .hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#easy-undo { min-height: 3.5rem; }
+#easy-undo-bar { height: 9px; background: var(--quiet); max-width: 19rem; margin: 0 3px .6rem; }
+#easy-undo-bar i { display: block; height: 100%; width: 0; background: var(--yarn); }
+#easy-undo-bar.slate i { background: var(--bad); }
+#easy-faces { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin-bottom: .75rem; }
+#easy-face-how, #easy-band-state { font-weight: 600; min-height: 1.6em; }
+.lean { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: .25rem 1.25rem; align-items: center; margin-bottom: .9rem; max-width: 52rem; }
+.lean p { margin: 0; }
+.lean strong { font: 400 var(--small)/1.25 var(--pixel); color: var(--yarn); display: block; }
+.lean .term { margin: 0; }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.levels button { min-height: 4rem; padding-inline: 0; }
+.levels button:nth-child(2) { border-bottom-width: 4px; } .levels button:nth-child(3) { border-bottom-width: 7px; } .levels button:nth-child(4) { border-bottom-width: 10px; }
+.levels button { border-bottom-color: var(--soft); }
+#easy-band fieldset { gap: .75rem 1rem; margin-bottom: .4rem; }
+#easy-band legend { font: 400 var(--small)/2.75rem var(--pixel); color: var(--yarn); min-width: 5rem; }
+#easy-room-keys { display: contents; }
+#easy-band button { min-height: 3.5rem; }
+@media (max-width: 44rem) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  #easy-screen { width: 180px; height: 180px; }
+  #easy .key { min-height: 4.5rem; }
+  .place { grid-template-columns: 1fr 1fr; } #easy-vibe { grid-column: 1 / -1; grid-row: 1; } #easy-prev, #easy-next { justify-self: stretch; }
+  .lean { grid-template-columns: minmax(0, 1fr); }
+}
+/* the sixteen keys: in one row where each can be a thumb wide, in two on a tablet or a phone on its side, in four on a phone held upright */
+@media (max-width: 64rem) { #easy-keys { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { #easy-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); } #easy .key { min-height: 3.5rem; } }
+@media (max-width: 44rem) and (orientation: landscape) { .stage { grid-template-columns: auto minmax(0, 1fr); } #easy-screen { width: 120px; height: 120px; } }
+
+/* Keep and share, by what you'd want to keep: three parts, each with its own name and a line saying which Zoomies it works with */
+.keep h4, .keep h5 { font-family: var(--pixel); font-weight: 400; line-height: 1.2; text-wrap: balance; font-size: var(--small); color: var(--yarn); margin: 0 0 .35rem; }
+#keep-ways { margin: 0 0 1.25rem; }
+#keep-ways p { margin: 0 0 .35rem; font-weight: 600; }
+#keep-ways ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .5rem 1.5rem; }
+#keep-ways li { display: flex; flex-direction: column; }
+#keep-ways a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+#keep-ways span { font-size: 1rem; line-height: 1.4; opacity: .85; }
+.outcome { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 3px solid var(--soft); scroll-margin-top: 1rem; }
+.outcome > h3 { font-size: var(--mid); color: var(--white); margin-bottom: .5rem; }
+.outcome .target { max-width: 48rem; margin: 0 0 .5rem; }
+.outcome .whose, .outcome .target strong { font-weight: 700; }
+.outcome #boxes { margin-top: 1.25rem; }
+@media (hover: none) and (pointer: coarse) { #easy-keys-how { display: none; } }         /* (no keyboard to speak of) */
+@media (forced-colors: active) {
+  #easy button[aria-pressed="true"] { outline: 3px solid Highlight; outline-offset: -5px; }
+  #easy-beat > * { border: 1px solid CanvasText; } #easy-beat .now { background: Highlight; }
+  #easy-undo-bar { border: 1px solid CanvasText; } #easy-undo-bar > * { background: Highlight; }
+}
