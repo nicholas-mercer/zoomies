@@ -28,7 +28,7 @@ RUST, TOY = 2, 5
 OWN = dict(seed=16001, secs=24, do="4:key:5,6:catch:1")                  # the place's own music: a key thrown at bar 4, the tune caught at bar 6
 # sound.h: P_WIDE 5, P_SWIRL 19, P_ECHO 20, P_ROOMY 22, P_PICKLES 27
 KNOBS = {"as the place starts": {}, "PICKLES all the way up": {"p27": 100}, "dry and narrow: WIDE, SWIRL, ECHO and ROOMY at nothing": {"p5": 0, "p19": 0, "p20": 0, "p22": 0},
-         "wide and wet: WIDE, SWIRL and ROOMY all the way, ECHO at 70": {"p5": 100, "p19": 100, "p20": 70, "p22": 100}}
+         "wide and wet: WIDE, SWIRL and ROOMY all the way, ECHO at 70": {"p5": 100, "p19": 100, "p20": 70, "p22": 100}, "only SWIRL, a third of the way": {"p19": 30}}
 LISTEN = [(RUST, ORDINARY, "RUST CLAWS, as it is"), (RUST, EXPERIMENT, "RUST CLAWS, the experiment"), (TOY, ORDINARY, "TOY BOX (off the shelf; kept creations still play there)"),
           (1, ORDINARY, "BLACK FUR"), (3, ORDINARY, "SUNBEAM, for a place that loses nothing")]
 EDGES = [44, 88, 177, 355, 710, 1420, 2840, 5680, 11360]
@@ -116,8 +116,9 @@ td,th{padding:.2rem .6rem;border-bottom:1px solid #ddd;text-align:right}td:first
 <p class="note">"One speaker" here is left and right added and halved, which is what a browser does and many phones and small speakers do. <b>Nobody has measured what an FM-1's own
 loudspeaker does with left and right.</b> So every clip is here four ways: both sides as rendered, the left alone, the right alone, and the two added. Nothing is made louder:
 a fold-down that sounds quieter is quieter. Headphones or two speakers for "both"; anything for the others.</p>
-<p>What to listen for: in "added", are Mr. Pickles' chords (the held notes under everything) still there? In RUST CLAWS as it is, they are not. In the experiment, a tenth of
-them is. Then, with both ears: is the experiment still RUST CLAWS, a clang out of tune with itself? That is the question only you can answer.</p>
+<p>In the experiment the chords also have echo and room for the first time: those hear only what the two sides share, and until now that was nothing.</p>
+<p>What to listen for: in "added", are Mr. Pickles' chords (the held notes under everything) still there? In RUST CLAWS as it is, they are not (unless SWIRL is up, which
+crosses the two sides). In the experiment they are there, 10 dB down. Then, with both ears: is the experiment still RUST CLAWS, a clang out of tune with itself? That is the question only you can answer.</p>
 """
 
 

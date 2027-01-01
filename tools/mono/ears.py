@@ -2,7 +2,7 @@
 """What one loudspeaker has of a stereo clip, if it adds left and right. Nothing to install: tests/mono_test.py uses this as it is. docs/trust-and-share/MONO.md
 
 The fold-down here is one and is written down: mono = (left + right) / 2, sample by sample, and nothing after it. That is what a browser does when it plays two channels
-into one (Web Audio's "speakers" down-mix) and what most phones and single-speaker Bluetooth boxes do. It is NOT known to be what an FM-1's own loudspeaker does: the
+into one (Web Audio's "speakers" down-mix) and what many phones and one-speaker boxes do. It is NOT known to be what an FM-1's own loudspeaker does: the
 firmware hands the chip left and right, and how the board joins them for its speaker is wiring nobody here has measured. So left alone and right alone are kept too.
 
 Numbers here say what is lost. Only one of them is a verdict: GONE, when what is left is 40 dB or more under what went in. That is cancellation, whatever the taste.

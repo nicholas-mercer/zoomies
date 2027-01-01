@@ -20,7 +20,8 @@ import ears  # noqa: E402
 
 CC = [os.environ.get("CC", "cc"), "-O2", "-std=gnu99", "-Wall", "-Wextra", "-Wno-unused-function", "-Wno-format-nonliteral", "-DPLAT_HOST", "-DLAB", "-ffp-contract=off", "-Ibase/include", "-Ibase/device", "-Iapp"]
 PLACE = ["BIG ROOM", "BLACK FUR", "RUST CLAWS", "SUNBEAM", "3 AM", "TOY BOX", "RAINY WINDOW", "LASER POINTER", "UNDER THE SOFA"]
-KNOWN = {"RUST CLAWS", "TOY BOX"}        # their chords are two saws in opposite phase (app/vibes.h chord cross -1.0), and have been since they were made
+KNOWN = {"RUST CLAWS", "TOY BOX"}        # their chords are two saws in opposite phase (app/vibes.h chord cross -1.0), and have been since they were made.
+#                                        # With the knobs where those places start: SWIRL, which crosses the two sides, brings some of them back
 RUST = 2
 CHORD = "0.5:chord:57:0.71:0,0.5001:chord:60:0.71:1,0.5002:chord:64:0.71:2,2.5:chord:53:0.71:0,2.5001:chord:57:0.71:1,2.5002:chord:60:0.71:2,4.5:chord:0:0:0"
 bad = 0
@@ -43,6 +44,11 @@ def chords(worlds, v):
     return ears.numbers(l, r)
 
 
+def swirled(v):
+    l, r, _ = ears.read(render(7, f"swirl-{v}", f"vibe={v}", "secs=6", "p19=30", f"say={CHORD}"))
+    return ears.numbers(l, r)
+
+
 def own(worlds, v, *more):
     return render(worlds, f"own-{v}{'-notes' * bool(more)}", f"vibe={v}", "seed=16001", "secs=20", "do=4:key:5,6:catch:1", *more).read_bytes()
 
@@ -61,6 +67,7 @@ def main():
     with cf.ThreadPoolExecutor(max((os.cpu_count() or 4) * 3 // 4, 2)) as ex:
         now = [ex.submit(chords, 7, v) for v in range(len(PLACE))]
         trial = ex.submit(chords, 15, RUST)
+        crossed = ex.submit(swirled, RUST)
         same = [(v, ex.submit(own, 7, v), ex.submit(own, 15, v)) for v in range(len(PLACE))]
         notes = ex.submit(own, 7, RUST, "plain=1"), ex.submit(own, 15, RUST, "plain=1")
         now = [n.result() for n in now]
@@ -69,6 +76,8 @@ def main():
         gone = {p for p, s in said.items() if s == "gone"}
         check(f"added into one loudspeaker, the chords are gone in {' and '.join(sorted(KNOWN))}, as is written down, and in no other place", gone == KNOWN,
               f"{sorted(gone)}. If a place was mended, or made this way on purpose, say so in docs/trust-and-share/MONO.md and in KNOWN here")
+        n = crossed.result()
+        check(f"with SWIRL a third of the way up, which crosses the two sides, some of RUST CLAWS' chords are back: {n['mono loss dB']} dB lost", ears.verdict(n) == "kept", n)
         n = trial.result()
         check(f"the experiment keeps RUST CLAWS' chords there: {n['mono loss dB']} dB lost, where {now[RUST]['mono loss dB']} were", ears.verdict(n) == "kept" and n["mono loss dB"] < 20, n)
         differ = [PLACE[v] for v, a, b in same if a.result() != b.result()]

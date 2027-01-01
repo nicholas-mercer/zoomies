@@ -14,8 +14,16 @@ sides as rendered, left alone, right alone, and the two added. Nothing is made l
 ## What was found
 
 **It is exact cancellation, not a loss at some pitches.** In those two places Mr. Pickles' chords are two saws a note, and each ear gets one minus the other
-(`chord.cross` −1.0 in `app/vibes.h`; `pads()` in `app/sound/sound.c`). The left is the right upside down, sample for sample. Added, they are nothing: 120 dB down, which
-is the floor of the measurement. The room and the echo don't bring them back, because the chords go into them the same way.
+(`chord.cross` −1.0 in `app/vibes.h`; `pads()` in `app/sound/sound.c`). The left is the right upside down, sample for sample. Added, they are exactly nothing: every sample is 0 (the tables say 120 dB, which is only where the
+measurement stops counting).
+
+Two things follow that nobody had written down:
+
+- **The echo and the room have never heard these chords, on headphones either.** Both are fed what the two sides share (`0.5f * (l + r)` in `sound.c`), and these
+  chords share nothing. In RUST CLAWS and TOY BOX Mr. Pickles is always dry. Turning ECHO and ROOMY all the way up changes his chords by not one sample.
+- **SWIRL brings some of them back.** It crosses the two sides with different delays. With SWIRL a tenth of the way up the chords alone lose 27 dB where left and right
+  are added, at a third 17 dB, all the way 7 dB. Both places start with SWIRL at nothing, and DREAMY above the middle raises it (at 75: 19 dB). So "gone" is true with the
+  knobs where these places start, and for as long as SWIRL stays down.
 
 What that does to the music, with left and right added and halved:
 
@@ -34,8 +42,8 @@ What that does to the music, with left and right added and halved:
 `tools/trial/common.py`. In RUST CLAWS the chords are the second loudest thing there is, 2 dB under the whole band. On one speaker the harmony is simply missing, and
 what is left is the tune, the sparkle and G.
 
-With the knobs elsewhere RUST CLAWS' own music loses 13.6 dB with PICKLES all the way up, 3.6 dry and narrow, 3.8 wide and wet. So it is worst exactly when somebody
-turns the chords up to hear them.
+With the knobs elsewhere RUST CLAWS' own music loses 13.6 dB with PICKLES all the way up, 3.6 dry and narrow, 3.8 wide and wet (SWIRL all the way). So it is worst
+exactly when somebody turns the chords up to hear them.
 
 **BLACK FUR is the same idea done by half** (`cross` −0.5): its chords lose 10 dB evenly at every pitch, and are still there. That is a side-heavy sound, which is a
 choice, and nothing here calls it a fault. **No other place is affected.** Every place loses 2 to 4 dB with WIDE, SWIRL and ROOMY all the way up, as anything wide does.
@@ -49,18 +57,20 @@ This is the part that can't all be proved from here.
 | The website in a browser, into one speaker | The browser adds them and halves: that is what Web Audio's down-mix to one channel is | By its specification. Not tried on a phone |
 | A phone's one speaker, a small Bluetooth speaker | Usually added. Some phones play only one side, some have two small speakers | Not measured. It differs by device |
 | A saved WAV ("Keep the sound"), sent to somebody | Stereo in the file; whatever plays it decides | As above |
-| FM-1, USB audio into a computer | Two channels, 16 bits, untouched (`base/bsp/chip/usb.c`) | Read in the code |
-| FM-1, Bluetooth | Two channels, stereo or joint stereo (`base/bt/br/bt_sbc.c`). The speaker at the other end decides | Read in the code |
-| FM-1, headphones and line out | Two channels | Read in the code |
-| **FM-1, its own loudspeaker** | **Not known.** The firmware gives the chip left and right (`base/bsp/boards/fm1/fm1_audio.h`) and never mixes them. How the board joins them for its one speaker is wiring: it could add them, play one side, or something else | **Nobody has measured it.** If it plays one side only, RUST CLAWS loses nothing there |
+| FM-1, USB audio into a computer | Two channels, 16 bits; nothing in the firmware's way out adds them (`app/app.c`, `base/bsp/chip/usb.c`) | Read in the code, not traced packet by packet |
+| FM-1, headphones | The firmware gives a separate chip left and right (`base/bsp/boards/fm1/fm1_audio.h`). Two channels as far as the code goes; the jack's wiring is not in it | Read in the code as far as that chip |
+| **FM-1, its own loudspeaker** | **Not known.** Nothing on the firmware's way out adds left and right. How the board joins them for its one speaker is wiring: it could add them, play one side, or something else | **Nobody has measured it.** If it plays one side only, RUST CLAWS loses nothing there |
 
-So the claim that stands is: wherever left and right are added, RUST CLAWS and TOY BOX have no chords. Whether an FM-1's own speaker is such a place takes two minutes
-with one: RUST CLAWS, PICKLES all the way up, everybody else down, headphones out. If the chords are there, the speaker doesn't add. The page has the same test for a phone.
+Zoomies has no Bluetooth audio (`ble = false` in `app/fm1.toml`), so that is not a way out.
+
+So the claim that stands is: wherever left and right are added, RUST CLAWS and TOY BOX have no chords while SWIRL is down. Whether an FM-1's own speaker is such a
+place takes two minutes with one: a fresh RUST CLAWS (SWIRL at nothing, DREAMY in the middle), PICKLES all the way up, the other three pets down, headphones out. If the
+chords are there, the speaker doesn't add. The listening page does the same for a phone.
 
 ## The experiment: half of it, for RUST CLAWS only
 
 One number, in one place, in no ordinary build: `chord.cross` −1.0 → −0.5 (`app/trial/worlds.h`, `TRIAL_WORLDS` bit 8). That is what BLACK FUR has always had, so it is
-a sound the instrument already makes, and no new code.
+a sound the instrument already makes, and no new code. The chords are then 10 dB down where left and right are added (a tenth of their power, about a third as strong).
 
 | RUST CLAWS | as it is | the experiment |
 |---|---|---|
@@ -74,6 +84,10 @@ a sound the instrument already makes, and no new code.
 **What it gives up.** Each ear has its saw and half of the other upside down, where it had all of it. The chords are 2.1 dB quieter in each ear, and the beating between
 the two saws no longer falls all the way to silence. Left and right are still far more opposite than alike (−0.8 where they were −1). Whether that is still "a clang out
 of tune with itself" or has gone polite is the one thing this can't say, and the only thing that matters. Nothing was turned up to make up for it.
+
+**And one thing it adds, which is more than a number:** the chords now share something between the sides, so the echo and the room hear them for the first time. Where
+RUST CLAWS starts (ECHO 18, ROOMY 30) that is faint. With ECHO and ROOMY all the way up, the chords alone have a tail about 45 dB down two seconds after they stop, where
+there was silence. SNAG, which replays the echo's memory, would catch them too. RUST CLAWS is meant to have "a short hard room"; whether chords in it are right is for ears.
 
 Other numbers for `cross`, if half is too much or too little (chords alone): −0.8 loses 19 dB, −0.65 loses 14, −0.5 loses 10, −0.35 loses 7, −0.2 loses 5.
 

@@ -33,7 +33,8 @@ static const profile_t CANDIDATE[] = {
         .p = {50, 50, 50, 50,   10, 26, 24, 0,   4, 36, 12, 34,   16, 54, 58, 22,   12, 26, 34, 34,   30, 70, 54, 0,   84, 68, 82, 58,   0, 22, 6, 0}},
 #if TRIAL_WORLDS & TRIAL_RUST_MONO       /* (not a byte of it in a build that doesn't ask) */
     /* RUST CLAWS, experiment: its chords are two saws in opposite phase, left against right, so one loudspeaker that adds the two has none of them. Half of each saw's twin
-     * instead of all of it: still hollow and wide, and a tenth of the chords is left where left and right are added.  chord: cross -1.0 > -0.5 */
+     * instead of all of it: still hollow and wide, and the chords are 10 dB down where left and right are added, not gone. They also reach the echo and the room, which hear
+     * only what the two sides share, for the first time.  chord: cross -1.0 > -0.5 */
     {.bpm10 = 1040, .mood = MOOD_SPOOKY, .key = 0, .zoom = 54, .swing = 12,
         .snd = {1250.0f, 1.0f, 1.0f, .lead = {0.0f, 0.75f, 5.0f}, .spark = {7.0f, 0.75f, 0.2f, 1.2f, -1.2f},
             .chord = {1300.0f, 0.5f, -0.5f, 0.99f, 1.01f, 0.004f, 0.0012f, 0.2f, 0.4f}, .bass = {0.5f, 1.6f, 0.45f, 0.55f, 0.02f}, .dark = 0.8f,
