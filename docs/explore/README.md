@@ -69,13 +69,13 @@ No version number was bumped and no migration added.
 | `tests/share_test.mjs` | the website against the real simulator: sent once, refused, lost answer, lost commit, never to an older one; save, link, reopen |
 | `tests/play_test.mjs` | the page in Chrome with a made-up FM-1 and with the real wasm instrument: capable and older, refusal, unplug, the whole life of a reference, 360-wide with the keyboard, storage refused, markup and control characters in a name |
 | `./tests/run_tests.sh`, `./tests/run_site.sh` | pass |
-| CI on the pull request | firmware, website and FM-1 build jobs: see the pull request |
+| CI on the pull request, at 1c18099 | simulator, site, workbench, FM-1 build and Vercel: all pass |
 
 **Not checked.** Nothing ran on an FM-1: its response time, its load while a note arrives, and a cable pulled mid-note are in the exercise below. Web MIDI
 in Chrome on a real port, Safari, Firefox, a phone and a screen reader were not tried. Nobody has listened to the three examples.
 
 **Cost on the FM-1.** The note is applied with the existing `snd_set`, HOME reuses the memory it already had, and no queue was added: a note arrives through
-the file transfer that was there. Flash and RAM figures are from CI's FM-1 build and are on the pull request.
+the file transfer that was there. CI's FM-1 build at 1c18099 against 1.10.1-beta1's (3a46428): the image is 246,416 B, up 928 B; RAM `.data+.bss` 51,136 B of 98,304, unchanged; RAM code 3,668 B, unchanged; pool unchanged.
 
 **The Workbench** was not changed. It doesn't put sounds on, and of the hello's tags it reads only `build` and `commit`.
 
