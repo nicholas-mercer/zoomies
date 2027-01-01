@@ -55,6 +55,7 @@ Then <http://127.0.0.1:8480/play/>, or the pull request's own preview. Switch on
 | | |
 | --- | --- |
 | Start | The recorder is only now fetched and connected, beside the instrument's own two connections, which stay as they are. Until then nothing listens |
+| The first frame | The file begins with the first frame that reached the recorder from the instrument. The moment between making the recorder and connecting it is not in the file. (Until 2027-01 a busy page could put a few milliseconds of silence there: [what was wrong](../trust-and-share/RECORDER.md)) |
 | Save | A copy of what there is. It goes on keeping, and nothing is used up |
 | Past two minutes | The oldest goes |
 | Stop and clear | Disconnected, and its memory let go of |
@@ -102,6 +103,8 @@ sends eleven messages a second. The longest single block isn't given: the Mac wa
 - 131 seconds of the built `app.wasm`, with keys, knobs, MASTER, REC and PAWS ON: the file is the last 120, all 10,584,000 numbers.
 - In Chrome with the real buttons: every number against a second listener that shares no code with the first. That what comes out is the same with and without it. All of the table above except a phone's own pauses.
 - A known tone at 44,100, 48,000 and 96,000, in Chrome's offline renderer.
+- The instrument's wire arriving a fifth of a second late, made on purpose, in Chrome and without a browser: the file begins with what was played.
+- `KEEP_SLOW=8 node tests/keep_test.mjs browser` runs the browser half with the page's own thread eight times slower, which is how the start was found out.
 
 By hand on this Mac, 31 December 2026, muted, past two minutes, three real downloads each. Two saves one after the other agreed on every number they share:
 

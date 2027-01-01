@@ -103,10 +103,17 @@ play, but save what you like to your computer before you close the page.</p>
     Put one on another creation <strong>in the same place</strong> and the tune stays as it is. The four MISCHIEF knobs are music, so they stay too.</p>
     <p class="buttons"><button type="button" id="recipe-save">Save this sound</button>
     <label class="file"><input type="file" id="recipe-file" accept=".zoomies-sound,.json,application/json"><span>Open a sound</span></label></p>
-    <p id="recipe-ours" hidden>Or try a sketch of ours. Nobody has listened to these yet: they were made by numbers.<br><span id="recipe-shelf"></span></p>
+    <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since. Choosing one only shows it.<br><span id="recipe-shelf"></span></p>
     <div id="recipe-card" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-card-name" aria-describedby="recipe-from recipe-onto recipe-warn">
       <h4 id="recipe-card-name"></h4>
       <p id="recipe-from"></p>
+      <p id="recipe-about"></p>
+      <div id="recipe-clips" hidden>
+        <p id="recipe-clips-what"></p>
+        <p class="buttons" id="recipe-hear"><button type="button" id="recipe-hear-before" aria-describedby="recipe-clips-what">Play the place as it starts</button>
+        <button type="button" id="recipe-hear-after" aria-describedby="recipe-clips-what">Play it with this sound</button></p>
+        <p id="recipe-clips-said" role="status"></p>
+      </div>
       <p id="recipe-onto"></p>
       <ul id="recipe-changes"></ul>
       <p id="recipe-warn"></p>

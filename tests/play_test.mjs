@@ -314,9 +314,10 @@ try {
   check("and none of the answers", await t.run(`!sent.some((d) => d[0] === 0xf0)`), await t.run(`sent.filter((d) => d[0] === 0xf0).length`));
 
   // a sound recipe: opened, shown with what it would go on and what would change, and put on only when asked. The FM-1 is the made-up one
-  const DUST = `${root}site/sounds/dust-bunny.zoomies-sound`, RAINY = `${root}site/sounds/soft-rain.zoomies-sound`;
+  const DUST = `${root}tests/fixtures/dust-bunny.zoomies-sound`, RAINY = `${root}site/sounds/soft-rain.zoomies-sound`, WOOD = `${root}site/sounds/warm-wood.zoomies-sound`;     // (DUST: a sketch that was taken off the shelf, kept as a file to open)
+  const WARM = file("site/examples/warm.zoomies");
   t = await page();
-  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 3`) && /Nobody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
+  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`) && /made by numbers, and each card says whether anybody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
   check("with nothing on, a sound can't be saved", await t.run(`document.getElementById("recipe-save").disabled`));
   await t.sound(DUST);
   check("a sound opened with nothing on: shown, and nothing to press", /DUST BUNNY/.test(await t.text("recipe-card-name")) && /UNDER THE SOFA/.test(await t.text("recipe-from")) && await t.run(`document.getElementById("recipe-do").disabled`) && /Switch Zoomies on first/.test(await t.text("recipe-warn")), await t.text("recipe-warn"));
@@ -326,20 +327,20 @@ try {
   check("nothing was sent", await t.run(`fm.wrote.length`) === 0);
   await t.press("#recipe-never");
   check("cancel: gone, said, and the keyboard is back where it was", await t.run(`document.getElementById("recipe-card").hidden && document.activeElement.id === "recipe-file"`) && /Nothing changed/.test(await t.text("recipe-said")));
-  await t.give("fm.files[0]", TOY);
-  await t.press('#recipe-shelf button[data-sound="dust-bunny.zoomies-sound"]'); await pause(30); await t.quiet();
-  check("the same sketch from the shelf, with the FM-1 in its place: what it goes on, and each knob", /FUZZY TOEBEANS.*your FM-1.*UNDER THE SOFA/.test(await t.text("recipe-onto")) && await t.run(`document.querySelectorAll("#recipe-changes li").length`) === 4
-    && /^GROWL \d+ to \d+$/.test(await t.run(`document.querySelector("#recipe-changes li").textContent`)) && /4 knobs would change/.test(await t.text("recipe-warn")) && /It would be called [A-Z]+ [A-Z]+ then/.test(await t.text("recipe-warn")) && /HOME/.test(await t.text("recipe-warn")), `${await t.text("recipe-onto")} | ${await t.text("recipe-changes")}`);
+  await t.give("fm.files[0]", WARM);
+  await t.press('#recipe-shelf button[data-sound="warm-wood.zoomies-sound"]'); await pause(30); await t.quiet();
+  check("a sketch from the shelf, with the FM-1 in its place: what it goes on, and each knob", /[A-Z]+ [A-Z]+.*your FM-1.*SUNBEAM/.test(await t.text("recipe-onto")) && await t.run(`document.querySelectorAll("#recipe-changes li").length`) === 4
+    && /^[A-Z]+ \d+ to \d+$/.test(await t.run(`document.querySelector("#recipe-changes li").textContent`)) && /4 knobs would change/.test(await t.text("recipe-warn")) && /It would be called [A-Z]+ [A-Z]+ then/.test(await t.text("recipe-warn")) && /HOME/.test(await t.text("recipe-warn")), `${await t.text("recipe-onto")} | ${await t.text("recipe-changes")}`);
   check("still nothing was sent", await t.run(`fm.wrote.length`) === 0);
-  await t.give("fm.files[0]", file("site/examples/warm.zoomies"));     // (the player changed the place on the FM-1 meanwhile)
+  await t.give("fm.files[0]", TOY);     // (the player changed the place on the FM-1 meanwhile)
   await t.press("#recipe-do"); await pause(30); await t.quiet();
-  check("the place changed on the FM-1 since the card was drawn: not put on, and it says why", await t.run(`fm.wrote.length`) === 0 && /SUNBEAM/.test(await t.text("recipe-wrong")), await t.text("recipe-wrong"));
-  await t.give("fm.files[0]", TOY);
+  check("the place changed on the FM-1 since the card was drawn: not put on, and it says why", await t.run(`fm.wrote.length`) === 0 && /UNDER THE SOFA/.test(await t.text("recipe-wrong")), await t.text("recipe-wrong"));
+  await t.give("fm.files[0]", WARM);
   await t.press('input[value="here"]'); await t.press('input[value="fm1"]'); await pause(30); await t.quiet();     // (looked at again)
   await t.press("#recipe-do"); await pause(30); await t.quiet();
-  const put = await t.run(`[...fm.files[0]]`), differ = put.flatMap((b, i) => (b !== TOY[i] && i < put.length - 4 ? [i] : []));
-  check("put on: one creation written, to what plays, and it says what happened", await t.run(`fm.wrote.join()`) === "0" && /FUZZY TOEBEANS has the sound DUST BUNNY now, on your FM-1, and is called [A-Z]+ [A-Z]+: 4 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
-  check("four bytes of it differ, and its check sum", differ.length === 4 && differ.at(-1) - differ[0] < 28 && put.length === TOY.length, differ);
+  const put = await t.run(`[...fm.files[0]]`), differ = put.flatMap((b, i) => (b !== WARM[i] && i < put.length - 4 ? [i] : []));
+  check("put on: one creation written, to what plays, and it says what happened", await t.run(`fm.wrote.join()`) === "0" && /[A-Z]+ [A-Z]+ has the sound WARM WOOD now, on your FM-1, and is called [A-Z]+ [A-Z]+: 4 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  check("four bytes of it differ, and its check sum", differ.length === 4 && differ.at(-1) - differ[0] < 28 && put.length === WARM.length, differ);
   check("the card is gone", await t.run(`document.getElementById("recipe-card").hidden`));
   await t.sound(`${root}site/examples/calm.zoomies`);
   check("a creation chosen as a sound: not opened, and it says what it is", /whole creation/.test(await t.text("recipe-wrong")) && await t.run(`document.getElementById("recipe-card").hidden`), await t.text("recipe-wrong"));
@@ -355,6 +356,62 @@ try {
   check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser, and is called [A-Z]+ [A-Z]+: 5 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
   await t.press("#recipe-save"); await pause(30); await t.quiet();
   check("and what plays there has those very knobs, under the name it was told", await t.until(`got.length === 2`) && await t.run(`JSON.stringify(JSON.parse(got[1]).knobs)`) === JSON.stringify(JSON.parse(readFileSync(RAINY, "utf8")).knobs) && !/"HAUNTED BISCUIT"/.test(await t.run(`got[1]`)));
+
+  // a shelf sound's card and its two clips: what it is said to be, nothing fetched or played until Play is pressed, one player, never on top of the instrument, and
+  // nothing sent anywhere. On a screen as narrow as a phone's, with the keyboard. (Chrome's own phone emulation: not a phone, and not Safari)
+  const SPY = `window.played = []; window.made = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { played.push(this); return P.call(this); };
+    const A = window.Audio; window.Audio = function (...a) { made++; return new A(...a); };`;
+  const shelfed = async (name) => { await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`); await t.press(`#recipe-shelf button[data-sound="${name}.zoomies-sound"]`); await pause(30); await t.quiet(); };
+  const label = (which) => t.run(`document.getElementById("recipe-hear-${which}").textContent`), going = () => t.until(`played.length && !played.at(-1).paused && played.at(-1).currentTime > 0`, 6000);
+  const key = async (k, code) => { for (const type of ["keyDown", "keyUp"]) await t.cdp("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: code, ...(type === "keyDown" && k === "Enter" ? { text: "\r" } : {}) }); };
+  t = await page("", SPY);
+  await t.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  await shelfed("warm-wood");
+  check("a sketch off the shelf: which place it is for, what it is meant to be, who listened and to what, and its licence", /only for creations in SUNBEAM/.test(await t.text("recipe-from")) && /By the Zoomies project/.test(await t.text("recipe-from"))
+    && /Meant to be: Less bell and more knock/.test(await t.text("recipe-about")) && /Listened to: The owner of Zoomies, to the two clips on this card/.test(await t.text("recipe-about")) && !/Not listened to/.test(await t.text("recipe-about")) && /CC0-1\.0/.test(await t.text("recipe-about")), await t.text("recipe-about"));
+  check("its two clips are offered and said to be not your tune, and nothing of them has been made or fetched", await t.run(`!document.getElementById("recipe-clips").hidden && !document.getElementById("recipe-hear").hidden && made === 0 && played.length === 0
+    && !performance.getEntriesByType("resource").some((e) => /\.m4a/.test(e.name))`) && /aren't your tune, and playing one changes nothing/.test(await t.text("recipe-clips-what")), await t.text("recipe-clips-what"));
+  check("on a screen 360 wide nothing of the card runs off the side", await t.run(`[...document.querySelectorAll("#recipe-card, #recipe-card button, #recipe-card p")].every((e) => e.hidden || e.closest("[hidden]") || (e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1)) && document.documentElement.scrollWidth <= innerWidth + 1`));
+  await t.run(`document.getElementById("recipe-hear-after").focus()`);
+  await key("Enter", 13);
+  check("Play, from the keyboard: that clip and no other, and it says which", await going() && await t.run(`played.length === 1 && /previews.warm-wood.after.m4a$/.test(played[0].src)`) && /SUNBEAM with WARM WOOD/.test(await t.text("recipe-clips-said")) && await label("after") === "Stop", await t.text("recipe-clips-said"));
+  await t.press("#recipe-hear-before");
+  check("the other one: the same player, on to that clip", await going() && await t.run(`made === 1 && played.length === 2 && played[0] === played[1] && /warm-wood\.before\.m4a$/.test(played[1].src)`) && await label("after") === "Play it with this sound" && await label("before") === "Stop");
+  await t.press("#recipe-hear-before");
+  check("pressed again: stopped, and said", await t.run(`played[0].paused`) && /Stopped/.test(await t.text("recipe-clips-said")) && await label("before") === "Play the place as it starts");
+  await t.press("#recipe-hear-after"); await going();
+  await t.press("#recipe-never");
+  check("Cancel stops the clip with the card", await t.run(`played[0].paused && document.getElementById("recipe-card").hidden`) && /Nothing changed/.test(await t.text("recipe-said")));
+  await t.sound(WOOD);
+  check("the same sound opened from a file: no clips, and it says nobody here checked it", await t.run(`document.getElementById("recipe-clips").hidden`) && /From a file you opened/.test(await t.text("recipe-about")), await t.text("recipe-about"));
+  await t.give("fm.files[0]", WARM);
+  await t.usb();
+  await shelfed("warm-wood");
+  await t.press("#recipe-hear-after");
+  check("with an FM-1 connected a clip plays, and the FM-1 is sent nothing", await going() && await t.run(`fm.wrote.length`) === 0 && !await t.run(`document.getElementById("recipe-do").disabled`));
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("Put this sound on stops the clip, and only then is one creation written", await t.run(`played[0].paused`) && await t.run(`fm.wrote.join()`) === "0" && /has the sound WARM WOOD now/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  // the Zoomies on the page, sounding: a clip won't start on top of it
+  t = await page("", SPY);
+  await t.on();
+  await t.press('#ours button[data-try="calm"]'); await pause(30); await t.quiet(); await t.do();
+  await shelfed("soft-rain");
+  const before = await t.text("recipe-onto");
+  await t.press("#recipe-hear-after"); await pause(200);
+  check("with Zoomies sounding on the page a clip doesn't start: it says to press Mute first, and that the tune is left alone", await t.run(`played.length`) === 0 && /Press Mute on Zoomies first/.test(await t.text("recipe-clips-said")) && /nothing in it changes/.test(await t.text("recipe-clips-said")), await t.text("recipe-clips-said"));
+  await t.inside(`d.getElementById("mute").click()`);
+  await t.press("#recipe-hear-after");
+  check("muted by its own Mute button: the clip plays", await going() && await t.run(`/soft-rain\.after\.m4a$/.test(played[0].src)`), await t.text("recipe-clips-said"));
+  await t.inside(`d.getElementById("mute").click()`);
+  check("Zoomies sounding again: the clip stops by itself", await t.until(`played[0].paused`, 4000) && /sounding again/.test(await t.text("recipe-clips-said")), await t.text("recipe-clips-said"));
+  check("and Zoomies is on as it was, with the same creation, and the sound not put on", await t.run(`!document.getElementById("off").disabled && !document.getElementById("recipe-card").hidden`) && await t.text("recipe-onto") === before && /HAUNTED BISCUIT/.test(before), await t.text("recipe-onto"));
+  // clips that are no longer of this sound in this Zoomies
+  t = await page("", `${SPY} const F = window.fetch; window.fetch = (u, ...a) => (/previews\.json/.test(String(u)) ? F(u, ...a).then(async (r) => { const j = await r.json(); j.engine += 1; return new Response(JSON.stringify(j)); }) : F(u, ...a));`);
+  await shelfed("warm-wood");
+  check("clips made by another engine: said to be out of date, with nothing to press", await t.run(`!document.getElementById("recipe-clips").hidden && document.getElementById("recipe-hear").hidden`) && /aren't offered/.test(await t.text("recipe-clips-what")), await t.text("recipe-clips-what"));
+  t = await page("", `${SPY} const F = window.fetch; window.fetch = (u, ...a) => (/previews\.json/.test(String(u)) ? Promise.resolve(new Response("", { status: 404 })) : F(u, ...a));`);
+  await shelfed("warm-wood");
+  check("no clips at all: the card is as it was, without them", await t.run(`document.getElementById("recipe-clips").hidden && !document.getElementById("recipe-card").hidden`) && /Meant to be/.test(await t.text("recipe-about")));
 
   // nothing allowed to be kept at all, from the start
   t = await page(link(TOY), "", `Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new DOMException("no", "SecurityError"); };`);

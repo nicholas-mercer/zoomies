@@ -92,6 +92,15 @@ const listener = (buffers = 8) => { const p = new made["zoomies-keep"](); for (l
   for (const m of q.port.out) if (m.pcm) u.add(m);
   check("the page too slow to give buffers back: the listener makes none, and the hole is as long as it was", u.wav().holes === 1 && u.wav().missing === 80 * 128 - 8192 && u.end === 12800, u.wav());
   q.port.tell({ stop: true }); check("stopped: it lets go of its place", quantum(q, l, r) === false);
+  // made, and the instrument's wire not there yet (a page that is slow between the two calls of keep.js open()): that is not silence anybody played
+  const e = listener(), v = new Take(44100, 1);
+  for (let k = 0; k < 5; k++) { globalThis.currentFrame = 5000 + k * 128; quantum(e); }
+  e.port.tell({ flush: 1 });
+  check("before the instrument is connected nothing is kept, and a save then has nothing in it", e.port.out.length === 1 && e.port.out[0].flushed === 1 && !e.port.out[0].pcm && (v.first === null) && v.wav().frames === 0, e.port.out);
+  globalThis.currentFrame = 5640; quantum(e, l, r); globalThis.currentFrame = 5768; quantum(e); globalThis.currentFrame = 5896; quantum(e, l, r); e.port.tell({ flush: 2 });
+  for (const m of e.port.out) if (m.pcm) v.add(m);
+  check("the take begins with the first frame that arrived, not with the wait; and silence after that is kept as silence", v.first === 5640 && v.end === 384 && !v.wav().holes && v.pcm.subarray(0, 256).every((x, i) => x + 0 === want((i & 1 ? r : l)[i >> 1]))
+    && v.pcm.subarray(256, 512).every((x) => !x) && v.pcm.subarray(512, 768).every((x, i) => x + 0 === want((i & 1 ? r : l)[i >> 1])), [v.first, v.end]);
 }
 {
   // more than two minutes of the instrument as the browser has it, with keys, knobs and PAWS ON in it, through worklet.js, then the listener, then the ring
@@ -146,6 +155,7 @@ async function page(top = "", frame = "") {
   t.asked = []; t.on(({ method, params: p }) => { if (method === "Network.requestWillBeSent") t.asked.push(p.request.url); });
   await t.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
   await t.cdp("Page.addScriptToEvaluateOnNewDocument", { source: `if (self === top) { ${TOP} ${top} } else { ${FRAME} ${frame} }` });
+  if (+process.env.KEEP_SLOW > 1) await t.cdp("Emulation.setCPUThrottlingRate", { rate: +process.env.KEEP_SLOW });     // (the page's own thread that many times slower; the audio thread is not)
   await t.cdp("Page.navigate", { url: `${base}/play/` });
   t.until = async (what, ms = 12000) => { for (const end = Date.now() + ms; Date.now() < end; await pause(25)) if (await t.run(`!!(${what})`).catch(() => false)) return true; return false; };
   t.text = (id) => t.run(`document.getElementById("${id}").textContent`);
@@ -158,6 +168,33 @@ async function page(top = "", frame = "") {
   t.wav = async () => parse(new Uint8Array(Buffer.from(await t.run(`blob.arrayBuffer().then((b) => { const u = new Uint8Array(b); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); })`), "base64")));
   await t.until(`document.readyState === "complete" && document.getElementById("sound-state").textContent`);
   return t;
+}
+// Is a saved file, number for number, what the second pair of ears heard? Those ears tell the page 344 times a second, and a busy page reads them late. So it is not
+// asked after a wait of some length, but once they have told of a frame that came after the file was made: then all of the file is in what they heard, or it never will be.
+// If it doesn't fit, it says where the file's first sound is in what they heard, and what the file has before it: that is the evidence, not "it failed".
+async function fitsWhatWasHeard(t, file, said = "") {
+  const mark = await t.inside("const ac = w.wires[0][1].context; return Math.ceil(ac.currentTime * ac.sampleRate) + 128");
+  const told = await t.until(`(() => { const h = document.querySelector("#frame iframe").contentWindow.heard; return h.length && h.at(-1)[0] >= ${mark}; })()`, 20000);
+  const heard = await t.inside(`w.ears.port.onmessage = null; return w.heard.map(([f, c]) => [f, ...c.map((x) => btoa(String.fromCharCode(...new Uint8Array(x.buffer))))])`);
+  const floats = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+  const n = heard.length * 128, ref = new Int16Array(n * 2); let sound = 0;
+  heard.forEach(([, l, r], k) => { if (!l) return; const a = floats(l), b = floats(r ?? l); for (let i = 0; i < 128; i++) { ref[(k * 128 + i) * 2] = want(a[i]); ref[(k * 128 + i) * 2 + 1] = want(b[i]); if (Math.abs(a[i]) > 0.01) sound++; } });
+  // where the file begins in what the other one heard: only one place fits
+  const fits = (at) => { for (let i = 0; i < file.pcm.length; i++) if (file.pcm[i] !== ref[at * 2 + i]) return false; return true; };
+  let at = -1; for (let i = 0; i + file.pcm.length / 2 <= n && at < 0; i += 128) if (fits(i)) at = i;
+  // .. and over the stretch the file covers, their notes have to be of one frame after another: each says which frame of the clock it is. (Before that stretch they
+  // needn't be: they too are made first and connected a moment later, and a browser may or may not run them in between)
+  const k0 = Math.max(at, 0) / 128, k1 = at < 0 ? heard.length : k0 + Math.ceil(file.pcm.length / 2 / 128);
+  let whole = true; for (let k = k0 + 1; k < k1; k++) whole &&= heard[k][0] === heard[k0][0] + (k - k0) * 128;
+  const got = { whole, at, sound, n, told };
+  if (at >= 0 && whole) return got;
+  const loud = file.pcm.findIndex((x) => Math.abs(x) > 300) >> 1;
+  let there = -1; for (let i = 0; i + 64 <= n && there < 0 && loud >= 0; i++) { let ok = true; for (let k = 0; k < 128 && ok; k++) ok = file.pcm[loud * 2 + k] === ref[i * 2 + k]; if (ok) there = i; }
+  const from = there - loud;             // the frame of theirs the file would begin at
+  let same = 0; if (there >= 0 && from >= 0) while (same < file.pcm.length && from * 2 + same < ref.length && file.pcm[same] === ref[from * 2 + same]) same++;
+  console.log("       ", JSON.stringify({ theirFirstFrame: heard[0]?.[0], theirFrames: n, toldPastTheFile: told, fileFrames: file.pcm.length / 2, fileFirstSoundAt: loud, whichIsTheirFrame: there, soTheFileBeginsAtTheirs: from,
+    agreesFromItsStartFor: same >> 1, fileBegins: [...file.pcm.slice(0, 8)], theirsThere: from >= 0 ? [...ref.slice(from * 2, from * 2 + 8)] : [], said }));
+  return got;
 }
 // a second pair of ears, on the same node: raw floats with the clock's frame
 const EARS = `const code = 'registerProcessor("ears", class extends AudioWorkletProcessor { process(i) { this.port.postMessage([currentFrame, i[0].map((x) => x.slice())]); return true; } })';
@@ -181,15 +218,8 @@ try {
   await key("ArrowUp"); await pause(1500);
   const said = await t.save(), name = await t.run("named"), file = await t.wav();
   check("saved: how long, under what name, and that Mute isn't in it", /^Downloading \d+ seconds? of sound as zoomies-\d{4}-\d\d-\d\d-\d{6}\.wav\..*muted, but the file isn't/.test(said) && said.includes(name), said);
-  await pause(300);
-  const heard = await t.inside(`w.ears.port.onmessage = null; return w.heard.map(([f, c]) => [f, ...c.map((x) => btoa(String.fromCharCode(...new Uint8Array(x.buffer))))])`);
-  const floats = (s) => { const b = Buffer.from(s, "base64"); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-  const n = heard.length * 128, ref = new Int16Array(n * 2); let whole = true, sound = 0;
-  heard.forEach(([f, l, r], k) => { whole &&= f === heard[0][0] + k * 128; const a = floats(l), b = floats(r ?? l); for (let i = 0; i < 128; i++) { ref[(k * 128 + i) * 2] = want(a[i]); ref[(k * 128 + i) * 2 + 1] = want(b[i]); if (Math.abs(a[i]) > 0.01) sound++; } });
-  // where the file begins in what the other one heard: only one place fits
-  const fits = (at) => { for (let i = 0; i < file.pcm.length; i++) if (file.pcm[i] !== ref[at * 2 + i]) return false; return true; };
-  let at = -1; for (let i = 0; i + file.pcm.length / 2 <= n && at < 0; i += 128) if (fits(i)) at = i;
-  check(`in Chrome, at ${file.rate}: ${(file.pcm.length / 2 / file.rate).toFixed(1)} s of it, each of ${file.pcm.length} numbers what the other listener heard`, file.ok && whole && at >= 0 && sound > 10000 && file.pcm.length / 2 / file.rate > 2.5, { whole, at, sound, frames: file.pcm.length / 2, n });
+  const fit = await fitsWhatWasHeard(t, file, said);
+  check(`in Chrome, at ${file.rate}: ${(file.pcm.length / 2 / file.rate).toFixed(1)} s of it, each of ${file.pcm.length} numbers what the other listener heard`, file.ok && fit.whole && fit.at >= 0 && fit.sound > 10000 && file.pcm.length / 2 / file.rate > 2.5, { ...fit, frames: file.pcm.length / 2 });
   check("and it's the rate the browser runs at", file.rate === await t.inside("return w.wires[0][1].context.sampleRate"));
   // on it goes
   await pause(1200);
@@ -228,6 +258,17 @@ try {
   check("factory reset: stopped, not started again", await t.until(`/^Stopped/.test(document.getElementById("sound-state").textContent)`));
   await t.cdp("Page.reload"); await pause(300); await t.until(`document.readyState === "complete" && document.querySelector("#frame iframe")`); await t.switchOn();
   check("the page loaded again: nothing left, nothing kept", /^Not keeping/.test(await t.text("sound-state")) && await t.run(`Object.keys(localStorage).every((k) => /^zoomies-emu/.test(k))`), await t.run("Object.keys(localStorage)"));
+
+  // a page that is slow between making the recorder and connecting the instrument to it, made on purpose: the wire arrives a fifth of a second late. (This is what failed
+  // one run in six on a busy computer: the file began with a few milliseconds of silence that nobody played)
+  t = await page("", `{ const { connect } = AudioNode.prototype, late = connect; AudioNode.prototype.connect = function (to, ...x) {
+    if (to instanceof AudioWorkletNode && to !== window.ears && this instanceof AudioWorkletNode && window.ears) { setTimeout(() => late.call(this, to, ...x), 200); return to; }
+    return late.call(this, to, ...x); }; }`);
+  await t.switchOn(); await pause(300); await t.inside(EARS);
+  check("started, with the instrument's wire a fifth of a second late", await t.keep(), [await t.text("sound-state"), await t.text("sound-wrong")]);
+  await pause(1200);
+  const lateSaid = await t.save(), lateFile = await t.wav(), lateFit = await fitsWhatWasHeard(t, lateFile, lateSaid);
+  check("the file begins with what the instrument played, not with the wait before it was connected", lateFile.ok && lateFit.whole && lateFit.at >= 0 && lateFit.sound > 1000 && lateFile.pcm.length / 2 / lateFile.rate > 0.8, { ...lateFit, frames: lateFile.pcm.length / 2 });
 
   // off while it is still starting, and then on again
   t = await page("", `{ const add = AudioWorklet.prototype.addModule; AudioWorklet.prototype.addModule = function (u) { return /keep-worklet/.test(u) && top.slow ? new Promise(() => {}) : add.call(this, u); }; }`);

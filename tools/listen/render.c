@@ -271,6 +271,7 @@ int main(int argc, char **argv)
         if (arg("breath", 0)) as.pancake.breath = as.zed.breath = (float)num("breath", 0) / 100.0f;
         if (arg("string", 0)) as.voice.string = (float)num("string", 0) / 100.0f;
         if (arg("touch", 0)) as.chord.touch = (float)num("touch", 0) / 100.0f;
+        if (arg("cross", 0)) as.chord.cross = (float)num("cross", 0) / 100.0f;   /* (tools/mono: -100 .. 100) */
         snd_vibe(&as);
     }
 #else

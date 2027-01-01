@@ -77,11 +77,15 @@ Nothing is written to a box. To keep it, save it to one as usual.
 
 ## The shelf
 
+(Since 31 December 2026 there are two, listened to by the owner and kept: [docs/trust-and-share/RECIPES.md](../trust-and-share/RECIPES.md).)
 `site/sounds/` has three sketches and a list of them, `shelf.json`. The page offers them as "a sketch of ours". They were made from numbers by `site/make_sounds.mjs`,
 each is marked `"listened": false`, and the page says nobody has listened to them. They are there so the buttons have something to open, and as the shape a shared
 shelf could take. [site/sounds/README.md](../../site/sounds/README.md) has the template and what to ask before adding somebody's sound.
 
 There is no uploading, no account and no server. A sound gets on the shelf by a pull request.
+
+**Since then:** a shelf sound's card says what it is meant to be and whether anybody listened, and offers two clips made ahead of time: the place as it starts, and
+with the sound. [docs/trust-and-share/RECIPES.md](../trust-and-share/RECIPES.md)
 
 ## Tested
 

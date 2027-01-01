@@ -6,7 +6,7 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
-import { soundOf, toText, soundFileName, readSound, putOn, MOST } from "./recipe.js";
+import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -342,14 +342,70 @@ $("sound-stop").addEventListener("click", () => {
 // A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes the way a whole creation does (file 0, which
 // HOME undoes), made of what is playing at that very moment with only the sound knobs' numbers changed: an FM-1 is asked nothing it wasn't asked before.
 let recipe = null, onto = null, recipeFrom = null;        // the recipe; what putOn() said about what was playing when it was looked at; what was pressed to open it
+let shelved = null, clips = null, previews = null;       // if it came off our shelf: what the shelf says of it, and its two clips made ahead of time (or { stale })
 function tellRecipe(text, bad = false) { $("recipe-said").textContent = bad ? "" : text; $("recipe-wrong").textContent = bad ? text : ""; }
-function dropRecipe() { recipe = onto = null; }
+function dropRecipe() { hush(); recipe = onto = shelved = clips = null; }
+
+// The clips: two short files made ahead of time (tools/recipes/previews.py), the same phrase as the place starts and with this sound. One player, which exists only
+// once Play was pressed, and loads nothing before that. It is never on top of the instrument: with Zoomies sounding on this page it won't start, and says what to do.
+// It reads nothing from the instrument and sends it nothing, so the tune, the boxes and an FM-1 are as they were.
+let player = null, hearing = "";
+const sounding = () => !!here && document.querySelector("#frame iframe")?.contentDocument?.getElementById("mute")?.getAttribute("aria-pressed") !== "true";
+function tellClips(text) { $("recipe-clips-said").textContent = text; }
+function hush(say = "") {
+  if (player) { player.pause(); player.removeAttribute("src"); player.load(); }
+  const was = hearing;
+  hearing = "";
+  if (was || say) tellClips(say);
+  if (was) drawClips();
+}
+function drawClips() {
+  const ok = !!clips && !clips.stale, world = recipe ? recipe.world.name : "";
+  $("recipe-clips").hidden = !clips;
+  $("recipe-hear").hidden = !ok;
+  if (!clips) return;
+  $("recipe-clips-what").textContent = ok
+    ? `Two clips made ahead of time${clips.seconds ? `, ${Math.round(clips.seconds)} seconds each` : ""}: the same few bars in ${world}, as the place starts and with this sound. They aren't your tune, and playing one changes nothing.`
+    : `The clips for this sound were made from other numbers, or before ${world} was changed, so they aren't offered.`;
+  for (const [which, says] of [["before", "Play the place as it starts"], ["after", "Play it with this sound"]]) {
+    $(`recipe-hear-${which}`).textContent = hearing === which ? "Stop" : says;
+    $(`recipe-hear-${which}`).disabled = busy;
+  }
+}
+function hear(which) {
+  if (!clips || clips.stale) return;
+  if (hearing === which) { hush("Stopped."); return; }
+  if (sounding()) {
+    hush();
+    tellClips("Zoomies is sounding on this page, and a clip on top of it would tell you nothing. Press Mute on Zoomies first, then this again. Your tune carries on, and nothing in it changes.");
+    return;
+  }
+  if (!player) {
+    player = new Audio();
+    player.preload = "none";
+    player.addEventListener("ended", () => { hearing = ""; tellClips("That was the clip."); drawClips(); });
+    player.addEventListener("error", () => { if (hearing) { hearing = ""; tellClips("The clip didn't load. Check your connection and try again. Nothing changed."); drawClips(); } });
+    player.addEventListener("timeupdate", () => { if (hearing && sounding()) hush("Stopped the clip: Zoomies is sounding again."); });
+  }
+  player.src = `../sounds/previews/${clips[which]}`;
+  hearing = which;
+  tellClips(which === "before" ? `Playing ${recipe.world.name} as it starts.` : `Playing ${recipe.world.name} with ${recipe.name}.`);
+  drawClips();
+  player.play().catch(() => { if (hearing === which) { hearing = ""; tellClips("The browser wouldn't play the clip. Nothing changed."); drawClips(); } });
+}
+$("recipe-hear-before").addEventListener("click", () => hear("before"));
+$("recipe-hear-after").addEventListener("click", () => hear("after"));
 function drawRecipe() {
   $("recipe-card").hidden = !recipe;
   if (!recipe) return;
   const at = place(), usb = picked("where") === "fm1";
   $("recipe-card-name").textContent = recipe.name;
-  $("recipe-from").textContent = `A sound made in ${recipe.world.name}.${recipe.by ? ` By ${recipe.by}.` : ""}${recipe.notes ? ` ${recipe.notes}` : ""}`;
+  $("recipe-from").textContent = `A sound made in ${recipe.world.name}, and only for creations in ${recipe.world.name}.${recipe.by ? ` By ${recipe.by}.` : ""}${recipe.notes ? ` ${recipe.notes}` : ""}`;
+  $("recipe-about").textContent = shelved
+    ? [shelved.intent ? `Meant to be: ${shelved.intent}${/[.!?]$/.test(shelved.intent) ? "" : "."}` : "", shelved.listened ? `Listened to: ${shelved.heard}${/[.!?]$/.test(shelved.heard) ? "" : "."}` : "Not listened to, so it isn't a recommendation.",
+      shelved.licence ? `Shared under ${shelved.licence}.` : ""].filter(Boolean).join(" ")
+    : "From a file you opened. Nobody at Zoomies has checked or listened to it.";
+  drawClips();
   $("recipe-onto").textContent = !at ? "" : !onto ? "" : onto.ok ? `It would go on ${onto.name}, which is playing ${spot()} in ${onto.vibe}.` : "";
   const list = onto && onto.ok ? onto.changes : [];
   $("recipe-changes").replaceChildren(...list.map((c) => { const li = document.createElement("li"); li.textContent = `${c.knob} ${c.from} to ${c.to}`; return li; }));
@@ -363,14 +419,18 @@ function drawRecipe() {
 }
 /** what is playing in the place chosen, and what the recipe would do to it */
 async function aim() { onto = recipe && place() ? await putOn(await place().playing(), recipe) : null; }
-async function chooseSound(name, get, from) {
+async function chooseSound(name, get, from, shelf = null) {
   dropRecipe();
   recipeFrom = from;
   await job(`Opening ${name}…`, async () => {
     tell("");
     const it = await readSound(await get());
     if (!it.ok) { tellRecipe(`${name} was not opened. ${it.why}`, true); return; }
+    if (shelf) previews ??= await fetch("../sounds/previews/previews.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     recipe = it.sound;
+    shelved = shelf;
+    clips = shelf ? await clipsOf(recipe, shelf.file, previews) : null;
+    tellClips("");
     tellRecipe("");
     await aim();
   });
@@ -392,6 +452,7 @@ $("recipe-never").addEventListener("click", () => { dropRecipe(); tellRecipe("Ca
 $("recipe-do").addEventListener("click", () => job("Putting the sound on…", async () => {
   tell("");
   const r = recipe, at = place();
+  hush();
   await aim();                                           // (what is playing now, not what was playing when the card was drawn: the tune may have wandered on)
   if (!onto || !onto.ok || onto.same) { tellRecipe(onto && !onto.ok ? `${onto.why} Nothing changed.` : "Nothing changed.", !!onto && !onto.ok); return; }
   await at.play({ bytes: onto.bytes, name: onto.becomes });
@@ -402,18 +463,16 @@ $("recipe-do").addEventListener("click", () => job("Putting the sound on…", as
 }));
 // the shelf: ours, in the site itself. A list of files and what each says about itself; nothing is fetched from anywhere else (site/sounds/README.md)
 fetch("../sounds/shelf.json").then((r) => (r.ok ? r.json() : [])).then((shelf) => {
-  if (!Array.isArray(shelf) || !shelf.length) return;
-  $("recipe-shelf").replaceChildren(...shelf.slice(0, 12).flatMap((s) => {
-    if (!s || typeof s.file !== "string" || !/^[a-z0-9-]+\.zoomies-sound$/.test(s.file)) return [];
+  $("recipe-shelf").replaceChildren(...readShelf(shelf).flatMap((s) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${String(s.name || "").slice(0, 28)} (${String(s.world || "").slice(0, 24)})`;
+    b.textContent = `${s.name} (${s.world})`;
     b.dataset.sound = s.file;
     b.addEventListener("click", () => chooseSound(b.textContent, async () => {
       const r = await fetch(`../sounds/${s.file}`);
       if (!r.ok) throw new Error("the sound didn't load. Check your connection and try again.");
       return new Uint8Array(await r.arrayBuffer());
-    }, b));
+    }, b, s));
     return [b, " "];
   }));
   $("recipe-ours").hidden = !$("recipe-shelf").childElementCount;

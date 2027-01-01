@@ -175,6 +175,10 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 #sound-said:empty, #sound-wrong:empty, #recipe-said:empty, #recipe-wrong:empty { display: none; }
 #recipe { margin-block: 1.5rem 1rem; }
 #recipe-card { margin-block: 1rem; }
+#recipe-clips { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--line, currentColor); }
+#recipe-clips p { margin-block: 0 .5rem; }
+#recipe-clips-said { min-height: 1.6em; font-weight: 600; }
+#recipe-about:empty { display: none; }
 #recipe-card h4 { font-size: var(--mid); margin: 0 0 .25rem; }
 #recipe-changes { columns: 12rem 3; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
 #recipe-changes:empty { display: none; }
