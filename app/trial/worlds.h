@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Candidate sounds for three places, for listening against the ones they have (TRIAL_WORLDS, app/trial.h; never in an ordinary build). Each is the place's own row of
+/* The sounds three places have since 1.10.0-beta1, in place of the ones in app/vibes.h (TRIAL_WORLDS, app/trial.h; at 0 they have those again). Each is the place's own row of
  * app/vibes.h with a few numbers changed: those are named beside it, and tools/trial/worlds.py prints them from the two rows themselves, so the list can't drift from the code.
  * Tempo, key, mood, swing, zoom and all 32 knobs are the place's own, so a kept creation's numbers mean what they meant, and no tune is different: worlds.h isn't touched.
  * What each is after, what was measured and what nobody has heard: docs/character-and-performance/WORLDS.md. Whoever wrote these can't hear them. */

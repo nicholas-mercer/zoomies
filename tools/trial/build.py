@@ -15,6 +15,7 @@ its SHA-256."""
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from measuring_build import commit, swap  # noqa: E402
 
-NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1)}
+NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1), "before": (0, 0)}       # (finalist: what the ordinary build is since 1.10.0-beta1. before: 1.9.0-beta1's sound)
 
 
 def prepare(name, worlds, punch, measuring=False, where="fm1"):
@@ -33,8 +34,12 @@ def prepare(name, worlds, punch, measuring=False, where="fm1"):
     of = os.environ.get("TRIAL_COMMIT") or commit()      # (TRIAL_COMMIT: for a build in a place that has the files and no checkout)
     shutil.rmtree(app, ignore_errors=True)
     shutil.copytree(ROOT / "app", app, ignore=shutil.ignore_patterns("build", "tests"))
-    swap(app / "trial.h", "#define TRIAL_WORLDS 0", f"#define TRIAL_WORLDS {worlds}")
-    swap(app / "trial.h", "#define TRIAL_PUNCH 0", f"#define TRIAL_PUNCH {punch}")
+    for k, v in (("TRIAL_WORLDS", worlds), ("TRIAL_PUNCH", punch)):
+        is_ = re.search(rf"^#define {k} \d+$", (app / "trial.h").read_text(), re.M)
+        if is_ and is_.group(0) != f"#define {k} {v}":
+            swap(app / "trial.h", is_.group(0), f"#define {k} {v}")
+        elif not is_:
+            sys.exit(f"app/trial.h has no {k}")
     # what a computer is told when it asks (base/docs/COMPANION.md), where an ordinary build says DEV, or a release its number: the Workbench and the website show both
     swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_VERSION "TRIAL {name}"\n'
          f'#define APP_COMPANION_EXTRAS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};commit={of}"')
@@ -50,8 +55,6 @@ def main():
     if flags - {"--measuring", "--host", "--web"} or len(flags) > 1 or not (len(args) == 1 and args[0] in NAMED or len(args) == 2 and args[0] in "01234567" and args[1] in "01" and all(len(a) == 1 for a in args)):
         raise SystemExit(__doc__)
     worlds, punch = NAMED[args[0]] if len(args) == 1 else map(int, args)
-    if not worlds and not punch:
-        raise SystemExit("0 0 is the ordinary instrument: ./build.sh")
     name = args[0] if len(args) == 1 else f"w{worlds}p{punch}"
     how = next((f[2:] for f in flags if f != "--measuring"), "fm1")
     app, of = prepare(name, worlds, punch, "--measuring" in flags, how)

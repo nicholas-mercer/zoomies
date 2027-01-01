@@ -1,8 +1,8 @@
 # Three places, a little more themselves
 
 A place is a starting point ([CONTRACT.md](CONTRACT.md)). This is about the half of it no knob shows: what the pets are made of there, how the chords sit, how G speaks.
-Three places have a candidate for that half. The candidates are in `app/trial/worlds.h` and only in an experimental build; the ordinary build doesn't contain a line of
-them.
+Three places have a new one. They are in `app/trial/worlds.h`, and since 1.10.0-beta1 they are what those places sound like ([README.md](README.md)); below, "candidate" is
+the new one and "today's" is 1.9.0-beta1's.
 
 **Nobody has heard these.** Whoever wrote them can't. They were made from what each place is meant to be ([docs/implementation/VIBES.md](../implementation/VIBES.md))
 and from measurements of one phrase played in every place. Measurements say that two sounds differ and how. They don't say which is better.
@@ -99,7 +99,7 @@ about 4% more on a computer, unmeasured on an FM-1. And "plucked" can turn into 
 
 ## Which kept creations would sound different
 
-If a candidate is ever promoted: every creation whose place is that one. In a box, in a `.zoomies` file, in a link, in "your place". Their bytes don't change and
+Since 1.10.0-beta1: every creation whose place is one of the three. In a box, in a `.zoomies` file, in a link, in "your place". Their bytes don't change and
 nothing is migrated; they open as before, play the same notes, and sound like the new version of their place. Of the website's four examples, FUZZY TOEBEANS is in UNDER
 THE SOFA and would change; the other three would not. There is no way to keep "the old 3 AM" for an old creation short of a new place number, which is how TOY BOX was
 kept. Creations in the other five places are untouched.

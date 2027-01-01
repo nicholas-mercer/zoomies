@@ -41,7 +41,7 @@ jobs:
           submodules: recursive
       - run: pip install --user --break-system-packages pillow
       - run: git fetch -q --depth=1 origin tag v1.7.2-beta1            # (tests/timed_test.py holds this one against it)
-      - run: git fetch -q --depth=1 origin tag v1.9.0-beta1            # (tests/trial_test.py: the ordinary build is still that instrument, whatever a trial has in it)
+      - run: git fetch -q --depth=1 origin tag v1.9.0-beta1            # (tests/trial_test.py: with app/trial.h's two numbers at 0 it is still that instrument)
       - run: sh tests/run_tests.sh
       # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
@@ -92,13 +92,6 @@ jobs:
           name: zoomies-site
           path: app/build/site
           if-no-files-found: error
-      # EXPERIMENTAL, never the site's: the browser version with the experiments of app/trial.h in it (docs/character-and-performance/README.md), to unzip and open by hand
-      - run: python3 tools/trial/build.py finalist --web
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zoomies-browser-EXPERIMENTAL-trial-finalist
-          path: app/build/trial/web/finalist/app/build/emu
-          if-no-files-found: error
 
   # The build Vercel runs, on the system its builds run on (Amazon Linux 2023), with nothing it doesn't list as there. Close to Vercel's own
   # image, which nobody else can have: only a deployment proves that one.
@@ -138,15 +131,4 @@ jobs:
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
-          if-no-files-found: error
-      # EXPERIMENTAL, never a release: the experiments of app/trial.h, for listening against the package above (docs/character-and-performance/README.md). Each says what it
-      # is when a computer asks, and PACKAGES.json has its commit and check sum
-      - run: python3 tools/trial/build.py finalist && python3 tools/trial/build.py worlds && python3 tools/trial/build.py punch && python3 tools/trial/build.py finalist --measuring
-      - run: sha256sum app/build/trial/fm1/*.fwsc && cat app/build/trial/fm1/PACKAGES.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zoomies-fm1-EXPERIMENTAL-trial-builds
-          path: |
-            app/build/trial/fm1/*.fwsc
-            app/build/trial/fm1/PACKAGES.json
           if-no-files-found: error

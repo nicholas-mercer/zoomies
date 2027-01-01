@@ -72,7 +72,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     was = before()
     with cf.ThreadPoolExecutor(2) as ex:
-        for t in [ex.submit(compile_, ROOT / "app", OUT / "test"), ex.submit(compile_, ROOT / "app", OUT / "test_plain", "-DFEEL_MOVE=0", "-DFEEL_TOUCH=0")] + ([ex.submit(compile_, was, OUT / "test_released", "-DRELEASED")] if was else []):
+        for t in [ex.submit(compile_, ROOT / "app", OUT / "test"), ex.submit(compile_, ROOT / "app", OUT / "test_plain", "-DFEEL_MOVE=0", "-DFEEL_TOUCH=0", "-DTRIAL_WORLDS=0", "-DTRIAL_PUNCH=0")] + ([ex.submit(compile_, was, OUT / "test_released", "-DRELEASED")] if was else []):
             t.result()
     Z.buttons()
     Z.OUT = OUT / "usb"

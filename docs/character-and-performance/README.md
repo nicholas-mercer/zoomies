@@ -1,21 +1,22 @@
 # Worlds, a sound of your own, and two new gestures
 
-One sprint, one draft pull request, nothing released. It adds three things, and each waits for somebody's ears before it becomes anything:
+> **Since 1.10.0-beta1 all of it is the ordinary instrument.** The owner asked for it to go out on 1 January 2027, before anybody had listened to it and before an FM-1 had run
+> it. `app/trial.h` has both numbers on. With both at 0 the build is still 1.9.0-beta1's, sample for sample (`tests/trial_test.py`), and that is what the listening page
+> below now holds the release against: "the candidate" in it is what is out, and "as it is" is 1.9.0-beta1. Where the rest of this folder says "candidate", "experimental"
+> or "only in a trial build", read it as how things stood before that day.
 
-1. **Candidate sounds for three places**: BIG ROOM, 3 AM and UNDER THE SOFA. Only in experimental builds. [WORLDS.md](WORLDS.md)
+One sprint. It added three things:
+
+1. **New sounds for three places**: BIG ROOM, 3 AM and UNDER THE SOFA. [WORLDS.md](WORLDS.md)
 2. **Just the sound**: a small section on the website's Play page that saves the 28 sound knobs of what's playing as a file, and puts such a file on another creation in the
-   same place without touching its tune. This one is ordinary website code and is on in every build of the site. [RECIPES.md](RECIPES.md)
-3. **CHOP and SNAG**: two gestures for a hand on PAWS ON, in time. Only in experimental builds. [PUNCH.md](PUNCH.md)
+   same place without touching its tune. [RECIPES.md](RECIPES.md)
+3. **CHOP and SNAG**: two gestures for a hand on PAWS ON, in time. [PUNCH.md](PUNCH.md)
 
 Also here: what a place, a sound, a creation and a recording each are, who owns them and what they cost ([CONTRACT.md](CONTRACT.md)), and whether SEL could become a
 modifier, which it was decided not to build yet ([SEL.md](SEL.md)).
 
-**The ordinary build is 1.9.0-beta1's instrument, sample for sample.** `tests/trial_test.py` proves it on every change: the whole simulator against the tag, 49 minutes of
-music, every sample and every MIDI message. The FM-1 package built from this branch is the same size to the byte as the one built from `main`. No firmware version was
-added, no save format changed, and nothing was flashed to anybody's FM-1.
-
-Whoever wrote the candidate sounds and the two gestures can't hear them. They were chosen by measurement and by what each place is meant to be. Every subjective
-choice in this folder is provisional until the owner has listened.
+Whoever wrote the new sounds and the two gestures can't hear them. They were chosen by measurement and by what each place is meant to be. Listening is still owed,
+and anything here can be taken back: see "Taking one back" below.
 
 ## Twenty minutes, by ear
 
@@ -35,33 +36,26 @@ ten minutes, and which would you rather have. About a gesture: would you reach f
 
 | What | Command | What it says it is |
 |---|---|---|
-| The ordinary instrument, to hold the others against | `./build.sh --host`, `--web`, or `./build.sh` | DEV |
-| Everything experimental, in the simulator | `python3 tools/trial/build.py finalist --host` | TRIAL finalist |
-| The same in a browser | `python3 tools/trial/build.py finalist --web`, then serve `app/build/trial/web/finalist/app/build/emu` | a banner across the top of the page, and its tab |
-| The same for an FM-1 | `python3 tools/trial/build.py finalist` | TRIAL finalist, on the Workbench and the website |
-| Only the three places | `python3 tools/trial/build.py worlds` | TRIAL worlds |
-| Only the two gestures | `python3 tools/trial/build.py punch` | TRIAL punch |
-| The finalist, timing itself | `python3 tools/trial/build.py finalist --measuring` | TRIAL finalist, build=measuring |
+| The instrument as released | `./build.sh --host`, `--web`, or `./build.sh` | DEV, or its version |
+| 1.9.0-beta1's sound, to hold it against | `python3 tools/trial/build.py before --host`, `--web`, or nothing for an FM-1 | TRIAL before |
+| Only the three places new | `python3 tools/trial/build.py worlds` | TRIAL worlds |
+| Only the two gestures new | `python3 tools/trial/build.py punch` | TRIAL punch |
 
-Each FM-1 package is put down in `app/build/trial/fm1/PACKAGES.json` with its commit, size and SHA-256. CI builds all four on every push that touches the instrument and
-keeps them as the artifact `zoomies-fm1-EXPERIMENTAL-trial-builds`; the browser version is `zoomies-browser-EXPERIMENTAL-trial-finalist`. None of them is a release, none
-is on the website, and the web installer doesn't offer them.
+A trial's FM-1 package is put down in `app/build/trial/fm1/PACKAGES.json` with its commit, size and SHA-256. None is a release.
 
-In a trial with the gestures: FX twice for PAWS ON, FX once more for "in time". White keys 9 to 12 are CHOP and 13 to 16 are SNAG. FX again and they are BLOOM and PUMP,
-as always. Asking a cat (hold GLO) about those keys gets the new cards.
-
-The website's new section needs no trial: `sh tests/run_site.sh`, serve `app/build/site`, switch Zoomies on, and scroll to "Just the sound" under Keep and share.
+PAWS ON: FX twice, and FX once more for "in time". White keys 9 to 12 are CHOP and 13 to 16 are SNAG. FX again and they are BLOOM and PUMP.
+Asking a cat (hold GLO) about those keys gets their cards.
 
 ## A short test with an FM-1, when there is one
 
 Nothing here has run on an FM-1. Fifteen minutes would settle the most:
 
-1. Install `zoomies-trial-finalist-measuring.fwsc` the way any test package is installed. The Workbench should say TRIAL finalist.
+1. Install the measuring package of this build (`python3 tools/measuring_build.py`) the way any test package is installed.
 2. UNDER THE SOFA, zoom all the way up, two minutes. Then 3 AM the same. Read "Highest load" and the late blocks on the Workbench's measuring page. The candidate SOFA
    gives G a plucked string, which cost about 4% more on a computer; whether that matters on the FM-1 is what this step is for.
 3. PAWS ON, in time. Hold each of keys 9 to 16 for two bars. Does CHOP land on the beat? Does SNAG's first time round come straight away? Let go: is there a click?
 4. Hold SNAG and press PLAY. Hold CHOP and press HOME. Nothing should hang on.
-5. Install the ordinary package again.
+5. Install the release again.
 
 ## The checkpoints
 
@@ -90,26 +84,20 @@ held (47, 54 and 70 microseconds in three places, to within one). The candidate 
 about 4% more. What an FM-1 makes of that is not known. The last numbers from a real FM-1 are 1.6's ([docs/performance](../performance/)), where 3 AM, the heaviest
 place, had room; nothing since has been measured on one.
 
-## Making a candidate the real thing
+## Taking one back
 
-Nothing here switches itself on. To promote, after listening:
+- **A place:** clear its bit in `TRIAL_WORLDS` in `app/trial.h` (1 BIG ROOM, 2 3 AM, 4 UNDER THE SOFA). It has the sound it had in 1.9.0-beta1 again.
+- **The gestures:** `TRIAL_PUNCH` to 0. BLOOM and PUMP are on their keys in time too, as before. Take their rows out of the manual.
+- Either is a new release with its own number, and `tests/trial_test.py` has the numbers it expects in one line.
 
-1. **A place.** Copy the chosen row of `app/trial/worlds.h` over that place's row in `app/vibes.h`, clear its bit in `tools/trial/build.py`'s names, and delete the
-   row. `tests/trial_test.py` will then fail against 1.9.0-beta1, as it should: move its `BEFORE` to the release that carries the change, in that release's own
-   pull request. Say in the release notes which kept creations sound different ([WORLDS.md](WORLDS.md) has the list). Recipes made before will say the place has
-   changed since.
-2. **A gesture.** Decide where it lives first: today the trial borrows BLOOM's and PUMP's keys while "in time" is on, which is a swap and not a home. Then take
-   `TRIAL_PUNCH` out from around it, give it its help cards and manual lines, and add its `punch_test` parts to the ordinary test run.
-3. **Neither goes out without** an FM-1 having run the measuring package, a version number of its own, and the owner's word.
-
-The recipes need no promotion: they ship with the website when this is merged. If that is too soon, revert checkpoint 3.
+The recipes are website code: revert their commit.
 
 ## Where the roadmap stands
 
 | Phase | State |
 |---|---|
 | 1. What is what, and what it costs | Done: [CONTRACT.md](CONTRACT.md) |
-| 2. Places with a character of their own | Three candidates built and measured, none heard. RAINY WINDOW untouched. TOY BOX only tested |
+| 2. Places with a character of their own | Three new sounds, measured, released in 1.10.0-beta1 unheard. RAINY WINDOW untouched. TOY BOX only tested |
 | 3. A sound of your own | Built and tested in a real browser, same place only. A shelf of three sketches nobody has listened to |
-| 4. Expressive performance | Two gestures built and tested, none heard. A third was considered and not built. SEL as a modifier: evaluated, not built |
-| 5. Hand-over | This folder, one listening page, four experimental packages, one draft pull request |
+| 4. Expressive performance | Two gestures, tested, released in 1.10.0-beta1 unheard. A third was considered and not built. SEL as a modifier: evaluated, not built |
+| 5. Hand-over | This folder, one listening page, one pull request, and 1.10.0-beta1 |

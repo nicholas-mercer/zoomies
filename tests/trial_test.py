@@ -8,6 +8,7 @@
     python3 tests/trial_test.py          about a minute. Needs ./build.sh --host"""
 import concurrent.futures as cf
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -49,7 +50,7 @@ def notes(worlds, v):
 def steady():
     if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", BEFORE + "^{commit}"], capture_output=True).returncode:
         return None
-    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_WORLDS=0,TRIAL_PUNCH=0"], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -97,11 +98,13 @@ def finalist():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with cf.ThreadPoolExecutor(4) as ex:
-        for t in [ex.submit(compile_, "tests/punch_test.c", "punch", "-DTRIAL_PUNCH=1"), ex.submit(compile_, "tests/timed_test.c", "sum"), ex.submit(compile_, "tests/timed_test.c", "sum_punch", "-DTRIAL_PUNCH=1"),
-                  ex.submit(compile_, "tests/timed_test.c", "sum_worlds", "-DTRIAL_WORLDS=7"),
+        for t in [ex.submit(compile_, "tests/punch_test.c", "punch", "-DTRIAL_PUNCH=1"), ex.submit(compile_, "tests/timed_test.c", "sum", "-DTRIAL_WORLDS=0", "-DTRIAL_PUNCH=0"), ex.submit(compile_, "tests/timed_test.c", "sum_punch", "-DTRIAL_WORLDS=0", "-DTRIAL_PUNCH=1"),
+                  ex.submit(compile_, "tests/timed_test.c", "sum_worlds", "-DTRIAL_WORLDS=7", "-DTRIAL_PUNCH=0"),
                   *(ex.submit(subprocess.run, [*CC, "-Wno-format-nonliteral", f"-DTRIAL_WORLDS={w}", "-o", OUT / f"render-w{w}", "tools/listen/render.c", "app/sound/sound.c", "app/save/creation.c", "app/music/music.c", "-lm"],
                               cwd=ROOT, check=True) for w in (0, 7))]:
             t.result()
+    h = (ROOT / "app/trial.h").read_text()
+    check("in app/ both are what was chosen: the three places' new sounds, and CHOP and SNAG", re.findall(r"^#define (TRIAL_\w+) (\d)$", h, re.M) == [("TRIAL_WORLDS", "7"), ("TRIAL_PUNCH", "1")])
     with cf.ThreadPoolExecutor(max((os.cpu_count() or 4) * 3 // 4, 2)) as ex:
         same = ex.submit(steady)
         whole = ex.submit(finalist)
@@ -127,10 +130,10 @@ def main():
             check(what, ok, more)
         got = same.result()
         if got is None:
-            print(f"  no {BEFORE} in this checkout: whether the ordinary build is still that instrument has not been asked")
+            print(f"  no {BEFORE} in this checkout: whether the build with both numbers at 0 is still that instrument has not been asked")
         else:
             print("".join(f"    {x}\n" for x in got[1].splitlines()), end="")
-            check(f"the ordinary build is {BEFORE}'s instrument: the whole simulator, every sample and MIDI message", not got[0], "see above")
+            check(f"with both numbers of app/trial.h at 0 it is {BEFORE}'s instrument: the whole simulator, every sample and MIDI message", not got[0], "see above")
     return bad != 0
 
 

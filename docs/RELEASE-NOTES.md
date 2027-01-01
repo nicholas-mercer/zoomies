@@ -1,29 +1,36 @@
-# Zoomies 1.9.0-beta1
+# Zoomies 1.10.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.9.0-beta1), below this box. Published 31 December 2026.
-> What 1.8.2-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.2-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.10.0-beta1), below this box. Published 1 January 2027.
+> What 1.9.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.9.0-beta1).
 
-**This is a beta, and no FM-1 has run it yet.** Its tests pass in the simulator, and its owner chose the new sound by ear on a computer. What the new sound asks of an FM-1 hasn't been measured: if it breaks up, RUST CLAWS and 3 AM with everything turned up are the likeliest. The last session on a real one was ten minutes with a test build from just before 1.8.2-beta1, in five of the nine places. The hardest it worked was 81%. Four places, a long session and the newer memory chip haven't been tried. Please install this only if you've changed firmware before and have your way back downloaded.
+**This is a beta, and no FM-1 has run it yet. Nobody has listened to its new sounds either:** they were made from measurements and from what each place is meant to be, and went out on the owner's word. Its tests pass in the simulator. If something sounds worse than it did, [please say so](https://github.com/nicholas-mercer/zoomies/issues), and 1.9.0-beta1 is still there to go back to. If it breaks up on an FM-1, UNDER THE SOFA and 3 AM with everything turned up are the likeliest.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.8.2-beta1
+## New since 1.9.0-beta1
 
-**The WIGGLE and TOUCH pages come alive.** Same knobs, same pages, more in them:
+**Three places sound more like themselves.** Same notes, same knobs:
 
-- **Every note wiggles in its own way,** where they all used to go up and down as one. Some places open fast and close slowly, some wander. AMOUNT says how much, and at 0 there is none
-- **AMOUNT is heard sooner on the pitch,** and it still moves something when BRIGHT is all the way up
-- **WHERE glides from one thing to the next.** It used to tick when you turned it under a long note
-- **SOFT lets a note open up as it arrives,** where it only faded in. Strings sound bowed, and SNAP's bite waits for the note
-- **LENGTH, BOUNCY and DREAMY do something all the way round,** where parts of them did nothing in some places
+- **BIG ROOM, SMALL CAT:** the chords open when struck and close again, and sit wider
+- **3 AM:** the one making something comes forward, and the chords under her are shorter. Turn METAL up and her key is hollow
+- **UNDER THE SOFA:** G's notes have a beginning, as if plucked, and what answers him is smaller than he is
 
-RAINY WINDOW and TOY BOX sound as they did until you turn something. The other seven sound a little different from the start.
+> **Something you kept in one of those three sounds different.** The notes are the same. The other places, RAINY WINDOW and TOY BOX among them, are untouched.
 
-> **Something you kept can sound different.** Your boxes keep where the knobs are, and those knobs do more now. Mostly where AMOUNT, SOFT or LENGTH is up, or BOUNCY and DREAMY are far round. The notes are the same.
+**Two more for PAWS ON, in time.** Press FX on the PAWS ON page, and the white keys on the right are new:
 
-The music, the saves and MIDI are 1.8.2-beta1's.
+- **CHOP,** keys 9 to 12: the tune and the chords are cut to pieces on the beat, faster to the right. The echoes ring on, and the low end is never cut
+- **SNAG,** keys 13 to 16: what was just played is caught and goes round while you hold. A beat, a half, a quarter, an eighth. G plays on under it
+
+BLOOM and PUMP are where they were when it isn't in time: press FX again. CHOP and SNAG move no knob, and nothing of them is in a box or a file.
+
+**Just the sound, on the website.** [Play](https://ifitfitsitsits.cc/play/) can save the sound of what's playing as a small file, and put it on another creation in the same place without touching its tune. It says first what will change, and HOME takes it back.
+
+The music, the saves and MIDI are 1.9.0-beta1's.
+
+**Coming from 1.8.2-beta1 or older?** [What 1.9.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.9.0-beta1): the WIGGLE and TOUCH pages come alive, and the other places sound a little different from the start too.
 
 **Coming from 1.8.1-beta1 or older?** It saves less often while it plays now, every five minutes at most. **Press PLAY and wait a few seconds before you switch off,** or up to five minutes of knobs and tune can be gone. Boxes save the moment you pack them. [What else 1.8.2-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.8.2-beta1).
 
@@ -73,9 +80,9 @@ Installing needs Chrome or Edge on a computer. Playing in a browser works in any
 
 ## The files
 
-- **`zoomies-1.9.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
-- `zoomies-1.9.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
-- `zoomies-1.9.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
+- **`zoomies-1.10.0-beta1.fwsc`** is the one for an FM-1. The installer page gets it for you.
+- `zoomies-1.10.0-beta1.rfm1` is for the RemoteFM1 app. It is **not** for an FM-1.
+- `zoomies-1.10.0-beta1-app.bin` and `firmware.json` are for tools. `SHA256SUMS` has every file's checksum, and GitHub signed them all as built from this source.
 
 ## Something wrong? Something missing?
 

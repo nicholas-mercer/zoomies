@@ -1,6 +1,6 @@
 # CHOP and SNAG
 
-Two gestures for a hand on PAWS ON. Only in an experimental build (`TRIAL_PUNCH`, `app/sound/punch.h`). Nobody has heard them.
+Two gestures for a hand on PAWS ON (`TRIAL_PUNCH`, `app/sound/punch.h`). In the ordinary instrument since 1.10.0-beta1 ([README.md](README.md)), before anybody had heard them.
 
 ## What other instruments do, and what was taken from it
 
