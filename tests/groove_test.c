@@ -242,7 +242,7 @@ static void gone(const char *what)
 
 static void the_rest(void)
 {
-    static const uint8_t LATE[4] = {4, 8, 12, 15}, PAIR[2] = {0, 10}, ALL[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, LEAD[4] = {15, 16, 20, 24};
+    static const uint8_t LATE[4] = {4, 8, 12, 15}, PAIR[2] = {0, 10}, ALL[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, LEAD[4] = {15, 16, 20, 24}, FOLD[3] = {14, 16, 30};
     uint32_t i, n, mask, was, done;
     phrase_t ph;
     doing = "the rest";
@@ -329,6 +329,10 @@ static void the_rest(void)
     taps(2, SIX, 6, 4);
     until_step(6u * 16u);
     NEED(mus.groove.state == GRV_ANSWER && !ons(2, 0, 6u * 16u, 0, 0) && !music_awake(&mus, WHO_G), "G in bed: %u notes of his", (unsigned)ons(2, 0, 6u * 16u, 0, 0));
+    ask(CMD_CALL, WHO_G);                /* .. and got up inside the eight bars, he plays what is left of them, on your steps */
+    until_step(9u * 16u + 1u);
+    ons(2, 8u * 16u, 9u * 16u, &mask, 8u * 16u);
+    NEED(music_awake(&mus, WHO_G) && mus.groove.state == GRV_ANSWER && mask == mus.groove.on, "G got up: he plays %x of %x", (unsigned)mask, (unsigned)mus.groove.on);
     tune_up(0, 66, 0, 0);
     ask(CMD_ROOM, 3);
     cc(CC_GROOVE, 1);
@@ -417,6 +421,50 @@ static void the_rest(void)
     until_step(28u * 16u + 1u);
     NEED(passes.done > done, "and none since it was given back");
 
+    /* .. nor one in which the answer was stopped after a few notes: by a tap, or by leaving */
+    for (i = 0; i < 2u; i++) {
+        tune_up(7, 69, 0, 0);
+        cc(CC_GROOVE, 1);
+        taps(11, SIX, 6, 4);
+        until_step(12u * 16u + 1u);
+        done = passes.done;
+        until_step(12u * 16u + 9u);
+        NEED(mus.groove.state == GRV_ANSWER && ons(2, 12u * 16u, 12u * 16u + 9u, 0, 0), "no answer to stop");
+        if (i)
+            cc(CC_GROOVE, 0);
+        else
+            ask(CMD_DROP, 6);
+        until_step(16u * 16u + 1u);
+        NEED(passes.done == done, "%s half a bar into an answer, and that time round was written down whole", i ? "left" : "a tap");
+    }
+
+    /* asked for while an ending rings, or tapped then: nothing, and nothing after the stop or after PLAY */
+    tune_up(7, 74, 0, 0);
+    until_step(2u * 16u);
+    ask(CMD_END, 1);
+    for (n = 0; n < 40000u && mus.playing && mus.perf.end != END_RINGS; n++)
+        sub();
+    NEED(mus.playing && mus.perf.end == END_RINGS, "the ending never rang");
+    cc(CC_GROOVE, 1);
+    ask(CMD_DROP, 6);
+    for_subs(8);
+    gone("asked while the ending rings");
+    for_subs(40000);
+    gone("after that ending");
+    NEED(!mus.playing, "the ending did not stop");
+    ask(CMD_PLAY, 1);
+    for_subs(8);
+    taps(mus.step / 16u + 1u, SIX, 6, 6);
+    for_subs(20000);
+    NEED(mus.playing && !mus.groove.round && mus.groove.state == GRV_OFF, "asked while an ending rang, and it answered after PLAY");
+
+    /* three taps of which two are on the same step of two bars are still three: a two-bar rhythm, not a lead-in that folds to two */
+    tune_up(7, 75, 0, 0);
+    cc(CC_GROOVE, 1);
+    taps(2, FOLD, 3, 6);
+    until_step(4u * 16u + 2u);
+    NEED(mus.groove.state == GRV_ANSWER && mus.groove.len == 32u && mus.groove.n == 3u, "14, 16 and 30: state %u, %u steps, %u onsets", mus.groove.state, mus.groove.len, mus.groove.n);
+
     /* ordinary play, with the experiment built in and not asked for: a white key bounces, hangs, is answered and is learned as it always was */
     tune_up(7, 70, 0, 0);
     {
@@ -456,7 +504,7 @@ static void the_rest(void)
     cc(CC_GROOVE, 0);
     gone("controller 22 at 0");
     printf("the rest: nothing is timed; two taps are not a rhythm, and old ones are forgotten; the last sixteenth keeps the bar line; two halves and a lead-in; a wall of taps, handfuls;\n"
-           "  a tap over the answer; bed, the room, the song; PLAY, Stop, Start, another creation, a new tune, a finish; only the sound changed; a time round not caught; ordinary play as it was; the controller\n");
+           "  a tap over the answer; bed, the room, the song; PLAY, Stop, Start, another creation, a new tune, a finish; an ending that rings; only the sound changed; a time round not caught, nor one with a stopped answer; ordinary play as it was; the controller\n");
 }
 
 static void cost(void)

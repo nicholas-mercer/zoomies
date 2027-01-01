@@ -100,7 +100,7 @@ typedef struct {
 /* Borrow my groove (groove.h, docs/borrow-my-groove/CONTRACT.md). Over the music, never in it, as the room is: none of this is in a phrase_t */
 enum { GRV_OFF, GRV_LISTEN, GRV_ANSWER };        /* LISTEN: it is your turn, for as long as you like. ANSWER: one pet plays its own notes on the steps you tapped */
 #define GRV_LEAST 3u                     /* taps: two are a gap, three are a rhythm */
-#define GRV_REST 2u                      /* steps left free before a bar line, and that bar line is the band's */
+#define GRV_REST 2u                      /* your last tap is this many steps before a bar line, or more (the last sixteenth is free), and that bar line is the band's */
 #define GRV_BARS 8u                      /* how long the answer stays. Nobody has listened to this number */
 #define GRV_MOST 10u                     /* onsets in a bar before a run of them is thinned to every other step */
 enum { GRV_LOW = 1, GRV_TUNE };          /* who answers: whoever has the low pattern, or whoever has the tune */

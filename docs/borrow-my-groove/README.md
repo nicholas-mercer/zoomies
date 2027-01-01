@@ -135,7 +135,7 @@ as a hand would. Every row is all 15 runs. Nothing here was listened to: these c
 **What they do and do not show.**
 
 - Latency: the answer's first note is 2 to 4 steps after the last tap for a rhythm of one bar (today: 8 to 24), and 16 for one with a bar's thinking in it, which today
-  gets no answer. It is never sooner than two steps, because that rest is what ends the turn.
+  gets no answer. It is never sooner than two steps, because a free last sixteenth is what ends the turn.
 - Kept and changed: every tapped step is played and no other, the same in every bar, except a wall of taps (14 in a bar), which is thinned to half.
 - Density: **way 1 makes the band busier.** The low pattern goes from 2.5 notes a bar to 6 for a six-tap rhythm, the band from 14.9 to 18.4. Way 2 adds about one
   note a bar, and a sparse rhythm makes the band sparser (13.0). Whether 18 crowds a place is a listening question, and the likeliest reason to drop way 1.
@@ -220,7 +220,8 @@ Each builds and passes its own tests alone.
 | --- | --- | --- | --- |
 | 1 | The engine behind `TRIAL_GROOVE`, controller 22, the engine's tests, and the test that the ordinary build is 1.12.0-beta1 | `TRIAL_PERFORM` (already 1) | Revert alone |
 | 2 | The evaluation, the audition page and its blind clips, the page's test, CI for both and for the experimental packages | 1 | Revert alone: 1 stays, unplayable but tested |
-| 3 | These two documents, and the costs as CI reports them | 1 and 2 | Revert alone |
+| 3 | These two documents | 1 and 2 | Revert alone |
+| 4 | What an independent reading found, put right, each with its test; the costs as CI reports them | 1 to 3 | Revert alone: the five defects come back |
 
 ## What was checked, and what was not
 
@@ -230,7 +231,7 @@ minutes, 45,486 MIDI messages, all the same); the page in Chrome with a mouse, w
 and `tests/run_site.sh` whole.
 
 Not checked by anybody: **how any of it sounds.** I cannot listen, and did not. An FM-1. A real phone. A screen reader. Safari or Firefox. Somebody who has never played
-Zoomies. Whether eight bars, two steps of rest or three taps are the right numbers: each is a guess with a reason, in `app/music/music.h`.
+Zoomies. Whether eight bars, one free sixteenth or three taps are the right numbers: each is a guess with a reason, in `app/music/music.h`.
 
 ## Found on the way, in the ordinary instrument
 
@@ -240,7 +241,11 @@ let go are only looked at while it plays. It is in 1.12.0-beta1, it is not the e
 ## Who did what
 
 Written in one session by Claude (Fable 5.2). Two helpers were allowed, one at a time. One was used: a single general-purpose helper on a smaller Claude model
-(Sonnet) read the six sources and reported on them; it wrote no code. The second, an independent review of the tests, was not used. No other model, generator, paid
+(Sonnet) read the six sources and reported on them; it wrote no code. The second, the same kind, read the engine, the contract and the tests without having written
+them, and changed nothing. It found five things that were wrong, all since put right and each now with a test that fails without the fix: the experiment could be
+asked for while an ending rang and was still there after it; a time round with a stopped answer in it could be caught as the tune; three taps could fold into two
+and go unanswered; and the contract said more than the engine did about the rest before a bar line and about way 1 where the bass leads. It also listed what the
+test takes on trust, which the contract now says. No other model, generator, paid
 service, dataset or weights. How much of the usage allowance this took is not shown to me, so I cannot say.
 
 ## What I would do with it
@@ -257,5 +262,5 @@ instrument, keep neither.
 3. **Keeping a rhythm.** Not built. Today the answer is given back after eight bars and nothing can hold it. A save could hold it only for the tune (its cells have room
    for a two-bar rhythm; the low pattern has 16 cells, so a two-bar rhythm would not fit), and it would need an undo and a word for "this part is yours". Worth doing
    only if the answer is heard as yours.
-4. Eight bars, two steps of rest, three taps, ten taps a bar before thinning: all unheard.
+4. Eight bars, one free sixteenth, three taps, ten taps a bar before thinning: all unheard.
 5. The hanging MIDI note above: fix it in its own change?

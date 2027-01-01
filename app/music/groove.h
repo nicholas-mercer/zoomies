@@ -5,7 +5,7 @@
  *   asked for    with a way: 1, whoever has the low pattern takes your rhythm (G; under the sofa, what Pancake says back); 2, whoever has the tune does
  *   listening    a white key sounds, once, and is written down as a step of the last two bars. Which key it was is not: a rhythm needs no notes. It does not bounce, hang,
  *                go into a caught tune, or reach what Pancake answers and learns: while this listens, those have nothing to go by
- *   your turn    is over on a bar line, if the GRV_REST steps before it were left free and there are GRV_LEAST taps or more in the two bars before it. Nothing is timed:
+ *   your turn    is over on a bar line, if your last tap was GRV_REST steps or more before it (the last sixteenth is left free) and there are GRV_LEAST taps or more in the two bars before it. Nothing is timed:
  *                thinking before the first tap, or between two, costs nothing but the taps that are by then more than two bars old
  *   the answer   begins on that bar line. That one pet plays its own notes, over the chord as it is, on the steps you tapped, for GRV_BARS bars; then it has its own
  *                pattern back. A tap meanwhile and it stops there: it is your turn again, and what you tapped before is still yours to add to for two bars
@@ -22,7 +22,7 @@ static void groove_clear(music_t *m) { m->groove = GROOVE_NONE; }
 
 void music_groove(music_t *m, uint32_t way)
 {
-    if (!way || way > GRV_TUNE || !m->playing) {         /* leave; or asked of a band that naps, which has no bar lines to answer on */
+    if (!way || way > GRV_TUNE || !m->playing || m->perf.end == END_RINGS) {     /* leave; or asked of a band that naps, or is on its last notes: no bar line is coming */
         groove_clear(m);
         return;
     }
@@ -57,7 +57,8 @@ static void groove_take(music_t *m, uint32_t before, uint32_t bar, uint32_t at) 
     uint32_t on, len, i, k, strong = 0, first = 1;
     if (!bar)
         on = before, len = 16;
-    else if (!(before & 0x3FFFu))        /* (only the last two steps of the bar before: those lead in, and are where they would be next time round) */
+    else if (!(before & 0x3FFFu) && groove_count(bar | (before & 0xC000u)) >= GRV_LEAST)     /* (only the last two steps of the bar before: those lead in, and are where
+                                          * they would be next time round. Unless folding them in leaves too few: then it is two bars, as it was tapped) */
         on = bar | (before & 0xC000u), len = 16;
     else
         on = before | bar << 16, len = 32;
@@ -92,8 +93,6 @@ static void groove_bar(music_t *m)       /* a bar line is being thought of */
         g->state = GRV_LISTEN;           /* given back */
     before = g->taps >> (16u * half) & 0xFFFFu;          /* the bar that ended a bar ago; and the one that ends here */
     bar = g->taps >> (16u * (half ^ 1u)) & 0xFFFFu;
-    if (g->last == at)                   /* (a tap a little early for this bar line is this bar's, not the one from two bars ago whose bit it shares) */
-        before &= ~1u;
     if (g->state == GRV_LISTEN && g->last != at && at - g->last >= GRV_REST && at - g->last <= 32u)
         groove_take(m, before, bar, at);
     g->taps &= ~(0xFFFFu << (16u * half)) | (g->last == at ? BIT(at % 32u) : 0u);        /* and the older of the two is forgotten: its steps are the coming bar's */
@@ -119,6 +118,12 @@ static uint32_t groove_at(const music_t *m, uint32_t *strong, uint32_t *gap)    
     return 1;
 }
 
+static void groove_played(music_t *m)    /* a note of the answer has sounded: this time round is not one that can be caught as it was heard, whatever comes of the answer */
+{
+    if (m->log)
+        m->log->pass[m->log->at].whole = 0;
+}
+
 static uint32_t groove_len(uint32_t ticks) { return ticks == YARN_LEN ? ticks + 1u : ticks; }    /* (a ball's length is how a ball is told from a note) */
 
 /* Way 1. The low pattern's own notes on your steps: the root where you lean, what it has on that step of its own pattern elsewhere. The notes are played as the pet's,
@@ -130,6 +135,7 @@ static void groove_low(music_t *m)
     uint32_t strong, gap, acc, len;
     if (!groove_at(m, &strong, &gap))
         return;
+    groove_played(m);
     acc = strong ? 3u : 2u;
     if (m->led) {
         later(m, when(m, PAT_BASS), EV_NOTE, NWHO, fit(m->mood, m->chord, (int32_t)cell_val(c), acc), 0, loud(m, acc), pan_of(m->at[PAT_BASS] + 8u), YARN_LEN - 2u);
@@ -150,6 +156,7 @@ static void groove_tune(music_t *m, uint32_t *used)
     int32_t deg;
     if (!groove_at(m, &strong, &gap))
         return;
+    groove_played(m);
     for (k = 0; k < n && !cell_on(c); k++)
         c = m->cur[(s + n - 1u - k) % n];
     acc = strong ? 3u : 2u;

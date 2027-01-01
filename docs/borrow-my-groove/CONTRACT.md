@@ -31,7 +31,7 @@ box, undo and a caught time round are made of. It writes no step, length, head o
 
 Not a timer. On a bar line, if both hold:
 
-- the two sixteenths before it were left free (`GRV_REST`), and
+- the last sixteenth before it was left free: your last tap is two steps or more before the line (`GRV_REST`), and
 - there are three taps or more (`GRV_LEAST`) in the two bars before it.
 
 Then what is answered is those two bars:
@@ -39,9 +39,10 @@ Then what is answered is those two bars:
 - **One bar of taps** is a one-bar rhythm, repeated.
 - **Taps in both bars** are a two-bar rhythm.
 - **A lead-in**: taps only on the last two sixteenths of the bar before, and then a bar, are one bar with its lead-in where it would be next time round.
+  Unless folding it in leaves fewer than three: then it is two bars, as it was tapped.
 - **A long pause** costs nothing but age: taps more than two bars old are forgotten. Thinking before the first tap, or for a bar in the middle, is allowed.
 - **Sparse input**: three taps are a rhythm. Two are not, and nothing answers; they wait for a third for as long as they are less than two bars old.
-- **A tap on the last two sixteenths** keeps the turn yours for another bar.
+- **A tap on the last sixteenth** keeps the turn yours for another bar.
 
 ## What a tap is
 
@@ -57,8 +58,10 @@ Then what is answered is those two bars:
 ## The answer
 
 - **Way 1**: the chord's root where you lean, what the low pattern has on that step of its own elsewhere, each held until your next tap as far as the place holds its notes.
+  Where the low pattern leads (UNDER THE SOFA) its notes are short ones, as it plays them there, whatever the gap.
 - **Way 2**: the note the tune is on by then, or the last it had, fitted to the chord as it is. The notes still go where the tune goes. Only when is yours.
-- **Always on your steps and no others**, the same every time round, for eight bars (`GRV_BARS`) from the bar line it began on. Then the pet has its own pattern back, mid-tune, where the tune is by then.
+- **Always on your steps and no others**, the same every time round, for eight bars (`GRV_BARS`) from the bar line it began on. While a drop builds, the answer is
+  silent as the patterns are, and its eight bars go on counting. Then the pet has its own pattern back, mid-tune, where the tune is by then.
 - **Nobody else changes.** The other three patterns are step for step what the same seed left alone plays, in every place.
 - **In key**: every note is one the place's scale and chord allow.
 - **Truthful ownership.** It is the pet's notes and your timing, and the page says exactly that: "Pancake is playing your rhythm … Given back in 6 bars". Nothing
@@ -69,11 +72,12 @@ Then what is answered is those two bars:
 - **A pet you sent to bed** answers nothing: the rhythm is listened to and kept, and if you get the pet up inside the eight bars it plays what is left of them.
 - **A pet waiting for the room** answers nothing, in the same way. The room is over this.
 - **A pet only resting for the song** comes in to answer. (A decision to listen to: it is the one place this wakes somebody.)
-- **The ending**: armed, it plays home on its bar line as always, and that is the end of this too.
-- **Capture** (a caught time round): taps while this is asked for do not go into it, and a pass during an answer is marked as not whole, so an answer is never caught as the tune.
+- **The ending**: armed, it plays home on its bar line as always, and that is the end of this too. Asked for or tapped while the last notes ring: nothing.
+- **Capture** (a caught time round): taps while this is asked for do not go into it, and a time round in which a note of an answer sounded is marked as not whole, even if the answer was stopped a moment later, so an answer is never caught as the tune.
 - **PLAY** never waits. Stop, and all of it is gone: state, taps and answer.
 - **A Stop or Start from outside, another creation loaded (an undo that brings one back is that), a new tune, panic**: the same. **No answer is ever kept to begin after any of these.**
-- **Following an outside clock**: bar lines are the clock's, so the answer is on them. Nothing here has a clock of its own.
+- **Following an outside clock**: bar lines are the clock's, so the answer is on them. Nothing here has a clock of its own. (By reading: the test sends Start and
+  Stop from outside, not a running clock. Panic and undo are by reading too: both go through the same stop and load that are tested.)
 - **A sound-only change** (a recipe, the reference sound) touches none of it: it is not in the music. The answer goes on, on the same steps, to its eighth bar.
 
 ## What ends it

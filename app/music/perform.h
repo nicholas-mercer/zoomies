@@ -224,6 +224,7 @@ static void perform_ends(music_t *m)
 static void perform_over(music_t *m)     /* the last notes have been let go. Stopped, on that bar line: PLAY goes on from its one */
 {
     perform_clear(m);
+    groove_clear(m);
     m->playing = 0;
     m->perf.ended = 1;
 }
