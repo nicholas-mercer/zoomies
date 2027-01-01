@@ -5,6 +5,7 @@
 #define TAG_FILE TAG('Z', 'O', 'O', 'M')
 #define TAG_BOXES TAG('Z', 'B', 'O', 'X')
 #define TAG_PLACE TAG('Z', 'S', 'E', 'T')
+#define TAG_SOUND TAG('Z', 'S', 'N', 'D')
 #define TAG_DEV 0x5A4D3036u              /* the builds before version 1 */
 _Static_assert(BOXES_BYTES <= 3840u, "all the boxes are one object of flash (PLAT_STORE_MAX)");
 _Static_assert(sizeof(creation_t) >= BOX_BYTES, "a box that can't be read is kept where a creation would be");
@@ -202,6 +203,66 @@ int file_read(const uint8_t *from, uint32_t n, creation_t *c)
         return SAVE_BOUNDS;
     *c = t;
     return SAVE_OK;
+}
+
+/* A sound note. Everything in it is checked before any of it is believed, as with a creation: one byte wrong and it is none of it */
+_Static_assert(SOUND_KNOBS == 28u && SOUND_BYTES == 48u, "docs/explore/CONTRACT.md has the bytes written out");
+int sound_is(const uint8_t *from, uint32_t n) { return tag_of(from, n) == TAG_SOUND; }
+uint32_t sound_sum(const uint8_t *p) { return save_crc(p, SOUND_KNOBS); }
+
+uint32_t sound_write(const sound_ask_t *a, uint8_t *to)
+{
+    uint8_t *p = to;
+    uint32_t i;
+    w32(&p, TAG_SOUND);
+    w8(&p, SOUND_VERSION);
+    w8(&p, SAVE_ENGINE);
+    w16(&p, SOUND_BYTES - 12u);
+    w8(&p, a->world);
+    w8(&p, a->flags);
+    w16(&p, 0);
+    w32(&p, a->base);
+    for (i = 0; i < SOUND_KNOBS; i++)
+        w8(&p, a->p[i]);
+    w32(&p, save_crc(to, SOUND_BYTES - 4u));
+    return (uint32_t)(p - to);
+}
+
+int sound_read(const uint8_t *from, uint32_t n, sound_ask_t *a)
+{
+    const uint8_t *p = from + 6;
+    sound_ask_t t;
+    uint32_t len, i;
+    if (n < 12u)
+        return SAVE_SHORT;
+    if (!sound_is(from, n))
+        return SAVE_FOREIGN;
+    len = r16(&p);
+    if (n < 12u + len)
+        return SAVE_SHORT;
+    p = from + 8u + len;
+    if (n != 12u + len || r32(&p) != save_crc(from, 8u + len))
+        return SAVE_DAMAGED;
+    if (from[4] != SOUND_VERSION || from[5] != SAVE_ENGINE)       /* (a sound is the engine's: another engine's numbers are another sound) */
+        return from[4] > SOUND_VERSION || from[5] > SAVE_ENGINE ? SAVE_NEWER : from[4] ? SAVE_OLDER : SAVE_BOUNDS;
+    if (len != SOUND_BYTES - 12u)
+        return SAVE_BOUNDS;
+    p = from + 8;
+    t.world = r8(&p);
+    t.flags = r8(&p);
+    if (t.world >= SAVE_VIBES || (t.flags & ~SOUND_KEEP) || r16(&p))
+        return SAVE_BOUNDS;
+    t.base = r32(&p);
+    for (i = 0; i < SOUND_KNOBS; i++)
+        if ((t.p[i] = r8(&p)) > 100u)
+            return SAVE_BOUNDS;
+    *a = t;
+    return SAVE_OK;
+}
+
+int sound_fits(const sound_ask_t *a, const creation_t *now)
+{
+    return a->world != now->vibe ? SOUND_ELSEWHERE : a->base != sound_sum(now->p) ? SOUND_MOVED : SOUND_FITS;
 }
 
 uint32_t boxes_write(const creation_t *box, const uint8_t *full, uint8_t *to)

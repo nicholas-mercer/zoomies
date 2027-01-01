@@ -46,7 +46,7 @@ def main():
     shutil.copytree(ROOT / "app", app, ignore=shutil.ignore_patterns("build", "tests"))
     swap(app / "measure.h", "#define ZOOMIES_MEASURE 0", "#define ZOOMIES_MEASURE 1")
     # it says what it is, and which commit's, when a computer asks (base/docs/COMPANION.md, extras). The ordinary build says neither
-    swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_COMPANION_EXTRAS "build=measuring;cores={1 if one else 2};{"erase=sliced;" if sliced else ""}commit={commit()}"'
+    swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_BUILD_TAGS "build=measuring;cores={1 if one else 2};{"erase=sliced;" if sliced else ""}commit={commit()}"'
          + ("\n#define FM1B_ERASE_SLICED 1" if sliced else ""))
     if sliced:                           # .. and one number more: did the chip pause when it was told to? If not, this is the other build under another name
         load = app / "load.h"

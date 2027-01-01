@@ -520,8 +520,51 @@ static void kept(void)
     printf("  the four kept from this version's beginning open, and play as they did\n");
 }
 
+/* A sound note (docs/explore/CONTRACT.md): what is written is read back the same; any byte of it changed, and it is not read and what was there is untouched;
+ * and whether it fits is a matter of the place and of the sound it was made against, never of the tune */
+static void sound_notes(void)
+{
+    uint8_t f[SOUND_BYTES + 4u], g[sizeof f];
+    sound_ask_t a = {0}, b, none;
+    creation_t c;
+    uint32_t i, k, n;
+    for (i = 0; i < SOUND_KNOBS; i++)
+        a.p[i] = (uint8_t)(i * 37u % 101u);
+    a.world = 6;
+    a.flags = SOUND_KEEP;
+    a.base = 0xC0FFEE42u;
+    n = sound_write(&a, f);
+    NEED(n == SOUND_BYTES && sound_is(f, n), "a sound note is %u bytes", n);
+    memset(&b, 0xEE, sizeof b);
+    NEED(sound_read(f, n, &b) == SAVE_OK && b.world == a.world && b.flags == a.flags && b.base == a.base && !memcmp(b.p, a.p, SOUND_KNOBS), "a sound note comes back otherwise");
+    memset(&none, 0xEE, sizeof none);
+    for (i = 0; i < n; i++)
+        for (k = 0; k < 8u; k++) {
+            memcpy(g, f, n);
+            g[i] ^= (uint8_t)(1u << k);
+            b = none;
+            NEED(sound_read(g, n, &b) != SAVE_OK && !memcmp(&b, &none, sizeof b), "bit %u of byte %u changed, and it was read", k, i);
+        }
+    for (i = 0; i < n + 4u; i++)
+        if (i != n)
+            NEED(sound_read(f, i, &b) != SAVE_OK, "%u bytes of it were read as one", i);
+    some(&c, 3);
+    NEED(!sound_is((const uint8_t *)"ZOOM\5\3\0\0", 8) && sound_read((const uint8_t *)"ZOOM\5\3\0\0\0\0\0\0", 12, &b) == SAVE_FOREIGN, "a creation is taken for a sound note");
+    c.vibe = a.world;
+    a.base = sound_sum(c.p);
+    NEED(sound_fits(&a, &c) == SOUND_FITS, "a note made against this sound in this place does not fit");
+    c.ph.seed ^= 0x5555u, c.bpm10 = 900, c.key = 3, c.p[P_LEAP] ^= 1u, c.p[P_LEASH] ^= 1u;
+    NEED(sound_fits(&a, &c) == SOUND_FITS, "the tune, the tempo or the mischief keep a sound off");
+    c.p[P_PICKLES] ^= 1u;
+    NEED(sound_fits(&a, &c) == SOUND_MOVED, "a sound goes on over one that was changed meanwhile");
+    c.p[P_PICKLES] ^= 1u, c.vibe = 5;
+    NEED(sound_fits(&a, &c) == SOUND_ELSEWHERE, "a sound goes on in another place");
+    printf("  a sound note: read back the same, refused for any bit changed, and fits by place and sound alone\n");
+}
+
 int main(void)
 {
+    sound_notes();
     kept();
     round_trips();
     held_parts();

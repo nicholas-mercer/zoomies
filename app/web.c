@@ -56,6 +56,33 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_with_sound(ui
     return file_write(&look, look_buf);
 }
 
+/* The same, as a sound note (save/creation.h): "only these knobs, for what is playing in this place with that sound". The place and the sound it is to replace are
+ * the looked-at creation's, which is what the page read from the instrument a moment ago; keep: HOME may take it back. -> its length, in zoomies_look_at(); 0: not
+ * that many knobs, or one is no number a knob can be. The note is read back by the reader an FM-1 uses before it is handed over, so the page can't make one
+ * that an instrument of this build would refuse for its shape. The looked-at creation is as it was */
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_sound_ask(uint32_t n, uint32_t keep)
+{
+    sound_ask_t a, b;
+    uint32_t i;
+    if (n != SOUND_KNOBS)
+        return 0;
+    for (i = 0; i < n; i++)
+        if (look_sound[i] > 100u)
+            return 0;
+    a.world = look.vibe;
+    a.flags = keep ? SOUND_KEEP : 0u;
+    a.base = sound_sum(look.p);
+    memcpy(a.p, look_sound, n);
+    n = sound_write(&a, look_buf);
+    return sound_read(look_buf, n, &b) == SAVE_OK && sound_fits(&b, &look) == SOUND_FITS ? n : 0u;
+}
+/* 1: what was looked at last was no creation but a sound note, whole and readable (for a page that is handed a file and wants to say what it is) */
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_is_sound(uint32_t n)
+{
+    sound_ask_t a;
+    return n <= sizeof look_buf && sound_read(look_buf, n, &a) == SAVE_OK;
+}
+
 /* A browser has no environment to look in, and the page's stand-in for one says it looked without saying what it found: the C library
  * then took whatever was in memory for its size, and stopped the instrument at its first sound (when it had been asked for a file
  * before that). So nothing is looked up */

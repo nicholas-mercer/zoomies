@@ -43,7 +43,7 @@ def prepare(name, worlds, punch, measuring=False, where="fm1"):
             sys.exit(f"app/trial.h has no {k}")
     # what a computer is told when it asks (base/docs/COMPANION.md), where an ordinary build says DEV, or a release its number: the Workbench and the website show both
     swap(app / "app.h", '#define APP_NAME "ZOOMIES"', f'#define APP_NAME "ZOOMIES"\n#define APP_VERSION "TRIAL {name}"\n'
-         f'#define APP_COMPANION_EXTRAS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};commit={of}"')
+         f'#define APP_BUILD_TAGS "{"build=measuring;cores=2;" if measuring else ""}trial={name};worlds={worlds};punch={punch};commit={of}"')
     if measuring:                        # (as tools/measuring_build.py does it)
         swap(app / "measure.h", "#define ZOOMIES_MEASURE 0", "#define ZOOMIES_MEASURE 1")
         swap(app / "fm1.toml", "companion = true", "crash_history = true               # (marks the stacks)\ncompanion = true")
