@@ -6,11 +6,40 @@
 import { look, looker } from "./look.js";
 
 export const KIND = "zoomies-sound", VERSION = 1, MOST = 4096, ENDS = ".zoomies-sound";
-const NAME = 28, BY = 40, NOTES = 240;
+const NAME = 28, BY = 40, NOTES = 240, PLACE = 24, LICENCE = 24, INTENT = 120, SHELF = 12;
+const FILE = /^[a-z0-9-]+\.zoomies-sound$/, CLIP = /^[a-z0-9-]+\.(before|after)\.m4a$/;
 const text = (x, at) => { const m = new Uint8Array(x.memory.buffer, at); return new TextDecoder().decode(m.slice(0, m.indexOf(0))); };
 /** words from a file, for showing: one line, nothing a screen can't draw, no longer than there's room for. Only ever put on a page as text */
 const words = (s, most) => (typeof s === "string" ? s : "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202f\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, most);
 const hex = (n) => (n >>> 0).toString(16).padStart(8, "0");
+
+/** The shelf's list (site/sounds/shelf.json) -> what may be offered of it, and nothing else: each entry's file name checked, and its words made safe to show as text. One set
+ *  of rules, for the page and for site/make_sounds.mjs. `listened` is true only when the entry says so AND says who heard it and on what (`heard`): nobody is to be told a
+ *  sound was listened to by a bare yes */
+export function readShelf(list) {
+  return (Array.isArray(list) ? list : []).slice(0, SHELF).flatMap((s) => {
+    if (!s || typeof s !== "object" || typeof s.file !== "string" || !FILE.test(s.file)) return [];
+    const heard = words(s.heard, NOTES);
+    return [{ file: s.file, name: words(s.name, NAME) || "A SOUND", world: words(s.world, PLACE), by: words(s.by, BY), licence: words(s.licence, LICENCE), listened: s.listened === true && !!heard, heard,
+      intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES) }];
+  });
+}
+/** The two clips made ahead of time for a sound on the shelf (site/sounds/previews/previews.json, tools/recipes/previews.py): { before, after, seconds }, file names under
+ *  sounds/previews/. Or { stale: true } when they were made of other numbers, of this place before it was changed, or by another engine: those are never played. Or null:
+ *  none were made. The names can only be ours: nothing in the list is used as an address */
+export async function clipsOf(sound, file, previews) {
+  const c = previews && typeof previews === "object" && previews.clips && typeof previews.clips === "object" && Object.hasOwn(previews.clips, file) ? previews.clips[file] : null;
+  if (!c || typeof c !== "object" || typeof c.before !== "string" || typeof c.after !== "string" || !CLIP.test(c.before) || !CLIP.test(c.after)) return null;
+  const x = await looker();
+  const fresh = previews.engine === x.zoomies_look_engine() && c.world === sound.world.id && c.mark === hex(x.zoomies_look_mark(sound.world.id))
+    && Array.isArray(c.knobs) && c.knobs.length === sound.knobs.length && c.knobs.every((v, i) => v === sound.knobs[i]);
+  return fresh ? { before: c.before, after: c.after, seconds: Number.isFinite(c.seconds) ? Math.max(0, Math.min(60, c.seconds)) : 0 } : { stale: true };
+}
+/** what this Zoomies is, for whoever makes clips: its engine, and each place's mark */
+export async function marks() {
+  const x = await looker();
+  return { engine: x.zoomies_look_engine(), marks: Array.from({ length: x.zoomies_look_vibes() }, (_, v) => hex(x.zoomies_look_mark(v))) };
+}
 
 /** the knobs' names, in the order a recipe has them */
 export async function knobNames() {

@@ -83,6 +83,9 @@ shelf could take. [site/sounds/README.md](../../site/sounds/README.md) has the t
 
 There is no uploading, no account and no server. A sound gets on the shelf by a pull request.
 
+**Since then:** a shelf sound's card says what it is meant to be and whether anybody listened, and offers two clips made ahead of time: the place as it starts, and
+with the sound. [docs/trust-and-share/RECIPES.md](../trust-and-share/RECIPES.md)
+
 ## Tested
 
 - `tests/share_test.mjs`, without a browser: a recipe out and in again is the same; each refusal above; only the knob bytes and the check sum differ after putting
