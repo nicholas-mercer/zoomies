@@ -48,6 +48,8 @@ int32_t music_perform_wrong(void)
 
 static const perform_t PERFORM_NONE;
 static int perform_busy(const music_t *m) { return m->perf.room != ROOM_OFF || m->perf.end != END_NO; }
+/* .. and for two bars after everybody is back, the song's own drop does not begin either: the return is heard first, and is not taken for the drop's hush */
+static int perform_holds(const music_t *m) { return perform_busy(m) || (m->perf.landed && m->step + 1u - m->perf.landed < 32u); }
 
 static void perform_quiet(music_t *m)    /* nothing that was still to sound, and time is where the music is */
 {
@@ -234,6 +236,7 @@ static int perform_bar(music_t *m)       /* a bar line is being thought of. 1: i
         if (m->step - p->from >= 16u && m->surge < land)      /* (a room of less than a bar was a flick of the hand, and earns no landing) */
             m->surge = (uint8_t)land;
         p->room = ROOM_OFF;
+        p->landed = m->step + 1u;        /* (+ 1: 0 is never) */
         p->rest = 0;                     /* (Mr. Pickles, if he waited, strikes his chord on this one: think()) */
     }
     return 0;

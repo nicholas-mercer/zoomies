@@ -1444,7 +1444,7 @@ static void new_bar(music_t *m)
         if (!m->caught)
             m->cheer = m->cheer_next;
 #if TRIAL_PERFORM
-        if (!perform_busy(m))            /* (the song's own drop never begins over the room or an ending: those are the player's) */
+        if (!perform_holds(m))           /* (the song's own drop never begins over the room or an ending, or in the two bars after the room: those are the player's) */
 #endif
         if (m->song && !m->held && PART[m->section].drop && m->left == 1u && m->bed != 15u && luck(m->seed, L_NIGHT, 100u + m->chapter) % 3u)
             music_charge(m);

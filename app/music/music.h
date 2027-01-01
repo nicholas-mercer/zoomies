@@ -91,6 +91,7 @@ typedef struct {
     uint8_t rest, spare;                 /* who waits while it is on, a bit each (WHO_*): chosen as it begins. spare: called up by hand meanwhile, so not made to wait */
     uint8_t end, ended;                  /* END_*; it has just ended by itself, and whoever plays it has not been told yet (play.h) */
     uint32_t from, back_from, back;      /* steps: when the room began; when it was asked back; the bar line it is back on */
+    uint32_t landed;                     /* .. and the one it came back on, + 1: the song's own drop waits two bars after it. 0: never */
     uint32_t end_step, until;            /* the bar line it ends on, a step; the tick its last notes have been let go by */
 } perform_t;
 #endif
