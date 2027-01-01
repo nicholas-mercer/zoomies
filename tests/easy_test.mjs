@@ -53,6 +53,8 @@ async function page(at = "", { before = "", everywhere = "", tab = {} } = {}) {
   t.down = (sel, yes = true, ms = 2000) => t.until(`(document.querySelector(${JSON.stringify(sel)}).getAttribute("aria-pressed") === "true") === ${yes}`, ms);
   t.says = (id, re, ms = 4000) => t.until(`${re}.test(document.getElementById("${id}").textContent)`, ms);
   t.live = () => t.until(`!document.getElementById("easy-live").hidden && /Playing|Napping/.test(document.getElementById("easy-state-text").textContent)`);
+  // (Switch on is off until the instrument's frame has loaded: on a slow computer that is after the page has)
+  t.start = async () => { await t.until(`!document.getElementById("easy-on").disabled && document.getElementById("easy-on").getClientRects().length`); await t.press("#easy-on"); };
   t.usb = async () => { await t.press('input[value="fm1"]'); await t.press("#connect"); await pause(50); await t.until(`!document.getElementById("connect").disabled && !document.getElementById("file").disabled`, 12000); };
   await t.until(`document.getElementById("where") && document.readyState === "complete" && document.querySelector("#frame iframe")?.contentDocument?.getElementById("go")`);
   return t;
@@ -244,23 +246,23 @@ try {
   t = await page("?view=easy");
   check("the address opens the big controls, off: one button, and what it does", await t.run(easy) && await t.seen("#easy-on") && !await t.seen("#easy-live") && /Switch it on/.test(await t.text("easy-why")) && await t.text("easy-on") === "Switch on", await t.text("easy-why"));
   check("nothing plays by itself", await t.inside(`return w.made.ac`) === 0);
-  await t.press("#easy-on");
+  await t.start();
   check("Switch on here is the instrument's own: it plays, once", await t.live() && await t.inside(`return w.made.ac`) === 1 && await t.run(`!document.getElementById("off").disabled`), await t.text("easy-why"));
   await t.ptr(key(7), "pointerdown"); await t.down(key(7));
   await t.press("#off");
   check("switched off with a key down: the view is off again and says so", await t.until(`!document.getElementById("easy-off").hidden && document.getElementById("easy-live").hidden`) && await t.text("easy-on") === "Switch on", await t.text("easy-why"));
   await t.ptr(key(7), "pointerup");
   await t.until(`document.querySelector("#frame iframe")?.contentDocument?.getElementById("go") && !document.getElementById("easy-on").disabled`);
-  await t.press("#easy-on");
+  await t.start();
   check("and on again: nothing is down from before", await t.live() && await t.down(key(7), false) && await t.text("easy-yours") === "", await t.text("easy-yours"));
   check("nothing went wrong in the page on the way", t.bad.length === 0, t.bad);
 
   // ---- it can't start, and an instrument that can't be played from here
   t = await page("?view=easy", { everywhere: `if (self !== top) self.AudioContext = class { constructor() { throw new Error("no sound here"); } };` });
-  await t.press("#easy-on");
+  await t.start();
   check("sound can't start: it says what the instrument says, and that nothing is playing", await t.says("easy-why", /Nothing is playing\.$/) && (await t.text("easy-why")).length > 25 && await t.seen("#easy-on") && !await t.seen("#easy-live"), await t.text("easy-why"));
   t = await page("?view=easy", { before: `addEventListener("zoomies-on", (e) => { e.detail.sound = null; }, true);` });
-  await t.press("#easy-on");
+  await t.start();
   check("an instrument that doesn't say how it is: the view doesn't guess, and sends you to the panel", await t.says("easy-why", /can't be played from the big controls/) && await t.seen("#easy-to-panel") && !await t.seen("#easy-live") && !await t.seen("#easy-on"), await t.text("easy-why"));
   await t.press("#easy-to-panel");
   check("which is there, and on", await t.seen("#frame iframe") && !await t.seen("#easy") && await t.run(`!document.getElementById("off").disabled`));
@@ -268,7 +270,7 @@ try {
   // ---- a phone, upright and on its side (Chrome's made-up one): nothing runs off the side, and everything is big enough for a thumb
   for (const [what, width, height] of [["upright", 390, 844], ["on its side", 844, 390]]) {
     t = await page("?view=easy", { tab: { width, height, phone: true } });
-    await t.press("#easy-on"); await t.live();
+    await t.start(); await t.live();
     await t.run(`document.getElementById("easy-perform").open = true; 0`);
     await t.until(`document.querySelectorAll("#easy-faces button").length === 3`);
     check(`a phone ${what}: nothing runs off the side`, await t.run(`document.documentElement.scrollWidth <= innerWidth + 1`), await t.run(`[document.documentElement.scrollWidth, innerWidth]`));
