@@ -410,6 +410,13 @@ function drawRecipe() {
     ? [shelved.intent ? `Meant to be: ${shelved.intent}${/[.!?]$/.test(shelved.intent) ? "" : "."}` : "", shelved.listened ? `Listened to: ${shelved.heard}${/[.!?]$/.test(shelved.heard) ? "" : "."}` : "Not listened to, so it isn't a recommendation.",
       shelved.licence ? `Shared under ${shelved.licence}.` : ""].filter(Boolean).join(" ")
     : "From a file you opened. Nobody at Zoomies has checked or listened to it.";
+  $("recipe-lesson").hidden = !(shelved && shelved.teaches);
+  if (shelved && shelved.teaches) {                      // an example that shows one thing (docs/explore/EXAMPLES.md): what, and how to hear it. Nothing here does anything
+    const moved = shelved.moves.join(" and "), on = shelved.example ? `the example ${shelved.example}` : `a creation in ${recipe.world.name}`;
+    $("recipe-teaches").textContent = `What it shows: ${shelved.teaches}`;
+    $("recipe-try").textContent = `To hear it: ${shelved.example ? `open ${shelved.example} under "Try one of ours"` : `play something in ${recipe.world.name}`}, keep that sound as your reference (below), put this sound on, and go back and forth. `
+      + `On ${on} only ${moved} ${shelved.moves.length > 1 ? "differ" : "differs"}; on anything else in ${recipe.world.name} the list below says what would. You're comparing over a tune that keeps playing, so give each a few bars.`;
+  }
   drawClips();
   $("recipe-onto").textContent = !at ? "" : !onto ? "" : onto.ok ? `It would go on ${onto.name}, which is playing ${spot()} in ${onto.vibe}.` : "";
   const list = onto && onto.ok ? onto.changes : [];
@@ -633,7 +640,7 @@ fetch("../sounds/shelf.json").then((r) => (r.ok ? r.json() : [])).then((shelf) =
   $("recipe-shelf").replaceChildren(...readShelf(shelf).flatMap((s) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${s.name} (${s.world})`;
+    b.textContent = `${s.name} (${s.world}${s.teaches ? ", shows one thing" : ""})`;
     b.dataset.sound = s.file;
     b.addEventListener("click", () => chooseSound(b.textContent, async () => {
       const r = await fetch(`../sounds/${s.file}`);

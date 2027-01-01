@@ -32,6 +32,10 @@ __attribute__((used, visibility("default"))) const char *zoomies_look_vibe_name(
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_knobs(void) { return LOOK_KNOBS; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_knob(uint32_t i) { return i < NPARAM ? look.p[i] : 0u; }
 __attribute__((used, visibility("default"))) const char *zoomies_look_knob_name(uint32_t i) { return i < NPARAM ? PARAM[i].name : ""; }
+/* whom a sound knob touches, a bit each: 1 Pancake, 2 Zed, 4 G, 8 Mr. Pickles (sound/params.h, which tests/contract_test.c holds the sound to). So a page that
+ * explains a knob says who follows it from here, and not from a list of its own that could claim more */
+#include "sound/params.h"
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_knob_who(uint32_t i) { return i < LOOK_KNOBS ? SND_PARAM[i].who : 0u; }
 /* what this build's place is made of under the knobs (vibes.h, snd_vibe_t), as a number: when a place's hidden sound is changed, its number changes, and a recipe made
  * before says so instead of sounding different without a word */
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_mark(uint32_t v)

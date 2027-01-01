@@ -353,11 +353,28 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   check("a whole creation opened instead brings its own notes and its own place", gone.vibe !== was.vibe && still(gone.bytes).filter((b, i) => b !== still(was.bytes)[i]).length > 28);
   const shelf = JSON.parse(readFileSync(`${site}/sounds/shelf.json`));
   const sketches = await Promise.all(shelf.map((s) => readSound(read(`${site}/sounds/${s.file}`))));
-  check("the sketches on the shelf open, say they were made by numbers and listened to afterwards, and each fits one of the examples", shelf.length === 2 && sketches.every((s) => s.ok && /made by numbers\. Listened to afterwards, and kept/.test(s.sound.notes)) && shelf.every((s) => s.listened === true && s.heard && s.licence)
-    && (await Promise.all(sketches.map(async (s) => (await Promise.all(ours.map((o) => putOn(o, s.sound)))).filter((p) => p.ok && !p.same).length))).every((k) => k === 1));
+  // two were listened to and kept; three are examples that show one thing (docs/explore/EXAMPLES.md), and nobody has listened to those
+  const kept2 = shelf.filter((s) => s.listened === true), shown = shelf.filter((s) => s.listened !== true), fitsOf = async (s) => (await Promise.all(ours.map((o) => putOn(o, s.sound)))).filter((p) => p.ok && !p.same).length;
+  check("the sketches on the shelf open, the two kept ones say they were made by numbers and listened to afterwards, and each fits at least one of the examples", shelf.length === 5 && kept2.length === 2 && sketches.every((s) => s.ok && /made by numbers\./.test(s.sound.notes))
+    && sketches.slice(0, 2).every((s) => /Listened to afterwards, and kept/.test(s.sound.notes)) && kept2.every((s) => s.heard && s.licence) && (await Promise.all(sketches.map(fitsOf))).every((k) => k >= 1));
+  check("the three that show one thing say nobody has listened, in the list and in the file, and carry no word of who heard them", shown.length === 3 && shown.every((s) => s.listened === false && !("heard" in s) && /Nobody has listened to it yet/.test(s.notes) && s.licence === "CC0-1.0")
+    && sketches.slice(2).every((s) => /Nobody has listened to it yet/.test(s.sound.notes) && !/kept/i.test(s.sound.notes)));
+  {
+    // each is one of our own examples with only the knobs it names moved: found by putting it on every example and counting what differs
+    const names = (await knobList(sketches[0].sound)).map((k) => k.knob);
+    const near = await Promise.all(shown.map(async (s, i) => {
+      const snd = sketches[2 + i].sound, from = [];
+      for (const o of ours) { const base = await soundOf(o); if (base.world.id === snd.world.id) from.push(names.filter((_, k) => base.knobs[k] !== snd.knobs[k])); }
+      return from.some((d) => d.length === s.moves.length && d.every((k) => s.moves.includes(k)));
+    }));
+    check("each of the three is one of our examples with only the knobs it names moved: one or two of them", near.every(Boolean) && shown.every((s) => s.moves.length >= 1 && s.moves.length <= 2 && s.teaches.length > 40 && s.teaches.length <= 300 && s.example), JSON.stringify(near));
+  }
   // what the shelf says of a sound, and the clips made ahead of time (site/js/recipe.js readShelf, clipsOf: the page and site/make_sounds.mjs both go through these)
   const onShelf = readShelf(shelf);
-  check("each says what it is meant to be and where it came from, and is called listened only with who listened, to what, and when", onShelf.length === 2 && onShelf.every((s) => s.intent && s.source && s.licence === "CC0-1.0" && s.listened === true && /^The owner of Zoomies, to the two clips on this card, \d+ \w+ \d{4}/.test(s.heard)), JSON.stringify(onShelf));
+  check("each says what it is meant to be and where it came from, and is called listened only with who listened, to what, and when", onShelf.length === 5 && onShelf.every((s) => s.intent && s.source && s.licence === "CC0-1.0") && onShelf.filter((s) => s.listened).length === 2
+    && onShelf.every((s) => s.listened ? /^The owner of Zoomies, to the two clips on this card, \d+ \w+ \d{4}/.test(s.heard) && !s.teaches : s.heard === "" && s.teaches && s.moves.length && s.example), JSON.stringify(onShelf));
+  check("what an example says it shows is cut to size and kept as text, and the knobs it names can only be knob names", (() => { const o = readShelf([{ file: "a.zoomies-sound", teaches: "<i>x</i>\u202e" + "y".repeat(999), moves: ["SOFT", "<b>", 7, "soft", "A", "ROOMY", "ECHO", "SPEED", "AMOUNT"], example: "z".repeat(99) }])[0];
+    return o.teaches.length === 300 && o.teaches.startsWith("<i>x</i>") && !/\u202e/.test(o.teaches) && o.moves.join() === "SOFT,ROOMY,ECHO,SPEED" && o.example.length === 28 && o.listened === false; })());
   check("the same entries without those words would not be called listened", readShelf(shelf.map(({ heard, ...s }) => s)).every((s) => s.listened === false));
   const odds = readShelf([{ file: "a-b.zoomies-sound", name: "<img src=x onerror=alert(1)>", world: "A\u202eB\nC", by: "x".repeat(99), intent: "<b>bold</b>\u0000", listened: true }, { file: "../up.zoomies-sound" }, { file: "HTTP://x/y.zoomies-sound" }, null, "x",
     { file: "c.zoomies-sound", listened: true, heard: "Sam, on an FM-1's own speaker" }, { file: "d.zoomies-sound", listened: "yes", heard: "somebody" }]);
@@ -366,7 +383,8 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   check("more than twelve are not offered", readShelf(Array.from({ length: 30 }, (_, i) => ({ file: `s${i}.zoomies-sound` }))).length === 12);
   const previews = JSON.parse(readFileSync(`${site}/sounds/previews/previews.json`)), soft = sketches[0].sound, f = shelf[0].file, is = await marks(), mine = previews.clips[f];
   const fresh = await clipsOf(soft, f, previews), each = await Promise.all(shelf.map((s, i) => clipsOf(sketches[i].sound, s.file, previews)));
-  check("every sketch has two clips of its own numbers, in its place as it is now, by this engine; and the files are there", each.every((c) => c && !c.stale && /^[a-z0-9-]+\.before\.m4a$/.test(c.before) && /^[a-z0-9-]+\.after\.m4a$/.test(c.after)
+  check("the three that nobody has listened to have no clips made ahead of time: there is nothing to play but the instrument itself", each.slice(2).every((c) => c === null) && Object.keys(previews.clips).length === 2);
+  check("every kept sketch has two clips of its own numbers, in its place as it is now, by this engine; and the files are there", each.slice(0, 2).every((c) => c && !c.stale && /^[a-z0-9-]+\.before\.m4a$/.test(c.before) && /^[a-z0-9-]+\.after\.m4a$/.test(c.after)
     && c.seconds > 5 && c.seconds < 30 && [c.before, c.after].every((n) => { const b = read(`${site}/sounds/previews/${n}`); return b.length > 20000 && b.length < 400000 && String.fromCharCode(...b.slice(4, 8)) === "ftyp"; })), JSON.stringify(each));
   check("the clips are small enough to be in the repository: under a megabyte in all", Object.values(previews.clips).flatMap((c) => [c.before, c.after]).reduce((n, x) => n + read(`${site}/sounds/previews/${x}`).length, 0) < 1000000);
   const stale = async (p, s = soft) => (await clipsOf(s, f, p))?.stale === true;

@@ -327,7 +327,7 @@ try {
   const DUST = `${root}tests/fixtures/dust-bunny.zoomies-sound`, RAINY = `${root}site/sounds/soft-rain.zoomies-sound`, WOOD = `${root}site/sounds/warm-wood.zoomies-sound`;     // (DUST: a sketch that was taken off the shelf, kept as a file to open)
   const WARM = file("site/examples/warm.zoomies");
   t = await page();
-  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`) && /made by numbers, and each card says whether anybody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
+  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 5`) && /made by numbers, and each card says whether anybody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
   check("with nothing on, a sound can't be saved", await t.run(`document.getElementById("recipe-save").disabled`));
   await t.sound(DUST);
   check("a sound opened with nothing on: shown, and nothing to press", /DUST BUNNY/.test(await t.text("recipe-card-name")) && /UNDER THE SOFA/.test(await t.text("recipe-from")) && await t.run(`document.getElementById("recipe-do").disabled`) && /Switch Zoomies on first/.test(await t.text("recipe-warn")), await t.text("recipe-warn"));
@@ -532,7 +532,7 @@ try {
   // nothing sent anywhere. On a screen as narrow as a phone's, with the keyboard. (Chrome's own phone emulation: not a phone, and not Safari)
   const SPY = `window.played = []; window.made = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { played.push(this); return P.call(this); };
     const A = window.Audio; window.Audio = function (...a) { made++; return new A(...a); };`;
-  const shelfed = async (name) => { await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`); await t.press(`#recipe-shelf button[data-sound="${name}.zoomies-sound"]`); await pause(30); await t.quiet(); };
+  const shelfed = async (name) => { await t.until(`document.querySelectorAll("#recipe-shelf button").length === 5`); await t.press(`#recipe-shelf button[data-sound="${name}.zoomies-sound"]`); await pause(30); await t.quiet(); };
   const label = (which) => t.run(`document.getElementById("recipe-hear-${which}").textContent`), going = () => t.until(`played.length && !played.at(-1).paused && played.at(-1).currentTime > 0`, 6000);
   const key = async (k, code) => { for (const type of ["keyDown", "keyUp"]) await t.cdp("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: code, ...(type === "keyDown" && k === "Enter" ? { text: "\r" } : {}) }); };
   t = await page("", SPY);
@@ -583,6 +583,23 @@ try {
   t = await page("", `${SPY} const F = window.fetch; window.fetch = (u, ...a) => (/previews\.json/.test(String(u)) ? Promise.resolve(new Response("", { status: 404 })) : F(u, ...a));`);
   await shelfed("warm-wood");
   check("no clips at all: the card is as it was, without them", await t.run(`document.getElementById("recipe-clips").hidden && !document.getElementById("recipe-card").hidden`) && /Meant to be/.test(await t.text("recipe-about")));
+
+  // an example that shows one thing (docs/explore/EXAMPLES.md): words only. Opening its card plays nothing, sends nothing and starts nothing
+  await t.run(`window.before = { made, played: played.length, sent: performance.getEntriesByType("resource").length }`);
+  await shelfed("creep-in");
+  check("an example that shows one thing is marked so on its button, and the two that were listened to are not", await t.run(`[...document.querySelectorAll("#recipe-shelf button")].filter((b) => b.textContent.endsWith(", shows one thing)")).map((b) => b.dataset.sound).join()`) === "creep-in.zoomies-sound,slow-sway.zoomies-sound,bare-floor.zoomies-sound");
+  check("its card says what it shows, in plain words, who follows the knob, and what other instruments call it", await t.run(`!document.getElementById("recipe-lesson").hidden`) && /^What it shows: Notes fade in instead of landing/.test(await t.text("recipe-teaches"))
+    && /Only Pancake and Zed follow SOFT/.test(await t.text("recipe-teaches")) && /the attack/.test(await t.text("recipe-teaches")), await t.text("recipe-teaches"));
+  check("and how to hear it: on which example, with the reference, and that only that knob differs there", /open FANCY WHISKERS under "Try one of ours"/.test(await t.text("recipe-try")) && /keep that sound as your reference/.test(await t.text("recipe-try")) && /only SOFT differs/.test(await t.text("recipe-try")), await t.text("recipe-try"));
+  check("it is not called listened to, and not a recommendation, and has no clips", /Not listened to, so it isn't a recommendation/.test(await t.text("recipe-about")) && !/Listened to:/.test(await t.text("recipe-about")) && /Nobody has listened to it yet/.test(await t.text("recipe-from"))
+    && await t.run(`document.getElementById("recipe-clips").hidden`), await t.text("recipe-about"));
+  check("opening it made no sound and fetched nothing but its own file", await t.run(`made === before.made && played.length === before.played && performance.getEntriesByType("resource").slice(before.sent).every((e) => e.name.includes("creep-in.zoomies-sound"))`),
+    await t.run(`JSON.stringify(performance.getEntriesByType("resource").slice(before.sent).map((e) => e.name))`));
+  check("on a screen 360 wide nothing of it runs off the side", await t.run(`[...document.querySelectorAll("#recipe-card, #recipe-card button, #recipe-card p, #recipe-shelf button")].every((e) => e.hidden || e.closest("[hidden]") || (e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1)) && document.documentElement.scrollWidth <= innerWidth + 1`));
+  await shelfed("slow-sway");
+  check("one that moves two knobs names both", /only AMOUNT and SPEED differ;/.test(await t.text("recipe-try")) && /HAUNTED BISCUIT/.test(await t.text("recipe-try")), await t.text("recipe-try"));
+  await shelfed("warm-wood");
+  check("a sketch that shows nothing in particular has none of those words", await t.run(`document.getElementById("recipe-lesson").hidden`));
 
   // the reference, on a screen as narrow as a phone's, from the keyboard
   t = await page();

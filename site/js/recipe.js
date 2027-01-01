@@ -6,7 +6,7 @@
 import { look, looker } from "./look.js";
 
 export const KIND = "zoomies-sound", VERSION = 1, MOST = 4096, ENDS = ".zoomies-sound";
-const NAME = 28, BY = 40, NOTES = 240, PLACE = 24, LICENCE = 24, INTENT = 120, SHELF = 12;
+const NAME = 28, BY = 40, NOTES = 240, PLACE = 24, LICENCE = 24, INTENT = 120, TEACHES = 300, MOVES = 4, SHELF = 12;
 const FILE = /^[a-z0-9-]+\.zoomies-sound$/, CLIP = /^[a-z0-9-]+\.(before|after)\.m4a$/;
 const text = (x, at) => { const m = new Uint8Array(x.memory.buffer, at); return new TextDecoder().decode(m.slice(0, m.indexOf(0))); };
 /** words from a file, for showing: one line, nothing a screen can't draw, no longer than there's room for. Only ever put on a page as text */
@@ -21,7 +21,9 @@ export function readShelf(list) {
     if (!s || typeof s !== "object" || typeof s.file !== "string" || !FILE.test(s.file)) return [];
     const heard = words(s.heard, NOTES);
     return [{ file: s.file, name: words(s.name, NAME) || "A SOUND", world: words(s.world, PLACE), by: words(s.by, BY), licence: words(s.licence, LICENCE), listened: s.listened === true && !!heard, heard,
-      intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES) }];
+      intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES),
+      // an example that shows one thing (docs/explore/EXAMPLES.md): what it shows, in plain words; which knobs were moved to show it; and the example creation it was made from
+      teaches: words(s.teaches, TEACHES), moves: (Array.isArray(s.moves) ? s.moves : []).filter((k) => typeof k === "string" && /^[A-Z]{2,12}$/.test(k)).slice(0, MOVES), example: words(s.example, NAME) }];
   });
 }
 /** The two clips made ahead of time for a sound on the shelf (site/sounds/previews/previews.json, tools/recipes/previews.py): { before, after, seconds }, file names under
@@ -41,6 +43,12 @@ export async function marks() {
   return { engine: x.zoomies_look_engine(), marks: Array.from({ length: x.zoomies_look_vibes() }, (_, v) => hex(x.zoomies_look_mark(v))) };
 }
 
+/** who follows a sound knob, in words, as the instrument's own table has it (app/sound/params.h): "Pancake and Zed", "the whole band". "" for no such knob */
+const PETS = ["Pancake", "Zed", "G", "Mr. Pickles"];
+export async function whoFollows(knob) {
+  const x = await looker(), i = (await knobNames()).indexOf(knob), who = i < 0 ? 0 : x.zoomies_look_knob_who(i), them = PETS.filter((_, k) => who >> k & 1);
+  return who === 15 ? "the whole band" : them.length > 1 ? `${them.slice(0, -1).join(", ")} and ${them.at(-1)}` : them[0] || "";
+}
 /** the knobs' names, in the order a recipe has them */
 export async function knobNames() {
   const x = await looker();

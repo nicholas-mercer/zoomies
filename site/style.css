@@ -185,6 +185,9 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 #recipe-clips p { margin-block: 0 .5rem; }
 #recipe-clips-said { min-height: 1.6em; font-weight: 600; }
 #recipe-about:empty { display: none; }
+#recipe-lesson { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--line, currentColor); }
+#recipe-lesson p { margin-block: 0 .5rem; }
+#recipe-lesson p:last-child { margin-bottom: 0; }
 #recipe-card h4, #ref h4 { font-size: var(--mid); margin: 0 0 .25rem; }
 #ref { margin-block: 1.5rem 1rem; padding-top: 1rem; border-top: 1px solid var(--line, currentColor); }
 #recipe-changes, #ref-changes { columns: 12rem 3; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
