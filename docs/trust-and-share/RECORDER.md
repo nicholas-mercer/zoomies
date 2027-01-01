@@ -45,7 +45,7 @@ After the fix: 8 of 8 runs with the page 8 and 16 times slower, and the ordinary
 
 ## What is still not known
 
-- Whether the run that failed in CI failed for this reason. Its log wasn't kept. This is the only line that failed in 31 runs here, and it fails for a cause that fits
+- Whether the run that failed in CI failed for this reason. Its log wasn't kept. This is the only line that failed in 24 runs here before the fix, and it fails for a cause that fits
   "now and then, on a busy machine".
 - Firefox, Safari and a phone start their audio threads differently. The rule in the recorder doesn't depend on which, but only Chrome ran it.
 - The slow runs slow the page's thread. A slow audio thread was not tried; the file would have a hole there, which it says, and the test would say where.

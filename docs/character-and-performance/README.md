@@ -70,7 +70,8 @@ Each commit builds for the computer and for the FM-1 by itself, and the ordinary
 
 ## What it costs
 
-Built, not measured on an FM-1. The package sizes are the build's own report (`sizes.json`).
+Built, not measured on an FM-1. The package sizes are the build's own report (`sizes.json`). **The table is from before the release:** since 1.10.0-beta1 the ordinary build is
+the column headed "TRIAL finalist", and "this branch, ordinary" is what `python3 tools/trial/build.py before` makes.
 
 | | `main` (d1b88da) | this branch, ordinary | TRIAL finalist |
 |---|---|---|---|
@@ -101,3 +102,5 @@ The recipes are website code: revert their commit.
 | 3. A sound of your own | Built and tested in a real browser, same place only. A shelf of three sketches nobody has listened to |
 | 4. Expressive performance | Two gestures, tested, released in 1.10.0-beta1 unheard. A third was considered and not built. SEL as a modifier: evaluated, not built |
 | 5. Hand-over | This folder, one listening page, one pull request, and 1.10.0-beta1 |
+
+What came after, with no new sound in the instrument: [a sound you can trust and share](../trust-and-share/README.md).

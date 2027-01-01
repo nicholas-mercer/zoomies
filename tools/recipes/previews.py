@@ -5,6 +5,7 @@ and once with the sound's. A maintainer runs this when the shelf or a place's so
 
     ./build.sh --web && python3 site/build.py && python3 tools/recipes/previews.py     writes site/sounds/previews/*.m4a and previews.json. Needs ffmpeg, numpy, scipy, node
     python3 tools/recipes/previews.py --page        also app/build/recipes/index.html: every pair side by side with the untouched WAVs, to listen to before committing
+    python3 tools/recipes/previews.py --listen      only that page, of the clips as they are in the repository: nothing in site/ is written, and it needs no node and no ffmpeg
     node site/make_sounds.mjs --check               are the clips still of these sounds, in these places, by this engine? (part of tests/run_site.sh; renders nothing)
 
 Both clips of a pair come from one renderer (tools/listen/render.c, this tree's sound.c), one phrase (tools/trial/common.py: sixteen beats in A minor, written for this
@@ -31,11 +32,13 @@ PHRASE = "sixteen beats in A minor at 100, all four pets: tools/trial/common.py 
 def main():
     trial = (ROOT / "app/trial.h").read_text()
     worlds, punch = (int(re.search(rf"^#define {k} (\d+)$", trial, re.M).group(1)) for k in ("TRIAL_WORLDS", "TRIAL_PUNCH"))
+    shelf = json.loads((SOUNDS / "shelf.json").read_text())
+    if "--listen" in sys.argv:
+        return page(shelf, json.loads((SOUNDS / "previews/previews.json").read_text())["clips"], compile_(worlds, punch))
     asked = subprocess.run(["node", ROOT / "site/make_sounds.mjs", "--marks"], capture_output=True, text=True)
     if asked.returncode:
         sys.exit(asked.stderr + "\nthe website has to be built first: ./build.sh --web && python3 site/build.py")
     is_ = json.loads(asked.stdout)
-    shelf = json.loads((SOUNDS / "shelf.json").read_text())
     if len(shelf) > MOST:
         sys.exit(f"{len(shelf)} sounds on the shelf: clips are for a handful, {MOST} at most")
     tool, say, clips = compile_(worlds, punch), phrase(), {}
@@ -63,19 +66,28 @@ def main():
     size = sum(f.stat().st_size for f in (SOUNDS / "previews").iterdir())
     print(f"previews: {2 * len(clips)} clips of {SECS} s for {len(clips)} sounds, {size // 1024} KB in site/sounds/previews")
     if "--page" in sys.argv:
-        body = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>The shelf's sounds, before and after</title>"
-                "<style>body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:1.5rem auto;padding:0 1rem}audio{width:100%}small{color:#666}</style><h1>The shelf's sounds, before and after</h1>"
-                f"<p>The same phrase ({html.escape(PHRASE)}) in each sound's place: as the place starts, then with the sound. Nothing is made louder. These are the files the Play page "
-                "offers. <b>If you listen to one and want the shelf to say so, that is a line in site/sounds/shelf.json (<code>listened</code>, <code>heard</code>): site/sounds/README.md.</b></p>"]
-        for s in shelf:
-            c = clips[s["file"]]
-            body.append(f"<h2>{html.escape(s['name'])} <small>{html.escape(s['world'])}</small></h2><p>{html.escape(s.get('intent', ''))}</p>")
-            for which, says in (("before", "As the place starts"), ("after", "With the sound")):
-                shutil.copy(SOUNDS / "previews" / c[which], OUT / c[which])
-                body.append(f"<p>{says} <small><a href='wav/{c[which].replace('.m4a', '.wav')}'>untouched WAV</a></small><br><audio controls preload=none src='{c[which]}'></audio></p>")
-        (OUT / "index.html").write_text("\n".join(body))
-        print(OUT / "index.html")
+        page(shelf, clips)
 
+
+def page(shelf, clips, tool=None):
+    """app/build/recipes/index.html. tool: render the untouched WAVs now (they are there already when the clips were just made)"""
+    (OUT / "wav").mkdir(parents=True, exist_ok=True)
+    body = ["<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>The shelf's sounds, before and after</title>"
+            "<style>body{font:16px/1.5 system-ui,sans-serif;max-width:50rem;margin:1.5rem auto;padding:0 1rem}audio{width:100%}small{color:#666}</style><h1>The shelf's sounds, before and after</h1>"
+            f"<p>The same phrase ({html.escape(PHRASE)}) in each sound's place: as the place starts, then with the sound. Nothing is made louder. These are the files the Play page "
+            "offers. <b>If you listen to one and want the shelf to say so, that is a line in site/sounds/shelf.json (<code>listened</code>, <code>heard</code>): site/sounds/README.md.</b></p>"]
+    for s in shelf:
+        c = clips.get(s["file"])
+        if not c:
+            continue
+        body.append(f"<h2>{html.escape(s['name'])} <small>{html.escape(s['world'])}</small></h2><p>Meant to be: {html.escape(s.get('intent', ''))}. Nobody has listened to it.</p>")
+        for which, says in (("before", "As the place starts"), ("after", "With the sound")):
+            shutil.copy(SOUNDS / "previews" / c[which], OUT / c[which])
+            if tool:
+                render(tool, OUT / "wav" / c[which].replace(".m4a", ".wav"), vibe=c["world"], secs=SECS, say=phrase(), **({} if which == "before" else {f"p{i}": k for i, k in enumerate(c["knobs"])}))
+            body.append(f"<p>{says} <small><a href='wav/{c[which].replace('.m4a', '.wav')}'>untouched WAV</a></small><br><audio controls preload=none src='{c[which]}'></audio></p>")
+    (OUT / "index.html").write_text("\n".join(body))
+    print(OUT / "index.html")
 
 if __name__ == "__main__":
     main()
