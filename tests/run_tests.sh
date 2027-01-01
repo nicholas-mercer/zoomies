@@ -27,6 +27,9 @@ python3 tests/trial_test.py > app/build/trial.log 2>&1 & pids="$pids trial:$!"
 python3 tests/perform_test.py > app/build/perform.log 2>&1 & pids="$pids perform:$!"
 python3 tests/mono_test.py > app/build/mono.log 2>&1 & pids="$pids mono:$!"
 python3 tests/sound_only_test.py > app/build/sound-only.log 2>&1 & pids="$pids sound-only:$!"
+# every note over MIDI is let go, playing or napping (tests/stopped_test.c)
+(${CC:-cc} -O2 -std=gnu99 -Wall -Wextra -Wno-unused-function -DPLAT_HOST -ffp-contract=off -Ibase/include -Ibase/device -Iapp -o app/build/stopped tests/stopped_test.c app/music/music.c app/save/creation.c -lm \
+    && app/build/stopped) > app/build/stopped.log 2>&1 & pids="$pids stopped:$!"
 bad=0
 wait $sound || bad=1
 cat app/build/sound.log

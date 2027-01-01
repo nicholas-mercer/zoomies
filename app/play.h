@@ -128,16 +128,23 @@ static void midi_catch_up(void)          /* every block, playing or not: what is
         stop_due = 0;
 }
 
-static void midi_tick(void)              /* before each tick of the music */
+/* Each tick of the tempo, whether the band plays or naps: the notes that are on are a tick nearer to being let go. Ticks go by at the tempo while it naps too
+ * (play_render), and only the music stands still: so a key pressed then is on for as long over MIDI as it sounds inside, and is let go without anybody pressing PLAY */
+static void midi_let_go(void)
 {
     uint32_t i;
+    for (i = 0; i < OWED; i++)
+        if (owed[i].ch != 0xFFu && !owed[i].over && owed[i].left != HOLD && !owed[i].left--)
+            midi_off(i);
+}
+
+static void midi_tick(void)              /* before each tick of the music */
+{
     if (led || led_new)
         start_due = 1;                   /* (for when we lead again) */
     else if (start_due && !stop_due && mus.now % (16u * MUS_TICKS) == 0u && midi(0xFA, 0, 0))
         start_due = 0;
-    for (i = 0; i < OWED; i++)
-        if (owed[i].ch != 0xFFu && !owed[i].over && owed[i].left != HOLD && !owed[i].left--)
-            midi_off(i);
+    midi_let_go();
     if (!led && !led_new && mus.now % (MUS_TICKS / 6u) == 0u)
         midi(0xF8, 0, 0);                /* 24 a beat */
 }
@@ -516,6 +523,8 @@ static void play_render(int32_t *lr, uint32_t n, float gain)
             play_frac -= 65536u;
             if (mus.playing)
                 midi_tick();
+            else
+                midi_let_go();           /* (no clock and no Start while it naps: only what is still on) */
             music_tick(&mus);
             play_events();
 #if TRIAL_PERFORM
