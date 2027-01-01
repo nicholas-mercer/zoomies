@@ -205,6 +205,13 @@ an FM-1 that's plugged in over USB.
 keeping until you press **Stop and clear**. It records the Zoomies in your browser, never an FM-1, and never starts by itself. MASTER counts, Mute doesn't. Zoomies can't open a recording again, so save the creation too if you want to go on playing it.
 Closing the page loses what you haven't saved.
 
+Keep and share is laid out by what you want to keep: **the music, to keep working on it** (a creation: a file, a link or a box), **the sound, for another tune**
+(Just the sound, and a sound to come back to), and **what you played** (Keep the sound). Each part says which Zoomies it works with.
+
+The Play page also has **Big controls**, a second view of the same Zoomies that's being tried out: sliders for the room's four knobs, big keys for notes of your
+own, Catch, Hold to take back, and PAWS ON with its room and finish, in plain words. Press "Big controls" above the instrument, or "The FM-1's panel" to come
+back. Nothing restarts when you change. It plays the Zoomies on the page and never an FM-1. See [the browser instrument](browser-instrument/README.md).
+
 **Which one am I working with?** The page says so under "Working with": the Zoomies in this browser, or your FM-1 and the version it says it has. The buttons only ever read or change that one.
 
 **If the cable comes out or an answer gets lost,** the page tells you what it knows. "Nothing was changed" means just that. "It may have arrived all the same" means it can't tell, so look at the FM-1 before you send it again. It never sends anything twice by itself.
