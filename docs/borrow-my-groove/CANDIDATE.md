@@ -59,8 +59,16 @@ External clock, Start, Stop and a change of who leads were driven by made-up MID
 
 ## The packages
 
-<!-- packages -->
-Filled in from the CI run of the candidate's exact head: see the end of this page.
+GitHub builds them for every push of pull request 64, from one commit and one configuration, and they are not signed:
+
+| Artifact of the run | File | What it is |
+| --- | --- | --- |
+| `zoomies-fm1-test-build` | `zoomies.fwsc` | The candidate: the ordinary build. Asked by a computer it says `sound=1;groove=1;` |
+| `zoomies-fm1-measuring-builds` | `zoomies-measuring.fwsc` and two more | The same source, timing itself. They say `build=measuring` and the commit. For an evening with a cable, never for playing |
+| `zoomies-fm1-EXPERIMENT-borrow-my-groove` | `zoomies-trial-groove.fwsc`, its measuring twin | Not the candidate: the audition's build, with the low pattern's way as well. It says `groove=2` |
+
+Which commit, which run, the sizes, the memory and the SHA-256 of each are in pull request 64's description, written from the run of its last commit, so that
+this page never has to change after the packages are built. A package from an earlier commit, or the one the owner had the experiment on, is not this one.
 
 ## Known limits
 
