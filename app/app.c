@@ -51,6 +51,11 @@ static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_C
 #else
 #define SAYS_IN_TIME "hold a white key. FX: not in time"
 #endif
+#if TRIAL_GROOVE                         /* (PAWS ON's fourth face, YOUR GROOVE: music/groove.h, docs/borrow-my-groove/CONTRACT.md) */
+#undef SAYS_BAND
+#define SAYS_BAND "1-4: ROOM. 13-16: FINISH. FX: groove"
+#define SAYS_GROOVE "tap 3 or more, then rest. HOME: exit"
+#endif
 enum { RULE_NOTES, RULE_MOODS, RULE_START, NRULES };
 static const char *const RULE[4] = {"NOTES IN", "MOODS", "POWER ON", ""};
 
@@ -166,6 +171,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             play_led(pkt >> 8 & 0xFFu, port);
 #if TRIAL_PERFORM
         else if (play_perform(pkt))
+            ;
+#endif
+#if TRIAL_GROOVE
+        else if (play_groove(pkt))
             ;
 #endif
         else
@@ -1401,7 +1410,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
         lit |= 1u << WHITE[i];
         if (hit >> WHITE[i] & 1u) {
             white = i;
-            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (TRIAL_PERFORM && ui.in_time == 2u ? ASK_ROOM + (i >= 12u) : (ui.in_time && i < (TRIAL_PUNCH ? 4u : 2u) * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS) : ASK_YARN;
+            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (TRIAL_GROOVE && ui.in_time == 3u ? ASK_GROOVE : TRIAL_PERFORM && ui.in_time == 2u ? ASK_ROOM + (i >= 12u) : (ui.in_time && i < (TRIAL_PUNCH ? 4u : 2u) * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS) : ASK_YARN;
             knob = 0;
         }
     }
@@ -1485,6 +1494,13 @@ static void in_time(uint32_t on)         /* PAWS ON: WOBBLE and SHINE by themsel
         return;
     }
 #endif
+#if TRIAL_GROOVE
+    if (on == FACE_GROOVE) {             /* (what it says from here on is groove_says', as the music has it) */
+        if (!ui.playing)
+            app_say("YOUR GROOVE", "napping. A tap wakes them");
+        return;
+    }
+#endif
     app_say(on ? "IN TIME" : "NOT IN TIME", on ? "PULSE and SWELL go with the beat" : "WOBBLE and SHINE are back");
 }
 
@@ -1523,6 +1539,53 @@ static void perform_says(void)
 }
 #endif
 
+#if TRIAL_GROOVE
+/* Borrow my groove (music/groove.h). It is on for as long as PAWS ON's fourth face is up, and off when that face is left, by FX, HOME, any other page or black key 11
+ * let go: so nobody is left with white keys that do something they can't see. Help over the face is not leaving it. Asked for from outside (controller 22) it is not
+ * ours to end, unless this face was come to meanwhile */
+static int groove_face(void) { return ui.in_time == FACE_GROOVE && (ui.page == PAGE_PAWS || (ui.page == PAGE_HELP && ui.from == PAGE_PAWS)); }
+static void groove_keeps(void)
+{
+    static uint8_t was_face;
+    uint32_t face = (uint32_t)groove_face();
+    if (face && ui.playing && seen.playing && seen.groove.state == GRV_OFF && seen.perf.end != END_RINGS)
+        play_ask(CMD_GROOVE, GRV_TUNE);  /* (and again after a stop, a Start from outside, another tune: on this face it is on) */
+    else if (!face && was_face)
+        play_ask(CMD_GROOVE, 0);
+    was_face = (uint8_t)face;
+}
+
+static const char *groove_who(int answers)               /* whoever has the tune, which is who answers */
+{
+    static const char *const HAS[NWHO] = {[WHO_PANCAKE] = "PANCAKE HAS IT", [WHO_ZED] = "ZED HAS IT", [WHO_G] = "G HAS IT", [WHO_PICKLES] = "MR. PICKLES HAS IT"};
+    static const char *const NAME[NWHO] = {[WHO_PANCAKE] = "Pancake", [WHO_ZED] = "Zed", [WHO_G] = "G", [WHO_PICKLES] = "Mr. Pickles"};
+    uint32_t who = music_does(&seen.ph, PAT_TUNE);
+    return answers ? HAS[who] : NAME[who];
+}
+static int groove_can(void)              /* 0: whoever has the tune is in bed, or waits for the room, and answers nothing */
+{
+    uint32_t who = music_does(&seen.ph, PAT_TUNE);
+    return !(seen.bed >> who & 1u) && !(music_awake(&seen, who) && !music_plays(&seen, who));
+}
+
+/* .. said as it changes, whoever asked: this face, or a controller from outside */
+static void groove_says(void)
+{
+    static uint8_t was_state;
+    static uint16_t was_round, was_heard;
+    uint32_t state = seen.playing ? seen.groove.state : (uint32_t)GRV_OFF;
+    if (state == GRV_ANSWER && (was_state != GRV_ANSWER || seen.groove.round != was_round))
+        app_say(groove_can() ? groove_who(1) : "NOBODY ANSWERS", groove_can() ? "your rhythm, 8 bars. A tap: your turn" : "whoever has the tune is not playing");
+    else if (state == GRV_LISTEN && was_state == GRV_ANSWER)
+        app_say(seen.groove.heard != was_heard ? "YOUR TURN" : "GIVEN BACK", seen.groove.heard != was_heard ? "tap on, then rest at the bar's end" : "the tune is its own again. Tap for more");
+    else if (state == GRV_LISTEN && was_state == GRV_OFF)
+        app_say("YOUR GROOVE", SAYS_GROOVE);
+    else if (state == GRV_OFF && was_state != GRV_OFF && ui.playing && seen.playing)
+        app_say("GROOVE OFF", "the white keys are notes again");
+    was_state = (uint8_t)state, was_round = seen.groove.round, was_heard = seen.groove.heard;
+}
+#endif
+
 static void as_the_vibe(void)            /* THE BAND: its own tempo, key, mood and swing again. Undo takes it back */
 {
     const profile_t *t = as_made();
@@ -1558,6 +1621,10 @@ static void outside(void)                /* what a clock that comes in did: on e
 #if TRIAL_PERFORM
     perform_says();
 #endif
+#if TRIAL_GROOVE
+    groove_keeps();
+    groove_says();
+#endif
     if (ui.led && !led) {                /* it has gone: on we go, at the tempo it had, and that is now the tempo */
         set.bpm10 = (uint16_t)clamp((int32_t)play_bpm10, 400, 2200);
         play_ask(CMD_TEMPO, set.bpm10);
@@ -1588,6 +1655,20 @@ static void input(void)
     for (i = 0; i < 16u; i++) {
         lit |= 1u << WHITE[i];
         if (ui.page == PAGE_PAWS) {      /* no yarn, so nobody hears a phrase in it */
+#if TRIAL_GROOVE
+            if (ui.in_time == FACE_GROOVE) {             /* YOUR GROOVE: every white key is a tap, and sounds as a key does. Asked for first, if it is not on (they napped,
+                                                          * or a controller left it): so a tap here is never a ball of yarn */
+                if (hit >> WHITE[i] & 1u) {
+                    tried(2);
+                    if (!ui.playing)
+                        play(1);
+                    if (!seen.playing || seen.groove.state == GRV_OFF)
+                        play_ask(CMD_GROOVE, GRV_TUNE);
+                    drop(i, now);
+                }
+                continue;
+            }
+#endif
 #if TRIAL_PERFORM
             if (ui.in_time == 2u) {      /* THE BAND: 1 to 4 tapped are the room, and it stays, on any page, until the same key is tapped again; 13 to 16 tapped the ending and tapped again never mind. The eight between do nothing */
                 if (hit >> WHITE[i] & 1u && i < 4u && ui.playing)
@@ -1744,7 +1825,7 @@ static void input(void)
     }
     if (down >> B_FX & 1u) {             /* FX: space, then paws on, and that stays; there, in time or not. Held anywhere else: whose notes from outside are yarn */
         if (ui.page == PAGE_PAWS) {
-            in_time(TRIAL_PERFORM ? (ui.in_time + 1u) % 3u : !ui.in_time);
+            in_time((ui.in_time + 1u) % LEAN_FACES);
         } else {
             go_page(ui.page == PAGE_SPACE ? PAGE_PAWS : PAGE_SPACE);
             ui.fx_t = now | 1u;
@@ -1989,6 +2070,10 @@ static void draw(uint32_t now)
         view.word[i] = ui.page == PAGE_RULES ? rule_is(i) : 0;
         view.value[i] = (uint8_t)knob_value(i);
     }
+#if TRIAL_GROOVE
+    if (ui.page == PAGE_PAWS && ui.in_time == FACE_GROOVE)
+        view.word[0] = groove_who(1);        /* (its face's own line, while one of them answers) */
+#endif
     view.pat = ui.page == PAGE_MISCHIEF ? (uint8_t)whose_knob() : (uint8_t)PAT_TUNE;
     view.only = held_pet() ? 1u << 0 | 1u << 3 : 15u;
     view.notes = NOTES_SAY[pref.notes % NNOTES_IN];
@@ -2067,6 +2152,27 @@ static void draw(uint32_t now)
         if (ui.page == PAGE_PAWS && ui.in_time == 2u)        /* what it is doing now, for as long as it does it; or what the keys are */
             view.small = seen.perf.end == END_RINGS ? "last notes. PLAY: stop now" : seen.perf.end == END_ARMED ? "FINISH at the bar line. 13-16: no"
                          : seen.perf.room == ROOM_ON ? "ROOM. Same key: back at the bar line" : seen.perf.room == ROOM_BACK ? "coming back at the bar line" : SAYS_BAND;
+#endif
+#if TRIAL_GROOVE
+        if (ui.page == PAGE_PAWS && ui.in_time == FACE_GROOVE) {         /* whose turn it is, and what to do about it */
+            static char t[FOOT_MAX];
+            uint32_t n = 0, left = seen.groove.from + GRV_BARS * 16u > seen.step ? (seen.groove.from + GRV_BARS * 16u - seen.step + 15u) / 16u : 0u;
+            uint32_t taps = 0, x;
+            for (x = seen.groove.taps; x; x &= x - 1u)
+                taps++;
+            if (!ui.playing || !seen.playing || seen.groove.state == GRV_OFF) {
+                view.small = ui.playing ? SAYS_GROOVE : "napping. A tap wakes them";
+            } else if (!groove_can()) {
+                n = join(t, join(t, 0, sizeof t, groove_who(0)), sizeof t, seen.bed >> music_does(&seen.ph, PAT_TUNE) & 1u ? " is in bed: nobody answers" : " waits: nobody answers");
+                view.small = t;
+            } else if (seen.groove.state == GRV_ANSWER) {
+                n = join(t, join(t, join(t, 0, sizeof t, num(left)), sizeof t, left == 1u ? " bar left" : " bars left"), sizeof t, ". Tap: your turn. HOME: exit");
+                view.small = t;
+            } else {
+                view.small = taps >= GRV_LEAST ? "now rest: the answer comes on the bar" : taps ? "3 taps or more, then rest" : SAYS_GROOVE;
+            }
+            (void)n;
+        }
 #endif
     }
     snd_scope(view.scope);
@@ -2365,6 +2471,14 @@ int app_expect(const char *what, int *got)
         *got = (int)(snd_leaning((uint32_t)(what[4] - '0')) * 100.0f + 0.5f);
     else if (!strcmp(what, "intime"))
         *got = ui.in_time;
+#if TRIAL_GROOVE
+    else if (!strcmp(what, "groove"))    /* GRV_*: 0 off, 1 your turn, 2 answering */
+        *got = mus.groove.state;
+    else if (!strcmp(what, "grounds"))   /* answers begun since it was asked for */
+        *got = mus.groove.round;
+    else if (!strcmp(what, "gtaps"))     /* taps taken since it was asked for */
+        *got = mus.groove.heard;
+#endif
 #if TRIAL_PERFORM
     else if (!strcmp(what, "room"))      /* how deep, 0: none, or everybody is on the way back */
         *got = mus.perf.room == ROOM_ON ? mus.perf.depth : 0;
@@ -2501,6 +2615,20 @@ int app_expect(const char *what, int *got)
         FITS(&UI_TEXT, "on the next bar line. PLAY: now", 240 - 2 * INSET);
         FITS(&UI_TEXT, "Zed, G, Mr. Pickles wait", 240 - 2 * INSET);
         FITS(&UI_TEXT, "PLAY: on from this bar line", 240 - 2 * INSET);
+#endif
+#if TRIAL_GROOVE
+        FITS(&UI_TEXT, SAYS_GROOVE, 240 - 2 * INSET);
+        FITS(&UI_TEXT, "napping. A tap wakes them", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "Mr. Pickles is in bed: nobody answers", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "8 bars left. Tap: your turn. HOME: exit", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "now rest: the answer comes on the bar", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "your rhythm, 8 bars. A tap: your turn", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "whoever has the tune is not playing", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "the tune is its own again. Tap for more", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "tap on, then rest at the bar's end", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "the white keys are notes again", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "any white key. Leave the last step free", 240 - 2 * INSET);
+        FITS(&UI_LABEL, "MR. PICKLES HAS IT", 240 - 2 * INSET);
 #endif
         FITS(&UI_TEXT, PAGE[PAGE_PAWS].what, 240 - 2 * INSET);
         FITS(&UI_TEXT, "PULSE and SWELL go with the beat", 240 - 2 * INSET);

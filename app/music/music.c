@@ -73,6 +73,18 @@ static void perform_clear(music_t *m);
 #define perform_clear(m) ((void)0)
 #define PLAYS(m, who) music_awake(m, who)
 #endif
+#if TRIAL_GROOVE
+static void groove_clear(music_t *m);
+static int groove_tap(music_t *m, uint32_t step);
+static int groove_has(const music_t *m, uint32_t pat);
+static void groove_low(music_t *m);
+static void groove_tune(music_t *m, uint32_t *used);
+static void groove_bar(music_t *m);
+#define GROOVE_HAS(m, pat) groove_has(m, pat)
+#else
+#define groove_clear(m) ((void)0)
+#define GROOVE_HAS(m, pat) 0
+#endif
 static const world_t *world(uint32_t which) { return &WORLD[which < NWORLDS ? which : 0u]; }
 
 int32_t music_worlds_wrong(void)
@@ -566,6 +578,7 @@ void music_top(music_t *m)
     m->out = m->held ? m->out : (uint8_t)rests(&m->ph);
     m->reply_step = 0u - 1000u;
     perform_clear(m);
+    groove_clear(m);
     m->bat_t = m->fix_t = m->treat_t = m->chord_t = m->lit_t = m->slam_t = m->learn_t = m->zed_t = m->g_t = m->rang_t = 0u - 100000u;
     unlog(m, 1);
     on_our_way(m);
@@ -577,6 +590,7 @@ void music_seed(music_t *m, uint32_t seed)
     premise(&m->ph, m->feel);
     forget(m);
     perform_clear(m);
+    groove_clear(m);
     unlog(m, 1);
     m->charge = CHARGE_NO;
     m->surge = 0;
@@ -610,6 +624,7 @@ void music_put(music_t *m, const phrase_t *from)
         m->out = (uint8_t)rests(&m->ph);
     forget(m);
     perform_clear(m);
+    groove_clear(m);
     unlog(m, 1);
     on_our_way(m);
 }
@@ -1213,6 +1228,10 @@ static void throw(music_t *m, uint32_t key, uint32_t vel, uint32_t yours)
     emit(m, EV_NOTE, music_note(m, (int32_t)key), vel, pan_of(step), MUS_TICKS * 5u / 4u);
     m->lit = (uint8_t)key;
     m->lit_t = m->treat_t = m->now;
+#if TRIAL_GROOVE
+    if (m->playing && groove_tap(m, step))
+        return;                          /* (it is being listened to for its rhythm: it sounds, once, and that is all) */
+#endif
     if (!m->playing || (m->caught && !yours))
         return;                          /* (napping, or not yours to change: it sounds, and that is all) */
     if (m->caught) {                     /* into what you caught, for good. Undo takes it out again */
@@ -1383,6 +1402,9 @@ static void yarn(music_t *m, uint32_t used, uint32_t building)   /* what you thr
 #if TRIAL_PERFORM
 #include "perform.h"
 #endif
+#if TRIAL_GROOVE
+#include "groove.h"
+#endif
 
 /* ------------------------------------------------------------- the bar --- */
 static void write_down(music_t *m)       /* a bar has ended: so has a time round, every so often. The steps in it are as they last sounded */
@@ -1392,6 +1414,10 @@ static void write_down(music_t *m)       /* a bar has ended: so has a time round
         p->whole = 0;
 #if TRIAL_PERFORM
     if (perform_busy(m))                 /* (not as it is written down: somebody was waiting who is not resting) */
+        p->whole = 0;
+#endif
+#if TRIAL_GROOVE
+    if (m->groove.state == GRV_ANSWER)   /* (nor here: one of them played your steps, which are in no pattern) */
         p->whole = 0;
 #endif
     if (++m->inround < MUS_ROUND)
@@ -1499,11 +1525,17 @@ static void think(music_t *m)            /* one step, a little before it is due 
     uint32_t used = 0, half, s, building, was = m->chord, k;
     int32_t z;
 #if TRIAL_PERFORM
-    if (m->step % 16u == 0u && perform_bar(m))
+    if (m->step % 16u == 0u && perform_bar(m)) {
+        groove_clear(m);                 /* (the last bar line: nobody answers after it) */
         return;
+    }
 #endif
     if (m->step % 16u == 0u)
         new_bar(m);
+#if TRIAL_GROOVE
+    if (m->step % 16u == 0u)
+        groove_bar(m);
+#endif
     if (m->surge && m->step % 2u == 0u)
         m->surge--;
     z = (int32_t)m->zoom + m->surge + (m->song ? PART[m->section].lift : 0);
@@ -1523,8 +1555,18 @@ static void think(music_t *m)            /* one step, a little before it is due 
     if (building) {
         build(m);
     } else {
+#if TRIAL_GROOVE
+        if (GROOVE_HAS(m, PAT_TUNE))
+            groove_tune(m, &used);
+        else
+#endif
         if (PLAYS(m, m->led ? WHO_G : WHO_PANCAKE))
             tune(m, s, half, &used);
+#if TRIAL_GROOVE
+        if (GROOVE_HAS(m, PAT_BASS))
+            groove_low(m);
+        else
+#endif
         if (PLAYS(m, m->led ? WHO_PANCAKE : WHO_G))
             bass(m);
         if (PLAYS(m, WHO_PICKLES))

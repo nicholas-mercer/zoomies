@@ -149,6 +149,9 @@ static void gestures(void)
         if (!strcmp(what, "room")) play_perform(11u | 0xB0u << 8 | CC_ROOM << 16 | (uint32_t)a << 24);
         if (!strcmp(what, "finish")) play_perform(11u | 0xB0u << 8 | CC_END << 16 | (a ? 127u : 0u) << 24);
 #endif
+#if defined TRIAL_GROOVE && TRIAL_GROOVE   /* groove:N, as controller 22 has it: 1 the low pattern answers what is tapped, 2 the tune does, 0 leave */
+        if (!strcmp(what, "groove")) play_groove(11u | 0xB0u << 8 | CC_GROOVE << 16 | (uint32_t)a << 24);
+#endif
 #ifdef SND_TIMED                         /* (a build from before 1.8.0 has none) lean:WHAT:N, a hand on PAWS ON; tempo:N, ten times the BPM. timed=MASK says which are in time */
         if (!strcmp(what, "lean")) snd_lean((uint32_t)a, (float)b / 100.0f);
         if (!strcmp(what, "tempo")) play_ask(CMD_TEMPO, (uint32_t)a);

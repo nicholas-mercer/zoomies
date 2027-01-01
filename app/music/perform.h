@@ -66,7 +66,11 @@ static void perform_clear(music_t *m)
     m->perf = PERFORM_NONE;
 }
 
-void music_halt(music_t *m) { perform_clear(m); }
+void music_halt(music_t *m)
+{
+    perform_clear(m);
+    groove_clear(m);
+}
 
 static uint32_t perform_rest(const music_t *m)   /* who waits for the room now. Nobody, if that would leave nobody playing: an empty room is not a quiet one */
 {
@@ -220,6 +224,7 @@ static void perform_ends(music_t *m)
 static void perform_over(music_t *m)     /* the last notes have been let go. Stopped, on that bar line: PLAY goes on from its one */
 {
     perform_clear(m);
+    groove_clear(m);
     m->playing = 0;
     m->perf.ended = 1;
 }

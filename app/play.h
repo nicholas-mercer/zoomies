@@ -19,6 +19,9 @@ enum { CMD_DROP, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD, C
 #if TRIAL_PERFORM
        CMD_ROOM, CMD_END,               /* music/perform.h: how deep, 0 back; 1 end it, 0 never mind */
 #endif
+#if TRIAL_GROOVE
+       CMD_GROOVE,                      /* music/groove.h: GRV_TUNE your rhythm is listened for, 0 leave */
+#endif
 };
 enum { MINE_AIR_OUT, MINE_AIR_BACK, MINE_OUT, MINE_BACK };  /* CMD_MINE: what you threw, out of the air or a caught tune, and back */
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
@@ -315,6 +318,9 @@ static void play_cmds(void)
         case CMD_ROOM: music_room(&mus, v); break;
         case CMD_END: music_end(&mus, v); break;
 #endif
+#if TRIAL_GROOVE
+        case CMD_GROOVE: music_groove(&mus, v); break;
+#endif
         case CMD_PLAY:
             if (mus.playing && !v && !led)
                 stop_due = 1;
@@ -492,6 +498,26 @@ static int play_perform(uint32_t pkt)
         music_room(&mus, v > 4u ? 4u : v);
     else
         music_end(&mus, v >= 64u);
+    return 1;
+}
+#endif
+
+#if TRIAL_GROOVE
+/* Borrow my groove from outside, for a controller or one hand (docs/borrow-my-groove/CONTRACT.md): controller 22, on any channel, USB or the jack. 0 leaves, anything
+ * else asks, and whoever has the tune answers. (PAWS ON's fourth face is its place on the instrument: app.c.) In the audition's build (TRIAL_GROOVE 2) it is 0 leave,
+ * 1 the low pattern answers, 2 the tune does, and anything else is left alone. In the audio interrupt, as the room's are. 1: it was one */
+#define CC_GROOVE 22u
+static int play_groove(uint32_t pkt)
+{
+    uint32_t cc = pkt >> 16 & 0x7Fu, v = pkt >> 24 & 0x7Fu;
+    if ((pkt & 15u) != 11u || (pkt >> 12 & 15u) != 11u || cc != CC_GROOVE)
+        return 0;
+#if TRIAL_GROOVE > 1
+    if (v <= GRV_TUNE)
+        music_groove(&mus, v);
+#else
+    music_groove(&mus, v ? GRV_TUNE : 0u);
+#endif
     return 1;
 }
 #endif

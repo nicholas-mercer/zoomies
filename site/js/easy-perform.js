@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// "Shape a performance", on the Play page's big controls (site/js/easy.js): PAWS ON as the instrument has it, and nothing added to it. Three faces, which are the
-// instrument's own and are shown as it says it has them: four things to hold that bend the sound freely; four in time with the music; and THE BAND, where a tap
-// asks for room or a finish. Which face it is, what each is called, how far each is held, who waits for the room and how many beats are left to the bar line all
+// "Shape a performance", on the Play page's big controls (site/js/easy.js): PAWS ON as the instrument has it, and nothing added to it. Four faces, which are the
+// instrument's own and are shown as it says it has them: four things to hold that bend the sound freely; four in time with the music; THE BAND, where a tap
+// asks for room or a finish; and YOUR GROOVE, where every white key is a tap of a rhythm and whoever has the tune plays it back (docs/borrow-my-groove/CONTRACT.md). Which face it is, what each is called, how far each is held, who waits for the room and how many beats are left to the bar line all
 // come from the instrument (bridge.now). A hand on the panel, or a controller, changes what is shown here like any press here does.
 //
 // How it is pressed (app/app.c, paws and input): black key 11 is PAWS ON for as long as it is held, and a white key with it bends the sound, or on THE BAND is a tap.
 // So every press here is those two keys together, and lets go of both: nothing is left on that wasn't asked to stay. The room is what the instrument keeps.
+// YOUR GROOVE is on for as long as its face is up, so there black key 11 stays held by this page until Leave, another face, or this part being shut: then it is off.
 // a few words for each, by the name the instrument gives it (docs/MANUAL.md). A name that isn't here gets none
 const BENDS = { WOBBLE: "sways in and out of the dark", SHINE: "opens up, bright", BLOOM: "echoes, and a bigger room", PUMP: "ducks on each beat and springs back",
   PULSE: "opens on every beat and shuts between them", SWELL: "opens until the next bar begins, with more and more echo", CHOP: "cuts the tune to pieces, in time",
   SNAG: "catches what was just played and sends it round" };
-const FACES = ["Freely", "In time with the music", "The band: room, and a finish"];
+const FACES = ["Freely", "In time with the music", "The band: room, and a finish", "Your rhythm: tap, and the tune answers"];
+const GROOVE = 3, TAP = 5;                               // (the fourth face; and the white key the pad taps: which one makes no difference to a rhythm)
 const FAR = ["a little", "more", "a lot", "all the way"];
 
 /** ui: what easy.js presses and draws with. -> { render(now, about), letGo(), going } */
@@ -50,8 +52,11 @@ export function perform(bridge, { $, el, txt, attr, hid, off, many, holdable, pr
     }
   }
   // PAWS ON's faces go round on FX, while it is open. It is opened as a hand would: black key 11 held, FX tapped until the instrument says it is the one, and let go
+  const stay = () => bridge.hold("groove", { keys: 1 << about().black[10] });      // YOUR GROOVE's face, up until it is let go of
   async function toFace(goal) {
-    if (going || !bridge.ready || now().face === goal) return;
+    if (going || !bridge.ready) return;
+    if (goal !== GROOVE) bridge.release("groove", 0);     // (another face: that is leaving it)
+    if (now().face === goal) { if (goal === GROOVE) { stay(); redraw(); } return; }
     going = true;
     redraw();
     try {
@@ -64,6 +69,7 @@ export function perform(bridge, { $, el, txt, attr, hid, off, many, holdable, pr
         if (!await until(() => !!now() && now().face !== was, 800)) return;
       }
     } finally {
+      if (goal === GROOVE && now() && now().face === GROOVE && bridge.holding("face")) stay();
       bridge.release("face");
       going = false;
       redraw();
@@ -75,15 +81,31 @@ export function perform(bridge, { $, el, txt, attr, hid, off, many, holdable, pr
   press($("easy-finish"), () => { if (now().end === 0) band(12); });
   press($("easy-never"), () => { if (now().end === 1) band(12); });
   press($("easy-stop"), () => { if (now().on) bridge.tap(key("play")); });
+  // YOUR GROOVE: the pad is one white key, held for as long as the finger is down (a tap is when it goes down); Leave lets go of the face
+  holdable($("easy-tap"), "tap", () => (bridge.ready && now().white === "groove" && !going ? { keys: 1 << about().white[TAP] } : null), { click: 90 });
+  press($("easy-groove-leave"), () => { bridge.release("groove", 0); redraw(); });
   // closed, it holds nothing: what was being bent glides home. The room stays, as it does on the instrument: it was asked to
   $("easy-perform").addEventListener("toggle", () => { if (!$("easy-perform").open) letGo(); redraw(); });
+  bridge.addEventListener("letgo", () => redraw());     // (the page was left, or the instrument went: the face is not held any more, and it says so)
 
   function render(s) {
     build();
     const ask = s.white === "ask";
-    faces.forEach((b, f) => { attr(b, "aria-pressed", String(s.face === f)); off(b, going || ask); });
+    const tapping = s.white === "groove", g = s.groove;
+    faces.forEach((b, f) => { attr(b, "aria-pressed", String(s.face === f && (f !== GROOVE || tapping))); off(b, going || ask); });
     hid($("easy-bend"), s.face >= 2);
     hid($("easy-band"), s.face !== 2);
+    hid($("easy-groove"), s.face !== GROOVE || !g);
+    if (s.face === GROOVE && g) {
+      txt($("easy-groove-state"), going ? "Changing…" : !tapping ? "It's off, and the keys are notes. Press “Your rhythm” to tap one."
+        : !s.on ? "They're napping. A tap wakes them, and is your first."
+        : !g.state ? "Getting ready…"
+        : !g.can ? `${g.who} has the tune and isn't playing just now, so nobody answers. Wake ${g.who}, or bring the band back.`
+        : g.state === 2 ? `${g.who} is playing your rhythm. ${many(g.left, "bar", "bars")} left, then the tune is its own again. Tap, and it's your turn.`
+        : "Your turn. Tap three times or more, then stop for a moment: the answer begins when the next bar does.");
+      off($("easy-tap"), !tapping || going || ask);
+      off($("easy-groove-leave"), !tapping || going);
+    }
     txt($("easy-face-how"), going ? "Changing…" : s.face === 1 && !s.on ? "Nothing is playing, so there's no beat for these to follow. Press Play first."
       : s.face < 2 ? "Hold one, or several. Further right goes further. Let go, and the sound glides back to where your sliders are." : "");
     bends.forEach((r, w) => {
@@ -111,5 +133,5 @@ export function perform(bridge, { $, el, txt, attr, hid, off, many, holdable, pr
     off($("easy-never"), s.end !== 1);
     off($("easy-stop"), !s.on);
   }
-  return { render, letGo: () => bridge.release("face", 0), get going() { return going; } };
+  return { render, letGo: () => { bridge.release("face", 0); bridge.release("groove", 0); }, get going() { return going; } };
 }

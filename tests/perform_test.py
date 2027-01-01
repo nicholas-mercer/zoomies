@@ -59,7 +59,7 @@ def heard(tool, v, hands, plain=0):
 
 
 def steady():
-    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_PERFORM=0", "--out", OUT / "steady", "--let-go"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now@TRIAL_PERFORM=0,TRIAL_GROOVE=0", "--out", OUT / "steady", "--let-go"], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -98,7 +98,7 @@ def main():
     was = before()
     with cf.ThreadPoolExecutor(4) as ex:
         for t in [ex.submit(subprocess.run, [*CC, "-DTRIAL_PERFORM=1", "-Iapp", "-o", OUT / "perform", "tests/perform_test.c", "app/music/music.c", "app/save/creation.c", "-lm"], cwd=ROOT, check=True),
-                  ex.submit(renderer, "app", "now", "-DTRIAL_PERFORM=0"), ex.submit(renderer, "app", "with", "-DTRIAL_PERFORM=1"), *([ex.submit(renderer, was, "released")] if was else [])]:
+                  ex.submit(renderer, "app", "now", "-DTRIAL_PERFORM=0", "-DTRIAL_GROOVE=0"), ex.submit(renderer, "app", "with", "-DTRIAL_PERFORM=1"), *([ex.submit(renderer, was, "released")] if was else [])]:
             t.result()
     h = (ROOT / "app/trial.h").read_text()
     check("in app/ it is on: the ordinary build has it, since 1.12.0-beta1", "#define TRIAL_PERFORM 1\n" in h and "#define TRIAL_PERFORM 0" not in h)

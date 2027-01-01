@@ -26,7 +26,16 @@ void app_say(const char *a, const char *b);
 #ifndef APP_BUILD_TAGS
 #define APP_BUILD_TAGS ""                /* a build that is not the ordinary one says which it is here (tools/measuring_build.py, tools/trial, tools/feel) */
 #endif
-#define APP_COMPANION_EXTRAS "sound=1;" APP_BUILD_TAGS   /* what it says of itself when asked. sound=1: file 0 takes a sound note too (save/creation.h, docs/explore/CONTRACT.md) */
+#include "trial.h"
+#if TRIAL_GROOVE == 1
+#define APP_SAYS_GROOVE "groove=1;"      /* PAWS ON has its fourth face, YOUR GROOVE, and the tune answers (docs/borrow-my-groove/CONTRACT.md) */
+#elif TRIAL_GROOVE
+#define APP_SAYS_GROOVE "groove=2;"      /* .. the audition's build: the low pattern's way as well, by controller 22 */
+#else
+#define APP_SAYS_GROOVE ""
+#endif
+/* what it says of itself when asked. sound=1: file 0 takes a sound note too (save/creation.h, docs/explore/CONTRACT.md) */
+#define APP_COMPANION_EXTRAS "sound=1;" APP_SAYS_GROOVE APP_BUILD_TAGS
 int app_file_busy(void);
 int app_file(uint32_t i, plat_file_info_t *f);
 int app_file_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n);

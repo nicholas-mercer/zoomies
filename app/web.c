@@ -156,7 +156,7 @@ __attribute__((used, visibility("default"))) const char *zoomies_about(void)
     now_num("tap", TAP_HOME);            /* HOME let go before this is a tap: it goes somewhere. After it, and before `hold`: never mind */
     now_num("hold", HOLD_MS);
     now_num("slate", SLATE_MS);
-    now_num("faces", LEAN_FACES);        /* of PAWS ON: 3 with THE BAND */
+    now_num("faces", LEAN_FACES);        /* of PAWS ON: 3 with THE BAND, 4 with YOUR GROOVE */
     return now_done();
 }
 
@@ -171,7 +171,7 @@ __attribute__((used, visibility("default"))) const char *zoomies_now(void)
     now_num("on", ui.playing);
     now_num("page", page);
     now_str("pname", PAGE[page].name ? PAGE[page].name : "");
-    now_str("white", page == PAGE_PAWS ? (ui.in_time == 2u ? "band" : "bend") : page == PAGE_BOXES ? "box" : page == PAGE_BAND ? "tempo" : page == PAGE_HELP ? "ask" : "yarn");
+    now_str("white", page == PAGE_PAWS ? (TRIAL_GROOVE && ui.in_time == 3u ? "groove" : ui.in_time == 2u ? "band" : "bend") : page == PAGE_BOXES ? "box" : page == PAGE_BAND ? "tempo" : page == PAGE_HELP ? "ask" : "yarn");
     now_num("room", page == PAGE_ROOM);
     now_num("macros", kp == PAGE_ROOM && page != PAGE_HELP);     /* the four knobs are the room's own, and a turn is a turn */
     now_str("vibe", VIBES[set.vibe].name);
@@ -227,6 +227,21 @@ __attribute__((used, visibility("default"))) const char *zoomies_now(void)
     /* beats to the bar line it is waiting for, from the music's own step: 0 when it waits for none */
     now_num("lands", !seen.playing ? 0u : seen.perf.end == END_ARMED && seen.perf.end_step > seen.step ? (seen.perf.end_step - seen.step + 3u) / 4u
             : seen.perf.room == ROOM_BACK && seen.perf.back > seen.step ? (seen.perf.back - seen.step + 3u) / 4u : 0u);
+#endif
+#if TRIAL_GROOVE                          /* (docs/borrow-my-groove/CONTRACT.md: what the big controls and the audition page show of it) */
+    now_key("groove");
+    now_c('{');
+    now_num("state", seen.groove.state);                 /* GRV_*: 0 off, 1 it is your turn, 2 one of them answers */
+    now_num("way", seen.groove.way);
+    k = music_does(&seen.ph, seen.groove.way == GRV_TUNE ? (uint32_t)PAT_TUNE : (uint32_t)PAT_BASS);
+    now_str("who", WHO[k]);                              /* who has the pattern that answers, in this place */
+    now_num("can", !(seen.bed >> k & 1u) && !(music_awake(&seen, k) && !music_plays(&seen, k)));        /* 0: in bed, or waiting for the room: they answer nothing */
+    now_num("taps", seen.groove.heard);                  /* since it was asked for: it goes up with every tap that was taken */
+    now_num("n", seen.groove.state == GRV_ANSWER ? seen.groove.n : 0u);
+    now_num("bars", seen.groove.state == GRV_ANSWER ? seen.groove.len / 16u : 0u);
+    now_num("left", seen.groove.state == GRV_ANSWER && seen.groove.from + GRV_BARS * 16u > seen.step ? (seen.groove.from + GRV_BARS * 16u - seen.step + 15u) / 16u : 0u);   /* bars until it is given back */
+    now_num("round", seen.groove.round);
+    now_c('}');
 #endif
     now_num("beat", seen.playing ? seen.step % 16u / 4u + 1u : 0u);          /* 1..4 of the bar the music is in; 0: there is no beat */
     now_num("led", led);

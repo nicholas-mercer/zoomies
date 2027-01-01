@@ -153,7 +153,7 @@ try {
 
   // ---- a performance
   await t.run(`document.getElementById("easy-perform").open = true; 0`);
-  await t.until(`document.querySelectorAll("#easy-faces button").length === 3`);
+  await t.until(`document.querySelectorAll("#easy-faces button").length === 4`);
   const bend = (row, n) => `#easy-bend .lean:nth-child(${row}) .levels button:nth-child(${n})`;
   check("PAWS ON's first face: four things to hold, by the instrument's names", await t.run(`[...document.querySelectorAll("#easy-bend strong")].map((e) => e.textContent).join() === "WOBBLE,SHINE,BLOOM,PUMP"`) && await t.down("#easy-faces button:nth-child(1)"));
   await t.ptr(bend(1, 3), "pointerdown");
@@ -199,6 +199,39 @@ try {
   check("Stop now stops at once", await t.says("easy-state-text", /Napping in BLACK FUR/) && await t.text("easy-play") === "Play" && !await t.run(`document.querySelector("#easy-beat .now")`), await t.text("easy-state-text"));
   await t.press("#easy-play");
   check("Play: they play again", await t.says("easy-state-text", /Playing in BLACK FUR/), await t.text("easy-state-text"));
+
+  // your rhythm: the fourth face, up for as long as this page holds it
+  const keysDown = () => t.inside(`const p = w.made.posts.filter((m) => m.type === "app" && m.keys !== undefined); return p[p.length - 1].keys`);
+  const tapOn = async (sel = "#easy-tap", n = 3) => { for (let i = 0; i < n; i++) { await t.ptr(sel, "pointerdown", 31); await pause(90); await t.ptr(sel, "pointerup", 31); await pause(150); } };
+  const mine = await t.text("easy-yours");
+  await t.press("#easy-faces button:nth-child(4)");
+  check("YOUR GROOVE: the face is up and stays up, it is your turn, and it says what to do", await t.down("#easy-faces button:nth-child(4)", true, 5000) && await t.seen("#easy-groove") && !await t.seen("#easy-band") && !await t.seen("#easy-bend")
+    && await t.says("easy-groove-state", /Your turn\. Tap three times or more, then stop/) && await keysDown() !== 0 && !await t.seen("#easy-away"), await t.text("easy-groove-state"));
+  await tapOn();
+  check("three taps on the one button, and a rest: whoever has the tune plays it, and it says for how long", await t.says("easy-groove-state", /^\S.* is playing your rhythm\. \d bars? left/, 9000), await t.text("easy-groove-state"));
+  await tapOn(key(6), 1);
+  check("a note key over the answer is a tap too: your turn again, and it is nobody's note going round", await t.says("easy-groove-state", /Your turn/, 3000) && await t.text("easy-yours") === mine, [await t.text("easy-groove-state"), await t.text("easy-yours")]);
+  await tapOn();
+  await t.says("easy-groove-state", /is playing your rhythm/, 9000);
+  await t.press("#easy-play");
+  check("paused while it answers: nothing of it is left, and it says a tap wakes them", await t.says("easy-groove-state", /napping\. A tap wakes them/, 3000), await t.text("easy-groove-state"));
+  await t.press("#easy-play");
+  check("Play: your turn, and the old rhythm is not answered", await t.says("easy-groove-state", /Your turn/, 3000) && (await pause(5000), /Your turn/.test(await t.text("easy-groove-state"))), await t.text("easy-groove-state"));
+  await t.press("#easy-groove-leave");
+  check("Leave: nothing is held, it says it is off, and the keys are notes again", await t.says("easy-groove-state", /It's off, and the keys are notes/, 3000) && await keysDown() === 0 && await t.down("#easy-faces button:nth-child(4)", false)
+    && await t.run(`document.querySelector(${JSON.stringify(key(6))}).getAttribute("aria-disabled") !== "true" && document.getElementById("easy-tap").getAttribute("aria-disabled") === "true"`), [await t.text("easy-groove-state"), await keysDown()]);
+  await tapOn(key(6), 1);
+  check("and a note key now is a note of yours, going round", await t.until(`/of yours/.test(document.getElementById("easy-yours").textContent)`, 3000), await t.text("easy-yours"));
+  await t.press("#easy-faces button:nth-child(4)");
+  await t.says("easy-groove-state", /Your turn/, 5000);
+  await tapOn();
+  await t.says("easy-groove-state", /is playing your rhythm/, 9000);
+  await t.press("#view-panel"); await pause(500); await t.press("#view-easy");
+  check("a change of view while it answers lets go of the face: it is off when the view is back, and no answer goes on", await t.live() && await t.says("easy-groove-state", /It's off/, 3000) && await keysDown() === 0, [await t.text("easy-groove-state"), await keysDown()]);
+  await t.press("#easy-faces button:nth-child(4)");
+  await t.says("easy-groove-state", /Your turn/, 5000);
+  await t.press("#easy-faces button:nth-child(1)");
+  check("another face is leaving too: the four to hold are back, and nothing is held", await t.down("#easy-faces button:nth-child(1)", true, 5000) && await t.seen("#easy-bend") && !await t.seen("#easy-groove") && await keysDown() === 0, await keysDown());
 
   // ---- a page of the panel's, opened on the panel: the view says its sliders and keys mean something else there
   await t.inside(`d.getElementById("controls").dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true, cancelable: true })); setTimeout(() => w.dispatchEvent(new KeyboardEvent("keyup", { code: "Escape" })), 90)`);
@@ -272,7 +305,7 @@ try {
     t = await page("?view=easy", { tab: { width, height, phone: true } });
     await t.start(); await t.live();
     await t.run(`document.getElementById("easy-perform").open = true; 0`);
-    await t.until(`document.querySelectorAll("#easy-faces button").length === 3`);
+    await t.until(`document.querySelectorAll("#easy-faces button").length === 4`);
     check(`a phone ${what}: nothing runs off the side`, await t.run(`document.documentElement.scrollWidth <= innerWidth + 1`), await t.run(`[document.documentElement.scrollWidth, innerWidth]`));
     const small = await t.run(`[...document.querySelectorAll("#easy button, #easy summary, #views button, #easy input[type=range]")].filter((e) => e.getClientRects().length).map((e) => [e.id || e.textContent.trim().slice(0, 20), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44)`);
     check(`a phone ${what}: every control is at least 44 by 44`, small.length === 0, small);

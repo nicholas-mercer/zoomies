@@ -82,7 +82,7 @@ def main():
         kept[name] = z.c.read(0)
     fm1.check("the same creation, byte for byte, in all three", len(set(kept.values())) == 1)
     extra = plain.c.hello()
-    fm1.check("the ordinary one says nothing of a trial", extra["extras"] == {"sound": "1"} and "TRIAL" not in extra["app_version"], extra)
+    fm1.check("the ordinary one says nothing of a trial", extra["extras"] == {"sound": "1", "groove": "1"} and "TRIAL" not in extra["app_version"], extra)
     for name, z in they.items():
         said = z.c.hello()
         fm1.check(f"{name} says it is one, and whose", said["app_version"] == f"TRIAL {name}" and said["extras"].get("feel") == name and said["extras"].get("commit") and said["name"] == "ZOOMIES", said)

@@ -12,7 +12,7 @@ typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /
 /* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
  * buttons (B_*); the black keys, left to right */
 enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
-       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, ASK_ODD = ASK_PAW + 4, ASK_TIMED, ASK_ROOM = ASK_TIMED + 2 + 2 * !!TRIAL_PUNCH, NASK = ASK_ROOM + 2 * !!TRIAL_PERFORM };
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, ASK_ODD = ASK_PAW + 4, ASK_TIMED, ASK_ROOM = ASK_TIMED + 2 + 2 * !!TRIAL_PUNCH, ASK_GROOVE = ASK_ROOM + 2 * !!TRIAL_PERFORM, NASK = ASK_GROOVE + !!TRIAL_GROOVE };
 static const ask_t ASK[NASK] = {
     [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
 #define KNOB(p) [ASK_KNOB + (p)]
@@ -97,6 +97,9 @@ static const ask_t ASK[NASK] = {
 #if TRIAL_PERFORM                         /* (an experiment's: docs/little-performance/README.md) */
     [ASK_ROOM] = {ZED, "WHITE 1 TO 4: ROOM", {"Tap: some of us wait, so", "the tune has room. Further", "right: more of us. Same key", "again: back, on the bar line."}},
     [ASK_ROOM + 1] = {PICKLES, "13 TO 16: FINISH", {"Tap: we play to the bar", "line, land on home, and", "stop. Tap again: never", "mind. PLAY stops at once."}},
+#endif
+#if TRIAL_GROOVE                          /* (PAWS ON's fourth face: docs/borrow-my-groove/CONTRACT.md) */
+    [ASK_GROOVE] = {PANCAKE, "ANY WHITE KEY: A TAP", {"Tap a rhythm, 3 or more,", "and rest at the bar's end.", "The tune plays it back, for", "8 bars. HOME or FX: leave."}},
 #endif
     [ASK_TIMED] = {PANCAKE, "WHITE 1 TO 4: PULSE", {"Hold: it opens on the beat", "and shuts between. Further", "right: further. Let go: back", "to the knobs. Boing!"}},
     [ASK_TIMED + 1] = {ZED, "WHITE 5 TO 8: SWELL", {"Hold: it opens until the next", "bar, and stays open. Further", "right: brighter. Let go: back", "to the knobs. On time."}},

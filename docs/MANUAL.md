@@ -94,7 +94,7 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 | 9 to 12 | **CHOP**, for BLOOM | The tune, the sparkles and the chords are cut to pieces in time. Further right is faster: eighths, gently; eighths; sixteenths; thirty-seconds. The echoes ring on through the gaps, and G's low end is never cut |
 | 13 to 16 | **SNAG**, for PUMP | What was just played is caught and goes round for as long as you hold: the last beat, half a beat, a quarter, an eighth. G plays on under it. Let go, and the band is back at once |
 
-Press FX again for THE BAND, below, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face, and one press went back.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face. YOUR GROOVE, the fourth, is new in 1.13.0-beta1.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
 
 - **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
 - **Let go early if you like.** It glides home, and nothing comes later
@@ -117,6 +117,23 @@ Press FX again for THE BAND, below, and once more to go back: NOT IN TIME, with 
 - **Nothing of either is in a box, a link or undo.** They change who plays now, not the tune
 - **Over MIDI** whoever waits is silent, and a finish lets go of every note before it sends Stop
 - **From a controller or a computer:** controller 20 is the room (0 back, 1 to 4 how deep) and controller 21 the finish (64 and up: finish; under: never mind), on any channel, over USB or the jack
+
+### Your groove
+
+**Press FX once more,** and the screen says YOUR GROOVE. Here every white key is a tap. You don't need a tune: one key is enough. New in 1.13.0-beta1.
+
+1. **Tap a rhythm,** three taps or more, on any white keys. Each sounds, as a key does
+2. **Rest.** Leave the very end of the bar free: the screen draws the bar as sixteen steps, and the last one, drawn hollow, is the one to leave. It isn't a timer. Think for as long as you like before you start
+3. **When the next bar begins, whoever has the tune plays it back:** its own notes, on your steps. The screen says who (*PANCAKE HAS IT*), shows the steps, and counts the eight bars down. Then the tune is its own again
+4. **Tap again whenever you like.** The answer stops, and it's your turn
+
+- **To leave:** HOME, FX (on round to the first face), or any other page's button. If you came by holding black key 11, let go. The screen says GROOVE OFF, and the white keys are yarn again
+- **It is only on while you can see it.** Away from this face nobody is listening for a rhythm, and no answer comes later
+- **PLAY stops at once, as always,** and nothing of a rhythm is left. If the band naps, a tap wakes them and is your first tap
+- **Nobody answers** if whoever has the tune is in bed, or waits for the room. The screen says so
+- **Nothing of it is kept.** Your taps go into no tune, no box, no link and no undo, and if you catch the tune (SEQ) while an answer plays, what is caught is the tune as it was
+- **Notes from outside count as taps here,** if you let them in (hold FX on another page)
+- **From a controller or a computer:** controller 22 above 0 asks for it on any page, and at 0 leaves. Then the white keys are taps wherever you are, and only the Play page's Big controls say so. Asked for this way it stays until 0, PLAY, or a visit to this face
 
 
 - **CHOP and SNAG move no knob.** Nothing of them is in a box, a file or a link
@@ -209,7 +226,7 @@ Keep and share is laid out by what you want to keep: **the music, to keep workin
 (Just the sound, and a sound to come back to), and **what you played** (Keep the sound). Each part says which Zoomies it works with.
 
 The Play page also has **Big controls**, a second view of the same Zoomies that's being tried out: sliders for the room's four knobs, big keys for notes of your
-own, Catch, Hold to take back, and PAWS ON with its room and finish, in plain words. Press "Big controls" above the instrument, or "The FM-1's panel" to come
+own, Catch, Hold to take back, and PAWS ON with its room, its finish and a Tap button for a rhythm of your own, in plain words. Press "Big controls" above the instrument, or "The FM-1's panel" to come
 back. Nothing restarts when you change. It plays the Zoomies on the page and never an FM-1. See [the browser instrument](browser-instrument/README.md).
 
 **Which one am I working with?** The page says so under "Working with": the Zoomies in this browser, or your FM-1 and the version it says it has. The buttons only ever read or change that one.
@@ -354,14 +371,14 @@ You don't need to memorize any of this. Hold GLO and ask.
 | Black keys 1 to 4 | Send G, Pancake, Zed or Mr. Pickles to bed, or get them up. On the MISCHIEF page, hold one and turn TANGLE or LEASH: only for that one. (So there, a tap counts when you let go) |
 | Black key 5 | Switches between a song that arranges itself and everyone playing all the time |
 | Black keys 6 to 10 | Hold for stutter, backwards, double speed, up an octave, or underwater |
-| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, THE BAND, or not in time. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
+| Black key 11 | Hold it for PAWS ON: the white keys bend the sound and throw nothing. FX meanwhile: in time with the music, THE BAND, YOUR GROOVE (where they are taps of a rhythm), or not in time. Let go of black key 11, and they're yarn again. (The drop is REC. Until 1.6.2-beta1 it was here too) |
 | PLAY | Naps or wakes everyone. Hold it to choose whether Zoomies starts asleep when you switch on |
 | REC | The drop. Mr. Pickles gets up on the next bar, and when he lands everybody starts over together |
 | SEQ | Holds everybody's pattern as it is, or lets go. Hold it to go four bars back instead, and keep holding to go further |
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to take out the notes you threw last or, if there are none, to undo; then keep holding for a clean slate. The screen says which before it happens |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX goes round three: WOBBLE, SHINE, BLOOM and PUMP; PULSE, SWELL, CHOP and SNAG, in time with the music; and THE BAND, with ROOM and FINISH. Hold FX on any other page to choose whose notes from outside count |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX goes round four: WOBBLE, SHINE, BLOOM and PUMP; PULSE, SWELL, CHOP and SNAG, in time with the music; THE BAND, with ROOM and FINISH; and YOUR GROOVE, where you tap a rhythm and the tune plays it back. Hold FX on any other page to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD, and once more for HOUSE RULES. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |

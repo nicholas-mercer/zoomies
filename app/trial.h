@@ -7,7 +7,11 @@
  *                 8: RUST CLAWS' chords keep something where left and right are added: docs/trust-and-share/MONO.md. Without it, RUST CLAWS is 1.10.0-beta1's
  *   TRIAL_PUNCH   1: PAWS ON, in time (FX), has CHOP and SNAG where BLOOM and PUMP are: app/sound/punch.h
  *   TRIAL_PERFORM 1: the room and the ending, app/music/perform.h, docs/little-performance/README.md. 1 in the ordinary build since 1.12.0-beta1, on the owner's word that it
- *                 works on his FM-1. At 0 not a line of it is there, and it is 1.11.0-beta1 to the sample (tests/perform_test.py) */
+ *                 works on his FM-1. At 0 not a line of it is there, and it is 1.11.0-beta1 to the sample (tests/perform_test.py)
+ *   TRIAL_GROOVE  1: borrow my groove, app/music/groove.h, docs/borrow-my-groove/README.md: PAWS ON has a fourth face, YOUR GROOVE, where the white keys are a rhythm and
+ *                 whoever has the tune answers it. 1 in the ordinary build since 1.13.0-beta1, on the owner's word that the experiment sounded right to him in the browser and on his FM-1.
+ *                 At 0 not a line of it is there, and it is 1.12.0-beta1 but for a note-off that is no longer late (tests/groove_test.py). Needs TRIAL_PERFORM 1
+ *                 2: the experiment's audition as well (tools/groove/audition.py): the low pattern can answer too, asked for with controller 22 at 1. Never an ordinary build's */
 #pragma once
 #ifndef TRIAL_WORLDS
 #define TRIAL_WORLDS 15
@@ -17,4 +21,7 @@
 #endif
 #ifndef TRIAL_PERFORM
 #define TRIAL_PERFORM 1
+#endif
+#ifndef TRIAL_GROOVE
+#define TRIAL_GROOVE 1
 #endif
