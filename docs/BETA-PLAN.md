@@ -51,7 +51,7 @@ One place at a time, a few days apart. Stay and answer. If nobody replies, that'
 >
 > It's free, there's no account, and it's silent until you switch it on: https://ifitfitsitsits.cc/play/
 >
-> It's firmware for the M-VAVE FM-1 as well. The fifteenth beta is out, for people who've changed firmware before: https://ifitfitsitsits.cc/install/
+> It's firmware for the M-VAVE FM-1 as well. The sixteenth beta is out, for people who've changed firmware before: https://ifitfitsitsits.cc/install/
 >
 > If you give it ten minutes, I'd love to know one thing: where did you get lost? Which browser helps too. Zed has opinions, but she won't share them.
 
