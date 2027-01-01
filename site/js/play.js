@@ -31,8 +31,10 @@ function unsee() {
   $("box").replaceChildren();
   document.querySelector('input[name="to"][value="play"]').checked = true;
 }
-function tell(text) { $("by-hand").hidden = true; $("said").textContent = text; $("wrong").textContent = ""; }
-function sorry(text) { $("by-hand").hidden = true; $("wrong").textContent = text; $("said").textContent = ""; }
+// (the line may be far from the button that was pressed, under the boxes for one: what happened is brought into view, and never further than that)
+function shown(e) { const r = e.getBoundingClientRect(); if (e.textContent && (r.top < 0 || r.bottom > innerHeight)) e.scrollIntoView({ block: "nearest" }); }
+function tell(text) { $("by-hand").hidden = true; $("said").textContent = text; $("wrong").textContent = ""; shown($("said")); }
+function sorry(text) { $("by-hand").hidden = true; $("wrong").textContent = text; $("said").textContent = ""; shown($("wrong")); }
 
 // ---------------------------------------------------------------------------------- the instrument, and one of it ---
 function putFrame() {
@@ -346,7 +348,7 @@ $("sound-stop").addEventListener("click", () => {
 });
 
 // ------------------------------------------------------------------------------------------------ just the sound ---
-// A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes as a sound note (docs/explore/CONTRACT.md):
+// A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes as a sound note (docs/contracts/sound-only.md):
 // only the 28 knobs, to the very Zoomies that was looked at, which takes it only if it is still in that place with the sound the card was drawn from. The tune is
 // not sent and not touched. A Zoomies that doesn't say it takes one (1.10.1-beta1 and before) is never sent one: it is offered the old way, by that name, with what
 // that loses, and nothing is ever sent the old way unasked.
@@ -417,7 +419,7 @@ function drawRecipe() {
       shelved.licence ? `Shared under ${shelved.licence}.` : ""].filter(Boolean).join(" ")
     : "From a file you opened. Nobody at Zoomies has checked or listened to it.";
   $("recipe-lesson").hidden = !(shelved && shelved.teaches);
-  if (shelved && shelved.teaches) {                      // an example that shows one thing (docs/explore/EXAMPLES.md): what, and how to hear it. Nothing here does anything
+  if (shelved && shelved.teaches) {                      // an example that shows one thing (docs/contracts/sound-only.md): what, and how to hear it. Nothing here does anything
     const moved = shelved.moves.join(" and "), on = shelved.example ? `the example ${shelved.example}` : `a creation in ${recipe.world.name}`;
     $("recipe-teaches").textContent = `What it shows: ${shelved.teaches}`;
     $("recipe-try").textContent = `To hear it: ${shelved.example ? `open ${shelved.example} under "Try one of ours"` : `play something in ${recipe.world.name}`}, keep that sound as your reference (below), put this sound on, and go back and forth. `
@@ -556,7 +558,7 @@ $("recipe-do").addEventListener("click", () => job("Putting the sound on…", as
 }));
 // ------------------------------------------------------------------------------------------ a sound to come back to ---
 // One reference sound, and the one that was playing when the player last went back to it. Both are 28 numbers and the place they are for: not a tune, not a
-// creation, not kept anywhere but in this page's memory, and each belongs to the one connection it was read from (docs/explore/REFERENCE.md). Going to and fro
+// creation, not kept anywhere but in this page's memory, and each belongs to the one connection it was read from (docs/contracts/sound-only.md). Going to and fro
 // sends a sound note without the flag for HOME: comparing never takes HOME's memory. What the page says about the instrument's sound is what it last READ, with
 // the time: it asks nothing by itself, so knobs turned since are shown only after "Look again" or any other button that reads.
 let ref = null;                                          // { at, sound, when }: the reference, a recipe made of what `at` was playing then
@@ -580,7 +582,7 @@ async function drawRef() {
   if (!r) { $("ref-state").textContent = at && at.soundOnly === false ? `The Zoomies ${spot()} is an older one that can't change only its sound, so there's no coming back to a reference on it. Update it first.` : ""; $("ref-changes").replaceChildren(); return; }
   const whose = r.at === here ? "in this browser" : "on your FM-1", what = `Your reference: the sound ${r.sound.name} had in ${r.sound.world.name}, kept at ${r.when} ${whose}.`;
   let list = [], state;
-  if (!mine) state = `${what} It belongs to the Zoomies ${whose} and isn't offered ${spot()}. Choose "${r.at === here ? "In this browser" : "On my FM-1"}" above to use it.`;
+  if (!mine) state = `${what} It belongs to the Zoomies ${whose} and isn't offered ${spot()}. Choose "${r.at === here ? "Zoomies on this page" : "An FM-1 over USB"}" under "Working with" to use it.`;
   else if (!seen) state = `${what} This page hasn't looked at what's playing since.`;
   else if (seen.world !== r.sound.world.id) state = `${what} When this page last looked (${seen.when}), what's playing ${spot()} was in ${seen.vibe}. A sound only goes on in the place it was made in, so go back to ${r.sound.world.name} to use it. It's still kept.`;
   else {

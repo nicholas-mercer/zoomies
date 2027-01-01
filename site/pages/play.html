@@ -11,7 +11,7 @@ script: play.js
 
 <div id="views" role="group" aria-label="Two ways to play the same Zoomies" hidden>
   <button type="button" id="view-panel" aria-pressed="true">The FM-1's panel</button>
-  <button type="button" id="view-easy" aria-pressed="false">Big controls <small>new, being tried out</small></button>
+  <button type="button" id="view-easy" aria-pressed="false">Big controls <small>for a thumb or a mouse</small></button>
 </div>
 <div class="bench" id="bench">
 <div id="instrument">
@@ -95,7 +95,7 @@ script: play.js
             <span id="easy-room-keys"></span>
             <button type="button" id="easy-room-back">Everybody back</button>
           </fieldset>
-          <p class="term">Tap one: some of the band wait, and the tune has room. Further right, more of them wait. It stays while you play the rest of this page, until you
+          <p class="term">Tap one: some of the band wait, and the tune has room. A higher number, and more of them wait. It stays while you play the rest of this page, until you
           say back, and then everybody is there again on the next bar line.</p>
           <fieldset id="easy-ends"><legend>Finish</legend>
             <button type="button" id="easy-finish" aria-pressed="false">Finish on the next bar line</button>
@@ -189,7 +189,7 @@ play, but save what you like to your computer before you close the page.</p>
 
   <section id="keep-music" class="outcome" aria-labelledby="keep-music-name">
     <h3 id="keep-music-name">Keep working on this music</h3>
-    <p class="target">A <strong>creation</strong> is all of it: the tune, the sound, the tempo, what the pets have learned. Open one again and you carry on where you were.
+    <p class="target">A <strong>creation</strong> is all of it: the tune, the sound, the tempo, a tune they learned from you. Open one again and you carry on where you were.
     These work with the Zoomies <span class="whose">in this browser</span>.</p>
   <div class="two">
     <div>{{sit:PANCAKE_BOX}}<div>
@@ -207,7 +207,7 @@ play, but save what you like to your computer before you close the page.</p>
   </div>
 
   <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>
-    <p>See what's in each one, save them one at a time, or take the lot.</p>
+    <p>See what's in each one, save them to your computer one at a time, or take the lot. To pack what's playing into a box, press <kbd>SAVE</kbd> on the FM-1's panel, then an empty white key.</p>
     <p class="buttons"><button type="button" id="look">Look in the boxes</button>
     <button type="button" id="all">Save every box</button></p>
     <ol id="list"></ol>
@@ -219,11 +219,11 @@ play, but save what you like to your computer before you close the page.</p>
     <p class="target">Only how it sounds, to put on other music, or to come back to while you try things. These work with the Zoomies <span class="whose">in this browser</span>.</p>
   <div id="recipe" role="group" tabindex="-1" aria-labelledby="recipe-name">
     <h4 id="recipe-name">Just the sound</h4>
-    <p>A creation is everything: the notes, the tempo, what the pets have learned. A sound is only its 28 sound knobs, how loud each pet is included, as a small file.
+    <p>A creation is everything: the notes, the tempo, a tune they learned from you. A sound is only its 28 sound knobs, how loud each pet is included, as a small file.
     Put one on another creation <strong>in the same place</strong> and the tune stays as it is. The four MISCHIEF knobs are music, so they stay too.</p>
     <p class="buttons"><button type="button" id="recipe-save">Save this sound</button>
     <label class="file"><input type="file" id="recipe-file" accept=".zoomies-sound,.json,application/json"><span>Open a sound</span></label></p>
-    <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since. Choosing one only shows it.
+    <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since: the ones marked "shows one thing" move a knob or two so you can hear what it does. Choosing one only shows it.
     Those marked "shows one thing" move a knob or two, to show what that does: there if you're curious, and nothing you have to do.<br><span id="recipe-shelf"></span></p>
     <div id="recipe-card" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-card-name" aria-describedby="recipe-from recipe-onto recipe-warn">
       <h5 id="recipe-card-name"></h5>

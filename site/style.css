@@ -328,6 +328,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 #views { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .9rem; }
 #views button[aria-pressed="true"] { background: var(--white); color: var(--ground); --line: var(--white); }
 #views small { font: 600 .8rem/1 "Barlow", sans-serif; margin-left: .4rem; }
+#elsewhere:not([hidden]) ~ #easy { display: none; }     /* another tab has the instrument: nothing here can switch it on */
 #bench[data-view="easy"] { grid-template-columns: minmax(0, 62rem); }
 #bench[data-view="easy"] #frame, #bench[data-view="easy"] .pokes { display: none; }
 #easy { --gap: 1.25rem; }

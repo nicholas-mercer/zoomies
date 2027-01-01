@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Play page's other view of the one Zoomies in its frame: big controls, in plain words, for a thumb, a mouse or a keyboard (docs/browser-instrument/README.md).
+// The Play page's other view of the one Zoomies in its frame: big controls, in plain words, for a thumb, a mouse or a keyboard (docs/contracts/browser.md).
 // It is a way of pressing the instrument's own keys, buttons and knobs (site/js/bridge.js), and of saying what the instrument says of itself. Nothing on it is
 // remembered here: every label, number and pressed state is drawn from bridge.now, so what the panel, a controller or a clock did meanwhile is what it shows.
 // It plays the Zoomies on this page only. An FM-1 is the business of "Keep and share", further down, and of nothing here.
@@ -140,11 +140,16 @@ export function views(bridge) {
   }
 
   // ------------------------------------------------------------------------------------------------ saying how it is ---
+  const goes = (t) => String(t).replace(/^back to\b/, "goes back to");        // (the screen says "back to before …"; a sentence needs its verb)
   function render() {
     if (view !== "easy") return;
     const s = now(), a = about(), ready = bridge.ready, sound = bridge.audio === "running";
+    // (the page was hidden and shown again: the instrument answers within a moment, and swapping the view meanwhile would lose the player's place and focus)
+    if (!ready && bridge.phase === "on" && sound && !$("easy-live").hidden) return;
+    const woke = ready && $("easy-live").hidden && [document.body, $("easy-on")].includes(document.activeElement);
     hid($("easy-off"), ready);
     hid($("easy-live"), !ready);
+    if (woke) $("easy-play").focus({ preventScroll: true });      // (Switch on has just hidden itself: the keyboard goes on from Play, not from the top of the page)
     if (!ready) {
       const p = bridge.phase, on = $("easy-on");
       txt($("easy-why"), p === "starting" ? "Starting. This takes a moment the first time."
@@ -164,7 +169,7 @@ export function views(bridge) {
     const stopped = !sound, ending = s.end > 0;
     $("easy-state").className = stopped ? "is-stopped" : s.on ? "is-on" : "is-off";
     txt($("easy-state-text"), stopped ? "The browser has paused the sound. Nothing is playing."
-      : [s.on ? `Playing in ${s.vibe}` : `Napping in ${s.vibe}. Nobody plays until you press Play`, s.on && s.caught ? ", caught" : "",
+      : [s.on ? `Playing in ${s.vibe}` : `Napping in ${s.vibe}. Nobody plays until you press Play or a note`, s.on && s.caught ? ", caught" : "",
         s.on && s.space === 1 ? `. Room ${s.depth} is on` : s.on && s.space === 2 ? ". Everybody is coming back" : "",
         s.on && s.end === 1 ? ". Finishing on the bar line" : s.on && s.end === 2 ? ". The last notes" : "", s.led ? ". Following a clock from outside" : "",
         bridge.muted ? ". Muted on this page" : "", "."].join(""));
@@ -216,7 +221,7 @@ export function views(bridge) {
       attr(b, "aria-pressed", String(!!(s.keys & bit) && NOTES.has(s.white)));
       b.classList.toggle("lit", !!(s.lit & bit) && NOTES.has(s.white));
     });
-    txt($("easy-yours"), [s.kept ? `${many(s.kept, "note of yours is", "notes of yours are")} in the caught tune, and ${s.kept === 1 ? "stays" : "stay"}.` : "",
+    txt($("easy-yours"), [s.kept ? `${many(s.kept, "note of yours is", "notes of yours are")} in the ${s.caught ? "caught tune" : "tune"}, and ${s.kept === 1 ? "stays" : "stay"}.` : "",
       s.air ? `${many(s.air, "note of yours is", "notes of yours are")} going round, fading a little each time.` : ""].filter(Boolean).join(" "));
 
     // holding it still, and taking something back
@@ -230,8 +235,8 @@ export function views(bridge) {
     $("easy-undo-bar").firstElementChild.style.width = `${holding ? h.pct : 0}%`;
     $("easy-undo-bar").classList.toggle("slate", h.what === "slate");
     txt($("easy-undo-how"), h.what === "slate" ? "Let go now to stop here. Keep holding, and everything starts afresh: a clean slate. That can be taken back too."
-      : h.what === "home" ? (h.pct ? `${calmly(h.big)}: it ${h.small}. Let go now and nothing changes.` : "Keep holding.")
-      : s.step ? `Held now, it ${s.undo}.` : "There's nothing to take back right now. Held on past that, everything starts afresh (a clean slate), and that can be taken back too.");
+      : h.what === "home" ? (h.pct ? `${calmly(h.big)}: it ${goes(h.small)}. Let go now and nothing changes.` : "Keep holding.")
+      : s.step ? `Held now, it ${goes(s.undo)}.` : "There's nothing to take back right now. Held on past that, everything starts afresh (a clean slate), and that can be taken back too.");
 
     stage.render(s, a);
   }
