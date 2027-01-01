@@ -1,6 +1,6 @@
 # Borrow my groove
 
-**A candidate for the next beta, in no release yet.** It began as an experiment, and this page is the experiment's record. Since then: `app/trial.h` has
+**In the ordinary build from 1.13.0-beta1 on,** on its owner's word that he tested the candidate (without details). It began as an experiment, and this page is the experiment's record. Since then: `app/trial.h` has
 `TRIAL_GROOVE 1`, PAWS ON has a fourth face, YOUR GROOVE, and the tune answers. What the candidate is, how to try it in five minutes, and the order it would go out
 in: [CANDIDATE.md](CANDIDATE.md). At 0 not a line of it is compiled, and `tests/groove_test.py` holds that build against 1.12.0-beta1: every sample, and every MIDI
 message but one note-off that is no longer late.

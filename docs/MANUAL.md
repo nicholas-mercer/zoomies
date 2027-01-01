@@ -94,7 +94,7 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 | 9 to 12 | **CHOP**, for BLOOM | The tune, the sparkles and the chords are cut to pieces in time. Further right is faster: eighths, gently; eighths; sixteenths; thirty-seconds. The echoes ring on through the gaps, and G's low end is never cut |
 | 13 to 16 | **SNAG**, for PUMP | What was just played is caught and goes round for as long as you hold: the last beat, half a beat, a quarter, an eighth. G plays on under it. Let go, and the band is back at once |
 
-Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face. YOUR GROOVE, the fourth, is in no release yet: it comes with the next beta.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once more to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both. Until 1.12.0-beta1 there was no third face. YOUR GROOVE, the fourth, is new in 1.13.0-beta1.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
 
 - **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
 - **Let go early if you like.** It glides home, and nothing comes later
@@ -120,7 +120,7 @@ Press FX again for THE BAND, below, again for YOUR GROOVE, below that, and once 
 
 ### Your groove
 
-**Press FX once more,** and the screen says YOUR GROOVE. Here every white key is a tap. You don't need a tune: one key is enough. In no release yet; it comes with the next beta.
+**Press FX once more,** and the screen says YOUR GROOVE. Here every white key is a tap. You don't need a tune: one key is enough. New in 1.13.0-beta1.
 
 1. **Tap a rhythm,** three taps or more, on any white keys. Each sounds, as a key does
 2. **Rest.** Leave the very end of the bar free: the screen draws the bar as sixteen steps, and the last one, drawn hollow, is the one to leave. It isn't a timer. Think for as long as you like before you start

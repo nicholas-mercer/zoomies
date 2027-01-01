@@ -1,6 +1,6 @@
 # Borrow my groove: what it does, and what it never does
 
-A candidate for the next beta, in no release yet: `app/trial.h` has `TRIAL_GROOVE 1`, which is PAWS ON's fourth face, YOUR GROOVE, where whoever has the tune
+In the ordinary build from 1.13.0-beta1 on: `app/trial.h` has `TRIAL_GROOVE 1`, which is PAWS ON's fourth face, YOUR GROOVE, where whoever has the tune
 answers. The second way below, where the low pattern answers, is only in the experiment's audition build (`TRIAL_GROOVE 2`, `tools/groove/audition.py`). The code is
 `app/music/groove.h`, and the face is in `app/app.c` and `app/ui/room.h`. Every line below that says "always" or "never" is asked by `tests/groove_test.c` against the
 real `play.h` and `sound.c`, or for the face by `app/tests/groove.txt` in the simulator, unless it says otherwise.

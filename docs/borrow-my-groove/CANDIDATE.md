@@ -1,5 +1,9 @@
 # The candidate: YOUR GROOVE, and the note that hung over MIDI
 
+**Since this page was written** (1 January 2027): the owner answered "Tested: release it". That is all he said: which of the five steps below he went through, and
+how each went, is not recorded. On that word both pull requests were merged and the order below was begun, as 1.13.0-beta1. The rest of the page is as it stood
+when the candidate was handed over.
+
 **Not a release.** Two draft pull requests, nothing merged, nothing tagged, nothing on an FM-1 from here. This page is what the candidate is, what was checked of
 it, the five minutes it needs from its owner, and the order it would go out in once he says so.
 
