@@ -3,6 +3,7 @@
 // It is a way of pressing the instrument's own keys, buttons and knobs (site/js/bridge.js), and of saying what the instrument says of itself. Nothing on it is
 // remembered here: every label, number and pressed state is drawn from bridge.now, so what the panel, a controller or a clock did meanwhile is what it shows.
 // It plays the Zoomies on this page only. An FM-1 is the business of "Keep and share", further down, and of nothing here.
+import { perform } from "./easy-perform.js";
 
 const $ = (id) => document.getElementById(id);
 // the keys of a keyboard that the panel itself takes for the sixteen white keys (site/js/emu-port.js says so on the page)
@@ -127,7 +128,8 @@ export function views(bridge) {
   $("easy-on").addEventListener("click", () => {
     if (bridge.phase === "on") bridge.resume(); else bridge.switchOn();
   });
-  const stage = { render() {}, letGo() {}, going: false };      // (shaping a performance comes next)
+  // shaping a performance: a part of its own (easy-perform.js), with the same ways of pressing and the same eyes
+  const stage = perform(bridge, { $, el, txt, attr, hid, off, many, holdable, press, key, until, letGo, redraw: () => render() });
 
   function letGo() {                                     // of everything this view holds
     for (const id of [...holds]) bridge.release(id, 0);
