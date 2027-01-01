@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from measuring_build import commit, swap  # noqa: E402
 
-NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1), "before": (0, 0), "mono": (15, 1)}       # (finalist: what the ordinary build is since 1.10.0-beta1. before: 1.9.0-beta1's sound)
+NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1), "before": (0, 0), "mono": (15, 1)}       # (mono: what the ordinary build is. finalist: 1.10.0-beta1's sound, RUST CLAWS as it was. before: 1.9.0-beta1's)
 
 
 def prepare(name, worlds, punch, measuring=False, where="fm1"):

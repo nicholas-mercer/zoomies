@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The shelf (site/sounds/). Our own sketches are made here: each is the sound of one of our example creations with a few knobs moved, by the numbers below and by nobody's
-// ear. A sound somebody gave is a file and an entry in shelf.json written by hand (site/sounds/README.md): it is kept as it is, and checked.
+// The shelf (site/sounds/). Our own sketches are made here: each is the sound of one of our example creations with a few knobs moved, by the numbers below and not by
+// ear. `heard` is there only where a person listened afterwards and said to keep it: who, and to what. A third sketch, DUST BUNNY, was listened to and taken off
+// (it is tests/fixtures/dust-bunny.zoomies-sound now, for the tests that open a file). A sound somebody gave is a file and an entry in shelf.json written by hand (site/sounds/README.md): it is kept as it is, and checked.
 //   ./build.sh --web && python3 site/build.py && node site/make_sounds.mjs            writes our sketches and shelf.json, with anybody else's entries after ours
 //   node site/make_sounds.mjs --check                                                 the sketches are what this makes; every entry is whole and honest; and the clips
 //                                                                                     of site/sounds/previews/ are still of these sounds. Renders nothing
@@ -15,12 +16,12 @@ if (process.argv.includes("--marks")) {
   console.log(JSON.stringify(await marks()));
   process.exit(0);
 }
-const BY = "the Zoomies project", SAYS = "A sketch made by numbers. Nobody has listened to it yet.";
+const BY = "the Zoomies project", SAYS = "A sketch made by numbers. Nobody has listened to it yet.", KEPT = "A sketch made by numbers. Listened to afterwards, and kept.";
+const OWNER = "The owner of Zoomies, to the two clips on this card, 31 December 2026. Kept";
 // intent: what the moved knobs are for, in the knobs' own terms. It is what was aimed at, not what anybody heard
 const SKETCH = [
-  { file: "soft-rain", name: "SOFT RAIN", from: "calm", move: { BRIGHT: -8, SOFT: 15, TAIL: 12, ROOMY: 10, ECHO: 6 }, intent: "Darker and slower to arrive, longer to leave, with more room and echo" },
-  { file: "warm-wood", name: "WARM WOOD", from: "warm", move: { METAL: -15, SHAPE: -10, SNAP: 12, GRIT: 6 }, intent: "Less bell and more knock: a rounder note with a harder front and a little dirt" },
-  { file: "dust-bunny", name: "DUST BUNNY", from: "playful", move: { GROWL: 10, AIR: 12, LENGTH: -10, ECHO: -8 }, intent: "Shorter, breathier notes with more growl, and less echo behind them" },
+  { file: "soft-rain", name: "SOFT RAIN", from: "calm", move: { BRIGHT: -8, SOFT: 15, TAIL: 12, ROOMY: 10, ECHO: 6 }, intent: "Darker and slower to arrive, longer to leave, with more room and echo", heard: OWNER },
+  { file: "warm-wood", name: "WARM WOOD", from: "warm", move: { METAL: -15, SHAPE: -10, SNAP: 12, GRIT: 6 }, intent: "Less bell and more knock: a rounder note with a harder front and a little dirt", heard: OWNER },
 ];
 const names = await knobNames(), ours = [], checking = process.argv.includes("--check"), wrong = [];
 for (const s of SKETCH) {
@@ -30,12 +31,12 @@ for (const s of SKETCH) {
     if (i < 0) throw new Error(`no knob called ${k}`);
     r.knobs[i] = Math.max(0, Math.min(100, r.knobs[i] + by));
   }
-  r.by = BY, r.notes = SAYS;
+  r.by = BY, r.notes = s.heard ? KEPT : SAYS;
   const text = toText(r), f = `${out}/${s.file}.zoomies-sound`;
   if (!(await readSound(text)).ok) throw new Error(`${s.file} doesn't read back`);
   if (checking) { if (readFileSync(f, "utf8") !== text) wrong.push(`${s.file}.zoomies-sound is not what this makes`); } else writeFileSync(f, text);
-  ours.push({ file: `${s.file}.zoomies-sound`, name: r.name, world: r.world.name, by: BY, licence: "CC0-1.0", listened: false, intent: s.intent,
-    source: `Made for this shelf by site/make_sounds.mjs: the sound of the example ${s.from}.zoomies with ${Object.keys(s.move).length} knobs moved by numbers`, notes: SAYS });
+  ours.push({ file: `${s.file}.zoomies-sound`, name: r.name, world: r.world.name, by: BY, licence: "CC0-1.0", listened: !!s.heard, ...(s.heard ? { heard: s.heard } : {}), intent: s.intent,
+    source: `Made for this shelf by site/make_sounds.mjs: the sound of the example ${s.from}.zoomies with ${Object.keys(s.move).length} knobs moved by numbers`, notes: s.heard ? KEPT : SAYS });
 }
 // anybody else's: as they are in shelf.json, after ours
 const was = existsSync(`${out}/shelf.json`) ? JSON.parse(readFileSync(`${out}/shelf.json`, "utf8")) : [];

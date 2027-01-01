@@ -15,7 +15,8 @@ For a sound off the shelf, from `site/sounds/shelf.json`:
 
 For a file you opened yourself: "From a file you opened. Nobody at Zoomies has checked or listened to it."
 
-All three sketches on the shelf are still numbers nobody has heard, and the page still says so.
+When this was written all three sketches were numbers nobody had heard. On 31 December 2026 the owner listened to their clips: SOFT RAIN and WARM WOOD are kept and
+say "Listened to: The owner of Zoomies, to the two clips on this card"; DUST BUNNY was taken off the shelf (its file is a test's now, `tests/fixtures/`).
 
 ## The two clips
 

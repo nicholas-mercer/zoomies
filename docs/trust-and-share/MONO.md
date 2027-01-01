@@ -2,7 +2,16 @@
 
 The last sprint found, by reading the numbers, that RUST CLAWS' and TOY BOX's chords would vanish on one loudspeaker
 ([WORLDS.md](../character-and-performance/WORLDS.md), "Found on the way"). This is that finding rendered, measured and made listenable, with one experiment beside it.
-Nothing in the ordinary instrument changed.
+
+> **What the owner found and chose, 31 December 2026**, after listening to the page below and to his FM-1:
+>
+> - **An FM-1's own speaker has RUST CLAWS' chords.** Heard on his, running 1.10.0-beta1, PICKLES up and the others down. So that speaker does not add left
+>   and right, and nothing was wrong there. Heard, not measured, on one FM-1.
+> - **The experiment is RUST CLAWS' sound now** (`TRIAL_WORLDS` 15 in `app/trial.h`), for the places that do add the two: a browser or a phone on one
+>   speaker, a recording played on one. He took it as it is, and the chords in the echo and the room are fine by him.
+> - **It is in no release yet.** 1.10.0-beta1, the installer's, still has RUST CLAWS as it was. TOY BOX is as it was and stays so.
+>
+> The rest of this page is as it was written before he listened: "as it is" means 1.10.0-beta1's, and "the experiment" is what he chose.
 
 ```bash
 python3 tools/mono/check.py && open app/build/mono/index.html
@@ -59,7 +68,7 @@ This is the part that can't all be proved from here.
 | A saved WAV ("Keep the sound"), sent to somebody | Stereo in the file; whatever plays it decides | As above |
 | FM-1, USB audio into a computer | Two channels, 16 bits; nothing in the firmware's way out adds them (`app/app.c`, `base/bsp/chip/usb.c`) | Read in the code, not traced packet by packet |
 | FM-1, headphones | The firmware gives a separate chip left and right (`base/bsp/boards/fm1/fm1_audio.h`). Two channels as far as the code goes; the jack's wiring is not in it | Read in the code as far as that chip |
-| **FM-1, its own loudspeaker** | **Not known.** Nothing on the firmware's way out adds left and right. How the board joins them for its one speaker is wiring: it could add them, play one side, or something else | **Nobody has measured it.** If it plays one side only, RUST CLAWS loses nothing there |
+| **FM-1, its own loudspeaker** | **Since heard: it has the chords, so it doesn't add them (above).** Before that: not known. Nothing on the firmware's way out adds left and right. How the board joins them for its one speaker is wiring: it could add them, play one side, or something else | **Nobody has measured it.** If it plays one side only, RUST CLAWS loses nothing there |
 
 Zoomies has no Bluetooth audio (`ble = false` in `app/fm1.toml`), so that is not a way out.
 
@@ -69,7 +78,7 @@ chords are there, the speaker doesn't add. The listening page does the same for 
 
 ## The experiment: half of it, for RUST CLAWS only
 
-One number, in one place, in no ordinary build: `chord.cross` −1.0 → −0.5 (`app/trial/worlds.h`, `TRIAL_WORLDS` bit 8). That is what BLACK FUR has always had, so it is
+One number, in one place (in no ordinary build when this was written; the ordinary one since he chose it): `chord.cross` −1.0 → −0.5 (`app/trial/worlds.h`, `TRIAL_WORLDS` bit 8). That is what BLACK FUR has always had, so it is
 a sound the instrument already makes, and no new code. The chords are then 10 dB down where left and right are added (a tenth of their power, about a third as strong).
 
 | RUST CLAWS | as it is | the experiment |
@@ -102,7 +111,7 @@ sound recipe made in RUST CLAWS before would say the place has been changed sinc
 | What | Command | What it says it is |
 |---|---|---|
 | In the simulator or a browser | `python3 tools/trial/build.py mono --host`, or `--web` | TRIAL mono |
-| On an FM-1 | `python3 tools/trial/build.py mono`, or the `zoomies-fm1-EXPERIMENT-mono` file of this pull request's "Test and build" run | TRIAL mono, with its commit; size and SHA-256 in `PACKAGES.json` beside it |
+| On an FM-1 | `python3 tools/trial/build.py mono` (the same instrument as `./build.sh` since he chose it, under a trial's name) | TRIAL mono, with its commit; size and SHA-256 in `PACKAGES.json` beside it |
 
 It is the ordinary 1.10 instrument with that one number changed. It is not a release, and no installer offers it.
 
@@ -117,4 +126,4 @@ It is the ordinary 1.10 instrument with that one number changed. It is not a rel
 **No build fails for being wide.** There is no threshold on how alike left and right must be: only "gone" (40 dB or more) is a verdict, and only where it is news.
 Everything else is a number on the listening page.
 
-Not tested, and not knowable from here: an FM-1's own speaker; any phone; what the experiment sounds like.
+Not tested: any phone, and the new RUST CLAWS on an FM-1. The owner has heard the speaker and the experiment (top of this page).

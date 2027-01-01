@@ -2,7 +2,7 @@
  "what": "Clips for the shelf's sounds, made by tools/recipes/previews.py. Nobody has judged them: they are the numbers, played",
  "phrase": "sixteen beats in A minor at 100, all four pets: tools/trial/common.py phrase()",
  "engine": 3,
- "build": "TRIAL_WORLDS 7, TRIAL_PUNCH 1",
+ "build": "TRIAL_WORLDS 15, TRIAL_PUNCH 1",
  "clips": {
   "soft-rain.zoomies-sound": {
    "world": 6,
@@ -26,18 +26,6 @@
    "wav sha256": {
     "before": "fd760bcce61f7b01e6ef0b159b62cc9b07a2fb24f3ccf418ad6edc2311d43a01",
     "after": "3c5f6898d1c56ded2ec6def125f762c303c88f5e24786aabb188c3b88ca64806"
-   }
-  },
-  "dust-bunny.zoomies-sound": {
-   "world": 8,
-   "mark": "cd4b0e2b",
-   "knobs": [50,50,50,50,10,26,24,0,14,36,24,34,16,44,58,22,12,26,34,34,22,70,54,0,84,68,82,58],
-   "before": "dust-bunny.before.m4a",
-   "after": "dust-bunny.after.m4a",
-   "seconds": 11,
-   "wav sha256": {
-    "before": "e11557224f18531243de05d8958b797ad9447fe5d0681746775064b0b85fbf73",
-    "after": "07154b201132137be822708d6d3ccfba6ec47801a91ba3381b58a2dcb52f14ee"
    }
   }
  }

@@ -104,7 +104,7 @@ def main():
                               cwd=ROOT, check=True) for w in (0, 7))]:
             t.result()
     h = (ROOT / "app/trial.h").read_text()
-    check("in app/ both are what was chosen: the three places' new sounds, and CHOP and SNAG", re.findall(r"^#define (TRIAL_\w+) (\d)$", h, re.M) == [("TRIAL_WORLDS", "7"), ("TRIAL_PUNCH", "1")])
+    check("in app/ both are what was chosen: the four places' new sounds, and CHOP and SNAG", re.findall(r"^#define (TRIAL_\w+) (\d+)$", h, re.M) == [("TRIAL_WORLDS", "15"), ("TRIAL_PUNCH", "1")])
     with cf.ThreadPoolExecutor(max((os.cpu_count() or 4) * 3 // 4, 2)) as ex:
         same = ex.submit(steady)
         whole = ex.submit(finalist)

@@ -99,7 +99,7 @@ The recipes are website code: revert their commit.
 |---|---|
 | 1. What is what, and what it costs | Done: [CONTRACT.md](CONTRACT.md) |
 | 2. Places with a character of their own | Three new sounds, measured, released in 1.10.0-beta1 unheard. RAINY WINDOW untouched. TOY BOX only tested |
-| 3. A sound of your own | Built and tested in a real browser, same place only. A shelf of three sketches nobody has listened to |
+| 3. A sound of your own | Built and tested in a real browser, same place only. A shelf of three sketches nobody has listened to (since: two, listened to and kept, [here](../trust-and-share/RECIPES.md)) |
 | 4. Expressive performance | Two gestures, tested, released in 1.10.0-beta1 unheard. A third was considered and not built. SEL as a modifier: evaluated, not built |
 | 5. Hand-over | This folder, one listening page, one pull request, and 1.10.0-beta1 |
 

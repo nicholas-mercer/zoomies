@@ -2,8 +2,8 @@
 
 Sound recipes the Play page offers under "Just the sound". What a recipe is: [docs/character-and-performance/RECIPES.md](../../docs/character-and-performance/RECIPES.md).
 
-The three here are sketches made from numbers by `site/make_sounds.mjs`. **Nobody has listened to them.** They are marked `"listened": false` and the page says so.
-They are not recommendations. What the card shows and how the clips in `previews/` are made: [docs/trust-and-share/RECIPES.md](../../docs/trust-and-share/RECIPES.md).
+The two here are sketches made from numbers by `site/make_sounds.mjs`. The owner listened to their clips afterwards and kept them, so they are marked
+`"listened": true` with who and to what; a third was listened to and taken off. Kept is not the same as recommended, and the page doesn't say it is. What the card shows and how the clips in `previews/` are made: [docs/trust-and-share/RECIPES.md](../../docs/trust-and-share/RECIPES.md).
 
 ## Adding one
 

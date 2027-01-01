@@ -1,10 +1,11 @@
 # A sound you can trust and share
 
-One sprint, three things, while the owner listens to 1.10.0-beta1 on an FM-1. **No new sound went into the instrument.** The ordinary build is `main`'s
-(4a3a87f, 1.10.0-beta1), sample for sample and MIDI message for MIDI message: 49 minutes of the whole simulator, twice (`python3 tools/lab/steady.py 4a3a87f now`).
+One sprint, three things, while the owner listened to 1.10.0-beta1 on an FM-1. Up to bb3138f no new sound went into the instrument: the ordinary build was `main`'s
+(4a3a87f, 1.10.0-beta1), sample for sample and MIDI message for MIDI message (`python3 tools/lab/steady.py 4a3a87f now`, 49 minutes, twice). **Then he listened and
+chose, and one sound changed: RUST CLAWS' chords** ([below](#what-the-owner-decided)). With `TRIAL_WORLDS` back at 7 it is still 1.10.0-beta1's to the sample.
 
 1. **What one loudspeaker loses.** RUST CLAWS' and TOY BOX's chords are gone wherever left and right are added, exactly. Rendered, measured, made listenable, with
-   one experiment for RUST CLAWS that is in no ordinary build. [MONO.md](MONO.md)
+   one experiment for RUST CLAWS, which the owner then chose as its sound. [MONO.md](MONO.md)
 2. **Hearing a shelf sound before putting it on.** The card says what a sound is meant to be and whether anybody listened, and offers two clips. Website only.
    [RECIPES.md](RECIPES.md)
 3. **The recorder's test that failed one run in six.** It was a small real fault: a busy page put a few milliseconds of silence at the front of the file. Fixed in the
@@ -16,41 +17,42 @@ One sprint, three things, while the owner listens to 1.10.0-beta1 on an FM-1. **
 sh tools/audition.sh
 ```
 
-About a minute; needs `numpy` and `scipy`. It opens one page with two links: the loudspeaker page, and the shelf's six clips. It writes nothing in the repository.
+About a minute; needs `numpy` and `scipy`. It opens one page with two links: the loudspeaker page, and the shelf's clips. It writes nothing in the repository.
 
 The site's changes are on the pull request's preview: the Play page, "Keep and share", "Just the sound".
 
-## Five minutes for the owner
+## What the owner decided
 
-1. **One minute, the FM-1's own speaker.** A fresh RUST CLAWS (SWIRL at nothing, DREAMY in the middle). PICKLES all the way up, the other three pets down, headphones
-   out. **Are the chords there?** Yes: the speaker doesn't add left and right, and nothing is wrong on the FM-1. No: it does, and RUST CLAWS has had no harmony there.
-   This is the one thing nobody could find out without the device.
-2. **Two minutes, `sh tools/audition.sh`, the first link.** RUST CLAWS as it is against the experiment, "both sides" on headphones: is the experiment still RUST
-   CLAWS? Then "added" for each: are the chords back enough to matter? It also gives the chords a room for the first time; with ROOMY up, is that right or wrong?
-3. **One minute, the preview's Play page.** Just the sound, a sketch of ours: does the card tell you what you'd want to know? Mute Zoomies, play both clips. Is
-   eleven seconds of a phrase that isn't yours enough to choose by?
-4. **One minute, the same page.** Start keeping the sound, play, save, open the file. Nothing should be different from before.
+31 December 2026, after the audition page, the clips and his FM-1:
 
-Then say which, and nothing else is needed:
+| Asked | Answer | What was done |
+|---|---|---|
+| Does the FM-1's own speaker have RUST CLAWS' chords? | Yes | Written down: that speaker doesn't add left and right. Heard on one FM-1, not measured |
+| The RUST CLAWS experiment | Take it as it is | `TRIAL_WORLDS` 15 in `app/trial.h`: it is the ordinary build's RUST CLAWS. No other number was tried |
+| Its chords in the echo and the room | Fine | Nothing |
+| The two clips on a shelf card | Keep | Nothing |
+| The three sketches | Keep SOFT RAIN and WARM WOOD, not DUST BUNNY | The two say who listened and to what. DUST BUNNY is off the shelf |
 
-- the experiment: **take it** (a release with its own number), **another number** (`cross` from −0.8 to −0.2 are in the page's table), or **leave RUST CLAWS alone**;
-- the clips: **keep**, **longer or another phrase**, or **take them out** (the card's words stay either way);
-- any shelf sketch you listened to and would stand behind: it gets `"listened": true` and your words in `heard`.
+TOY BOX was not asked about and is as it was.
+
+**What the RUST CLAWS change means.** Something kept in RUST CLAWS sounds different from now on: the chords are 2.1 dB quieter in each ear, less wide, and in the
+echo and the room. Its notes and its bytes are the same. It is in the browser's Zoomies as soon as this is merged, because the website is published from `main`; an
+FM-1 has it only after a release, which is a number, notes and the owner's word, and is not part of this pull request. A line for those notes:
+
+> **RUST CLAWS' chords no longer vanish on one speaker.** On a phone or anything else that adds left and right they were gone; now they are there, quieter. On
+> headphones they are a little narrower and sit in the room. Something you kept in RUST CLAWS sounds different; the notes are the same.
 
 ## What is still not known
 
-- **What an FM-1's own speaker does with left and right.** Step 1 above.
-- **What the experiment sounds like, and the three sketches.** Whoever made them can't hear.
+- **The new RUST CLAWS on an FM-1.** He heard it in the browser's clips, and heard 1.10.0-beta1's on the FM-1. No FM-1 has run this build.
 - **A phone, Safari, Firefox, a screen reader.** The site's tests are Chrome, on a computer, with Chrome's phone-sized screen. That is not a phone.
-- **The experiment on an FM-1.** Its package is built by this pull request's checks (`zoomies-fm1-EXPERIMENT-mono`) and was not built or run here: this Mac has
-  no compiler for the chip.
 - **Whether CI's one failed recorder run was the fault that was fixed.** Its log wasn't kept.
 
 ## What comes next, in this order
 
-1. **The owner's listening**: 1.10's three places, CHOP and SNAG ([the listening page](../character-and-performance/README.md)), and the RUST CLAWS experiment
-   with the speaker question above. Decisions about sound wait for this.
-2. **The shelf and the recorder, used**: a sketch or two listened to and marked so, or replaced by sounds somebody made by ear; a recording made on a phone and in
+1. **The owner's listening**: the RUST CLAWS experiment and the speaker question are answered (above). Still his to say: 1.10's three places, CHOP and SNAG
+   ([the listening page](../character-and-performance/README.md)), and a release that carries the new RUST CLAWS.
+2. **The shelf and the recorder, used**: two sketches are listened to and kept; next, sounds somebody made by ear. A recording made on a phone and in
    Safari. Both are the five-minute kind.
 3. **Only then, one expressive gap, chosen by the owner.** The three candidates, none started:
    - *A control modifier* (SEL held for something): evaluated in [SEL.md](../character-and-performance/SEL.md); it needs his yes to move "hold SEL for moods".
@@ -67,4 +69,5 @@ Each commit builds for the computer, and the ordinary instrument is the same aft
 | 1 | 64de66a, ddf5d66 | The loudspeaker check, its test, the experiment behind `TRIAL_WORLDS` bit 8, and the corrections after a review of the signal path | Revert both. Nothing else needs them |
 | 2 | ffee92a | The card's words, the clips, how to add a sound | Revert alone. Website and tools only |
 | 3 | 54ae095 | The recorder's first frame, and its test | Revert alone. Website only |
-| 4 | the last | This page, the audition command, the roadmap | Revert alone |
+| 4 | bb3138f | This page, the audition command, the roadmap | Revert alone |
+| 5 | the last | The owner's choices: RUST CLAWS' chords in the ordinary build, two sketches marked listened, DUST BUNNY off the shelf | Revert alone: RUST CLAWS and the shelf are as before |

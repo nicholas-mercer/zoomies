@@ -7,7 +7,7 @@
 #define TRIAL_BIG_ROOM 1
 #define TRIAL_3AM 2
 #define TRIAL_SOFA 4
-#define TRIAL_RUST_MONO 8                /* an experiment, in no ordinary build and no release: docs/trust-and-share/MONO.md. tools/trial/build.py mono */
+#define TRIAL_RUST_MONO 8                /* chosen by the owner after listening, and in the ordinary build since: docs/trust-and-share/MONO.md. No release has it yet */
 
 static const profile_t CANDIDATE[] = {
     /* BIG ROOM: the chords are the glow. They open further when struck and close again, sit wider, and the line ends where its note ends, so the pump and the echoes have
@@ -32,7 +32,7 @@ static const profile_t CANDIDATE[] = {
             .voice = {.body = 0.85f, .twin = 0.008f, .drive = 2.5f, .talk = 1.6f, .scoop = 2.5f, .room = 0.4f, .string = 0.35f}, .pancake = {MADE_STRING, 0.2f, 0.55f, 0.0f, 0.9f}, .zed = {MADE_THROAT, 0.2f, 0.5f, 0.0f, 0.76f} FEEL(1.0f, 0.19f, 1.0f, -0.4f, 0.54f, 0.16f, 1.8f)},
         .p = {50, 50, 50, 50,   10, 26, 24, 0,   4, 36, 12, 34,   16, 54, 58, 22,   12, 26, 34, 34,   30, 70, 54, 0,   84, 68, 82, 58,   0, 22, 6, 0}},
 #if TRIAL_WORLDS & TRIAL_RUST_MONO       /* (not a byte of it in a build that doesn't ask) */
-    /* RUST CLAWS, experiment: its chords are two saws in opposite phase, left against right, so one loudspeaker that adds the two has none of them. Half of each saw's twin
+    /* RUST CLAWS: its chords are two saws in opposite phase, left against right, so one loudspeaker that adds the two has none of them. Half of each saw's twin
      * instead of all of it: still hollow and wide, and the chords are 10 dB down where left and right are added, not gone. They also reach the echo and the room, which hear
      * only what the two sides share, for the first time.  chord: cross -1.0 > -0.5 */
     {.bpm10 = 1040, .mood = MOOD_SPOOKY, .key = 0, .zoom = 54, .swing = 12,

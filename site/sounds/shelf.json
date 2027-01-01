@@ -5,10 +5,11 @@
   "world": "RAINY WINDOW",
   "by": "the Zoomies project",
   "licence": "CC0-1.0",
-  "listened": false,
+  "listened": true,
+  "heard": "The owner of Zoomies, to the two clips on this card, 31 December 2026. Kept",
   "intent": "Darker and slower to arrive, longer to leave, with more room and echo",
   "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example calm.zoomies with 5 knobs moved by numbers",
-  "notes": "A sketch made by numbers. Nobody has listened to it yet."
+  "notes": "A sketch made by numbers. Listened to afterwards, and kept."
  },
  {
   "file": "warm-wood.zoomies-sound",
@@ -16,20 +17,10 @@
   "world": "SUNBEAM",
   "by": "the Zoomies project",
   "licence": "CC0-1.0",
-  "listened": false,
+  "listened": true,
+  "heard": "The owner of Zoomies, to the two clips on this card, 31 December 2026. Kept",
   "intent": "Less bell and more knock: a rounder note with a harder front and a little dirt",
   "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example warm.zoomies with 4 knobs moved by numbers",
-  "notes": "A sketch made by numbers. Nobody has listened to it yet."
- },
- {
-  "file": "dust-bunny.zoomies-sound",
-  "name": "DUST BUNNY",
-  "world": "UNDER THE SOFA",
-  "by": "the Zoomies project",
-  "licence": "CC0-1.0",
-  "listened": false,
-  "intent": "Shorter, breathier notes with more growl, and less echo behind them",
-  "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example playful.zoomies with 4 knobs moved by numbers",
-  "notes": "A sketch made by numbers. Nobody has listened to it yet."
+  "notes": "A sketch made by numbers. Listened to afterwards, and kept."
  }
 ]

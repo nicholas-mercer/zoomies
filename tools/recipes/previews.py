@@ -80,7 +80,7 @@ def page(shelf, clips, tool=None):
         c = clips.get(s["file"])
         if not c:
             continue
-        body.append(f"<h2>{html.escape(s['name'])} <small>{html.escape(s['world'])}</small></h2><p>Meant to be: {html.escape(s.get('intent', ''))}. Nobody has listened to it.</p>")
+        body.append(f"<h2>{html.escape(s['name'])} <small>{html.escape(s['world'])}</small></h2><p>Meant to be: {html.escape(s.get('intent', ''))}. {html.escape('Listened to: ' + s['heard'] if s.get('listened') is True and s.get('heard') else 'Nobody has listened to it')}.</p>")
         for which, says in (("before", "As the place starts"), ("after", "With the sound")):
             shutil.copy(SOUNDS / "previews" / c[which], OUT / c[which])
             if tool:

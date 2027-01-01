@@ -23,13 +23,14 @@ import ears  # noqa: E402
 from common import FS, PLACE, compile_, phrase, render  # noqa: E402
 
 OUT = ROOT / "app/build/mono"
-ORDINARY, EXPERIMENT = (7, 1), (15, 1)   # app/trial.h TRIAL_WORLDS and TRIAL_PUNCH: what is out, and the same with app/trial/worlds.h's RUST CLAWS
+ORDINARY, EXPERIMENT = (7, 1), (15, 1)   # app/trial.h TRIAL_WORLDS and TRIAL_PUNCH. ORDINARY: 1.10.0-beta1, the release that is out. EXPERIMENT: RUST CLAWS as the owner chose it
+                                         # after listening to this page, which is the ordinary build now and in no release yet. The names are from before he chose
 RUST, TOY = 2, 5
 OWN = dict(seed=16001, secs=24, do="4:key:5,6:catch:1")                  # the place's own music: a key thrown at bar 4, the tune caught at bar 6
 # sound.h: P_WIDE 5, P_SWIRL 19, P_ECHO 20, P_ROOMY 22, P_PICKLES 27
 KNOBS = {"as the place starts": {}, "PICKLES all the way up": {"p27": 100}, "dry and narrow: WIDE, SWIRL, ECHO and ROOMY at nothing": {"p5": 0, "p19": 0, "p20": 0, "p22": 0},
          "wide and wet: WIDE, SWIRL and ROOMY all the way, ECHO at 70": {"p5": 100, "p19": 100, "p20": 70, "p22": 100}, "only SWIRL, a third of the way": {"p19": 30}}
-LISTEN = [(RUST, ORDINARY, "RUST CLAWS, as it is"), (RUST, EXPERIMENT, "RUST CLAWS, the experiment"), (TOY, ORDINARY, "TOY BOX (off the shelf; kept creations still play there)"),
+LISTEN = [(RUST, ORDINARY, "RUST CLAWS, as it is in 1.10.0-beta1"), (RUST, EXPERIMENT, "RUST CLAWS, as chosen (the experiment)"), (TOY, ORDINARY, "TOY BOX (off the shelf; kept creations still play there)"),
           (1, ORDINARY, "BLACK FUR"), (3, ORDINARY, "SUNBEAM, for a place that loses nothing")]
 EDGES = [44, 88, 177, 355, 710, 1420, 2840, 5680, 11360]
 
@@ -113,8 +114,8 @@ PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="wi
 td,th{padding:.2rem .6rem;border-bottom:1px solid #ddd;text-align:right}td:first-child,th:first-child{text-align:left}.note{background:#fff3d6;padding:.6rem .9rem;border-radius:8px}small{color:#555}
 @media (prefers-color-scheme:dark){body{background:#181816;color:#e6e6e0}td,th{border-color:#444}.note{background:#3a3016}small{color:#aaa}}</style>
 <h1>One loudspeaker: what is left</h1>
-<p class="note">"One speaker" here is left and right added and halved, which is what a browser does and many phones and small speakers do. <b>Nobody has measured what an FM-1's own
-loudspeaker does with left and right.</b> So every clip is here four ways: both sides as rendered, the left alone, the right alone, and the two added. Nothing is made louder:
+<p class="note">"One speaker" here is left and right added and halved, which is what a browser does and many phones and small speakers do. <b>An FM-1's own loudspeaker is not such a place: the owner heard RUST CLAWS' chords on his
+(heard, not measured).</b> So every clip is here four ways: both sides as rendered, the left alone, the right alone, and the two added. Nothing is made louder:
 a fold-down that sounds quieter is quieter. Headphones or two speakers for "both"; anything for the others.</p>
 <p>In the experiment the chords also have echo and room for the first time: those hear only what the two sides share, and until now that was nothing.</p>
 <p>What to listen for: in "added", are Mr. Pickles' chords (the held notes under everything) still there? In RUST CLAWS as it is, they are not (unless SWIRL is up, which
