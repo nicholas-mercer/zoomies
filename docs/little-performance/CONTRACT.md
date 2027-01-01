@@ -1,6 +1,6 @@
 # The room and the ending: what they do, and what they never do
 
-An experiment. It is in a build only when `app/trial.h` has `TRIAL_PERFORM 1`, which no ordinary build and no release has. The code is `app/music/perform.h`; every line
+In the ordinary build since 1.12.0-beta1: `app/trial.h` has `TRIAL_PERFORM 1`. It began as an experiment, and nobody has listened to its numbers yet. The code is `app/music/perform.h`; every line
 below that says "always" or "never" is asked by `tests/perform_test.c` against the real `play.h` and `sound.c`, unless it says otherwise.
 
 ## Where they sit

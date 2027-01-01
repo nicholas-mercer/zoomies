@@ -1,29 +1,31 @@
-# Zoomies 1.11.0-beta1
+# Zoomies 1.12.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.11.0-beta1), below this box. Published 1 January 2027.
-> What 1.10.1-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.10.1-beta1).
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.12.0-beta1), below this box. Published 1 January 2027.
+> What 1.11.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.11.0-beta1).
 
-**This is a beta.** Its owner says its test build ran fine on his FM-1, without details. That was the build of the change, not this package. Nobody has listened to the three new sounds on the website's shelf, and they say so. Its tests pass in the simulator, where what it plays is 1.10.1-beta1's to the sample. If something is worse than it was, [please say so](https://github.com/nicholas-mercer/zoomies/issues), and 1.10.1-beta1 is still there to go back to.
+**This is a beta.** Its owner says it works on his FM-1, without details. That was a test build of the change, not this package. **Nobody has listened to how each place makes room or finishes:** those are first guesses, and may change. Its tests pass in the simulator, where what it plays is 1.11.0-beta1's to the sample until you ask for either. If something is worse than it was, [please say so](https://github.com/nicholas-mercer/zoomies/issues), and 1.11.0-beta1 is still there to go back to.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
 **From 1.3.0-beta1 or older, it empties your sixteen boxes, once.** Those tunes can't be played by the way the pets make music now. How well the pets know you stays. And going back to one of those doesn't work well: it plays, but **it can't keep your place or your boxes** until you install a newer one again.
 
-## New since 1.10.1-beta1
+## New since 1.11.0-beta1
 
-**A sound goes on, and the tune plays on.** Putting a sound on from [Play](https://ifitfitsitsits.cc/play/) used to send the whole creation again: the rings on your own notes went, PAWS ON let go, and a stopped band started. Now only the 28 sound knobs change. Your notes, the rings, who is resting and your hand on PAWS ON stay as they are.
+**Room for the tune, and a finish.** Press FX four times: SPACE, PAWS ON, IN TIME, and now THE BAND. There the white keys ask the band for two things.
 
-- **HOME takes back the sound alone.** The display says `OLD SOUND`, and the tune is the same
-- **A sound that doesn't fit is refused whole.** Another place, or a knob turned since the page looked: the display says `SOUND NOT PUT ON`, the page says why, and nothing changed
-- **This needs this firmware.** With an older one the website says so and offers the old way, with what it loses. It never does that by itself
+- **ROOM, white keys 1 to 4.** Tap one: some of the band wait, and the tune has room. Further right, more of them wait. It stays, on every page, so press HOME and throw yarn into it. Tap the same key again and everybody is back on the next bar line
+- **FINISH, white keys 13 to 16.** Tap one: the band plays to the next bar line, lands on home, holds it, and stops. Tap again first: never mind. Until now the only ending was PLAY, which stops wherever it is
+- **PLAY still stops at once,** whatever else is going on. After a finish it goes on from that bar line, with the same tune
+- **The tune never waits, and a pet in bed stays in bed.** Nothing of either is in a box, a link or undo
+- **Over MIDI** a finish lets go of every note and then sends one Stop. From outside, controller 20 is the room (0 to 4) and controller 21 the finish
 
-**On the website:**
+**One thing moved:** on PAWS ON, FX now goes round three faces. From IN TIME, press FX twice to get back to NOT IN TIME.
 
-- **A sound to come back to.** Under "Just the sound": keep the sound that's playing as your reference, try others or turn knobs, and go back and forth. The band doesn't stop. It is kept only while the page is open
-- **Save this sound** shows what it read first, and takes a name, who made it and notes, all up to you. Every sound's card lists its 28 numbers
-- **Three sounds that show one thing:** CREEP IN, SLOW SWAY and BARE FLOOR each move a knob or two and say what that does. Nobody has listened to them yet, and they say so
+**A room can be forgotten.** Away from THE BAND, the only sign that one is on is the dark lights of the pets who wait. PLAY clears it, and so does REC's drop.
 
-The music, the sounds of the places, the saves and MIDI are 1.10.1-beta1's. Nothing is different until a sound is put on.
+The sounds of the places, the saves and everything else are 1.11.0-beta1's. Nothing plays differently until you ask for room or a finish.
+
+**Coming from 1.10.1-beta1 or older?** [What 1.11.0-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.11.0-beta1): a sound goes on from the website and the tune plays on.
 
 **Coming from 1.10.0-beta1 or older?** [What 1.10.1-beta1 brought](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.10.1-beta1): RUST CLAWS' chords no longer vanish on one speaker.
 

@@ -88,7 +88,7 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: base/tools/setup_toolchain.sh --only zig,fm1-reader   # each checked against base/tools/toolchain.lock
       - run: sh tests/run_site.sh
-      # an experiment's own page, never put up (docs/little-performance/README.md): the browser's Zoomies with the room and the ending in it, and a panel to ask for them.
+      # the room and the ending's own page, never put up (docs/little-performance/README.md): the browser's Zoomies, and a panel to ask for them.
       # Only when the instrument or its tools changed: a change to the website's words leaves it out
       - if: needs.changed.outputs.instrument == 'true'
         run: python3 tools/perform/audition.py --build && node tests/perform_test.mjs
@@ -136,15 +136,4 @@ jobs:
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
-          if-no-files-found: error
-      # an experiment, never a release: the ordinary build with the room and the ending in it (app/trial.h's TRIAL_PERFORM, docs/little-performance/README.md), and the same timing itself.
-      # Each says what it is when a computer asks; PACKAGES.json has what is in them, the commit and the check sums
-      - run: python3 tools/trial/build.py perform && python3 tools/trial/build.py perform --measuring
-      - run: sha256sum app/build/trial/fm1/*.fwsc && cat app/build/trial/fm1/PACKAGES.json && ls -l app/build/zoomies.fwsc app/build/trial/fm1/*.fwsc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zoomies-fm1-EXPERIMENT-little-performance
-          path: |
-            app/build/trial/fm1/*.fwsc
-            app/build/trial/fm1/PACKAGES.json
           if-no-files-found: error

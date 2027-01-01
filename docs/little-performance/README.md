@@ -1,7 +1,8 @@
 # A little performance: room, build, return and finish
 
-An experiment, on the branch `feat/little-performance`. Nothing here is in an ordinary build or a release: it is all behind `TRIAL_PERFORM` in `app/trial.h`, which is 0.
-With it at 0 the instrument is 1.11.0-beta1 to the sample and to the MIDI message, which `tests/perform_test.py` asks every time.
+**In the ordinary build since 1.12.0-beta1** (1 January 2027), on the owner's word that it works on his FM-1, before anybody had listened to it. It began as an experiment
+behind `TRIAL_PERFORM` in `app/trial.h`, which is now 1. With that at 0 the instrument is 1.11.0-beta1 to the sample and to the MIDI message, which
+`tests/perform_test.py` asks every time. What follows was written while it was an experiment; where it says "experiment", read "how it came about".
 
 - [AUDIT.md](AUDIT.md): what a player can already mean with the controls there are, and what is missing.
 - [CONTRACT.md](CONTRACT.md): what the two new things do, what they never do, every edge, and the three mappings held against each other.
