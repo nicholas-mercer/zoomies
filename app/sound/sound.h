@@ -5,6 +5,7 @@
 #pragma once
 #include <stdint.h>
 #include "feel.h"
+#include "../trial.h"
 
 /* the controls, four to a page, each 0..1. The first four are macros: they push the others around */
 enum {
@@ -106,7 +107,11 @@ void snd_slam(uint32_t note);            /* .. and a boom on the bass's note */
  * where the knobs are by then. v: 0 let go .. 1 as far as it goes. It glides there, and back */
 enum { LEAN_WOBBLE, LEAN_SHINE, LEAN_BLOOM, LEAN_PUMP, NLEANS };
 void snd_lean(uint32_t what, float v);   /* main loop */
+#if TRIAL_PUNCH                           /* (sound/punch.h: in time, BLOOM's keys are CHOP's and PUMP's are SNAG's) */
+#define SND_TIMED 15u
+#else
 #define SND_TIMED (1u << LEAN_WOBBLE | 1u << LEAN_SHINE)
+#endif
 void snd_timed(uint32_t mask);           /* main loop: which of them go with the music instead (timed.h): SND_TIMED, or 0, as it begins. Let go of them all first */
 void snd_where(uint32_t tick, float part, int playing);  /* .. and where the music is, before each snd_render: play.h */
 float snd_leaning(uint32_t what);        /* how far it is by now */

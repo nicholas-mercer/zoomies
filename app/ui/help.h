@@ -12,7 +12,7 @@ typedef struct help_s { const ask_t *a; const char *name, *note; } help_t;     /
 /* hello; knobs 1 to 4 on every page (P_*, then the band's four); the other knobs; the white keys, by where you were; the
  * buttons (B_*); the black keys, left to right */
 enum { ASK_HELLO, ASK_KNOB, ASK_SELECT = ASK_KNOB + NPAGES * 4, ASK_ALGO, ASK_PRESETS, ASK_YARN, ASK_TAP, ASK_EMPTY, ASK_FULL,
-       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, ASK_ODD = ASK_PAW + 4, ASK_TIMED, NASK = ASK_TIMED + 2 };
+       ASK_BTN, ASK_BLACK = ASK_BTN + NB, ASK_RULE = ASK_BLACK + 11, ASK_PAW = ASK_RULE + 3, ASK_ODD = ASK_PAW + 4, ASK_TIMED, NASK = ASK_TIMED + 2 + 2 * !!TRIAL_PUNCH };
 static const ask_t ASK[NASK] = {
     [ASK_HELLO] = {PANCAKE, "ASK A CAT", {"Hi! Press or turn anything", "and we'll explain it.", "Nothing will change, and", "the music carries on."}},
 #define KNOB(p) [ASK_KNOB + (p)]
@@ -96,6 +96,10 @@ static const ask_t ASK[NASK] = {
     [ASK_PAW + 3] = {PICKLES, "WHITE 13 TO 16: PUMP", {"Hold: everything ducks on", "each beat, and springs back!", "Further right: deeper. Let", "go: steady again. Phew."}},
     [ASK_TIMED] = {PANCAKE, "WHITE 1 TO 4: PULSE", {"Hold: it opens on the beat", "and shuts between. Further", "right: further. Let go: back", "to the knobs. Boing!"}},
     [ASK_TIMED + 1] = {ZED, "WHITE 5 TO 8: SWELL", {"Hold: it opens until the next", "bar, and stays open. Further", "right: brighter. Let go: back", "to the knobs. On time."}},
+#if TRIAL_PUNCH
+    [ASK_TIMED + 2] = {G, "WHITE 9 TO 12: CHOP", {"Hold: the tune is cut to", "bits, in time. Further right:", "smaller bits. I keep my low", "notes. Let go: whole again."}},
+    [ASK_TIMED + 3] = {PICKLES, "WHITE 13 TO 16: SNAG", {"Hold: the last beat is caught", "and goes round and round.", "Further right: a shorter bit.", "Let go: it gets away!"}},
+#endif
     [ASK_RULE] = {PANCAKE, "KNOB 1: NOTES IN", {"Who else may throw yarn: a", "keyboard in the MIDI JACK,", "BOTH that and USB, or NONE.", "Holding FX does the same."}},
     [ASK_RULE + 1] = {G, "KNOB 2: MOODS", {"Whether how we feel nudges", "the music a little, or is", "just for show. Holding SEL", "does the same. I feel fine."}},
     [ASK_RULE + 2] = {PICKLES, "KNOB 3: POWER ON", {"Whether we play as soon as", "you switch on, or wait for", "PLAY. Holding PLAY does the", "same. I'm always ready!"}},
