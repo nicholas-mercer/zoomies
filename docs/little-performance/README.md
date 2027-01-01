@@ -76,10 +76,10 @@ end it", and watch. What they press first, and whether they say "it's over" or "
 
 | | |
 | --- | --- |
-| RAM | 32 bytes in `music_t`, which the FM-1 has twice (the music, and the screen's look at it), and one byte for the keys held: 65 bytes. None in a save |
+| RAM | 128 bytes on the FM-1, from CI's build at 339136f: 51,264 of 98,304 against the ordinary build's 51,136. (32 of them in `music_t`, which it has twice; the rest is the screen's line of who waits and what it remembers to say.) None in a save |
 | A tick of the music | on this Mac, LASER POINTER at ZOOMIES 100: within a few nanoseconds of what it was, and inside the run-to-run noise (`perform_test cost`). That says nothing about an FM-1 |
 | Notes at once | an ending asks for at most six (the tune, G, one of Zed's, three of Mr. Pickles'), which an ordinary bar does too. The room only ever asks for fewer. The load guard and the six notes it protects are untouched |
-| Flash | in the pull request, from CI: the experiment's package against the ordinary one |
+| Flash | 5,388 bytes, from the same build: an image of 251,804 against 246,416. The package file is the same size either way, as it is padded |
 | Flash writes | none more: it keeps nothing |
 
 ## What was checked, and what was not
