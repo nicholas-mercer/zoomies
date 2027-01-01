@@ -7,7 +7,7 @@
  *   the ending  on a bar line the band plays home once, as the place has it, and holds it. Then it is stopped, as PLAY stops it
  *
  * Neither writes a step, a length, a head, a bed or a part of the song: the phrase goes on underneath exactly as it would have, but for one thing, that the song's own drop
- * never begins while either is on. So coming back is to the band as it is by then, whatever was turned, called, thrown, caught or loaded meanwhile, and there is nothing to put
+ * never begins while either is on, or in the two bars after the room. So coming back is to the band as it is by then, whatever was turned, called, thrown, caught or loaded meanwhile, and there is nothing to put
  * back. All of it is whole numbers, and every loop is as long as a table. */
 
 /* what a place does with them. Nobody has listened to these rows: they are where listening starts */

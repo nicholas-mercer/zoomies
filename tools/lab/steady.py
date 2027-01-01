@@ -119,7 +119,11 @@ def main():
     ap.add_argument("b")
     ap.add_argument("--load", action="append", help="30, 95@5-10/30 or clock. Again for another")
     ap.add_argument("--only", help="one script, by its name")
+    ap.add_argument("--out", type=Path, help="where to build and play them, if not app/build/steady: two of these at once need a place each")
     a = ap.parse_args()
+    global OUT
+    if a.out:
+        OUT = a.out.resolve()
     scripts = [s for s in sorted((ROOT / "app/tests").glob("*.txt")) if not a.only or s.stem == a.only]
     (OUT).mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(2) as pool:

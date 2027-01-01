@@ -59,7 +59,7 @@ def heard(tool, v, hands, plain=0):
 
 
 def steady():
-    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now"], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, ROOT / "tools/lab/steady.py", BEFORE, "now", "--out", OUT / "steady"], capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
 
