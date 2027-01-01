@@ -72,6 +72,15 @@ export async function differ(a, b) {
   return a.flatMap((from, i) => (from === b[i] ? [] : [{ knob: names[i], from, to: b[i] }]));
 }
 export const sameSound = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+/** a sound with the words its maker gave it: a name of its own, who made it, notes. Each is optional, made safe to show and cut to what a recipe holds, by the
+ *  rules a file that is opened goes through (words). The name is the sound's: a creation's name is made by the instrument from everything in it, and is not this */
+export const LIMITS = { name: NAME, by: BY, notes: NOTES };
+export const named = (sound, { name = "", by = "", notes = "" } = {}) => ({ ...sound, name: words(name, NAME) || "A SOUND", by: words(by, BY), notes: words(notes, NOTES) });
+/** a sound's knobs with their names, for showing: [{ knob, at }] */
+export async function knobList(sound) {
+  const names = await knobNames();
+  return sound.knobs.map((at, i) => ({ knob: names[i], at }));
+}
 export const toText = (r) => `${JSON.stringify({ ...r, knobs: "@" }, null, 1).replace('"@"', JSON.stringify(r.knobs))}\n`;
 export const soundFileName = (r) => (r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sound") + ENDS;
 

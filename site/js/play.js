@@ -6,7 +6,7 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
-import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, differ, MOST } from "./recipe.js";
+import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, differ, named, knobList, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -106,7 +106,7 @@ function show() {
   $("at").hidden = !$("at").textContent;
   for (const e of document.querySelectorAll(".whose")) e.textContent = spot();
   for (const id of ["save", "copy", "look", "all", "recipe-save", "ref-keep"]) $(id).disabled = busy || !at;
-  for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect, #recipe-file, #recipe-shelf button")) e.disabled = busy;
+  for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect, #recipe-file, #recipe-shelf button, #recipe-mine-do")) e.disabled = busy;
   $("never").disabled = busy;
   $("off").disabled = busy || !here;
   drawCard();
@@ -348,7 +348,8 @@ let recipe = null, onto = null, recipeFrom = null;        // the recipe; what pu
                                                          // alone: it takes a sound by itself); what was pressed to open it
 let shelved = null, clips = null, previews = null;       // if it came off our shelf: what the shelf says of it, and its two clips made ahead of time (or { stale })
 function tellRecipe(text, bad = false) { $("recipe-said").textContent = bad ? "" : text; $("recipe-wrong").textContent = bad ? text : ""; }
-function dropRecipe() { hush(); recipe = onto = shelved = clips = null; }
+function dropRecipe() { hush(); recipe = onto = shelved = clips = null; $("recipe-all").open = false; }
+const knobItems = (list) => list.map((k) => { const li = document.createElement("li"); li.textContent = `${k.knob} ${k.at}`; return li; });
 
 // The clips: two short files made ahead of time (tools/recipes/previews.py), the same phrase as the place starts and with this sound. One player, which exists only
 // once Play was pressed, and loads nothing before that. It is never on top of the instrument: with Zoomies sounding on this page it won't start, and says what to do.
@@ -457,6 +458,8 @@ async function chooseSound(name, get, from, shelf = null) {
     if (shelf) previews ??= await fetch("../sounds/previews/previews.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     recipe = it.sound;
     shelved = shelf;
+    dropMine();
+    $("recipe-knobs").replaceChildren(...knobItems(await knobList(recipe)));
     clips = shelf ? await clipsOf(recipe, shelf.file, previews) : null;
     tellClips("");
     tellRecipe("");
@@ -464,13 +467,35 @@ async function chooseSound(name, get, from, shelf = null) {
   });
   if (recipe) { $("recipe-card").scrollIntoView({ block: "center" }); $("recipe-card").focus({ preventScroll: true }); }
 }
-$("recipe-save").addEventListener("click", () => job("Reading what's playing…", async () => {
-  tell("");
-  const at = place(), it = await at.playing(), r = await soundOf(it);
-  await sawPlaying(at, it);
+// Saving a sound: read once, shown with room for a name of its own, who made it and notes, and downloaded only when asked. The words go through the same
+// rules as those of a file that is opened (recipe.js named). Nothing is sent anywhere, and Zoomies is only read
+let mine = null;                                         // { sound, of, when, whose }: what was read, the creation it was read from, when and where
+function dropMine() { mine = null; $("recipe-mine").hidden = true; $("recipe-mine").reset(); }
+$("recipe-save").addEventListener("click", async () => {
+  await job("Reading what's playing…", async () => {
+    tell("");
+    const at = place(), it = await at.playing(), r = await soundOf(it);
+    await sawPlaying(at, it);
+    dropRecipe();
+    dropMine();
+    mine = { sound: r, of: r.name, when: timeNow(), whose: spot() };
+    $("recipe-mine-what").textContent = `The sound ${mine.of} had ${mine.whose} when this page read it (${mine.when}): its 28 sound knobs, for creations in ${r.world.name} only. The tune isn't in it.`;
+    $("recipe-mine-knobs").replaceChildren(...knobItems(await knobList(r)));
+    $("recipe-mine").hidden = false;
+    tellRecipe("");
+  });
+  if (mine) { $("recipe-mine").scrollIntoView({ block: "center" }); $("recipe-mine-title").focus({ preventScroll: true }); }
+});
+$("recipe-mine").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!mine || busy) return;
+  const r = named(mine.sound, { name: $("recipe-mine-title").value, by: $("recipe-mine-by").value, notes: $("recipe-mine-notes").value }), of = mine.of;
   download(toText(r), soundFileName(r), "application/json");
-  tellRecipe(`Downloading the sound of ${r.name} as ${soundFileName(r)}. It's for creations in ${r.world.name}.`);
-}));
+  dropMine();
+  tellRecipe(`Downloading ${r.name} as ${soundFileName(r)}: the sound ${of} had, for creations in ${r.world.name}. The file has the 28 numbers and your words, and not the tune.`);
+  $("recipe-save").focus();
+});
+$("recipe-mine-never").addEventListener("click", () => { dropMine(); tellRecipe("Cancelled. Nothing was saved, and nothing changed."); $("recipe-save").focus(); });
 $("recipe-file").addEventListener("change", () => {
   const f = $("recipe-file").files[0];
   $("recipe-file").value = "";

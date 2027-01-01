@@ -11,7 +11,7 @@ const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLi
 const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
 const { crc32, frame, decode, FILES } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
-const { soundOf, toText, soundFileName, readSound, putOn, knobNames, readShelf, clipsOf, marks, KIND, MOST } = await import(`${site}/js/recipe.js`);
+const { soundOf, toText, soundFileName, readSound, putOn, knobNames, readShelf, clipsOf, marks, named, knobList, LIMITS, KIND, MOST } = await import(`${site}/js/recipe.js`);
 const read = (f) => new Uint8Array(readFileSync(f));
 await looker(readFileSync(`${site}/emu/app.wasm`));
 
@@ -323,6 +323,28 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
     check("a Zoomies that doesn't say it takes a sound is not sent one", await wrong(() => a.z.sound(q2.ask)) === "old" && sent === 0, sent);
     a.output.hears = () => true;
     a.z.soundOnly = old;
+    // the sound that was put on is what a saved or shared creation has, and what comes back when it is opened again by this same build
+    a.output.hears = a.output.answers = () => true;
+    const cur = await a.z.playing(), o3 = await putOn(cur, other);
+    if (!o3.same) await a.z.sound(o3.ask);
+    const kept = await a.z.playing(), linked = await lookInLink(hash(toLink(kept.bytes, PAGE))), filed = await look(kept.bytes);
+    check("a creation shared as a link or a file after a sound was put on has those knobs", linked.ok && filed.ok && String((await soundOf(linked)).knobs) === String(other.knobs) && String((await soundOf(filed)).knobs) === String(other.knobs), linked.why || filed.why);
+    await a.z.pack(7, kept, (await a.z.boxes())[7]);
+    const boxed = (await a.z.boxes())[7];
+    check("saved to a box, it is that creation with that sound", boxed && boxed.ok && String((await soundOf(boxed)).knobs) === String(other.knobs) && String(still(boxed.bytes)) === String(still(kept.bytes)));
+    await a.z.play(rain);
+    await a.z.play(boxed);
+    check("opened again from the box on the same Zoomies: the sound is back with it", String((await soundOf(await a.z.playing())).knobs) === String(other.knobs));
+    // a sound's own words: a name, who made it, notes. Optional, cut to size, one line, text only, and never the creation's name unless the player types it
+    const own = named(await soundOf(kept), { name: "  <script>alert(1)</script>\n\u0007" + "N".repeat(40), by: "\u202eSam\t of\r\nthe <b>Sofa</b>" + "x".repeat(60), notes: "a\u0000b\u2028c " + "n".repeat(400) });
+    check("a name, a maker and notes of the player's own: cut to 28, 40 and 240, one line, nothing a screen can't draw", own.name.length === LIMITS.name && own.by.length === LIMITS.by && own.notes.length === LIMITS.notes && LIMITS.name === 28 && LIMITS.by === 40 && LIMITS.notes === 240
+      && !/[\u0000-\u001f\u007f-\u009f\u2028\u202e]/.test(own.name + own.by + own.notes) && own.by.startsWith("Sam of the <b>Sofa</b>"), JSON.stringify(own));
+    const again = await readSound(toText(own));
+    check("written and read back, the words and the 28 knobs are the same, and it is still only a recipe", again.ok && JSON.stringify(again.sound) === JSON.stringify(own) && Object.keys(again.sound).join() === Object.keys(await soundOf(kept)).join());
+    check("with no words it is A SOUND, not the creation's name, and says nothing of who made it", named(await soundOf(kept)).name === "A SOUND" && named(await soundOf(kept)).by === "" && named(await soundOf(kept), { name: 7, by: {}, notes: [] }).notes === "" && kept.name !== "A SOUND");
+    check("words that aren't words are nothing, and the knobs can't be changed through them", String(named(await soundOf(kept), { name: "X", knobs: [1], world: { id: 0 } }).knobs) === String(other.knobs) && named(await soundOf(kept), { world: { id: 0 } }).world.id === (await soundOf(kept)).world.id);
+    const list = await knobList(own);
+    check("all 28 numbers can be looked at, each under the instrument's own name for it", list.length === 28 && list[0].knob === "BRIGHT" && list[27].knob === "PICKLES" && list.every((k, i) => k.at === other.knobs[i]));
     check("what a refusal tells the player is that nothing changed", /Nothing was changed/.test(whatNow("old", true)) && /Nothing was changed/.test(whatNow("failed", true)));
   }
   // why a whole creation won't do: it is the only other way to carry a sound, and it brings its own tune

@@ -347,6 +347,28 @@ def main():
     check("the place changed since: a note for the old place is refused", moved != vibe and not b.put(note(vibe, there, k1)) and b.knobs() == there, (moved, vibe))
     b.link.close()
 
+    # ------------------------------------------------------------------------------------------------ kept: in a box, and over a power-off
+    c = Zoomies("c")
+    c.wait(3000)
+    c.white(3)
+    c.wait(500)
+    c.button("SEQ")
+    c.wait(500)
+    k0 = c.knobs()
+    k1 = other(k0, 11)
+    check("a sound for keeping", c.put(note(c.get("vibe"), k0, k1, KEEP)))
+    check("putting a sound on packs no box", c.get("boxes") == 0)
+    c.button("SAVE")
+    c.white(4)
+    c.wait(1500)
+    check("SAVE afterwards: the box has the creation with that sound", c.get("boxes") == 1 and knobs_of(c.c.read(5)) == k1 and still(c.c.read(5)) == still(c.playing()))
+    c.link.close()
+    got, _ = script("power-ask", "wait 3000", *[f"? p{i}" for i in range(KNOBS)], "? vibe")
+    k, v = got[:KNOBS], got[KNOBS]
+    want = other(k, 13)
+    got, _ = script("power", "wait 3000", *sysex(note(v, k, want, KEEP)), "wait 40000", "power", "wait 1500", *[f"? p{i}" for i in range(KNOBS)], "? vibe")
+    check("switched off and on again by the same build: the sound that was put on is the one it wakes with", got[:KNOBS] == want and got[KNOBS] == v, got)
+
     # ------------------------------------------------------------------------------------------------ the same music out, to the note
     play = ["wait 3000", "tapkey w2", "wait 500", "tapkey w9", "wait 2000"]
     rest = ["tapkey w5", "wait 9000", "tap SEQ", "wait 300", "tapkey w11", "wait 12000", "? seed", "? woven", "? bar", "? caught"]

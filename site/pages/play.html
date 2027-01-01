@@ -117,9 +117,22 @@ play, but save what you like to your computer before you close the page.</p>
       <p id="recipe-onto"></p>
       <ul id="recipe-changes"></ul>
       <p id="recipe-warn"></p>
+      <details id="recipe-all"><summary>All 28 numbers in this sound</summary><ul id="recipe-knobs" class="knobs"></ul></details>
       <p class="buttons"><button type="button" id="recipe-do" class="button" aria-describedby="recipe-warn">Put this sound on</button>
       <button type="button" id="recipe-never">Cancel</button></p>
     </div>
+    <form id="recipe-mine" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-mine-name" aria-describedby="recipe-mine-what">
+      <h4 id="recipe-mine-name">Save this sound</h4>
+      <p id="recipe-mine-what"></p>
+      <p class="fields"><label for="recipe-mine-title">A name for the sound</label><input type="text" id="recipe-mine-title" maxlength="28" autocomplete="off" spellcheck="false" placeholder="A SOUND">
+      <label for="recipe-mine-by">Made by</label><input type="text" id="recipe-mine-by" maxlength="40" autocomplete="off" placeholder="a name or a handle, or nothing">
+      <label for="recipe-mine-notes">Notes</label><textarea id="recipe-mine-notes" maxlength="240" rows="2" placeholder="what it's for, what you moved"></textarea></p>
+      <p>All three are up to you, and they're only words in the file: whoever opens it sees them as plain text. The name is the sound's own. It isn't the creation's name, which
+      Zoomies makes from everything in a creation and which changes when its sound does. Nothing is uploaded, and none of these words goes to an FM-1.</p>
+      <details><summary>All 28 numbers in this sound</summary><ul id="recipe-mine-knobs" class="knobs"></ul></details>
+      <p class="buttons"><button type="submit" id="recipe-mine-do" class="button">Download the sound</button>
+      <button type="button" id="recipe-mine-never">Cancel</button></p>
+    </form>
     <p id="recipe-said" role="status"></p>
     <p id="recipe-wrong" role="alert"></p>
     <div id="ref" role="group" tabindex="-1" aria-labelledby="ref-name" aria-describedby="ref-state">

@@ -468,18 +468,51 @@ try {
   t = await page("", `window.got = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((s) => got.push(s)); return make(b); };`);
   await t.on();
   await t.press('#ours button[data-try="calm"]'); await pause(30); await t.quiet(); await t.do();
+  // saving a sound: read, shown with room for a name of its own, who made it and notes, and downloaded only when asked
+  const type = (id, text) => t.run(`(() => { const e = document.getElementById("${id}"); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await t.press("#recipe-save"); await pause(30); await t.quiet();
-  check("the browser's own sound is saved as a small file that says its place", await t.until(`got.length === 1`) && /haunted-biscuit\.zoomies-sound.*RAINY WINDOW/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[0]`)).knobs.length === 28, await t.text("recipe-said"));
+  check("Save this sound: what was read is shown first, and nothing is downloaded yet", await t.run(`!document.getElementById("recipe-mine").hidden && got.length === 0 && document.activeElement.id === "recipe-mine-title"`)
+    && /The sound HAUNTED BISCUIT had in this browser when this page read it .*for creations in RAINY WINDOW only\. The tune isn't in it/.test(await t.text("recipe-mine-what")) && await t.run(`document.querySelectorAll("#recipe-mine-knobs li").length`) === 28
+    && /^BRIGHT \d+$/.test(await t.run(`document.querySelector("#recipe-mine-knobs li").textContent`)), await t.text("recipe-mine-what"));
+  check("it says the name is the sound's and not the creation's, and that nothing is uploaded", /isn't the creation's name/.test(await t.text("recipe-mine")) && /Nothing is uploaded/.test(await t.text("recipe-mine")) && /none of these words goes to an FM-1/.test(await t.text("recipe-mine")));
+  check("the fields take no more than a recipe holds", await t.run(`[["recipe-mine-title", 28], ["recipe-mine-by", 40], ["recipe-mine-notes", 240]].every(([id, n]) => document.getElementById(id).maxLength === n && document.querySelector('label[for="' + id + '"]'))`));
+  await t.press("#recipe-mine-never"); await pause(30);
+  check("cancel: gone, nothing downloaded, and the keyboard is back on the button", await t.run(`document.getElementById("recipe-mine").hidden && got.length === 0 && document.activeElement.id === "recipe-save"`) && /Nothing was saved/.test(await t.text("recipe-said")));
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  check("opened again: the fields are empty", await t.run(`["recipe-mine-title", "recipe-mine-by", "recipe-mine-notes"].every((id) => document.getElementById(id).value === "")`));
+  await t.run(`document.getElementById("recipe-mine-title").maxLength = 999; document.getElementById("recipe-mine-notes").maxLength = 9999; 0`);          // (as a page that was tampered with, or a paste past the limit)
+  await type("recipe-mine-title", "<img src=x onerror=alert(1)>\u0000\u202e" + "A".repeat(60));
+  await type("recipe-mine-by", "  Sam\n<b>bold</b>  ");
+  await type("recipe-mine-notes", "line one\nline two \u2066<script>alert(2)</script>" + "n".repeat(500));
+  await t.press("#recipe-mine-do"); await pause(60);
+  const file0 = await t.until(`got.length === 1`) ? JSON.parse(await t.run(`got[0]`)) : {};
+  check("downloaded: the words are cut to size, one line each, with nothing a screen can't draw, and the knobs are the 28 that were read", file0.name === "<img src=x onerror=alert(1)>".slice(0, 28) && file0.name.length <= 28 && file0.by === "Sam<b>bold</b>" && file0.notes.length === 240
+    && !/[\u0000-\u001f\u202e\u2066]/.test(file0.name + file0.by + file0.notes) && file0.knobs.length === 28 && file0.world.name === "RAINY WINDOW" && /^Downloading .* as img-src-x-onerror-alert-1\.zoomies-sound/.test(await t.text("recipe-said")), JSON.stringify(file0).slice(0, 300) + await t.text("recipe-said"));
+  check("nothing in those words became part of the page", await t.run(`!document.querySelector("#recipe img, #recipe script, #recipe b") && !window.alerted`));
+  // opened again: its words are shown as text, and its name is its own
+  const MINE = `${root}app/build/test-mine.zoomies-sound`;
+  writeFileSync(MINE, JSON.stringify(file0));
+  await t.sound(MINE);
+  check("the file opened again: its own name, who made it and the notes, as plain text, and all 28 numbers to look at", (await t.text("recipe-card-name")).startsWith("<img src=x") && /By Sam<b>bold<\/b>\./.test(await t.text("recipe-from")) && /line one line two/.test(await t.text("recipe-from"))
+    && await t.run(`!document.querySelector("#recipe-card img, #recipe-card b, #recipe-card script") && document.querySelectorAll("#recipe-knobs li").length === 28`) && /has this sound already/.test(await t.text("recipe-warn")), await t.text("recipe-from") + await t.text("recipe-warn"));
+  await t.press("#recipe-never"); await pause(30);
+  // with no words at all: the name is not borrowed from the creation
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  await t.press("#recipe-mine-do"); await pause(60);
+  check("saved without a name: called A SOUND, not by the creation's name", await t.until(`got.length === 2`) && JSON.parse(await t.run(`got[1]`)).name === "A SOUND" && !/HAUNTED BISCUIT"/.test(await t.run(`got[1]`)) && /a-sound\.zoomies-sound/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[1]`)).by === "", await t.text("recipe-said"));
+  await t.run(`got.length = 0; 0`);
+  await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60);
+  check("the browser's own sound is saved as a small file that says its place", await t.until(`got.length === 1`) && /a-sound\.zoomies-sound.*RAINY WINDOW/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[0]`)).knobs.length === 28, await t.text("recipe-said"));
   await t.sound(RAINY);
   check("a sketch for the place it's in: what would change, in the browser", /HAUNTED BISCUIT.*in this browser.*RAINY WINDOW/.test(await t.text("recipe-onto")) && /5 knobs would change/.test(await t.text("recipe-warn")), await t.text("recipe-onto") + await t.text("recipe-warn"));
   await t.press("#recipe-do"); await pause(30); await t.quiet();
   check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser: 5 knobs changed, and the tune went on as it was\. Hold HOME/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
-  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60);
   check("and what plays there has those very knobs, under the name it was told", await t.until(`got.length === 2`) && await t.run(`JSON.stringify(JSON.parse(got[1]).knobs)`) === JSON.stringify(JSON.parse(readFileSync(RAINY, "utf8")).knobs) && !/"HAUNTED BISCUIT"/.test(await t.run(`got[1]`)));
   // a sound to come back to, for real: the page's own Zoomies, its own code reading the note, the tune playing on
   const soft = JSON.parse(readFileSync(RAINY, "utf8")), DRY = `${root}app/build/test-dry.zoomies-sound`, dry = { ...soft, name: "TEST DRY", knobs: soft.knobs.map((v, i) => (i === 20 || i === 22 ? 0 : v)) };
   writeFileSync(DRY, JSON.stringify(dry));
-  const saved = async (n) => { await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.until(`got.length === ${n}`); return JSON.stringify(JSON.parse(await t.run(`got[${n - 1}]`)).knobs); };
+  const saved = async (n) => { await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60); await t.until(`got.length === ${n}`); return JSON.stringify(JSON.parse(await t.run(`got[${n - 1}]`)).knobs); };
   await t.press("#ref-keep"); await pause(30); await t.quiet();
   check("in the browser: the sound that's playing is kept as the reference, and nothing is downloaded or changed", /Kept as your reference: the sound [A-Z]+ [A-Z]+ has in RAINY WINDOW/.test(await t.text("ref-said")) && /in this browser\..*had that very sound/.test(await t.text("ref-state")) && await t.run(`got.length`) === 2, await t.text("ref-said") + await t.text("ref-wrong"));
   await t.sound(DRY);
