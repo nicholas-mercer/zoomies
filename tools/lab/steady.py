@@ -78,8 +78,14 @@ def build(what, k):
     """-> its simulator"""
     at = OUT / f"{k}-{re.sub(r'[^A-Za-z0-9.-]', '_', what)}"
     shutil.rmtree(at, ignore_errors=True)
-    if what == "now":
+    if what.split("@")[0] == "now":          # (now@TRIAL_WORLDS=0,TRIAL_PUNCH=0: this tree with those numbers in app/trial.h)
         shutil.copytree(ROOT / "app", at / "app", ignore=shutil.ignore_patterns("build", "tests"))
+        for k, v in (x.split("=") for x in what.split("@")[1].split(",")) if "@" in what else ():
+            is_ = re.search(rf"^#define {k} \d+$", (at / "app/trial.h").read_text(), re.M)
+            if not is_:
+                raise SystemExit(f"app/trial.h has no {k}")
+            if is_.group(0) != f"#define {k} {v}":
+                swap(at / "app/trial.h", is_.group(0), f"#define {k} {v}")
     else:
         got = subprocess.run(["git", "-C", str(ROOT), "archive", what, "app"], capture_output=True)
         if got.returncode:

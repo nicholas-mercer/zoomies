@@ -1,0 +1,79 @@
+# A trial with CHOP and SNAG (tools/trial/build.py, tests/trial_test.py): in time, they are on white 9-12 and 13-16, where BLOOM and PUMP are when it is not. Never an ordinary build
+wait 1200
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+expect intime 0
+# not in time: as it always was
+key w11 down
+wait 900
+expect foot:BLOOM 1
+expect lean2 >90
+key w11 up
+wait 7000
+expect lean2 0
+tap FX
+wait 60
+expect intime 1
+key w11 down
+wait 300
+expect foot:CHOP 1
+expect lean2 >90
+shot chop.png
+key w11 up
+wait 300
+expect lean2 0
+key w15 down
+wait 300
+expect foot:SNAG 1
+expect lean3 >90
+shot snag.png
+# FX with it held: it is let go of, and the next press is PUMP
+tap FX
+wait 300
+expect intime 0
+expect lean3 0
+key w15 up
+wait 60
+key w15 down
+wait 400
+expect foot:PUMP 1
+key w15 up
+wait 2000
+# HOME leaves the page with one held, and nothing comes of it later
+tap FX
+wait 60
+expect intime 1
+key w15 down
+wait 400
+expect lean3 >90
+tap HOME
+wait 3000
+expect page 0
+expect lean3 0
+key w15 up
+# PLAY stops the music: what is held is let go of
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+key w9 down
+key w14 down
+wait 500
+expect foot:2_at_once 1
+tap PLAY
+wait 500
+expect lean2 0
+expect lean3 0
+key w9 up
+key w14 up
+tap PLAY
+wait 2000
+expect lean2 0
+expect lean3 0
+expect yarn 0
+# every card fits, the two new ones too
+expect toowide 0

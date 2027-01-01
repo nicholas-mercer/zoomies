@@ -82,6 +82,9 @@ static coef_t rise_c;
 static int timed_is(uint32_t i);         /* timed.h */
 static float timed_level(uint32_t i);
 static void timed_reset(void);
+#if TRIAL_PUNCH
+static void punch_reset(void);
+#endif
 #if FEEL_ANY
 static void feels_fresh(void);
 #endif
@@ -206,6 +209,9 @@ void snd_silence(void)
     for (i = 0; i < NLEANS; i++)
         lean_want[i] = lean_[i] = 0.0f;
     timed_reset();
+#if TRIAL_PUNCH
+    punch_reset();
+#endif
 #if FEEL_ANY
     feels_fresh();
 #endif
@@ -395,6 +401,9 @@ static void leans(void)
 }
 
 #include "timed.h"
+#if TRIAL_PUNCH
+#include "punch.h"
+#endif
 
 #if FEEL_ANY                              /* ---- feel.h's: what is looked up once a block for all of them */
 static float cut_own;                    /* the filter as the knobs have it, without a hand on PAWS ON: what is moved to make room must not take back what a hand opens */
@@ -498,6 +507,9 @@ static void controls(void)
 #endif
     leans();
     timed_leans();
+#if TRIAL_PUNCH
+    punch_leans();
+#endif
     cut_base += (vibe.cutoff - cut_base) * 0.02f;
     trim += (vibe.trim - trim) * 0.02f;
 }
@@ -1333,14 +1345,34 @@ static void drop(float *l, float *r, float *low, uint32_t n)     /* what Mr. Pic
 }
 
 /* echo and room run at half the rate: half the work, twice the time in the same memory, and softer highs */
+#if TRIAL_PUNCH
+static void wet_step_room(float in, float to_room, float decay, float dry_l, float dry_r);
+static void wet_step(float l, float r, float fb, float to_room, float decay)
+{
+    float d, a, b, in, snag = 0.0f;
+    uint32_t i, k;
+#else
 static void wet_step(float l, float r, float fb, float to_room, float decay)
 {
     float d, a, b, sum = 0.0f, out_l = 0.0f, out_r = 0.0f, x[ROOM_LINES], in;
     uint32_t i, k, at = 0;
+#endif
     low_l += (l - low_l) * 0.045f;                       /* no lows below about 150 Hz in the effects: they pile up */
     low_r += (r - low_r) * 0.045f;
     l -= low_l;
     r -= low_r;
+#if TRIAL_PUNCH
+    if (punch.held || punch.snag_now > 0.0005f) {        /* SNAG: what was caught goes round. Held, the echo's memory is only read, and what the echo itself was saying dies away under it */
+        float s = punch_stretch() * punch.snag_now;
+        if (punch.held) {
+            echo_dl -= echo_dl * 0.08f;
+            echo_dr -= echo_dr * 0.08f;
+            wet_step_room(s, to_room, decay, echo_dl * eff[P_ECHO] * 0.85f + s, echo_dr * eff[P_ECHO] * 0.85f + s);
+            return;
+        }
+        snag = s;                        /* let go: the echo is writing again, and the last of the stretch fades over it */
+    }
+#endif
     d = (float)echo_w - echo_len;
     if (d < 0.0f)
         d += (float)ECHO_N;
@@ -1360,7 +1392,19 @@ static void wet_step(float l, float r, float fb, float to_room, float decay)
         echo_w = 0;
     a = echo_dl;
     b = echo_dr;
+#if TRIAL_PUNCH
+    wet_step_room(in + 0.4f * (a + b), to_room, decay, a * eff[P_ECHO] * 0.85f + snag, b * eff[P_ECHO] * 0.85f + snag);
+}
+
+/* the room, for a half-rate frame: what goes into it, and what is heard beside it */
+static void wet_step_room(float in, float to_room, float decay, float dry_l, float dry_r)
+{
+    float sum = 0.0f, out_l = 0.0f, out_r = 0.0f, x[ROOM_LINES];
+    uint32_t i, at = 0;
+    in *= 0.35f;
+#else
     in = (in + 0.4f * (a + b)) * 0.35f;
+#endif
     for (i = 0; i < SMEAR; i++) {                        /* each hit smeared out first, or the room answers in clicks */
         float *p = &smear[at + smear_at[i]], y = *p - 0.62f * in;
         *p = fm_flush(in + 0.62f * y);
@@ -1389,8 +1433,13 @@ static void wet_step(float l, float r, float fb, float to_room, float decay)
             room_at[i] = 0;
         at += ROOM_LEN[i];
     }
+#if TRIAL_PUNCH
+    wet_l = dry_l + out_l * to_room;
+    wet_r = dry_r + out_r * to_room;
+#else
     wet_l = a * eff[P_ECHO] * 0.85f + out_l * to_room;
     wet_r = b * eff[P_ECHO] * 0.85f + out_r * to_room;
+#endif
 }
 
 static inline float knee(float x)        /* clean up to 0.7, then rounded off: never reaches 1 */
@@ -1493,6 +1542,13 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
         hush_left -= (float)n;
     for (j = 0; j < n; j++) {                            /* the silence: before the echoes, so those go on */
         hush += ((hush_left > 0.0f ? 1.0f : 0.0f) - hush) * 0.004f;
+#if TRIAL_PUNCH
+        {
+            float g = punch_gate();
+            l[j] = punch_pass(l[j], g, &punch.lo[0]);
+            r[j] = punch_pass(r[j], g, &punch.lo[1]);
+        }
+#endif
         l[j] *= 1.0f - hush;
         r[j] *= 1.0f - hush;
         low[j] *= 1.0f - hush;
@@ -1546,6 +1602,13 @@ void snd_render(int32_t *lr, uint32_t n, float gain)
             a = prev_l;
             b = prev_r;
         }
+#if TRIAL_PUNCH
+        {
+            float g = punch_room();
+            x = punch_pass(x, g, &punch.lo[2]);
+            y = punch_pass(y, g, &punch.lo[3]);
+        }
+#endif
         x += a;
         y += b;
         dc_l += (x - dc_l) * 0.0022f;                    /* and nothing below about 15 Hz at all */

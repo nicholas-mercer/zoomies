@@ -7,6 +7,7 @@ import { Take, header, howLong, SECONDS } from "../site/js/keep.js";
 import { serve, chrome, pause } from "../tools/measure_site.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
+const site = process.env.ZOOMIES_SITE || `${root}app/build/site`;       // (ZOOMIES_SITE: another build of the site, such as one with a trial's instrument in it)
 const only = process.argv[2];
 let fails = 0;
 const check = (what, ok, got = "") => { console.log(`  ${ok ? "ok  " : "FAIL"} ${what}${ok || got === "" ? "" : `: ${JSON.stringify(got)}`}`); fails += !ok; };
@@ -69,7 +70,7 @@ class Port { constructor() { this.out = []; } postMessage(m, moved) { this.out.p
 const made = {};
 Object.assign(globalThis, { currentFrame: 0, currentTime: 0, sampleRate: 44100, AudioWorkletProcessor: class { constructor() { this.port = new Port(); } }, registerProcessor: (name, P) => { made[name] = P; } });
 await import("../site/js/keep-worklet.js");
-const emu = `${root}app/build/site/emu/`;
+const emu = `${site}/emu/`;
 await import(`${emu}app_worklet.js`);
 await import(`${emu}worklet.js`);
 const quantum = (p, l, r) => p.process(l ? [r ? [l, r] : [l]] : [[]], [[new Float32Array(128)]]);
@@ -131,7 +132,7 @@ if (!where) {
   process.exit(process.env.CI || fails ? 1 : 0);
 }
 process.env.CHROME = where;
-const server = await serve(`${root}app/build/site`), base = `http://127.0.0.1:${server.address().port}`, c = await chrome();
+const server = await serve(site), base = `http://127.0.0.1:${server.address().port}`, c = await chrome();
 // what a page was told to download, and every connection made in the instrument's window
 const TOP = `URL.createObjectURL = (b) => { window.blob = b; window.urls = (window.urls || 0) + 1; return "blob:" + urls; }; window.gone = []; URL.revokeObjectURL = (u) => gone.push(u);
   HTMLAnchorElement.prototype.click = function () { if (this.download) window.named = this.download; };`;

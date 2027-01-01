@@ -21,6 +21,41 @@ __attribute__((used, visibility("default"))) uint32_t zoomies_look_bpm(void) { r
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_engine(void) { return SAVE_ENGINE; }
 __attribute__((used, visibility("default"))) uint32_t zoomies_look_song(void) { return look.ph.caught && look.ph.song && !look.ph.held; }
 
+/* A sound recipe (site/js/recipe.js, docs/character-and-performance/RECIPES.md): the sound's knobs of the creation that was looked at, which are all of them before the
+ * mischief, and the same creation with other numbers on those knobs. Nothing but those bytes and the check sum differs in what comes back: the notes, the seed, who has learned
+ * what, the tempo and the key are the creation's, and a recipe has none. This is the website's; an FM-1 only ever gets a whole creation, as it always did */
+#define LOOK_KNOBS ((uint32_t)P_TANGLE)
+static uint8_t look_sound[NPARAM];
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_vibe_id(void) { return look.vibe; }
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_vibes(void) { return NVIBES; }
+__attribute__((used, visibility("default"))) const char *zoomies_look_vibe_name(uint32_t v) { return v < NVIBES ? VIBES[v].name : ""; }
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_knobs(void) { return LOOK_KNOBS; }
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_knob(uint32_t i) { return i < NPARAM ? look.p[i] : 0u; }
+__attribute__((used, visibility("default"))) const char *zoomies_look_knob_name(uint32_t i) { return i < NPARAM ? PARAM[i].name : ""; }
+/* what this build's place is made of under the knobs (vibes.h, snd_vibe_t), as a number: when a place's hidden sound is changed, its number changes, and a recipe made
+ * before says so instead of sounding different without a word */
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_mark(uint32_t v)
+{
+    return v < NVIBES ? save_crc((const uint8_t *)&profile(v)->snd, sizeof(snd_vibe_t)) : 0u;      /* (a constant's bytes, as the compiler laid them down: the same in every copy of one build) */
+}
+__attribute__((used, visibility("default"))) uint8_t *zoomies_look_sound_at(void) { return look_sound; }
+/* -> the file's length, now in zoomies_look_at(); 0: not that many knobs, or one of them is no number a knob can be, and nothing was changed */
+__attribute__((used, visibility("default"))) uint32_t zoomies_look_with_sound(uint32_t n)
+{
+    creation_t c = look;
+    uint32_t i;
+    if (n != LOOK_KNOBS)
+        return 0;
+    for (i = 0; i < n; i++)
+        if (look_sound[i] > 100u)
+            return 0;
+    memcpy(c.p, look_sound, n);
+    if (!creation_good(&c))
+        return 0;
+    look = c;
+    return file_write(&look, look_buf);
+}
+
 /* A browser has no environment to look in, and the page's stand-in for one says it looked without saying what it found: the C library
  * then took whatever was in memory for its size, and stopped the instrument at its first sound (when it had been asked for a file
  * before that). So nothing is looked up */

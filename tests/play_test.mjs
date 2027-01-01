@@ -95,6 +95,11 @@ async function page(hash = "", before = "", everywhere = "") {
     await t.cdp("DOM.setFileInputFiles", { files: [path], objectId: result.objectId });
     await pause(30); await t.quiet();
   };
+  t.sound = async (path) => {
+    const { result } = await t.cdp("Runtime.evaluate", { expression: `document.getElementById("recipe-file")` });
+    await t.cdp("DOM.setFileInputFiles", { files: [path], objectId: result.objectId });
+    await pause(30); await t.quiet();
+  };
   t.pick = (k) => t.run(`(() => { const b = document.getElementById("box"); b.value = "${k}"; b.dispatchEvent(new Event("change")); })()`);
   t.do = async () => { await t.press("#do"); await pause(30); await t.quiet(); };
   await t.until(`document.getElementById("where") && document.getElementById("where").querySelector("input") && document.readyState === "complete"`);
@@ -307,6 +312,49 @@ try {
   check("the page looks in the browser's boxes", /what's in them/.test(await t.text("said")), await t.text("wrong"));
   check("the picked port gets the notes and the clock", await t.until(`sent.some((d) => d[0] === 0xf8) && sent.some((d) => (d[0] & 0xf0) === 0x90)`));
   check("and none of the answers", await t.run(`!sent.some((d) => d[0] === 0xf0)`), await t.run(`sent.filter((d) => d[0] === 0xf0).length`));
+
+  // a sound recipe: opened, shown with what it would go on and what would change, and put on only when asked. The FM-1 is the made-up one
+  const DUST = `${root}site/sounds/dust-bunny.zoomies-sound`, RAINY = `${root}site/sounds/soft-rain.zoomies-sound`;
+  t = await page();
+  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 3`) && /Nobody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
+  check("with nothing on, a sound can't be saved", await t.run(`document.getElementById("recipe-save").disabled`));
+  await t.sound(DUST);
+  check("a sound opened with nothing on: shown, and nothing to press", /DUST BUNNY/.test(await t.text("recipe-card-name")) && /UNDER THE SOFA/.test(await t.text("recipe-from")) && await t.run(`document.getElementById("recipe-do").disabled`) && /Switch Zoomies on first/.test(await t.text("recipe-warn")), await t.text("recipe-warn"));
+  await t.give("fm.files[0]", CALM);
+  await t.usb();
+  check("an FM-1 playing in another place: it says which two, and can't be pressed", /UNDER THE SOFA/.test(await t.text("recipe-warn")) && /RAINY WINDOW/.test(await t.text("recipe-warn")) && /Nothing changed/.test(await t.text("recipe-warn")) && await t.run(`document.getElementById("recipe-do").disabled`), await t.text("recipe-warn"));
+  check("nothing was sent", await t.run(`fm.wrote.length`) === 0);
+  await t.press("#recipe-never");
+  check("cancel: gone, said, and the keyboard is back where it was", await t.run(`document.getElementById("recipe-card").hidden && document.activeElement.id === "recipe-file"`) && /Nothing changed/.test(await t.text("recipe-said")));
+  await t.give("fm.files[0]", TOY);
+  await t.press('#recipe-shelf button[data-sound="dust-bunny.zoomies-sound"]'); await pause(30); await t.quiet();
+  check("the same sketch from the shelf, with the FM-1 in its place: what it goes on, and each knob", /FUZZY TOEBEANS.*your FM-1.*UNDER THE SOFA/.test(await t.text("recipe-onto")) && await t.run(`document.querySelectorAll("#recipe-changes li").length`) === 4
+    && /^GROWL \d+ to \d+$/.test(await t.run(`document.querySelector("#recipe-changes li").textContent`)) && /4 knobs would change/.test(await t.text("recipe-warn")) && /It would be called [A-Z]+ [A-Z]+ then/.test(await t.text("recipe-warn")) && /HOME/.test(await t.text("recipe-warn")), `${await t.text("recipe-onto")} | ${await t.text("recipe-changes")}`);
+  check("still nothing was sent", await t.run(`fm.wrote.length`) === 0);
+  await t.give("fm.files[0]", file("site/examples/warm.zoomies"));     // (the player changed the place on the FM-1 meanwhile)
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("the place changed on the FM-1 since the card was drawn: not put on, and it says why", await t.run(`fm.wrote.length`) === 0 && /SUNBEAM/.test(await t.text("recipe-wrong")), await t.text("recipe-wrong"));
+  await t.give("fm.files[0]", TOY);
+  await t.press('input[value="here"]'); await t.press('input[value="fm1"]'); await pause(30); await t.quiet();     // (looked at again)
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  const put = await t.run(`[...fm.files[0]]`), differ = put.flatMap((b, i) => (b !== TOY[i] && i < put.length - 4 ? [i] : []));
+  check("put on: one creation written, to what plays, and it says what happened", await t.run(`fm.wrote.join()`) === "0" && /FUZZY TOEBEANS has the sound DUST BUNNY now, on your FM-1, and is called [A-Z]+ [A-Z]+: 4 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  check("four bytes of it differ, and its check sum", differ.length === 4 && differ.at(-1) - differ[0] < 28 && put.length === TOY.length, differ);
+  check("the card is gone", await t.run(`document.getElementById("recipe-card").hidden`));
+  await t.sound(`${root}site/examples/calm.zoomies`);
+  check("a creation chosen as a sound: not opened, and it says what it is", /whole creation/.test(await t.text("recipe-wrong")) && await t.run(`document.getElementById("recipe-card").hidden`), await t.text("recipe-wrong"));
+  // the Zoomies on the page itself, for real: save its sound, open it again, and the shelf's on its own creation
+  t = await page("", `window.got = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((s) => got.push(s)); return make(b); };`);
+  await t.on();
+  await t.press('#ours button[data-try="calm"]'); await pause(30); await t.quiet(); await t.do();
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  check("the browser's own sound is saved as a small file that says its place", await t.until(`got.length === 1`) && /haunted-biscuit\.zoomies-sound.*RAINY WINDOW/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[0]`)).knobs.length === 28, await t.text("recipe-said"));
+  await t.sound(RAINY);
+  check("a sketch for the place it's in: what would change, in the browser", /HAUNTED BISCUIT.*in this browser.*RAINY WINDOW/.test(await t.text("recipe-onto")) && /5 knobs would change/.test(await t.text("recipe-warn")), await t.text("recipe-onto") + await t.text("recipe-warn"));
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser, and is called [A-Z]+ [A-Z]+: 5 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  check("and what plays there has those very knobs, under the name it was told", await t.until(`got.length === 2`) && await t.run(`JSON.stringify(JSON.parse(got[1]).knobs)`) === JSON.stringify(JSON.parse(readFileSync(RAINY, "utf8")).knobs) && !/"HAUNTED BISCUIT"/.test(await t.run(`got[1]`)));
 
   // nothing allowed to be kept at all, from the start
   t = await page(link(TOY), "", `Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new DOMException("no", "SecurityError"); };`);

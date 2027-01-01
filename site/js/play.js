@@ -6,6 +6,7 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
+import { soundOf, toText, soundFileName, readSound, putOn, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -64,10 +65,12 @@ addEventListener("zoomies-on", (e) => {
   $("waiting").hidden = true;
   show();
   if (card) toCard();
+  if (recipe) aim().then(show, () => {});
 });
 function wentOff() {
   if (here) here.close();
   here = null;
+  onto = null;
   soundOff();
   if (picked("where") === "here") unsee();
   show();
@@ -102,12 +105,13 @@ function show() {
     : a ? `You're working with Zoomies in this browser. An FM-1 isn't touched.` : "";
   $("at").hidden = !$("at").textContent;
   for (const e of document.querySelectorAll(".whose")) e.textContent = spot();
-  for (const id of ["save", "copy", "look", "all"]) $(id).disabled = busy || !at;
-  for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect")) e.disabled = busy;
+  for (const id of ["save", "copy", "look", "all", "recipe-save"]) $(id).disabled = busy || !at;
+  for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect, #recipe-file, #recipe-shelf button")) e.disabled = busy;
   $("never").disabled = busy;
   $("off").disabled = busy || !here;
   drawCard();
   drawSound();
+  drawRecipe();
 }
 async function job(doing, f) {
   if (busy) return;
@@ -334,6 +338,88 @@ $("sound-stop").addEventListener("click", () => {
   ($("sound-start").disabled ? $("sound") : $("sound-start")).focus();
 });
 
+// ------------------------------------------------------------------------------------------------ just the sound ---
+// A recipe that was opened is shown with what it would be put on and what would change, and nothing more. Put on, it goes the way a whole creation does (file 0, which
+// HOME undoes), made of what is playing at that very moment with only the sound knobs' numbers changed: an FM-1 is asked nothing it wasn't asked before.
+let recipe = null, onto = null, recipeFrom = null;        // the recipe; what putOn() said about what was playing when it was looked at; what was pressed to open it
+function tellRecipe(text, bad = false) { $("recipe-said").textContent = bad ? "" : text; $("recipe-wrong").textContent = bad ? text : ""; }
+function dropRecipe() { recipe = onto = null; }
+function drawRecipe() {
+  $("recipe-card").hidden = !recipe;
+  if (!recipe) return;
+  const at = place(), usb = picked("where") === "fm1";
+  $("recipe-card-name").textContent = recipe.name;
+  $("recipe-from").textContent = `A sound made in ${recipe.world.name}.${recipe.by ? ` By ${recipe.by}.` : ""}${recipe.notes ? ` ${recipe.notes}` : ""}`;
+  $("recipe-onto").textContent = !at ? "" : !onto ? "" : onto.ok ? `It would go on ${onto.name}, which is playing ${spot()} in ${onto.vibe}.` : "";
+  const list = onto && onto.ok ? onto.changes : [];
+  $("recipe-changes").replaceChildren(...list.map((c) => { const li = document.createElement("li"); li.textContent = `${c.knob} ${c.from} to ${c.to}`; return li; }));
+  $("recipe-do").disabled = busy || !at || !onto || !onto.ok || onto.same;
+  $("recipe-never").disabled = busy;
+  $("recipe-warn").textContent = !at ? (usb ? "Connect your FM-1 first." : "Switch Zoomies on first, up at the top. Nothing changes until you choose here.")
+    : !onto ? "" : !onto.ok ? `${onto.why} Nothing changed.` : onto.same ? "What's playing has this sound already."
+    : `${list.length === 1 ? "One knob" : `${list.length} knobs`} would change. The notes, the tempo, the key and what the pets have learned stay. `
+      + `It would be called ${onto.becomes} then: a name is made from everything in a creation, its sound too. ${onto.warn ? `${onto.warn} ` : ""}`
+      + "Hold HOME afterwards if you want the old sound back. Which notes were your own is forgotten, as when any creation comes from a computer.";
+}
+/** what is playing in the place chosen, and what the recipe would do to it */
+async function aim() { onto = recipe && place() ? await putOn(await place().playing(), recipe) : null; }
+async function chooseSound(name, get, from) {
+  dropRecipe();
+  recipeFrom = from;
+  await job(`Opening ${name}…`, async () => {
+    tell("");
+    const it = await readSound(await get());
+    if (!it.ok) { tellRecipe(`${name} was not opened. ${it.why}`, true); return; }
+    recipe = it.sound;
+    tellRecipe("");
+    await aim();
+  });
+  if (recipe) { $("recipe-card").scrollIntoView({ block: "center" }); $("recipe-card").focus({ preventScroll: true }); }
+}
+$("recipe-save").addEventListener("click", () => job("Reading what's playing…", async () => {
+  tell("");
+  const r = await soundOf(await place().playing());
+  download(toText(r), soundFileName(r), "application/json");
+  tellRecipe(`Downloading the sound of ${r.name} as ${soundFileName(r)}. It's for creations in ${r.world.name}.`);
+}));
+$("recipe-file").addEventListener("change", () => {
+  const f = $("recipe-file").files[0];
+  $("recipe-file").value = "";
+  if (!f) return;
+  chooseSound(f.name, async () => new Uint8Array(await f.slice(0, MOST + 1).arrayBuffer()), $("recipe-file"));
+});
+$("recipe-never").addEventListener("click", () => { dropRecipe(); tellRecipe("Cancelled. Nothing changed."); show(); (recipeFrom && !recipeFrom.disabled ? recipeFrom : $("recipe-file")).focus(); });
+$("recipe-do").addEventListener("click", () => job("Putting the sound on…", async () => {
+  tell("");
+  const r = recipe, at = place();
+  await aim();                                           // (what is playing now, not what was playing when the card was drawn: the tune may have wandered on)
+  if (!onto || !onto.ok || onto.same) { tellRecipe(onto && !onto.ok ? `${onto.why} Nothing changed.` : "Nothing changed.", !!onto && !onto.ok); return; }
+  await at.play({ bytes: onto.bytes, name: onto.becomes });
+  const n = onto.changes.length, name = onto.name, now = onto.becomes;
+  dropRecipe();
+  tellRecipe(`${name} has the sound ${r.name} now, ${spot()}, and is called ${now}: ${n === 1 ? "one knob" : `${n} knobs`} changed, and the tune is as it was. Hold HOME if you want the old sound back.`);
+  $("recipe").focus();
+}));
+// the shelf: ours, in the site itself. A list of files and what each says about itself; nothing is fetched from anywhere else (site/sounds/README.md)
+fetch("../sounds/shelf.json").then((r) => (r.ok ? r.json() : [])).then((shelf) => {
+  if (!Array.isArray(shelf) || !shelf.length) return;
+  $("recipe-shelf").replaceChildren(...shelf.slice(0, 12).flatMap((s) => {
+    if (!s || typeof s.file !== "string" || !/^[a-z0-9-]+\.zoomies-sound$/.test(s.file)) return [];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = `${String(s.name || "").slice(0, 28)} (${String(s.world || "").slice(0, 24)})`;
+    b.dataset.sound = s.file;
+    b.addEventListener("click", () => chooseSound(b.textContent, async () => {
+      const r = await fetch(`../sounds/${s.file}`);
+      if (!r.ok) throw new Error("the sound didn't load. Check your connection and try again.");
+      return new Uint8Array(await r.arrayBuffer());
+    }, b));
+    return [b, " "];
+  }));
+  $("recipe-ours").hidden = !$("recipe-shelf").childElementCount;
+  show();
+}).catch(() => {});
+
 // ------------------------------------------------------------------------------------------------- from a computer ---
 async function choose(name, get) {
   await job(`Opening ${name}…`, async () => {
@@ -410,7 +496,7 @@ $("never").addEventListener("click", () => { done(); tell("Cancelled. Nothing ch
 $("do").addEventListener("click", async () => {
   const it = card, at = place(), k = +$("box").value;
   if (picked("to") === "play") {
-    await job(`Sending ${it.name}…`, async () => { await at.play(it); done(); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
+    await job(`Sending ${it.name}…`, async () => { await at.play(it); done(); if (recipe) await aim().catch(() => { onto = null; }); tell(`${it.name} is playing ${spot()}. Hold HOME if you want the last one back.`); });
   } else {
     await job(`Putting ${it.name} in box ${k + 1}…`, async () => {
       const before = saves;
@@ -440,6 +526,7 @@ async function saved(before) {
 for (const r of document.querySelectorAll('input[name="where"]')) r.addEventListener("change", () => {
   unsee();
   tell("");
+  if (recipe) { onto = null; job("Looking at what's playing…", async () => { tell(""); await aim(); }); }
   if (picked("where") === "fm1" && !navigator.requestMIDIAccess) {
     $("plug-why").textContent = "This browser can't talk to an FM-1. Chrome and Edge on a computer can. You can still save and open files for the Zoomies on this page.";
     $("connect").hidden = true;
@@ -479,6 +566,7 @@ $("connect").addEventListener("click", () => job("Looking for your FM-1…", asy
   await mine.meet(ok[0].hello);
   if (mine.gone) { sorry("Your FM-1 was unplugged. Plug it in and press Connect again."); return; }
   last = running(mine.version);
+  if (recipe) await aim();
   tell(`Connected. Your FM-1 says it's running ${last}.`);
 }));
 

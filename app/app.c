@@ -1360,7 +1360,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
         lit |= 1u << WHITE[i];
         if (hit >> WHITE[i] & 1u) {
             white = i;
-            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (ui.in_time && i < 2u * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS : ASK_YARN;
+            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (ui.in_time && i < (TRIAL_PUNCH ? 4u : 2u) * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS : ASK_YARN;
             knob = 0;
         }
     }

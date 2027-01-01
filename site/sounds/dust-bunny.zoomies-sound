@@ -1,0 +1,13 @@
+{
+ "zoomies-sound": 1,
+ "name": "DUST BUNNY",
+ "world": {
+  "id": 8,
+  "name": "UNDER THE SOFA"
+ },
+ "engine": 3,
+ "mark": "cd4b0e2b",
+ "knobs": [50,50,50,50,10,26,24,0,14,36,24,34,16,44,58,22,12,26,34,34,22,70,54,0,84,68,82,58],
+ "by": "the Zoomies project",
+ "notes": "A sketch made by numbers. Nobody has listened to it yet."
+}

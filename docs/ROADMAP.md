@@ -8,7 +8,7 @@
 | 2 | What you kept is there, or you're told | [Built and tested in the simulator](box-integrity/README.md). In 1.7.2-beta1 |
 | 3 | PAWS ON in time with the music | [Built and tested in the simulator](paws-in-time/README.md). In 1.8.0-beta1, behind FX. Nobody has compared them by ear yet |
 | 4 | It gets on with your other gear | [One pet to another synth, a MIDI file, and the five ways written down](design-by-playing/EXTERNAL.md). In the Workbench, so no new firmware. Tested with made-up ports; no real synth or DAW yet |
-| 5 | Every place worth the visit | One round done: [WIGGLE and TOUCH](movement-and-touch/README.md), chosen by ear. In 1.9.0-beta1. The rest is a proposal |
+| 5 | Every place worth the visit | One round done: [WIGGLE and TOUCH](movement-and-touch/README.md), chosen by ear. In 1.9.0-beta1. Then [three places, two gestures and sound recipes](character-and-performance/README.md), in 1.10.0-beta1 before anybody listened. The rest is a proposal |
 
 ## 1. It plays reliably in real hands
 

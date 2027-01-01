@@ -1,0 +1,13 @@
+{
+ "zoomies-sound": 1,
+ "name": "WARM WOOD",
+ "world": {
+  "id": 3,
+  "name": "SUNBEAM"
+ },
+ "engine": 3,
+ "mark": "0a9e5159",
+ "knobs": [38,50,50,62,20,34,0,10,0,12,2,6,6,58,52,46,62,14,0,30,16,40,40,6,84,58,68,54],
+ "by": "the Zoomies project",
+ "notes": "A sketch made by numbers. Nobody has listened to it yet."
+}

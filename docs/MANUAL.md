@@ -85,20 +85,24 @@ The mark over a key, and the key turning white, show which ones you're holding. 
 
 ### In time with the music
 
-**Press FX while PAWS ON is open,** and the first two change places with two that know where the beat is. The screen says IN TIME, and the names over the keys change:
+**Press FX while PAWS ON is open,** and all four change places with four that know where the beat is. The screen says IN TIME, and the names over the keys change:
 
 | White keys, from the left | | What it does while you hold it |
 | --- | --- | --- |
 | 1 to 4 | **PULSE**, for WOBBLE | The sound opens on every beat and shuts between them. Twice a beat when it's slow |
 | 5 to 8 | **SWELL**, for SHINE | It opens until the next bar begins, with more and more echo. There the echo drops away, and it stays open until you let go |
+| 9 to 12 | **CHOP**, for BLOOM | The tune, the sparkles and the chords are cut to pieces in time. Further right is faster: eighths, gently; eighths; sixteenths; thirty-seconds. The echoes ring on through the gaps, and G's low end is never cut |
+| 13 to 16 | **SNAG**, for PUMP | What was just played is caught and goes round for as long as you hold: the last beat, half a beat, a quarter, an eighth. G plays on under it. Let go, and the band is back at once |
 
-BLOOM and PUMP are the same in both. Press FX again to go back: NOT IN TIME. If you're holding a key when you press FX, that one glides home. Press it again for the new one.
+Press FX again to go back: NOT IN TIME, with BLOOM and PUMP where they were. (Until 1.10.0-beta1, BLOOM and PUMP were there in both.) If you're holding a key when you press FX, that one glides home. Press it again for the new one.
 
 - **It begins when you press,** not on the next beat. Pressed less than a beat before the bar, SWELL aims for the bar after
 - **Let go early if you like.** It glides home, and nothing comes later
-- **Nothing is playing?** Then PULSE and SWELL do nothing: there's no beat. Press PLAY, then press the key again
+- **Nothing is playing?** Then none of the four does anything: there's no beat. Press PLAY, then press the key again
 - **It works with black key 11 too.** Hold it, and press FX. Zoomies remembers which you chose until you switch it off, and starts with WOBBLE and SHINE
 - **Following another box's clock,** SWELL goes by Zoomies' bars. They're the other box's bars too if it sent a start
+
+- **CHOP and SNAG move no knob.** Nothing of them is in a box, a file or a link
 
 If a knob is already as far as a key would take it, that key has nothing to add. PUMP needs the band to be playing.
 
@@ -333,7 +337,7 @@ You don't need to memorize any of this. Hold GLO and ask.
 | ARP | A new tune. Hold it for a new sound |
 | SAVE | Your boxes. Tap an empty one to pack it, tap a full one to open it, hold a full one to replace what's inside |
 | HOME | Goes back to the room, and from there to MISCHIEF. Hold it to take out the notes you threw last or, if there are none, to undo; then keep holding for a clean slate. The screen says which before it happens |
-| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX switches between WOBBLE and SHINE, and PULSE and SWELL, in time with the music. Hold FX on any other page to choose whose notes from outside count |
+| EDIT, ENV, LFO, FX | Open the TONE, TOUCH, WIGGLE and SPACE pages. EDIT again opens CLAWS, FX again opens PAWS ON and leaves it open. From then on FX switches between WOBBLE, SHINE, BLOOM and PUMP, and PULSE, SWELL, CHOP and SNAG, in time with the music. Hold FX on any other page to choose whose notes from outside count |
 | SEL | THE CREW: how loud each pet is. Press again for THE HOUSEHOLD, and once more for HOUSE RULES. Hold it to keep their moods in or out of the music |
 | GLO | THE BAND: tempo, key, mood and swing. Press again, or hold it and touch something, to ask a cat |
 | OCT-, OCT+ | Down or up an octave |

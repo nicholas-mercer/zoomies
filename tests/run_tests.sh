@@ -23,6 +23,7 @@ python3 tests/bundle_test.py > app/build/bundle.log 2>&1 & pids="$pids bundle:$!
 python3 tests/measuring_test.py > app/build/measuring.log 2>&1 & pids="$pids measuring:$!"
 python3 tests/timed_test.py > app/build/timed.log 2>&1 & pids="$pids timed:$!"
 python3 tests/feel_test.py > app/build/feel.log 2>&1 & pids="$pids feel:$!"
+python3 tests/trial_test.py > app/build/trial.log 2>&1 & pids="$pids trial:$!"
 bad=0
 wait $sound || bad=1
 cat app/build/sound.log
