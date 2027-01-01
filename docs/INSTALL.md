@@ -1,7 +1,7 @@
 # Installing Zoomies on an FM-1
 
 <!-- no installer -->
-**Status.** The nineteenth beta is out: [v1.12.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.12.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
+**Status.** The twentieth beta is out: [v1.13.0-beta1](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1), with what's been tried and what hasn't. [Install it from the website](https://ifitfitsitsits.cc/install/).
 Please leave the test builds on GitHub alone unless you're helping to test and know how to get back.
 <!-- /no installer -->
 

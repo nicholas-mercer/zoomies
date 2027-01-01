@@ -1,9 +1,9 @@
 # Zoomies 1.13.0-beta1
 
-> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1), below this box.
+> The text for the [release page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.13.0-beta1), below this box. Published 1 January 2027.
 > What 1.12.0-beta1 said is on [its own page](https://github.com/nicholas-mercer/zoomies/releases/tag/v1.12.0-beta1).
 
-**This is a beta.** Its owner says he tested it on his FM-1 and that the rhythm part sounds great to him, without details: which notes of the list he went through, for how long and with what plugged in aren't recorded. That was a test build of the change, not this package. **Eight bars, three taps and the rest at the bar's end are first guesses,** and may change. Its tests pass in the simulator, where what it plays is 1.12.0-beta1's to the sample until you go to the new face, but for one MIDI note-off that is no longer late. If something is worse than it was, [please say so](https://github.com/nicholas-mercer/zoomies/issues), and 1.12.0-beta1 is still there to go back to.
+**This is a beta.** Its owner says he tested it on his FM-1 and that the rhythm part sounds great to him, without details: which notes of the list he went through, for how long and with what plugged in aren't recorded. He then installed this package before it was published, and said no more about it. **Eight bars, three taps and the rest at the bar's end are first guesses,** and may change. Its tests pass in the simulator, where what it plays is 1.12.0-beta1's to the sample until you go to the new face, but for one MIDI note-off that is no longer late. If something is worse than it was, [please say so](https://github.com/nicholas-mercer/zoomies/issues), and 1.12.0-beta1 is still there to go back to.
 
 **Your boxes from 1.4.0-beta1 or newer should stay.** They are saved the same way. Save every box to your computer first anyway: [how](https://github.com/nicholas-mercer/zoomies/blob/main/docs/MANUAL.md#back-up-your-boxes).
 
