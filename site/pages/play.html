@@ -122,6 +122,21 @@ play, but save what you like to your computer before you close the page.</p>
     </div>
     <p id="recipe-said" role="status"></p>
     <p id="recipe-wrong" role="alert"></p>
+    <div id="ref" role="group" tabindex="-1" aria-labelledby="ref-name" aria-describedby="ref-state">
+      <h4 id="ref-name">A sound to come back to</h4>
+      <p>Like the sound that's playing? Keep it as your reference, then turn knobs or try other sounds, and come back to it whenever you want. Only the sound goes
+      to and fro: the tune plays on, so you're comparing over music that keeps moving. The reference is kept while this page stays open and connected, and nowhere else.
+      To keep a sound for good, save it as a file here, or save the creation to a box.</p>
+      <p id="ref-state"></p>
+      <ul id="ref-changes"></ul>
+      <p class="buttons"><button type="button" id="ref-keep" aria-describedby="ref-state">Keep this sound as my reference</button>
+      <button type="button" id="ref-go" aria-describedby="ref-state" hidden>Go back to my reference</button>
+      <button type="button" id="ref-return" aria-describedby="ref-state" hidden>Back to what I was trying</button>
+      <button type="button" id="ref-look" hidden>Look again</button>
+      <button type="button" id="ref-drop" hidden>Forget my reference</button></p>
+      <p id="ref-said" role="status"></p>
+      <p id="ref-wrong" role="alert"></p>
+    </div>
   </div>
 
   <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>

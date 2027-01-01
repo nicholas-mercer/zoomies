@@ -6,7 +6,7 @@ import { Zoomies, notOurs, freeBox, whatNow } from "./carry.js";
 import { findCompanions } from "../companion/companion.js";
 import { zip } from "../companion/zip.js";
 import { Keeper, SECONDS, howLong } from "./keep.js";
-import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, MOST } from "./recipe.js";
+import { soundOf, toText, soundFileName, readSound, putOn, readShelf, clipsOf, sameSound, differ, MOST } from "./recipe.js";
 
 const $ = (id) => document.getElementById(id);
 let here = null, fm1 = null;                             // the two places, when they can be reached
@@ -105,13 +105,14 @@ function show() {
     : a ? `You're working with Zoomies in this browser. An FM-1 isn't touched.` : "";
   $("at").hidden = !$("at").textContent;
   for (const e of document.querySelectorAll(".whose")) e.textContent = spot();
-  for (const id of ["save", "copy", "look", "all", "recipe-save"]) $(id).disabled = busy || !at;
+  for (const id of ["save", "copy", "look", "all", "recipe-save", "ref-keep"]) $(id).disabled = busy || !at;
   for (const e of document.querySelectorAll("#where input, #to input, #box, #file, #ours button, #list button, #connect, #recipe-file, #recipe-shelf button")) e.disabled = busy;
   $("never").disabled = busy;
   $("off").disabled = busy || !here;
   drawCard();
   drawSound();
   drawRecipe();
+  drawRef();
 }
 async function job(doing, f) {
   if (busy) return;
@@ -425,7 +426,19 @@ function drawRecipe() {
   $("recipe-do").textContent = onto && onto.ok && !onto.alone ? "Put it on the old way" : "Put this sound on";
 }
 /** what is playing in the place chosen, and what the recipe would do to it */
-async function aim(at = place()) { onto = recipe && at ? { ...await putOn(await at.playing(), recipe), at, alone: await at.canSound() } : null; }
+async function aim(at = place()) {
+  if (!recipe || !at) { onto = null; return; }
+  const it = await at.playing();
+  onto = { ...await putOn(it, recipe), at, alone: await at.canSound() };
+  await sawPlaying(at, it);
+}
+/** a sound note, sent once. -> "on": it said so. "looked": no answer came, this page looked, and it is on. "asis": no answer, looked, and it is as it was.
+ *  "no": it refused, and changed nothing. Throws when it can't be said which (unsure), or it has gone */
+async function sendSound(at, o, sound) {
+  let took;
+  try { took = await at.sound(o.ask); } catch (e) { if (e.code !== "failed") throw e; return "no"; }
+  return took ? "on" : await arrived(at, o, sound) ? "looked" : "asis";
+}
 /** a sound note went out and no answer came: which was it? Looked at, never sent again. -> true: it is on. false: it is as it was. Throws: it can't be said */
 async function arrived(at, o, sound) {
   let now;
@@ -453,7 +466,8 @@ async function chooseSound(name, get, from, shelf = null) {
 }
 $("recipe-save").addEventListener("click", () => job("Reading what's playing…", async () => {
   tell("");
-  const r = await soundOf(await place().playing());
+  const at = place(), it = await at.playing(), r = await soundOf(it);
+  await sawPlaying(at, it);
   download(toText(r), soundFileName(r), "application/json");
   tellRecipe(`Downloading the sound of ${r.name} as ${soundFileName(r)}. It's for creations in ${r.world.name}.`);
 }));
@@ -484,26 +498,111 @@ $("recipe-do").addEventListener("click", () => job("Putting the sound on…", as
     tellRecipe(`The sound ${spot()} has changed since this card was drawn. Nothing was put on. The card shows what it would change now: press again if you still want it.`, true);
     return;
   }
-  let took;
-  try {
-    took = await at.sound(o.ask);
-  } catch (e) {
-    if (e.code !== "failed") throw e;
+  const went = await sendSound(at, o, r);
+  if (went === "no") {
     await aim(at).catch(() => { onto = null; });         // it said no, and changed nothing. Why, it says on its screen; here, by looking again
     tellRecipe(onto && !onto.ok ? `${onto.why} Nothing changed.` : onto && !sameSound(onto.now, o.now)
       ? `The sound ${spot()} changed just as this was sent, so it wasn't put on. The card shows what it would change now: press again if you still want it.`
       : `The Zoomies ${spot()} didn't take the sound. Nothing changed.`, true);
     return;
   }
-  if (!took && !await arrived(at, o, r)) {
+  if (went === "asis") {
     await aim(at).catch(() => { onto = null; });
     tellRecipe(`No answer came, so this page looked: the sound ${spot()} is as it was. Nothing changed. Press again to send it.`, true);
     return;
   }
+  sawSound(at, r.world.id, r.knobs, o.vibe);
   dropRecipe();
-  tellRecipe(`${o.name} has the sound ${r.name} now, ${spot()}: ${knobs} changed, and the tune went on as it was.${took ? "" : " (No answer came, so this page looked, and it's on.)"} Hold HOME if you want the old sound back. To keep it, save it to a box.`);
+  tellRecipe(`${o.name} has the sound ${r.name} now, ${spot()}: ${knobs} changed, and the tune went on as it was.${went === "on" ? "" : " (No answer came, so this page looked, and it's on.)"} Hold HOME if you want the old sound back. To keep it, save it to a box.`);
   $("recipe").focus();
 }));
+// ------------------------------------------------------------------------------------------ a sound to come back to ---
+// One reference sound, and the one that was playing when the player last went back to it. Both are 28 numbers and the place they are for: not a tune, not a
+// creation, not kept anywhere but in this page's memory, and each belongs to the one connection it was read from (docs/explore/REFERENCE.md). Going to and fro
+// sends a sound note without the flag for HOME: comparing never takes HOME's memory. What the page says about the instrument's sound is what it last READ, with
+// the time: it asks nothing by itself, so knobs turned since are shown only after "Look again" or any other button that reads.
+let ref = null;                                          // { at, sound, when }: the reference, a recipe made of what `at` was playing then
+let tried = null;                                        // { sound }: what was playing there when the player last went back to the reference
+let refSeen = null;                                      // { world, vibe, knobs, when }: what ref.at was playing when this page last read it, or was told it took
+let refLose = null;                                      // the knobs the player was told "Back to what I was trying" would lose: pressed again over those, it goes on
+const timeNow = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+function tellRef(text, bad = false) { $("ref-said").textContent = bad ? "" : text; $("ref-wrong").textContent = bad ? text : ""; }
+function dropRef() { ref = tried = refSeen = refLose = null; $("ref-changes").replaceChildren(); }
+function sawSound(at, world, knobs, vibe) { if (ref && ref.at === at) { refSeen = { world, vibe, knobs: [...knobs], when: timeNow() }; if (!sameSound(knobs, refLose)) refLose = null; } }
+async function sawPlaying(at, it) { if (ref && ref.at === at) { const r = await soundOf(it); sawSound(at, r.world.id, r.knobs, r.world.name); } }
+async function drawRef() {
+  if (ref && (ref.at.gone || (ref.at !== here && ref.at !== fm1))) {          // its Zoomies went: switched off, unplugged, reset, or another one connected
+    dropRef();
+    tellRef("Your reference went with the Zoomies it was kept on. Nothing else changed.");
+  }
+  const at = place(), mine = !!ref && ref.at === at, r = ref, seen = refSeen;
+  $("ref-keep").textContent = ref ? "Replace my reference with this sound" : "Keep this sound as my reference";
+  for (const [id, on] of [["ref-go", mine], ["ref-return", mine && !!tried], ["ref-look", mine], ["ref-drop", !!ref]]) { $(id).hidden = !ref; $(id).disabled = busy || !on; }
+  $("ref-return").hidden = !tried;
+  if (!r) { $("ref-state").textContent = at && at.soundOnly === false ? `The Zoomies ${spot()} is an older one that can't change only its sound, so there's no coming back to a reference on it. Update it first.` : ""; $("ref-changes").replaceChildren(); return; }
+  const whose = r.at === here ? "in this browser" : "on your FM-1", what = `Your reference: the sound ${r.sound.name} had in ${r.sound.world.name}, kept at ${r.when} ${whose}.`;
+  let list = [], state;
+  if (!mine) state = `${what} It belongs to the Zoomies ${whose} and isn't offered ${spot()}. Choose "${r.at === here ? "In this browser" : "On my FM-1"}" above to use it.`;
+  else if (!seen) state = `${what} This page hasn't looked at what's playing since.`;
+  else if (seen.world !== r.sound.world.id) state = `${what} When this page last looked (${seen.when}), what's playing ${spot()} was in ${seen.vibe}. A sound only goes on in the place it was made in, so go back to ${r.sound.world.name} to use it. It's still kept.`;
+  else {
+    list = await differ(r.sound.knobs, seen.knobs);
+    state = `${what} When this page last looked (${seen.when}), what's playing ${list.length ? `differed from it in ${list.length === 1 ? "one knob" : `${list.length} knobs`}, reference first:` : "had that very sound."}`
+      + `${list.length ? "" : " Knobs turned on Zoomies since then show up when you look again."}`;
+  }
+  if (ref !== r || refSeen !== seen) return;             // (it moved on while the names were fetched: the next drawing says it)
+  $("ref-state").textContent = state + (tried && mine ? " The sound you were trying when you last went back is kept too." : "");
+  $("ref-changes").replaceChildren(...list.map((c) => { const li = document.createElement("li"); li.textContent = `${c.knob} ${c.from}, now ${c.to}`; return li; }));
+}
+$("ref-keep").addEventListener("click", async () => {
+  await job("Reading what's playing…", async () => {
+    tell("");
+    const at = place();
+    if (!await at.canSound()) { tellRef(`The Zoomies ${spot()} is an older one that can't change only its sound, so there would be no coming back to a reference. Nothing was kept. "Save this sound" still works.`, true); return; }
+    const had = ref, sound = await soundOf(await at.playing());
+    ref = { at, sound, when: timeNow() };
+    tried = refLose = null;
+    sawSound(at, sound.world.id, sound.knobs, sound.world.name);
+    tellRef(`${had ? "Your reference is now" : "Kept as your reference:"} the sound ${sound.name} has in ${sound.world.name}${had ? ". The one before is forgotten" : ""}. Nothing changed ${spot()}, and nothing was saved: it lasts while this page stays open and connected.`);
+  });
+  if (ref && !$("ref-go").disabled) $("ref-go").focus();
+});
+$("ref-look").addEventListener("click", () => job("Looking at what's playing…", async () => {
+  tell("");
+  await sawPlaying(ref.at, await ref.at.playing());
+  tellRef("Looked. Nothing changed.");
+}));
+$("ref-drop").addEventListener("click", () => { dropRef(); tellRef("Your reference is forgotten. Nothing changed on Zoomies."); show(); $("ref-keep").focus(); });
+/** go to `to` (the reference, or what was being tried) on ref.at: only the sound, without HOME's memory. back: to what was being tried */
+async function swap(back) {
+  const at = ref.at, to = back ? tried.sound : ref.sound, name = back ? "the sound you were trying" : "your reference";
+  tell("");
+  const it = await at.playing(), o = await putOn(it, to, { keep: false }), cur = await soundOf(it);
+  sawSound(at, cur.world.id, cur.knobs, cur.world.name);
+  if (!o.ok) { tellRef(`${o.why} Nothing changed.`, true); return; }
+  if (o.same) { tellRef(`What's playing has ${name === "your reference" ? "your reference's sound" : "that sound"} already. Nothing changed.`); return; }
+  if (back && !sameSound(cur.knobs, ref.sound.knobs) && !sameSound(cur.knobs, refLose)) {       // a knob was turned on the reference: going on would lose that, and nothing kept it
+    refLose = cur.knobs;
+    const n = (await differ(ref.sound.knobs, cur.knobs)).length;
+    tellRef(`The sound was changed after you went back to your reference (${n === 1 ? "one knob" : `${n} knobs`}), and going on would lose that. Nothing changed. Keep it as your reference first, or press "Back to what I was trying" again to let it go.`, true);
+    return;
+  }
+  const went = await sendSound(at, o, to);
+  if (went === "no" || went === "asis") {
+    await sawPlaying(at, await at.playing()).catch(() => { refSeen = null; });
+    tellRef(went === "no" ? `The sound ${spot()} changed just as this was sent, or it is in another place now, so Zoomies didn't take it. Nothing changed. Look at the list and press again.`
+      : `No answer came, so this page looked: the sound ${spot()} is as it was. Nothing changed. Press again to send it.`, true);
+    return;
+  }
+  if (!back) tried = sameSound(cur.knobs, ref.sound.knobs) ? tried : { sound: cur };
+  sawSound(at, to.world.id, to.knobs, to.world.name);
+  const n = o.changes.length;
+  tellRef(`${back ? "Back to the sound you were trying" : "Back to your reference"} ${spot()}: ${n === 1 ? "one knob" : `${n} knobs`} changed, and the tune went on as it was.${went === "on" ? "" : " (No answer came, so this page looked, and it's on.)"}`
+    + `${back ? "" : " The sound you left is kept, so you can go back to it."} HOME's memory is as it was.`);
+}
+$("ref-go").addEventListener("click", async () => { await job("Going back to your reference…", () => swap(false)); if (tried && !$("ref-return").disabled) $("ref-return").focus(); });
+$("ref-return").addEventListener("click", async () => { await job("Going back to what you were trying…", () => swap(true)); });
+
 // the shelf: ours, in the site itself. A list of files and what each says about itself; nothing is fetched from anywhere else (site/sounds/README.md)
 fetch("../sounds/shelf.json").then((r) => (r.ok ? r.json() : [])).then((shelf) => {
   $("recipe-shelf").replaceChildren(...readShelf(shelf).flatMap((s) => {
