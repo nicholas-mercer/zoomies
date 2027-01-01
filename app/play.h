@@ -15,7 +15,11 @@
 #include "save/creation.h"
 
 enum { CMD_DROP, CMD_ZOOM, CMD_PLAY, CMD_OCTAVE, CMD_TEMPO, CMD_KEY, CMD_MOOD, CMD_SWING, CMD_CATCH, CMD_CHAOS, CMD_TOY,
-       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_TANGLE, CMD_LEASH, CMD_BECOME, CMD_MINE };
+       CMD_CALL, CMD_CHARGE, CMD_SONG, CMD_CHEER, CMD_TANGLE, CMD_LEASH, CMD_BECOME, CMD_MINE,
+#if TRIAL_PERFORM
+       CMD_ROOM, CMD_END,               /* music/perform.h: how deep, 0 back; 1 end it, 0 never mind */
+#endif
+};
 enum { MINE_AIR_OUT, MINE_AIR_BACK, MINE_OUT, MINE_BACK };  /* CMD_MINE: what you threw, out of the air or a caught tune, and back */
 typedef struct { uint8_t what; uint32_t v; } cmd_t;
 #define CMD_Q 64u                        /* a power of two */
@@ -55,7 +59,7 @@ static uint8_t led_new;                  /* told to start, its tempo not known y
 static int led_port;                     /* .. from here, and from nowhere else until it has been quiet for a second */
 static uint32_t led_at, led_n, led_from, led_quiet, play_block;
 static int32_t led_err;
-static volatile uint8_t play_said;       /* 1: a Start came in, 2: a Stop; the main loop takes it */
+static volatile uint8_t play_said;       /* 1: a Start came in, 2: a Stop; the main loop takes it. (3, with TRIAL_PERFORM: it ended by itself) */
 
 static int midi(uint32_t st, uint32_t a, uint32_t b)     /* 0: no room, or nobody there */
 {
@@ -300,11 +304,19 @@ static void play_cmds(void)
         case CMD_CHEER: mus.cheer_next = (uint8_t)v; break;
         case CMD_BECOME: play_take(); break;
         case CMD_MINE: mine(&mus, v); break;
+#if TRIAL_PERFORM
+        case CMD_ROOM: music_room(&mus, v); break;
+        case CMD_END: music_end(&mus, v); break;
+#endif
         case CMD_PLAY:
             if (mus.playing && !v && !led)
                 stop_due = 1;
             if (!mus.playing && v)
                 start_due = 1;
+#if TRIAL_PERFORM
+            if (!v)
+                music_halt(&mus);        /* (an ending that was on its way, or ringing, is over at once: PLAY never waits) */
+#endif
             mus.playing = (uint8_t)v;
             if (!v) {
                 snd_rest();
@@ -335,6 +347,9 @@ static void play_events(void)
             break;
         case EV_LIFT: midi_all_off(3); break;
         case EV_HUSH: midi_all_off(16); break;
+#if TRIAL_PERFORM
+        case EV_LOW_OFF: midi_all_off(2); break;
+#endif
         default: break;
         }
         switch (e->kind) {
@@ -346,6 +361,9 @@ static void play_events(void)
         case EV_RISE: snd_rise((float)e->arg * 150.0f / (float)play_bpm10); break;
         case EV_HUSH: snd_hush(); break;
         case EV_SLAM: snd_slam(e->note); break;
+#if TRIAL_PERFORM
+        case EV_LOW_OFF: snd_bass_off(); break;
+#endif
         default: snd_beat();
         }
     }
@@ -401,6 +419,9 @@ static void play_led(uint32_t st, int port)
         play_said = 1;
     } else if (st == 0xFCu) {
         led_new = 0;
+#if TRIAL_PERFORM
+        music_halt(&mus);
+#endif
         mus.playing = 0;
         snd_rest();
         midi_all_off(16);
@@ -449,6 +470,25 @@ static void play_visit(uint32_t pkt, int port)
     music_visit(&mus, music_key(&mus, note), vel);
 }
 
+#if TRIAL_PERFORM
+/* The experiment's own way in, so that it can be played with a mouse, one hand or any controller while the keys it may one day have are still to be chosen
+ * (docs/little-performance/CONTRACT.md): controller 20 is the room, 0 back and 1 to 4 how deep; controller 21 the ending, 64 and up end it, under that never mind.
+ * Any channel, USB or the jack, whatever NOTES IN says: these are no notes. Called in the audio interrupt, which the music is: so they are done on the spot. 1: it was one */
+#define CC_ROOM 20u
+#define CC_END 21u
+static int play_perform(uint32_t pkt)
+{
+    uint32_t cc = pkt >> 16 & 0x7Fu, v = pkt >> 24 & 0x7Fu;
+    if ((pkt & 15u) != 11u || (pkt >> 12 & 15u) != 11u || (cc != CC_ROOM && cc != CC_END))
+        return 0;
+    if (cc == CC_ROOM)
+        music_room(&mus, v > 4u ? 4u : v);
+    else
+        music_end(&mus, v >= 64u);
+    return 1;
+}
+#endif
+
 static void play_render(int32_t *lr, uint32_t n, float gain)
 {
     /* ticks in SND_SUB frames, in 1/65536: bpm / 60 * 96 ticks a second, so bpm10 * 7.60871 (no 64-bit divide: the
@@ -478,6 +518,15 @@ static void play_render(int32_t *lr, uint32_t n, float gain)
                 midi_tick();
             music_tick(&mus);
             play_events();
+#if TRIAL_PERFORM
+            if (mus.perf.ended) {        /* it has ended by itself: every note was let go a step ago, so the Stop that follows cuts nothing. Following a clock, none is sent */
+                mus.perf.ended = 0;
+                stop_due = !led;
+                snd_rest();
+                midi_all_off(16);
+                play_said = 3;
+            }
+#endif
         }
         snd_where(mus.now ? mus.now - 1u : 0u, mus.now ? (float)play_frac * (1.0f / 65536.0f) : 0.0f, mus.playing);       /* (the tick that sounds, and how far into it) */
         snd_render(lr + 2u * i, SND_SUB, gain);

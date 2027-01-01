@@ -45,7 +45,12 @@ static const char *const NEXT[ALL_PAGES] = {[PAGE_TONE] = "EDIT: CLAWS", [PAGE_C
     [PAGE_RULES] = "SEL: CREW", [PAGE_BAND] = "GLO: ASK", [PAGE_SPACE] = "FX: PAWS ON", [PAGE_PAWS] = "HOME: exit"};
 /* HOUSE RULES: what holding a button has always changed, where it can be seen and turned */
 #define PAWS_HELD "release black 11"
+#if TRIAL_PERFORM                        /* (an experiment: PAWS ON has a third face, THE BAND. docs/little-performance/README.md) */
+#define SAYS_IN_TIME "hold a white key. FX: the band"
+#define SAYS_BAND "1-4 hold: ROOM. 13-16: FINISH"
+#else
 #define SAYS_IN_TIME "hold a white key. FX: not in time"
+#endif
 enum { RULE_NOTES, RULE_MOODS, RULE_START, NRULES };
 static const char *const RULE[4] = {"NOTES IN", "MOODS", "POWER ON", ""};
 
@@ -93,7 +98,10 @@ static struct {
     uint32_t say_until, turned_until, warn_until, select_until;
     uint32_t guard_until;                /* a page just went by itself: the knobs wait a moment */
     uint16_t lean_keys;                  /* PAWS ON: the white keys that went down there and still are, a bit each */
-    uint8_t in_time;                     /* .. PULSE and SWELL for WOBBLE and SHINE: until FX says otherwise, or it is switched off */
+    uint8_t in_time;                     /* .. PULSE and SWELL for WOBBLE and SHINE: until FX says otherwise, or it is switched off. (2, with TRIAL_PERFORM: THE BAND) */
+#if TRIAL_PERFORM
+    uint8_t band_keys;                   /* .. and there, which of white 1 to 4 are held: the room is as deep as the furthest */
+#endif
     uint8_t paws_back;                   /* it is there for as long as black key 11 is held, and then back to this page, + 1. 0: it stays */
     uint8_t out_n;                       /* .. how many */
     uint32_t out_t;                      /* what is yours was taken out, just now: it can go back in */
@@ -145,10 +153,25 @@ static void lean(void)
     for (i = 0; i < NLEANS; i++)
         snd_lean(i, lean_at(i) ? 0.25f + 0.1875f * (float)lean_at(i) : 0.0f);
 }
+#if TRIAL_PERFORM
+static uint32_t band_depth(void)         /* 1..4, 0: none of the four is held */
+{
+    uint32_t k = ui.band_keys, n = 0;
+    for (; k; k >>= 1)
+        n++;
+    return n;
+}
+#endif
 static void lean_drop(void)              /* let go of all of it, whatever is still held down: a key counts again once it goes down again */
 {
     ui.lean_keys = 0;
     lean();
+#if TRIAL_PERFORM
+    if (ui.band_keys) {                  /* (a room that a key held: everybody back, on the bar line) */
+        ui.band_keys = 0;
+        play_ask(CMD_ROOM, 0);
+    }
+#endif
 }
 
 /* ---------------------------------------------------------------- sound --- */
@@ -159,6 +182,10 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     while (plat_midi_in(&pkt, &port))    /* a clock, from the computer or the jack; and notes, which are yarn */
         if ((pkt & 15u) == 15u || (pkt & 15u) == 5u)
             play_led(pkt >> 8 & 0xFFu, port);
+#if TRIAL_PERFORM
+        else if (play_perform(pkt))
+            ;
+#endif
         else
             play_visit(pkt, port);
     fade += (1.0f - fade) * 0.004f;      /* it comes up over a second or two, not all at once */
@@ -187,6 +214,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void)
 {
     uint32_t f = plat_lock();
+#if TRIAL_PERFORM
+    music_halt(&mus);
+#endif
     mus.playing = 0;
     midi_all_off(16);
     play_said = 2;                       /* (the screen says so too) */
@@ -1389,7 +1419,7 @@ static int asking(uint32_t keys, uint32_t btn, const int32_t *enc, uint32_t now)
         lit |= 1u << WHITE[i];
         if (hit >> WHITE[i] & 1u) {
             white = i;
-            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (ui.in_time && i < (TRIAL_PUNCH ? 4u : 2u) * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS : ASK_YARN;
+            about = ui.from == PAGE_BOXES ? (box_vibe[i] == BOX_SHUT ? ASK_ODD : box_full[i] ? ASK_FULL : ASK_EMPTY) : ui.from == PAGE_BAND ? ASK_TAP : ui.from == PAGE_PAWS ? (TRIAL_PERFORM && ui.in_time == 2u ? ASK_ROOM + (i >= 12u) : (ui.in_time && i < (TRIAL_PUNCH ? 4u : 2u) * LEAN_KEYS ? ASK_TIMED : ASK_PAW) + i / LEAN_KEYS) : ASK_YARN;
             knob = 0;
         }
     }
@@ -1466,9 +1496,50 @@ static void in_time(uint32_t on)         /* PAWS ON: WOBBLE and SHINE by themsel
 {
     lean_drop();
     ui.in_time = (uint8_t)on;
-    snd_timed(on ? SND_TIMED : 0u);
+    snd_timed(on == 1u ? SND_TIMED : 0u);
+#if TRIAL_PERFORM
+    if (on == 2u) {
+        app_say("THE BAND", SAYS_BAND);
+        return;
+    }
+#endif
     app_say(on ? "IN TIME" : "NOT IN TIME", on ? "PULSE and SWELL go with the beat" : "WOBBLE and SHINE are back");
 }
+
+#if TRIAL_PERFORM
+/* The room and the ending (music/perform.h), said as they change, whoever asked: a key here, or a controller from outside. Armed, and then it happens: two lines, never one */
+static void perform_says(void)
+{
+    static const char *const NAME[NWHO] = {[WHO_PANCAKE] = "Pancake", [WHO_ZED] = "Zed", [WHO_G] = "G", [WHO_PICKLES] = "Mr. Pickles"};
+    static uint8_t was_room, was_depth, was_end;
+    static char t[FOOT_MAX];
+    uint32_t room = seen.perf.room, depth = seen.perf.depth, end = seen.perf.end, k, n = 0, some = 0;
+    if (end != was_end) {
+        if (end == END_ARMED)
+            app_say("FINISH", "on the next bar line. PLAY: now");
+        else if (end == END_RINGS)
+            app_say("LAST NOTES", "PLAY: stop now");
+        else if (was_end == END_ARMED && ui.playing && seen.playing)
+            app_say("PLAYING ON", "no ending after all");
+    } else if (room != was_room || (room == ROOM_ON && depth != was_depth)) {
+        if (room == ROOM_ON) {
+            char big[8] = "ROOM 0";
+            big[5] = (char)('0' + depth);
+            for (k = 0; k < NWHO; k++)
+                if (music_awake(&seen, k) && !music_plays(&seen, k)) {
+                    n = join(t, join(t, n, sizeof t, some ? ", " : ""), sizeof t, NAME[k]);
+                    some++;
+                }
+            join(t, n, sizeof t, some > 1u ? " wait" : some ? " waits" : "quieter: nobody can wait");
+            app_say(big, t);
+        } else if (room == ROOM_BACK)
+            app_say("COMING BACK", "on the next bar line");
+        else if (was_room == ROOM_BACK && ui.playing && seen.playing)
+            app_say("EVERYBODY", "the band is back");
+    }
+    was_room = (uint8_t)room, was_depth = (uint8_t)depth, was_end = (uint8_t)end;
+}
+#endif
 
 static void as_the_vibe(void)            /* THE BAND: its own tempo, key, mood and swing again. Undo takes it back */
 {
@@ -1497,7 +1568,14 @@ static void outside(void)                /* what a clock that comes in did: on e
         ui.playing = said == 1u;
         if (!ui.playing)
             lean_drop();
+#if TRIAL_PERFORM
+        if (said == 3u)                  /* it ended by itself, on home */
+            app_say("THE END", "PLAY: on from this bar line");
+#endif
     }
+#if TRIAL_PERFORM
+    perform_says();
+#endif
     if (ui.led && !led) {                /* it has gone: on we go, at the tempo it had, and that is now the tempo */
         set.bpm10 = (uint16_t)clamp((int32_t)play_bpm10, 400, 2200);
         play_ask(CMD_TEMPO, set.bpm10);
@@ -1528,6 +1606,22 @@ static void input(void)
     for (i = 0; i < 16u; i++) {
         lit |= 1u << WHITE[i];
         if (ui.page == PAGE_PAWS) {      /* no yarn, so nobody hears a phrase in it */
+#if TRIAL_PERFORM
+            if (ui.in_time == 2u) {      /* THE BAND: 1 to 4 held are the room, 13 to 16 tapped the ending and tapped again never mind. The eight between do nothing */
+                if (i < 4u && ui.band_keys >> i & 1u && !(keys >> WHITE[i] & 1u)) {
+                    ui.band_keys &= (uint8_t)~(1u << i);
+                    play_ask(CMD_ROOM, band_depth());
+                }
+                if (hit >> WHITE[i] & 1u && i < 4u && ui.playing) {
+                    ui.band_keys |= (uint8_t)(1u << i);
+                    play_ask(CMD_ROOM, band_depth());
+                } else if (hit >> WHITE[i] & 1u && i >= 12u && ui.playing && seen.perf.end != END_RINGS)
+                    play_ask(CMD_END, seen.perf.end == END_NO);
+                else if (hit >> WHITE[i] & 1u && !ui.playing)
+                    app_say("NAPPING", "PLAY wakes them");
+                continue;
+            }
+#endif
             if (hit >> WHITE[i] & 1u) {
                 ui.lean_keys |= (uint16_t)(1u << i);
                 lean();
@@ -1673,7 +1767,7 @@ static void input(void)
     }
     if (down >> B_FX & 1u) {             /* FX: space, then paws on, and that stays; there, in time or not. Held anywhere else: whose notes from outside are yarn */
         if (ui.page == PAGE_PAWS) {
-            in_time(!ui.in_time);
+            in_time(TRIAL_PERFORM ? (ui.in_time + 1u) % 3u : !ui.in_time);
         } else {
             go_page(ui.page == PAGE_SPACE ? PAGE_PAWS : PAGE_SPACE);
             ui.fx_t = now | 1u;
@@ -1772,8 +1866,13 @@ static void input(void)
     if (seen.now - seen.lit_t < 10u && seen.lit < 16u && ui.page != PAGE_BOXES && ui.page != PAGE_PAWS)   /* a key lights as its note sounds */
         on |= 1u << WHITE[seen.lit];
     if (ui.playing) {                    /* and the black ones: who is up, the song, the dog */
+#if TRIAL_PERFORM                        /* (who waits for the room is up, and dark) */
+        on |= (uint32_t)music_plays(&seen, WHO_G) << BLACK[0] | (uint32_t)music_plays(&seen, WHO_PANCAKE) << BLACK[1]
+              | (uint32_t)music_plays(&seen, WHO_ZED) << BLACK[2] | (uint32_t)music_plays(&seen, WHO_PICKLES) << BLACK[3];
+#else
         on |= (uint32_t)music_awake(&seen, WHO_G) << BLACK[0] | (uint32_t)music_awake(&seen, WHO_PANCAKE) << BLACK[1]
               | (uint32_t)music_awake(&seen, WHO_ZED) << BLACK[2] | (uint32_t)music_awake(&seen, WHO_PICKLES) << BLACK[3];
+#endif
     }
     if (ui.page == PAGE_PAWS)
         on |= 1u << BLACK[10];
@@ -1923,6 +2022,12 @@ static void draw(uint32_t now)
     for (i = 0; i < NLEANS; i++) {
         view.lean[i] = (uint8_t)lean_at(i);
     }
+#if TRIAL_PERFORM
+    if (ui.in_time == 2u) {              /* THE BAND: how deep the room is, and whether an ending is on its way, whoever asked */
+        view.lean[0] = seen.perf.room == ROOM_ON ? seen.perf.depth : 0;
+        view.lean[3] = seen.perf.end != END_NO ? 4 : 0;
+    }
+#endif
     view.yours = (uint8_t)music_aloft(&seen, 0);
     view.woven = (uint8_t)music_rings(&seen, seen.puts.in);
     view.hold = holding(now, &says_big, &says_small);
@@ -1981,6 +2086,11 @@ static void draw(uint32_t now)
     } else {
         view.big = PAGE[ui.page].name;
         view.small = ui.page == PAGE_PETS && pref.moods_off ? "hearts are just for show, not in the music" : ui.page == PAGE_PAWS && ui.in_time ? SAYS_IN_TIME : PAGE[ui.page].what;
+#if TRIAL_PERFORM
+        if (ui.page == PAGE_PAWS && ui.in_time == 2u)        /* what it is doing now, for as long as it does it; or what the keys are */
+            view.small = seen.perf.end == END_RINGS ? "last notes. PLAY: stop now" : seen.perf.end == END_ARMED ? "FINISH at the bar line. 13-16: no"
+                         : seen.perf.room == ROOM_ON ? "ROOM. Let go: back at the bar line" : seen.perf.room == ROOM_BACK ? "coming back at the bar line" : SAYS_BAND;
+#endif
     }
     snd_scope(view.scope);
 #ifdef PLAT_HOST
@@ -2278,6 +2388,17 @@ int app_expect(const char *what, int *got)
         *got = (int)(snd_leaning((uint32_t)(what[4] - '0')) * 100.0f + 0.5f);
     else if (!strcmp(what, "intime"))
         *got = ui.in_time;
+#if TRIAL_PERFORM
+    else if (!strcmp(what, "room"))      /* how deep, 0: none, or everybody is on the way back */
+        *got = mus.perf.room == ROOM_ON ? mus.perf.depth : 0;
+    else if (!strcmp(what, "back"))      /* .. on the way back */
+        *got = mus.perf.room == ROOM_BACK;
+    else if (!strcmp(what, "waits")) {   /* who waits for it: a bit each, WHO_* */
+        for (*got = 0, i = 0; i < NWHO; i++)
+            *got |= (music_awake(&mus, i) && !music_plays(&mus, i)) << i;
+    } else if (!strcmp(what, "ending"))  /* END_*: 1 armed, 2 the last notes */
+        *got = mus.perf.end;
+#endif
     else if (!strcmp(what, "hold"))    /* the hold's thread, 0..100 */
         *got = (int)view.hold;
     else if (!strcmp(what, "ago"))     /* times round SEQ, held, has gone back */
@@ -2396,6 +2517,14 @@ int app_expect(const char *what, int *got)
             if (NEXT[i])
                 FITS(&UI_TEXT, NEXT[i], 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, PAGE[i].name));
         FITS(&UI_TEXT, SAYS_IN_TIME, 240 - 2 * INSET);
+#if TRIAL_PERFORM
+        FITS(&UI_TEXT, SAYS_BAND, 240 - 2 * INSET);
+        FITS(&UI_TEXT, "FINISH at the bar line. 13-16: no", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "ROOM. Let go: back at the bar line", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "on the next bar line. PLAY: now", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "Zed, G, Mr. Pickles wait", 240 - 2 * INSET);
+        FITS(&UI_TEXT, "PLAY: on from this bar line", 240 - 2 * INSET);
+#endif
         FITS(&UI_TEXT, PAGE[PAGE_PAWS].what, 240 - 2 * INSET);
         FITS(&UI_TEXT, "PULSE and SWELL go with the beat", 240 - 2 * INSET);
         FITS(&UI_TEXT, PAWS_HELD, 240 - 2 * INSET - 2 * NEAR - text_w(&UI_TITLE, "PAWS ON"));
@@ -2403,6 +2532,9 @@ int app_expect(const char *what, int *got)
             {
             FITS(&UI_LABEL, LEAN[0][i], COLUMN_W - 2 * NEAR);
             FITS(&UI_LABEL, LEAN[1][i], COLUMN_W - 2 * NEAR);
+#if TRIAL_PERFORM
+            FITS(&UI_LABEL, LEAN[2][i], COLUMN_W - 2 * NEAR);
+#endif
             FITS(&UI_TEXT, LEAN_KEY[i], COLUMN_W - NEAR);
         }
         FITS(&UI_TEXT, "yours 24", LED_X - NEAR - INSET - 2 * NEAR - 11);

@@ -5,11 +5,16 @@
  *
  *   TRIAL_WORLDS  bits: 1 BIG ROOM, 2 3 AM, 4 UNDER THE SOFA have the sound of app/trial/worlds.h in place of the one they had
  *                 8: RUST CLAWS' chords keep something where left and right are added: docs/trust-and-share/MONO.md. Without it, RUST CLAWS is 1.10.0-beta1's
- *   TRIAL_PUNCH   1: PAWS ON, in time (FX), has CHOP and SNAG where BLOOM and PUMP are: app/sound/punch.h */
+ *   TRIAL_PUNCH   1: PAWS ON, in time (FX), has CHOP and SNAG where BLOOM and PUMP are: app/sound/punch.h
+ *   TRIAL_PERFORM 1: the room and the ending, app/music/perform.h, docs/little-performance/README.md. 0 in the ordinary build, and nobody has said it may be anything else:
+ *                 at 0 not a line of it is there */
 #pragma once
 #ifndef TRIAL_WORLDS
 #define TRIAL_WORLDS 15
 #endif
 #ifndef TRIAL_PUNCH
 #define TRIAL_PUNCH 1
+#endif
+#ifndef TRIAL_PERFORM
+#define TRIAL_PERFORM 0
 #endif

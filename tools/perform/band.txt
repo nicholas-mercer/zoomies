@@ -1,0 +1,145 @@
+# The experiment with the room and the ending (tools/trial/build.py perform, tests/perform_test.py; docs/little-performance/README.md). PAWS ON has a third face there, THE BAND:
+# white 1 to 4 held are the room, 13 to 16 tapped the ending (here w0 to w3, and w12 to w15). Never an ordinary build
+wait 3000
+expect playing 1
+tap FX
+wait 60
+tap FX
+wait 60
+expect page 13
+expect intime 0
+tap FX
+wait 60
+expect intime 1
+tap FX
+wait 300
+expect intime 2
+expect foot:THE_BAND 1
+expect foot:1-4_hold:_ROOM 1
+shot band.png
+# the room: as deep as the key, somebody waits, nothing of PAWS ON's sound moves, and no yarn is thrown
+key w1 down
+wait 500
+expect room 2
+expect waits >0
+expect foot:ROOM_2 1
+expect lean0 0
+shot room.png
+wait 1500
+expect foot:Let_go 1
+# a further key is a deeper room, and letting that one go is the room of the one still held
+key w3 down
+wait 300
+expect room 4
+key w3 up
+wait 300
+expect room 2
+# let go: on the way back, and back within a bar and a bit (a bar is 2 s or so here)
+key w1 up
+wait 200
+expect room 0
+wait 5000
+expect back 0
+expect waits 0
+expect yarn 0
+# FX with it held: it is let go of, and everybody comes back
+key w2 down
+wait 400
+expect room 3
+tap FX
+wait 300
+expect intime 0
+expect room 0
+key w2 up
+wait 5000
+expect back 0
+expect waits 0
+# HOME with it held leaves the page, and nothing is left on
+tap FX
+wait 60
+tap FX
+wait 300
+expect intime 2
+key w0 down
+wait 400
+expect room 1
+tap HOME
+wait 300
+expect page 0
+expect room 0
+key w0 up
+wait 5000
+expect waits 0
+# the ending: armed, and never mind
+tap FX
+wait 60
+tap FX
+wait 300
+expect page 13
+expect intime 2
+key w13 down
+wait 100
+key w13 up
+wait 300
+expect ending >0
+expect playing 1
+key w14 down
+wait 100
+key w14 up
+wait 300
+# (armed it may have landed already if the bar line was near: then it is over, and this was a tap on a napping band)
+# armed for good: it ends by itself, on a bar line, and says so
+tap PLAY
+wait 300
+tap PLAY
+wait 1500
+expect playing 1
+key w12 down
+wait 100
+key w12 up
+wait 200
+expect ending >0
+shot finish.png
+wait 12000
+expect playing 0
+expect ending 0
+expect foot:napping 0
+shot ended.png
+# PLAY goes on, and the room works again
+tap PLAY
+wait 2500
+expect playing 1
+# PLAY with an ending armed stops at once
+key w15 down
+wait 100
+key w15 up
+wait 150
+tap PLAY
+wait 300
+expect playing 0
+expect ending 0
+tap PLAY
+wait 2500
+expect playing 1
+# from outside: controller 20 is the room, 21 the ending, on any page
+tap HOME
+wait 300
+expect page 0
+midi USB B0 14 03
+wait 500
+expect room 3
+expect foot:ROOM_3 1
+midi USB B0 14 00
+wait 5000
+expect back 0
+expect room 0
+midi USB B0 15 7F
+wait 300
+expect ending >0
+midi USB B0 15 00
+wait 300
+expect ending 0
+wait 5000
+expect playing 1
+# every card fits, the two new ones too
+expect toowide 0
