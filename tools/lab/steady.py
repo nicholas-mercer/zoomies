@@ -10,6 +10,10 @@ Why held still: when a block takes over 88% of its time, app/load.h plays a note
 can differ from itself because the computer was busy. That is a question about time. This one is about notes and samples, so it needs a load that doesn't move: 30, and then
 95 from the fifth second to the tenth of every half minute, so that the guard is at work too, and is held against itself. --load 30 or 95@5-10/30 or clock.
 
+--let-go: the first build is from before notes were let go while the band naps (tests/stopped_test.c: every release up to 1.12.0-beta1 held a key's note that was pressed
+then until PLAY was pressed again). Then one difference is allowed, and each is printed: a note-off that comes sooner in the second build, everything else about it the
+same, with every other message in its place. A note-off that comes later, is missing or is new, or any other message that moved, is still a difference.
+
 Each build is a copy of app/ with two lines changed: what load.h is told, and a check sum of what app_render hands over. Nothing here says how fast anything is."""
 import argparse
 import io
@@ -113,12 +117,35 @@ def play(job):
     return r.returncode, (to / "seconds").read_text().splitlines() if (to / "seconds").exists() else [], midi.read_text().splitlines() if midi.exists() else []
 
 
+def let_go(before, after):
+    """-> the note-offs that come sooner in `after` (the message, when before, when after), or None if the two differ in any other way"""
+    import difflib
+    gone, come = [], []
+    for tag, i, j, k, l in difflib.SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
+        if tag != "equal":
+            gone += before[i:j]
+            come += after[k:l]
+    split = lambda line: (line.split(" ms: ")[1], int(line.split(" ms: ")[0]))  # noqa: E731
+    if len(gone) != len(come) or not all(re.fullmatch(r"\d+ ms: 8[0-9A-F] [0-9A-F]{2} [0-9A-F]{2} -> USB", line) for line in gone + come):
+        return None
+    moved = []
+    for line in come:
+        what, at = split(line)
+        was = next((g for g in gone if split(g)[0] == what), None)
+        if was is None or split(was)[1] <= at:
+            return None
+        gone.remove(was)
+        moved.append((what, split(was)[1], at))
+    return moved
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("a")
     ap.add_argument("b")
     ap.add_argument("--load", action="append", help="30, 95@5-10/30 or clock. Again for another")
     ap.add_argument("--only", help="one script, by its name")
+    ap.add_argument("--let-go", action="store_true", help="the first build holds a note that was played while the band naps until PLAY: a note-off that comes sooner in the second is not a difference, and is printed")
     ap.add_argument("--out", type=Path, help="where to build and play them, if not app/build/steady: two of these at once need a place each")
     a = ap.parse_args()
     global OUT
@@ -136,10 +163,14 @@ def main():
         done = dict(zip(map(str, order), pool.map(play, order)))
     got = [done[str(j)] for j in jobs]
     for n, load in enumerate(loads):
-        bad, mine = 0, got[2 * n * len(scripts):2 * (n + 1) * len(scripts)]
+        bad, sooner, mine = 0, 0, got[2 * n * len(scripts):2 * (n + 1) * len(scripts)]
         one, two = mine[:len(scripts)], mine[len(scripts):]
         for s, x, y in zip(scripts, one, two):
-            if x[1] != y[1] or x[2] != y[2] or not x[1]:
+            moved = let_go(x[2], y[2]) if a.let_go and x[1] == y[1] and x[1] and x[2] != y[2] else None
+            for what, was, at in moved or []:
+                print(f"  {s.stem}: {what} at {at} ms, when its note was over, and not at {was} ms, when PLAY was next pressed")
+            sooner += len(moved or [])
+            if not moved and (x[1] != y[1] or x[2] != y[2] or not x[1]):
                 at = next((i for i, (p, q) in enumerate(zip(x[1], y[1])) if p != q), min(len(x[1]), len(y[1])))
                 print(f"  {s.stem}: " + ("nothing was played" if not x[1] else f"the sound differs from second {at} on" if x[1] != y[1] else "the same sound") + ("" if x[2] == y[2] else ", and the MIDI differs"))
                 bad += 1
@@ -148,7 +179,7 @@ def main():
                 bad += load != "clock" and y[0] != 0 and x[0] != y[0]      # (both alike: the script is of a later instrument than either, such as one with another face behind FX. The same hands all the same, and what they play is held against each other above)
         few = " and ".join(str(sum(line.split()[1] != "6" for x in who for line in x[1])) for who in (one, two))
         print(f"load {load}: {a.a} and {a.b}, {len(scripts)} scripts, {sum(len(x[1]) for x in one) * 172 * 256 / 44100 / 60:.0f} minutes, {sum(len(x[2]) for x in one)} MIDI messages, "
-              f"{few} seconds with fewer than six notes: " + ("every sample and message the same" if not bad else "NOT the same"))
+              f"{few} seconds with fewer than six notes: " + ("NOT the same" if bad else "every sample and message the same" if not sooner else f"every sample the same, and every message but {sooner} note-off{'s' * (sooner != 1)} let go sooner"))
         wrong += bad
     return wrong != 0
 
