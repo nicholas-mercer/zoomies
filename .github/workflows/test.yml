@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Every pull request: run the scripted tests in the simulator, build and test the website, and build a test package for the FM-1. Only what the change can touch:
 # tools/what_changed.py says what that is, and a change to words or pages leaves the instrument's jobs out. main runs again only if it isn't what the pull request had.
-# Nothing here is published. (Vercel publishes every push to main by itself: docs/VERCEL-LAUNCH.md)
+# Nothing here is published. (Vercel publishes every push to main by itself: docs/RELEASING.md)
 name: Test and build
 # Once for each change. A branch is tested by its pull request, so its pushes don't start a second, equal run; a tag is built and tested by release.yml. A newer push to a
 # pull request stops the run of the one before it. For a branch without a pull request, or to run all of it: the "Run workflow" button
@@ -45,7 +45,7 @@ jobs:
       - run: git fetch -q --depth=1 origin tag v1.11.0-beta1           # (tests/perform_test.py: with app/trial.h's TRIAL_PERFORM at 0 it is still that instrument)
       - run: git fetch -q --depth=1 origin tag v1.12.0-beta1           # (tests/groove_test.py: with app/trial.h's TRIAL_GROOVE at 0 it is still that instrument, but for a note-off that is no longer late)
       - run: sh tests/run_tests.sh
-      # the sound, measured (docs/design-by-playing/LAB.md): half a minute, numbers only. The WAVs stay here
+      # the sound, measured (docs/TESTING.md): half a minute, numbers only. The WAVs stay here
       - run: pip install --user --break-system-packages numpy==2.3.4 scipy==1.16.3
       - run: python3 tools/lab/lab.py quick --no-pictures
       - uses: actions/upload-artifact@v4
@@ -74,7 +74,7 @@ jobs:
       - run: ./tools/workbench.sh --setup
       - run: ./tools/workbench.sh --python tests/workbench_ui_test.py
 
-  # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/VERCEL-LAUNCH.md).
+  # The website with the browser version in it: looked at by unzipping the artifact. Vercel puts it up (docs/RELEASING.md).
   site:
     needs: changed
     if: needs.changed.outputs.site == 'true'
@@ -89,11 +89,11 @@ jobs:
       - run: pip install --user --break-system-packages pillow
       - run: base/tools/setup_toolchain.sh --only zig,fm1-reader   # each checked against base/tools/toolchain.lock
       - run: sh tests/run_site.sh
-      # the room and the ending's own page, never put up (docs/little-performance/README.md): the browser's Zoomies, and a panel to ask for them.
+      # the room and the ending's own page, never put up (docs/contracts/performance.md): the browser's Zoomies, and a panel to ask for them.
       # Only when the instrument or its tools changed: a change to the website's words leaves it out
       - if: needs.changed.outputs.instrument == 'true'
         run: python3 tools/perform/audition.py --build && node tests/perform_test.mjs
-      # borrow my groove's own page, never put up (docs/borrow-my-groove/README.md): the browser's Zoomies with the experiment in it, a pad to tap, and the blind clips
+      # borrow my groove's own page, never put up (docs/contracts/performance.md): the browser's Zoomies with the experiment in it, a pad to tap, and the blind clips
       - if: needs.changed.outputs.instrument == 'true'
         run: python3 tools/groove/audition.py --build && node tests/groove_test.mjs
       - uses: actions/upload-artifact@v4
@@ -115,7 +115,7 @@ jobs:
       - run: git config --global --add safe.directory '*'      # (the checkout belongs to the runner, not to this container's root)
       - run: bash tools/build_vercel.sh
 
-  # A package for our own FM-1s, unsigned: signing (release.yml) needs a public repository.
+  # An unsigned test package for our own FM-1s. Releases are built and signed by release.yml.
   fm1:
     needs: changed
     if: needs.changed.outputs.instrument == 'true'
@@ -133,23 +133,11 @@ jobs:
           name: zoomies-fm1-test-build
           path: app/build/zoomies.fwsc
           if-no-files-found: error
-      # the same, timing itself (docs/implementation/FM1-MEASURING.md), on two cores, on one, and with a save's rub-out in bites (docs/performance/TRIAL.md): for one evening with a cable, never for playing
+      # the same, timing itself (docs/TESTING.md), on two cores, on one, and with a save's rub-out in bites (docs/TESTING.md): for one evening with a cable, never for playing
       - run: python3 tools/measuring_build.py && python3 tools/measuring_build.py --one-core && python3 tools/measuring_build.py --sliced
       - run: sha256sum app/build/measuring/*.fwsc
       - uses: actions/upload-artifact@v4
         with:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
-          if-no-files-found: error
-      # an experiment, never a release: the audition's build, where the low pattern can answer too (app/trial.h's TRIAL_GROOVE at 2, docs/borrow-my-groove/README.md), and the same timing itself.
-      # (The ordinary build above has YOUR GROOVE with the tune's answer, and the measuring builds are that build timing itself.)
-      # Each says what it is when a computer asks; PACKAGES.json has what is in them, the commit and the check sums. The owner has had an earlier one on his FM-1; these, of this commit, have been on none
-      - run: python3 tools/trial/build.py groove && python3 tools/trial/build.py groove --measuring
-      - run: sha256sum app/build/trial/fm1/*.fwsc && cat app/build/trial/fm1/PACKAGES.json && ls -l app/build/zoomies.fwsc app/build/trial/fm1/*.fwsc
-      - uses: actions/upload-artifact@v4
-        with:
-          name: zoomies-fm1-EXPERIMENT-borrow-my-groove
-          path: |
-            app/build/trial/fm1/*.fwsc
-            app/build/trial/fm1/PACKAGES.json
           if-no-files-found: error

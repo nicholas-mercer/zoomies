@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """An FM-1 package, a simulator or a browser version with other numbers in app/sound/feel.h than the ordinary one's: for playing them against it. A copy of app/ is
-changed, never app/ itself, and what comes of it says what it is and can't be taken for a release (docs/movement-and-touch/README.md).
+changed, never app/ itself, and what comes of it says what it is and can't be taken for a release (docs/contracts/sound.md).
 
     python3 tools/feel/build.py gentle                  app/build/feel/fm1/zoomies-trial-gentle.fwsc (needs what ./build.sh needs)
-    python3 tools/feel/build.py before --measuring      the same, timing itself (docs/implementation/FM1-MEASURING.md): zoomies-trial-before-measuring.fwsc
+    python3 tools/feel/build.py before --measuring      the same, timing itself (docs/TESTING.md): zoomies-trial-before-measuring.fwsc
     python3 tools/feel/build.py gentle --host | --web   the simulator; the browser version
     python3 tools/feel/build.py 2 1                     FEEL_MOVE 2 and FEEL_TOUCH 1, or any other two"""
 import os

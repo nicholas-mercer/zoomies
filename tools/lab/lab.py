@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The lab: the FM-1's own music and sound, on this computer, measured. docs/design-by-playing/LAB.md.
+"""The lab: the FM-1's own music and sound, on this computer, measured. docs/TESTING.md.
 
   lab.py quick      about half a minute. Every place once, the voices one note at a time, and whether the measures themselves work
   lab.py full       every knob at three places in every place, folding back over the whole keyboard, and twenty minutes of each place. --minutes 480 for a night
   lab.py keep       makes the last quick run the one that later ones are compared with (app/build/lab/kept.json; only means something on the same computer)
   --no-pictures     numbers only
-  --feel 11         an experiment of app/sound/feel.h, FEEL_MOVE and FEEL_TOUCH, in app/build/lab-11 (docs/movement-and-touch/README.md)
+  --feel 11         an experiment of app/sound/feel.h, FEEL_MOVE and FEEL_TOUCH, in app/build/lab-11 (docs/contracts/sound.md)
 
 app/build/lab/NAME/: index.html, report.json, the pictures, the WAVs (24 bits, as they came) and every event with its frame. It ends with 1 if something is WRONG.
 What this can't say: whether it is good, and anything about how an FM-1 copes. It never looks for one."""
