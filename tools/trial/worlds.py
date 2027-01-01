@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ORDER = ["VIBE_BIG_ROOM", "VIBE_3AM", "VIBE_SOFA"]                       # the rows of CANDIDATE[], as app/trial/worlds.h candidate() hands them out
+ORDER = ["VIBE_BIG_ROOM", "VIBE_3AM", "VIBE_SOFA", "VIBE_RUST_CLAWS"]    # the rows of CANDIDATE[], as app/trial/worlds.h candidate() hands them out
 
 
 def braces(text, at):
@@ -69,8 +69,8 @@ def named(pairs):
 
 
 def main():
-    vibes, trial = clean((ROOT / "app/vibes.h").read_text()), clean((ROOT / "app/trial/worlds.h").read_text())
-    table = braces(trial, trial.index("{", trial.index("CANDIDATE[3] =")))
+    vibes, trial = clean((ROOT / "app/vibes.h").read_text()), re.sub(r"^#.*$", "", clean((ROOT / "app/trial/worlds.h").read_text()), flags=re.M)
+    table = braces(trial, trial.index("{", trial.index("CANDIDATE[] =")))
     rows, i = [], 1
     while "{" in table[i:]:
         i = table.index("{", i)
@@ -81,7 +81,7 @@ def main():
     for name, row in zip(ORDER, rows):
         at = vibes.index(f"[{name}] = ")
         a, b = dict(named(flat(braces(vibes, vibes.index("{", at))))), dict(named(flat(row)))
-        print(name.replace("VIBE_", "").replace("_", " "))
+        print(name.replace("VIBE_", "").replace("_", " ") + (" (an experiment: TRIAL_WORLDS bit 8, in no ordinary build)" if name == "VIBE_RUST_CLAWS" else ""))
         for w in [w for w in b if w in a] + [w for w in b if w not in a] + [w for w in a if w not in b]:
             if a.get(w) != b.get(w):
                 print(f"  {w:22} {a.get(w, '(0: not set)'):>14}  ->  {b.get(w, '(0: not set)')}")

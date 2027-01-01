@@ -24,6 +24,7 @@ python3 tests/measuring_test.py > app/build/measuring.log 2>&1 & pids="$pids mea
 python3 tests/timed_test.py > app/build/timed.log 2>&1 & pids="$pids timed:$!"
 python3 tests/feel_test.py > app/build/feel.log 2>&1 & pids="$pids feel:$!"
 python3 tests/trial_test.py > app/build/trial.log 2>&1 & pids="$pids trial:$!"
+python3 tests/mono_test.py > app/build/mono.log 2>&1 & pids="$pids mono:$!"
 bad=0
 wait $sound || bad=1
 cat app/build/sound.log

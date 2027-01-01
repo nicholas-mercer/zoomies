@@ -6,6 +6,7 @@ app/ itself, and what comes of it says what it is and can't be taken for a relea
     python3 tools/trial/build.py finalist               app/build/trial/fm1/zoomies-trial-finalist.fwsc (needs what ./build.sh needs): the three candidate worlds, CHOP and SNAG
     python3 tools/trial/build.py worlds                 only the three candidate worlds
     python3 tools/trial/build.py punch                  only CHOP and SNAG
+    python3 tools/trial/build.py mono                   the ordinary build, and RUST CLAWS' chords kept on one loudspeaker: an experiment (docs/trust-and-share/MONO.md)
     python3 tools/trial/build.py finalist --measuring   the same, timing itself (docs/implementation/FM1-MEASURING.md): zoomies-trial-finalist-measuring.fwsc
     python3 tools/trial/build.py finalist --host | --web   the simulator; the browser version
     python3 tools/trial/build.py 2 0                    TRIAL_WORLDS 2 (only 3 AM) and TRIAL_PUNCH 0, or any other two
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 from measuring_build import commit, swap  # noqa: E402
 
-NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1), "before": (0, 0)}       # (finalist: what the ordinary build is since 1.10.0-beta1. before: 1.9.0-beta1's sound)
+NAMED = {"finalist": (7, 1), "worlds": (7, 0), "punch": (0, 1), "before": (0, 0), "mono": (15, 1)}       # (finalist: what the ordinary build is since 1.10.0-beta1. before: 1.9.0-beta1's sound)
 
 
 def prepare(name, worlds, punch, measuring=False, where="fm1"):
@@ -52,7 +53,7 @@ def prepare(name, worlds, punch, measuring=False, where="fm1"):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     flags = set(sys.argv[1:]) - set(args)
-    if flags - {"--measuring", "--host", "--web"} or len(flags) > 1 or not (len(args) == 1 and args[0] in NAMED or len(args) == 2 and args[0] in "01234567" and args[1] in "01" and all(len(a) == 1 for a in args)):
+    if flags - {"--measuring", "--host", "--web"} or len(flags) > 1 or not (len(args) == 1 and args[0] in NAMED or len(args) == 2 and args[0] in map(str, range(16)) and args[1] in ("0", "1")):
         raise SystemExit(__doc__)
     worlds, punch = NAMED[args[0]] if len(args) == 1 else map(int, args)
     name = args[0] if len(args) == 1 else f"w{worlds}p{punch}"

@@ -132,3 +132,12 @@ jobs:
           name: zoomies-fm1-measuring-builds
           path: app/build/measuring/*.fwsc
           if-no-files-found: error
+      # an experiment, never a release (docs/trust-and-share/MONO.md): the ordinary build with RUST CLAWS' chords kept on one loudspeaker. It says TRIAL mono when asked
+      - run: python3 tools/trial/build.py mono && cat app/build/trial/fm1/PACKAGES.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zoomies-fm1-EXPERIMENT-mono
+          path: |
+            app/build/trial/fm1/zoomies-trial-mono.fwsc
+            app/build/trial/fm1/PACKAGES.json
+          if-no-files-found: error

@@ -112,3 +112,6 @@ Sound recipes made before would still apply, and would say that the place has be
 cancel: the chords alone are gone (−120 dB), and the whole phrase loses 4.8 dB in RUST CLAWS. BLACK FUR's chords (−0.5) lose 10 dB alone. The FM-1's own speaker is one
 speaker. This is how those places have always been and nothing here changes it; it is outside the three this sprint was for. It should be listened to on the FM-1's
 speaker before anyone decides whether it is a fault or the hollow sound it was meant to be.
+
+**Since then:** rendered, measured and made listenable, with one experiment for RUST CLAWS, in [docs/trust-and-share/MONO.md](../trust-and-share/MONO.md). It is exact
+cancellation wherever left and right are added. Whether an FM-1's own speaker adds them is still not known.
