@@ -32,7 +32,7 @@ fm1.check("the ordinary build has only the ordinary numbers", len(names[0]) == 8
 fm1.check("the measuring one has 36 more, and the companion has room for 64", names[1][:26] == names[0] and len(names[1]) == 26 + 36, len(names[1]))
 fm1.check("and each has a name", all(names[1]) and "Second core's voices" in names[1] and "Interrupt stack left" in names[1], names[1])
 was, now = plain.c.hello()["extras"], timed.c.hello()["extras"]
-fm1.check("only the measuring one says it is one, and whose", not was and now.get("build") == "measuring" and now.get("cores") == "2" and now.get("commit"), (was, now))
+fm1.check("only the measuring one says it is one, and whose", was == {"sound": "1"} and now.get("sound") == "1" and now.get("build") == "measuring" and now.get("cores") == "2" and now.get("commit"), (was, now))
 
 
 def numbers(z):

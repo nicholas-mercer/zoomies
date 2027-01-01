@@ -60,7 +60,7 @@ static uint8_t box_full[NBOXES], box_vibe[NBOXES];       /* box_full: BOX_*. box
  * remembers that some were packed, and none can be read. Nothing is written over LOST until a key is held for it */
 enum { BOXES_NONE, BOXES_READ, BOXES_SOME, BOXES_LATER, BOXES_LOST, NBOXES_ARE };
 static uint8_t boxes_found;              /* NONE, READ or LOST. The other two: boxes_are() */
-enum { UNDO_NOTHING, UNDO_SONG, UNDO_BOX };
+enum { UNDO_NOTHING, UNDO_SONG, UNDO_BOX, UNDO_SOUND };     /* UNDO_SOUND: was.p has the sound knobs from before, was.vibe where that was, and nothing else of was counts */
 static struct { uint8_t what, k, full, undone, newer; uint32_t at; const char *of; creation_t was; puts_t puts; } back;   /* what undo goes back to: a song, or what was in box k. of: what it takes
                                                                                          * away; undone: it has, at `at`, so the next one brings that back. newer: nothing was thrown since. puts: which notes of was are yours */
 
@@ -768,12 +768,40 @@ static void box_put(uint32_t k, const creation_t *c, uint32_t full)      /* full
     keep_by(KEEP_BOXES, 0, 0);
 }
 
+/* Only the sound: the knobs before the mischief, all of them at one block of the audio or none (the interrupt is held off while its 28 targets are written:
+ * a few dozen stores). From there each glides as a turned knob does. The music is asked nothing and told nothing: no play_become, nothing in the queue, and
+ * a hand on PAWS ON stays on, over the new sound. docs/explore/CONTRACT.md */
+static void sound_put(const uint8_t *p)
+{
+    uint32_t i, f;
+    memcpy(set.p, p, SOUND_KNOBS);
+    f = plat_lock();
+    for (i = 0; i < SOUND_KNOBS; i++)
+        snd_set(i, (float)set.p[i] / 100.0f);
+    plat_unlock(f);
+    ui.edited = is_edited();
+    touched();
+}
+
+static void sound_for_undo(void)         /* the next undo is about the sound as it is now, and about nothing else */
+{
+    undo_takes("the new sound");
+    back.what = UNDO_SOUND;
+    back.at = plat_ms();                 /* (so that a HOME that is being held for the one before does nothing: app_frame) */
+    back.was.vibe = set.vibe;
+    memcpy(back.was.p, set.p, SOUND_KNOBS);
+}
+
 static void undo_it(void)                /* and what it undid is what undo goes back to next */
 {
     static creation_t t;
     static puts_t yours;
     uint32_t undone = back.undone ^ 1u;
-    if (back.what == UNDO_SONG) {
+    if (back.what == UNDO_SOUND) {       /* the tune goes on as it is: where it is, whose notes are whose, playing or not */
+        memcpy(t.p, set.p, SOUND_KNOBS);
+        sound_put(back.was.p);
+        memcpy(back.was.p, t.p, SOUND_KNOBS);
+    } else if (back.what == UNDO_SONG) {
         snap(&t);
         yours = seen.puts;
         become(&back.was, &back.puts);
@@ -810,12 +838,12 @@ static void remember(void)               /* once a frame. While SEQ is held it a
  *   the last thing you did goes first. Notes you threw, if that is what it was: out of the air, or the last handful in a caught tune, and then the one before that
  *   for ten seconds afterwards, once none are left: back in. The room's foot says so for as long as that is what it would do
  *   otherwise the last big change, there and back, for as long as you like */
-enum { STEP_NONE, STEP_AIR_OUT, STEP_OUT, STEP_BACK, STEP_SONG, STEP_BOX };
+enum { STEP_NONE, STEP_AIR_OUT, STEP_OUT, STEP_BACK, STEP_SONG, STEP_BOX, STEP_SOUND };
 #define PUT_BACK_MS 10000u
 static uint32_t next_step(void)
 {
     uint32_t now = plat_ms(), air = music_aloft(&seen, 0) + music_aloft(&seen, 1), recent = ui.out_t && now - ui.out_t < PUT_BACK_MS && (ui.out == MINE_OUT ? seen.puts.out != 0u : seen.aired.any != 0u);
-    uint32_t slot = back.what == UNDO_SONG ? STEP_SONG : back.what == UNDO_BOX ? STEP_BOX : STEP_NONE;
+    uint32_t slot = back.what == UNDO_SONG ? STEP_SONG : back.what == UNDO_BOX ? STEP_BOX : back.what == UNDO_SOUND && back.was.vibe == set.vibe && memcmp(back.was.p, set.p, SOUND_KNOBS) ? STEP_SOUND : STEP_NONE;      /* (a sound that is the one playing is nothing to go back to) */
     if (slot && back.newer && !(back.undone && now - back.at >= PUT_BACK_MS && (air || seen.puts.in)))
         return slot;
     if (seen.puts.in && seen.puts.latest)     /* (some may hang in the air from before it was caught: the last thrown goes first) */
@@ -849,6 +877,7 @@ static const char *step_says(void)       /* in one line */
         return t;
     case STEP_BACK: return "puts your notes back in";
     case STEP_SONG:
+    case STEP_SOUND:
         n = join(t, 0, sizeof t, back.undone ? "brings back " : "back to before ");
         join(t, n, sizeof t, back.of);
         return t;
@@ -902,7 +931,7 @@ static int undo(void)                    /* 1: there is more to come if HOME is 
         app_say(box_full[back.k] == BOX_FULL ? title(&box[back.k]) : "UNDONE", box_full[back.k] ? "is back in its box" : "that box is empty again");
     } else {
         join(t, join(t, 0, sizeof t, back.of), sizeof t, ". Hold on: clean slate");
-        app_say(back.undone ? "UNDONE" : "BACK AGAIN", t);
+        app_say(back.what == UNDO_SOUND ? back.undone ? "OLD SOUND" : "NEW SOUND" : back.undone ? "UNDONE" : "BACK AGAIN", t);
     }
     return 1;
 }
@@ -1706,7 +1735,7 @@ static void input(void)
         if (!ui.home_step) {
             ui.home_step = step;
             ui.home_at = back.at;
-        } else if (step != ui.home_step || ((step == STEP_SONG + 1u || step == STEP_BOX + 1u) && back.at != ui.home_at)) {
+        } else if (step != ui.home_step || ((step == STEP_SONG + 1u || step == STEP_BOX + 1u || step == STEP_SOUND + 1u) && back.at != ui.home_at)) {
             ui.home_t = 0;
             app_say("NOTHING DONE", "it changed meanwhile. Hold HOME again");
         }
@@ -2159,6 +2188,32 @@ static int box_now(uint32_t k, const creation_t *c)      /* a box from the compu
     return 0;
 }
 
+/* A sound note (save/creation.h, docs/explore/CONTRACT.md): the sound knobs of what is playing, and nothing else of it. Checked whole, then against what is
+ * playing, before one knob moves. 0: it is on, or was already; -1: refused, and nothing at all changed */
+static int sound_in(const uint8_t *from, uint32_t n)
+{
+    static const char *const WHY[] = {"", "it is cut short", "that is not one of ours", "from a later Zoomies: update first", "it is damaged",
+        "it makes no sense inside", "from an older Zoomies"};
+    sound_ask_t a;
+    int got = sound_read(from, n, &a);
+    if (got != SAVE_OK) {
+        app_say("SOUND NOT PUT ON", WHY[got]);
+        return -1;
+    }
+    got = sound_fits(&a, &set);
+    if (got != SOUND_FITS) {
+        app_say("SOUND NOT PUT ON", got == SOUND_ELSEWHERE ? "it is for another place" : "the sound changed meanwhile");
+        return -1;
+    }
+    if (!memcmp(a.p, set.p, SOUND_KNOBS))         /* as it is already: nothing is done, and nothing is said, kept or forgotten for it */
+        return 0;
+    if (a.flags & SOUND_KEEP)
+        sound_for_undo();
+    sound_put(a.p);
+    app_say(a.flags & SOUND_KEEP ? "NEW SOUND" : "SOUND SWAPPED", a.flags & SOUND_KEEP ? "the tune stays. Hold HOME: old one" : "the tune stays as it is");
+    return 0;
+}
+
 int app_file_commit(uint32_t i, uint32_t size, uint32_t crc)
 {
     static const char *const WHY[] = {"", "it is cut short", "that is not one of ours", "from a later Zoomies: update first", "it is damaged",
@@ -2166,6 +2221,8 @@ int app_file_commit(uint32_t i, uint32_t size, uint32_t crc)
         "from an older Zoomies: can't be opened"};
     static creation_t t;
     int got = size != file_n ? SAVE_SHORT : save_crc(file_buf, size) != crc ? SAVE_DAMAGED : file_read(file_buf, size, &t);
+    if (!i && got == SAVE_FOREIGN && sound_is(file_buf, size))       /* what is playing, its sound only. (A box holds creations: there it is "not one of ours") */
+        return sound_in(file_buf, size);
     if (got != SAVE_OK) {
         app_say("NOT OPENED", WHY[got]);
         return -1;

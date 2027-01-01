@@ -56,6 +56,10 @@ SHA-256 of each untouched WAV is put down beside it.
 
 ## What putting a sound on still changes, and why this didn't fix it
 
+**Since [Explore without losing your place](../explore/README.md) this is the old way**, used only for a Zoomies from 1.10.1-beta1 or before, and only when
+asked. A newer one takes a sound note ([the contract](../explore/CONTRACT.md)): the rings stay, and HOME takes back the sound alone. The name still changes,
+as it is made from the sound too. What follows is as it was written.
+
 A sound goes on by sending the whole creation again with other numbers on its knobs, the way opening a creation always has. So:
 
 - **Its name changes.** A creation has no name of its own: the instrument makes one from everything in it, the sound too.

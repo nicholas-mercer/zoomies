@@ -23,6 +23,10 @@ void app_input_only(void);
 void app_say(const char *a, const char *b);
 
 #define APP_FILES                        /* creations to and from a computer (fm1.toml companion = true) */
+#ifndef APP_BUILD_TAGS
+#define APP_BUILD_TAGS ""                /* a build that is not the ordinary one says which it is here (tools/measuring_build.py, tools/trial, tools/feel) */
+#endif
+#define APP_COMPANION_EXTRAS "sound=1;" APP_BUILD_TAGS   /* what it says of itself when asked. sound=1: file 0 takes a sound note too (save/creation.h, docs/explore/CONTRACT.md) */
 int app_file_busy(void);
 int app_file(uint32_t i, plat_file_info_t *f);
 int app_file_read(uint32_t i, uint32_t off, uint8_t *dst, uint32_t n);

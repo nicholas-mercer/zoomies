@@ -17,7 +17,7 @@ let fails = 0;
 const check = (what, ok, got = "") => { console.log(`  ${ok ? "ok  " : "FAIL"} ${what}${ok || got === "" ? "" : `: ${JSON.stringify(got)}`}`); fails += !ok; };
 
 // the FM-1: base/docs/COMPANION.md's answers, from a list of files. window.fm says what it has and how it misbehaves; fm.wrote is what it kept
-const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 4, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, many: 1, deny: "", later: false, found: null, odd: 0 };
+const FAKE = `window.fm = { version: "1.3.0-beta1", name: "Zoomies", engines: 4, sofa: true, files: new Array(17).fill(null), wrote: [], mute: null, no: false, sound: false, notes: [], took: 0, many: 1, deny: "", later: false, found: null, odd: 0 };
 navigator.requestMIDIAccess = async () => {
   if (fm.deny) throw new DOMException("no", fm.deny);
   const C = await import("/companion/companion.js"), enc = (s) => [...new TextEncoder().encode(s), 0], p16 = (v) => [v & 255, v >> 8 & 255], p32 = (v) => [...p16(v), ...p16(v >>> 16)];
@@ -32,7 +32,7 @@ navigator.requestMIDIAccess = async () => {
     let coming = null;
     const answer = (m) => {
       const b = m.body, op = b[0], i = b[1] | b[2] << 8, f = fm.files[i];
-      if (m.cmd === 0x60) return [1, ...p32(7), ...p16(256), ...p16(512), ...p16(17), ...p16(params.length), ...enc("FM-1_TEST"), ...enc(fm.name), ...enc(fm.version), 0];
+      if (m.cmd === 0x60) return [1, ...p32(7), ...p16(256), ...p16(512), ...p16(17), ...p16(params.length), ...enc("FM-1_TEST"), ...enc(fm.name), ...enc(fm.version), ...enc(fm.sound ? "sound=1;" : "")];
       if (m.cmd === 0x62) {
         if (op === 2) return b[1] < 2 ? [2, 0, b[1], 2, ...enc(["The FM-1", "Highest load"][b[1]])] : [2, 1, b[1], 2];
         const p = params[i];
@@ -48,7 +48,17 @@ navigator.requestMIDIAccess = async () => {
       if (op === 2) return f ? ok(...p32(f.length), ...p32(C.crc32(f))) : [op, 2, ...p16(i)];
       if (op === 3) { coming = []; return ok(...p32(0)); }
       if (op === 4) { coming.push(...b.slice(7)); return ok(...p32(coming.length)); }
-      if (op === 5) { if (!coming) return [op, 7, ...p16(i)]; const c = Uint8Array.from(coming); coming = null; if (fm.no) return [op, 6, ...p16(i)]; fm.files[i] = c; fm.wrote.push(i); return ok(...p32(c.length), ...p32(C.crc32(c))); }
+      if (op === 5) { if (!coming) return [op, 7, ...p16(i)]; const c = Uint8Array.from(coming); coming = null; if (fm.no) return [op, 6, ...p16(i)];
+        if (String.fromCharCode(...c.slice(0, 4)) === "ZSND") {      // a sound note (docs/explore/CONTRACT.md): taken only by one that says it takes them, for this place, over the sound it names
+          const f0 = fm.files[0], said = (c[12] | c[13] << 8 | c[14] << 16 | c[15] << 24) >>> 0;
+          fm.notes.push([...c]);
+          if (!fm.sound || i || c.length !== 48 || c[8] !== f0[18] || said !== C.crc32(f0.slice(214, 242))) return [op, 6, ...p16(i)];
+          const n = f0.slice(), sum = (n.set(c.slice(16, 44), 214), C.crc32(n.slice(0, -4)));
+          n.set([sum & 255, sum >> 8 & 255, sum >> 16 & 255, sum >>> 24], n.length - 4);
+          fm.files[0] = n; fm.took++;
+          return ok(...p32(c.length), ...p32(C.crc32(c)));
+        }
+        fm.files[i] = c; fm.wrote.push(i); return ok(...p32(c.length), ...p32(C.crc32(c))); }
     };
     output.send = (d) => {
       if (output.state !== "connected") throw new Error("gone");
@@ -317,7 +327,7 @@ try {
   const DUST = `${root}tests/fixtures/dust-bunny.zoomies-sound`, RAINY = `${root}site/sounds/soft-rain.zoomies-sound`, WOOD = `${root}site/sounds/warm-wood.zoomies-sound`;     // (DUST: a sketch that was taken off the shelf, kept as a file to open)
   const WARM = file("site/examples/warm.zoomies");
   t = await page();
-  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`) && /made by numbers, and each card says whether anybody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
+  check("the shelf's sketches are offered, and called what they are", await t.until(`document.querySelectorAll("#recipe-shelf button").length === 5`) && /made by numbers, and each card says whether anybody has listened/.test(await t.text("recipe-ours")), await t.text("recipe-ours"));
   check("with nothing on, a sound can't be saved", await t.run(`document.getElementById("recipe-save").disabled`));
   await t.sound(DUST);
   check("a sound opened with nothing on: shown, and nothing to press", /DUST BUNNY/.test(await t.text("recipe-card-name")) && /UNDER THE SOFA/.test(await t.text("recipe-from")) && await t.run(`document.getElementById("recipe-do").disabled`) && /Switch Zoomies on first/.test(await t.text("recipe-warn")), await t.text("recipe-warn"));
@@ -344,24 +354,185 @@ try {
   check("the card is gone", await t.run(`document.getElementById("recipe-card").hidden`));
   await t.sound(`${root}site/examples/calm.zoomies`);
   check("a creation chosen as a sound: not opened, and it says what it is", /whole creation/.test(await t.text("recipe-wrong")) && await t.run(`document.getElementById("recipe-card").hidden`), await t.text("recipe-wrong"));
+  // ---- only the sound (docs/explore/CONTRACT.md), and a sound to come back to (docs/explore/REFERENCE.md), with an FM-1 that says it takes a sound note
+  const tweak = (f, k, to) => { const n = Uint8Array.from(f); n[214 + k] = to; const sum = crc32(n.slice(0, -4)); n.set([sum & 255, sum >> 8 & 255, sum >> 16 & 255, sum >>> 24], n.length - 4); return n; };
+  const fmKnobs = () => t.run(`[...fm.files[0].slice(214, 242)]`), wood = JSON.parse(readFileSync(WOOD, "utf8")).knobs, doSays = () => t.run(`document.getElementById("recipe-do").textContent`);
+  t = await page();
+  await t.give("fm.files[0]", WARM);
+  await t.usb();
+  await t.press('#recipe-shelf button[data-sound="warm-wood.zoomies-sound"]'); await pause(30); await t.quiet();
+  check("an older FM-1: the button says it is the old way, and the card says what that loses", await doSays() === "Put it on the old way" && /older one that can't change only the sound/.test(await t.text("recipe-warn")) && /which notes were your own is forgotten/.test(await t.text("recipe-warn"))
+    && /PAWS ON/.test(await t.text("recipe-warn")), await t.text("recipe-warn"));
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  check("and no reference is kept on it, for there would be no coming back", /older one/.test(await t.text("ref-wrong")) && await t.run(`document.getElementById("ref-go").hidden && fm.wrote.length === 0 && fm.notes.length === 0`), await t.text("ref-wrong") + await t.text("ref-said"));
+  t = await page("", "fm.sound = true; fm.version = '1.11.0-test';");
+  await t.give("fm.files[0]", WARM);
+  await t.usb();
+  await t.press('#recipe-shelf button[data-sound="warm-wood.zoomies-sound"]'); await pause(30); await t.quiet();
+  check("an FM-1 that takes a sound by itself: the card says only the sound, and that the tune goes on", await doSays() === "Put this sound on" && /Only the sound: the tune goes on as it is/.test(await t.text("recipe-warn")) && /which of them are yours/.test(await t.text("recipe-warn"))
+    && /Saved to a box it would be called [A-Z]+ [A-Z]+/.test(await t.text("recipe-warn")) && await t.run(`fm.notes.length === 0 && fm.wrote.length === 0`), await t.text("recipe-warn"));
+  // a knob turned on the FM-1 after the card was drawn: what was agreed to is not what would happen, so nothing is sent
+  await t.give("fm.files[0]", tweak(WARM, 27, 33));
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("a knob turned on the FM-1 since the card was drawn: nothing sent, and the card is drawn again", await t.run(`fm.notes.length === 0 && fm.wrote.length === 0`) && /has changed since this card was drawn/.test(await t.text("recipe-wrong"))
+    && await t.run(`document.querySelectorAll("#recipe-changes li").length`) === 5 && !await t.run(`document.getElementById("recipe-card").hidden`), await t.text("recipe-wrong"));
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("pressed again: one sound note, no creation, and the FM-1 has those 28 knobs", await t.run(`fm.notes.length === 1 && fm.took === 1 && fm.wrote.length === 0 && fm.notes[0][9] === 1`) && String(await fmKnobs()) === String(wood)
+    && /has the sound WARM WOOD now, on your FM-1: 5 knobs changed, and the tune went on as it was/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  check("the rest of what plays is as it was, byte for byte", await t.run(`(() => { const a = fm.files[0]; const w = Uint8Array.from([${[...tweak(WARM, 27, 33)]}]); return a.length === w.length && a.every((b, i) => b === w[i] || (i >= 214 && i < 242) || i >= a.length - 4); })()`));
+  // it refuses
+  await t.give("fm.files[0]", WARM);
+  await t.press('#recipe-shelf button[data-sound="warm-wood.zoomies-sound"]'); await pause(30); await t.quiet();
+  await t.run(`fm.no = true; fm.notes.length = 0; fm.took = 0; 0`);
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("the FM-1 refuses: said so, nothing changed, and it is not sent again", /didn't take the sound\. Nothing changed/.test(await t.text("recipe-wrong")) && String(await fmKnobs()) === String([...WARM.slice(214, 242)]) && await t.run(`fm.took === 0`), await t.text("recipe-wrong") + await t.text("recipe-said"));
+  // no answer to the commit, and it did arrive: the page looks, says so, and sends nothing twice
+  await t.run(`fm.no = false; fm.mute = 5; fm.notes.length = 0; fm.took = 0; 0`);
+  await t.press("#recipe-do"); await t.until(`fm.took === 1`, 12000); await t.run(`fm.mute = null; 0`); await pause(30); await t.quiet();
+  check("no answer, but it arrived: the page looked and says it is on, and it was done once", await t.run(`fm.took === 1`) && /No answer came, so this page looked, and it's on/.test(await t.text("recipe-said")) && String(await fmKnobs()) === String(wood), await t.text("recipe-said") + await t.text("recipe-wrong") + await t.text("wrong"));
+  // unplugged before it could answer, and nobody can look: it doesn't claim either way
+  await t.give("fm.files[0]", WARM);
+  await t.press('#recipe-shelf button[data-sound="warm-wood.zoomies-sound"]'); await pause(30); await t.quiet();
+  await t.run(`fm.unplugAt = 5; 0`);
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("unplugged as it was sent: it says it can't know, and claims neither", /disconnected/.test(await t.text("wrong")) && !/has the sound/.test(await t.text("recipe-said")), await t.text("wrong") + "|" + await t.text("recipe-said"));
+
+  // a sound to come back to
+  t = await page("", "fm.sound = true; fm.version = '1.11.0-test';");
+  await t.give("fm.files[0]", WARM);
+  await t.usb();
+  const state = () => t.text("ref-state"), refSaid = () => t.text("ref-said"), refBad = () => t.text("ref-wrong"), shown = (id) => t.run(`!document.getElementById("${id}").hidden && !document.getElementById("${id}").disabled`);
+  check("before anything is kept: one button, and it says how long a reference lasts", await shown("ref-keep") && !await shown("ref-go") && /while this page stays open and connected, and nowhere else/.test(await t.text("ref")) && /keeps moving/.test(await t.text("ref")));
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  check("kept: it reads what's playing, changes nothing, and says what and where", await t.run(`fm.notes.length === 0 && fm.wrote.length === 0`) && /Kept as your reference/.test(await refSaid()) && /nothing was saved/.test(await refSaid())
+    && /Your reference: the sound [A-Z]+ [A-Z]+ had in SUNBEAM, kept at .* on your FM-1\..*had that very sound/.test(await state()) && await shown("ref-go") && await shown("ref-look") && !await shown("ref-return"), await state() + await refSaid());
+  check("and the keyboard is on the way back", await t.run(`document.activeElement.id`) === "ref-go");
+  // knobs turned on the FM-1: the page doesn't know until it looks, and says as of when
+  await t.give("fm.files[0]", tweak(tweak(WARM, 0, 77), 22, 5));
+  check("knobs turned on the FM-1: not shown until the page looks, and it says it last looked", /had that very sound\. Knobs turned on Zoomies since then show up when you look again/.test(await state()));
+  await t.press("#ref-look"); await pause(30); await t.quiet();
+  check("looked: which knobs differ, reference first, and nothing sent", /differed from it in 2 knobs/.test(await state()) && await t.run(`[...document.querySelectorAll("#ref-changes li")].map((l) => l.textContent).join("|")`) === `BRIGHT ${WARM[214]}, now 77|ROOMY ${WARM[236]}, now 5`
+    && await t.run(`fm.notes.length === 0`), await state() + await t.run(`document.getElementById("ref-changes").innerText`));
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("back to the reference: one sound note without HOME's flag, the FM-1 has the reference's knobs, and the sound left behind is kept", await t.run(`fm.notes.length === 1 && fm.notes[0][9] === 0 && fm.wrote.length === 0`) && String(await fmKnobs()) === String([...WARM.slice(214, 242)])
+    && /Back to your reference on your FM-1: 2 knobs changed, and the tune went on as it was/.test(await refSaid()) && /HOME's memory is as it was/.test(await refSaid()) && await shown("ref-return") && /had that very sound/.test(await state()) && /you were trying .* is kept too/.test(await state()), await refSaid() + await refBad());
+  await t.press("#ref-return"); await pause(30); await t.quiet();
+  check("and back to what was being tried: those knobs again", await t.run(`fm.notes.length === 2 && fm.notes[1][9] === 0`) && (await fmKnobs())[0] === 77 && (await fmKnobs())[22] === 5 && /Back to the sound you were trying/.test(await refSaid()) && /differed from it in 2 knobs/.test(await state()), await refSaid() + await refBad());
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("the reference again, and again: the second time there is nothing to do, and nothing is sent", await t.run(`fm.notes.length === 3`) && /has your reference's sound already/.test(await refSaid()));
+  // a knob turned while on the reference: going back to the tried sound would lose it, and nothing kept it
+  await t.give("fm.files[0]", tweak(WARM, 3, 91));
+  await t.press("#ref-return"); await pause(30); await t.quiet();
+  check("a knob turned on the reference, then back to the tried sound: stopped, for that would be lost", await t.run(`fm.notes.length === 3`) && /would lose that\. Nothing changed/.test(await refBad()) && (await fmKnobs())[3] === 91, await refBad() + await refSaid());
+  await t.press("#ref-return"); await pause(30); await t.quiet();
+  check("pressed again, knowing: it goes", await t.run(`fm.notes.length === 4`) && (await fmKnobs())[0] === 77 && (await fmKnobs())[3] === WARM[217], await refBad() + await refSaid());
+  // the place changed on the FM-1
+  await t.give("fm.files[0]", TOY);
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("the FM-1 is in another place now: the reference is not put on, says why, and is still kept", await t.run(`fm.notes.length === 4`) && /SUNBEAM/.test(await refBad()) && /UNDER THE SOFA/.test(await refBad()) && /was in UNDER THE SOFA.*still kept/.test(await state()), await refBad() + "|" + await state());
+  // another creation in the same place: the reference is a sound, so it goes on that one too
+  await t.give("fm.files[0]", tweak(WARM, 5, 12));
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("back in its place: it goes on whatever plays there", await t.run(`fm.notes.length === 5`) && String(await fmKnobs()) === String([...WARM.slice(214, 242)]));
+  // the other place to work with: it is not offered there, and not moved
+  await t.press('input[value="here"]'); await pause(60); await t.quiet();
+  check("with the browser's Zoomies chosen: the FM-1's reference is not offered, and says whose it is", !await shown("ref-go") && !await shown("ref-look") && /belongs to the Zoomies on your FM-1 and isn't offered in this browser/.test(await state()), await state());
+  await t.press('input[value="fm1"]'); await pause(60); await t.quiet();
+  check("chosen again: offered again", await shown("ref-go") && await shown("ref-look"));
+  // replaced, deliberately
+  await t.give("fm.files[0]", tweak(WARM, 9, 64));
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  check("kept again: the one before is replaced, and it says so", /Your reference is now/.test(await refSaid()) && /The one before is forgotten/.test(await refSaid()) && !await shown("ref-return") && await t.run(`document.getElementById("ref-keep").textContent`) === "Replace my reference with this sound");
+  // the FM-1 refuses (its sound moved between the page's look and the note)
+  await t.give("fm.files[0]", tweak(WARM, 9, 20));
+  await t.run(`fm.no = true; 0`);
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("the FM-1 refuses a way back: nothing changed, and it says so", /Zoomies didn't take it\. Nothing changed/.test(await refBad()) && (await fmKnobs())[9] === 20, await refBad() + await refSaid());
+  await t.run(`fm.no = false; 0`);
+  // unplugged: the reference goes with it, and a new connection gets none
+  await t.run(`fm.unplug(); 0`); await pause(100);
+  check("unplugged: the reference went with that connection, and it says so", /went with the Zoomies it was kept on/.test(await refSaid()) && !await shown("ref-go") && await t.run(`document.getElementById("ref-keep").textContent`) === "Keep this sound as my reference", await refSaid() + await state());
+  await t.run(`fm.plug(); 0`);
+  await t.usb();
+  check("plugged in and connected again: no reference is carried over", !await shown("ref-go") && await state() === "");
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  await t.press("#ref-drop"); await pause(30);
+  check("forgotten when asked: gone, nothing sent, and the keyboard is on Keep", !await shown("ref-go") && /forgotten/.test(await refSaid()) && await t.run(`document.activeElement.id`) === "ref-keep");
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  await t.cdp("Page.reload", {});
+  await t.until(`document.getElementById("ref-keep") && document.readyState === "complete"`);
+  check("the page loaded again: nothing of it is left", await t.run(`document.getElementById("ref-go").hidden && document.getElementById("ref-state").textContent === ""`));
+
   // the Zoomies on the page itself, for real: save its sound, open it again, and the shelf's on its own creation
   t = await page("", `window.got = []; const make = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then((s) => got.push(s)); return make(b); };`);
   await t.on();
   await t.press('#ours button[data-try="calm"]'); await pause(30); await t.quiet(); await t.do();
+  // saving a sound: read, shown with room for a name of its own, who made it and notes, and downloaded only when asked
+  const type = (id, text) => t.run(`(() => { const e = document.getElementById("${id}"); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await t.press("#recipe-save"); await pause(30); await t.quiet();
-  check("the browser's own sound is saved as a small file that says its place", await t.until(`got.length === 1`) && /haunted-biscuit\.zoomies-sound.*RAINY WINDOW/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[0]`)).knobs.length === 28, await t.text("recipe-said"));
+  check("Save this sound: what was read is shown first, and nothing is downloaded yet", await t.run(`!document.getElementById("recipe-mine").hidden && got.length === 0 && document.activeElement.id === "recipe-mine-title"`)
+    && /The sound HAUNTED BISCUIT had in this browser when this page read it .*for creations in RAINY WINDOW only\. The tune isn't in it/.test(await t.text("recipe-mine-what")) && await t.run(`document.querySelectorAll("#recipe-mine-knobs li").length`) === 28
+    && /^BRIGHT \d+$/.test(await t.run(`document.querySelector("#recipe-mine-knobs li").textContent`)), await t.text("recipe-mine-what"));
+  check("it says the name is the sound's and not the creation's, and that nothing is uploaded", /isn't the creation's name/.test(await t.text("recipe-mine")) && /Nothing is uploaded/.test(await t.text("recipe-mine")) && /none of these words goes to an FM-1/.test(await t.text("recipe-mine")));
+  check("the fields take no more than a recipe holds", await t.run(`[["recipe-mine-title", 28], ["recipe-mine-by", 40], ["recipe-mine-notes", 240]].every(([id, n]) => document.getElementById(id).maxLength === n && document.querySelector('label[for="' + id + '"]'))`));
+  await t.press("#recipe-mine-never"); await pause(30);
+  check("cancel: gone, nothing downloaded, and the keyboard is back on the button", await t.run(`document.getElementById("recipe-mine").hidden && got.length === 0 && document.activeElement.id === "recipe-save"`) && /Nothing was saved/.test(await t.text("recipe-said")));
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  check("opened again: the fields are empty", await t.run(`["recipe-mine-title", "recipe-mine-by", "recipe-mine-notes"].every((id) => document.getElementById(id).value === "")`));
+  await t.run(`document.getElementById("recipe-mine-title").maxLength = 999; document.getElementById("recipe-mine-notes").maxLength = 9999; 0`);          // (as a page that was tampered with, or a paste past the limit)
+  await type("recipe-mine-title", "<img src=x onerror=alert(1)>\u0000\u202e" + "A".repeat(60));
+  await type("recipe-mine-by", "  Sam\n<b>bold</b>  ");
+  await type("recipe-mine-notes", "line one\nline two \u2066<script>alert(2)</script>" + "n".repeat(500));
+  await t.press("#recipe-mine-do"); await pause(60);
+  const file0 = await t.until(`got.length === 1`) ? JSON.parse(await t.run(`got[0]`)) : {};
+  check("downloaded: the words are cut to size, one line each, with nothing a screen can't draw, and the knobs are the 28 that were read", file0.name === "<img src=x onerror=alert(1)>".slice(0, 28) && file0.name.length <= 28 && file0.by === "Sam<b>bold</b>" && file0.notes.length === 240
+    && !/[\u0000-\u001f\u202e\u2066]/.test(file0.name + file0.by + file0.notes) && file0.knobs.length === 28 && file0.world.name === "RAINY WINDOW" && /^Downloading .* as img-src-x-onerror-alert-1\.zoomies-sound/.test(await t.text("recipe-said")), JSON.stringify(file0).slice(0, 300) + await t.text("recipe-said"));
+  check("nothing in those words became part of the page", await t.run(`!document.querySelector("#recipe img, #recipe script, #recipe b") && !window.alerted`));
+  // opened again: its words are shown as text, and its name is its own
+  const MINE = `${root}app/build/test-mine.zoomies-sound`;
+  writeFileSync(MINE, JSON.stringify(file0));
+  await t.sound(MINE);
+  check("the file opened again: its own name, who made it and the notes, as plain text, and all 28 numbers to look at", (await t.text("recipe-card-name")).startsWith("<img src=x") && /By Sam<b>bold<\/b>\./.test(await t.text("recipe-from")) && /line one line two/.test(await t.text("recipe-from"))
+    && await t.run(`!document.querySelector("#recipe-card img, #recipe-card b, #recipe-card script") && document.querySelectorAll("#recipe-knobs li").length === 28`) && /has this sound already/.test(await t.text("recipe-warn")), await t.text("recipe-from") + await t.text("recipe-warn"));
+  await t.press("#recipe-never"); await pause(30);
+  // with no words at all: the name is not borrowed from the creation
+  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  await t.press("#recipe-mine-do"); await pause(60);
+  check("saved without a name: called A SOUND, not by the creation's name", await t.until(`got.length === 2`) && JSON.parse(await t.run(`got[1]`)).name === "A SOUND" && !/HAUNTED BISCUIT"/.test(await t.run(`got[1]`)) && /a-sound\.zoomies-sound/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[1]`)).by === "", await t.text("recipe-said"));
+  await t.run(`got.length = 0; 0`);
+  await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60);
+  check("the browser's own sound is saved as a small file that says its place", await t.until(`got.length === 1`) && /a-sound\.zoomies-sound.*RAINY WINDOW/.test(await t.text("recipe-said")) && JSON.parse(await t.run(`got[0]`)).knobs.length === 28, await t.text("recipe-said"));
   await t.sound(RAINY);
   check("a sketch for the place it's in: what would change, in the browser", /HAUNTED BISCUIT.*in this browser.*RAINY WINDOW/.test(await t.text("recipe-onto")) && /5 knobs would change/.test(await t.text("recipe-warn")), await t.text("recipe-onto") + await t.text("recipe-warn"));
   await t.press("#recipe-do"); await pause(30); await t.quiet();
-  check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser, and is called [A-Z]+ [A-Z]+: 5 knobs changed/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
-  await t.press("#recipe-save"); await pause(30); await t.quiet();
+  check("put on in the browser", /HAUNTED BISCUIT has the sound SOFT RAIN now, in this browser: 5 knobs changed, and the tune went on as it was\. Hold HOME/.test(await t.text("recipe-said")), await t.text("recipe-said") + await t.text("recipe-wrong"));
+  await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60);
   check("and what plays there has those very knobs, under the name it was told", await t.until(`got.length === 2`) && await t.run(`JSON.stringify(JSON.parse(got[1]).knobs)`) === JSON.stringify(JSON.parse(readFileSync(RAINY, "utf8")).knobs) && !/"HAUNTED BISCUIT"/.test(await t.run(`got[1]`)));
+  // a sound to come back to, for real: the page's own Zoomies, its own code reading the note, the tune playing on
+  const soft = JSON.parse(readFileSync(RAINY, "utf8")), DRY = `${root}app/build/test-dry.zoomies-sound`, dry = { ...soft, name: "TEST DRY", knobs: soft.knobs.map((v, i) => (i === 20 || i === 22 ? 0 : v)) };
+  writeFileSync(DRY, JSON.stringify(dry));
+  const saved = async (n) => { await t.press("#recipe-save"); await pause(30); await t.quiet(); await t.press("#recipe-mine-do"); await pause(60); await t.until(`got.length === ${n}`); return JSON.stringify(JSON.parse(await t.run(`got[${n - 1}]`)).knobs); };
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  check("in the browser: the sound that's playing is kept as the reference, and nothing is downloaded or changed", /Kept as your reference: the sound [A-Z]+ [A-Z]+ has in RAINY WINDOW/.test(await t.text("ref-said")) && /in this browser\..*had that very sound/.test(await t.text("ref-state")) && await t.run(`got.length`) === 2, await t.text("ref-said") + await t.text("ref-wrong"));
+  await t.sound(DRY);
+  await t.press("#recipe-do"); await pause(30); await t.quiet();
+  check("another sound put on: the page knows from the answer how it differs from the reference", /has the sound TEST DRY now/.test(await t.text("recipe-said")) && /differed from it in 2 knobs/.test(await t.text("ref-state"))
+    && await t.run(`[...document.querySelectorAll("#ref-changes li")].map((l) => l.textContent).join("|")`) === `ECHO ${soft.knobs[20]}, now 0|ROOMY ${soft.knobs[22]}, now 0`, await t.text("recipe-said") + await t.text("recipe-wrong") + await t.text("ref-state"));
+  check("and what plays has it", await saved(3) === JSON.stringify(dry.knobs));
+  await t.press("#ref-go"); await pause(30); await t.quiet();
+  check("back to the reference: the instrument took it, and plays those knobs", /Back to your reference in this browser: 2 knobs changed/.test(await t.text("ref-said")) && await saved(4) === JSON.stringify(soft.knobs), await t.text("ref-said") + await t.text("ref-wrong"));
+  await t.press("#ref-return"); await pause(30); await t.quiet();
+  check("and back to the one being tried", /Back to the sound you were trying/.test(await t.text("ref-said")) && await saved(5) === JSON.stringify(dry.knobs), await t.text("ref-said") + await t.text("ref-wrong"));
+  check("the instrument never stopped: it is on, and not muted by any of it", await t.run(`!document.getElementById("off").disabled`) && await t.inside(`return d.getElementById("mute").getAttribute("aria-pressed") !== "true"`));
+  await t.press("#off"); await pause(50);
+  check("switched off: the reference went with it, and it says so", /went with the Zoomies it was kept on/.test(await t.text("ref-said")) && await t.run(`document.getElementById("ref-go").hidden`), await t.text("ref-said"));
 
   // a shelf sound's card and its two clips: what it is said to be, nothing fetched or played until Play is pressed, one player, never on top of the instrument, and
   // nothing sent anywhere. On a screen as narrow as a phone's, with the keyboard. (Chrome's own phone emulation: not a phone, and not Safari)
   const SPY = `window.played = []; window.made = 0; const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { played.push(this); return P.call(this); };
     const A = window.Audio; window.Audio = function (...a) { made++; return new A(...a); };`;
-  const shelfed = async (name) => { await t.until(`document.querySelectorAll("#recipe-shelf button").length === 2`); await t.press(`#recipe-shelf button[data-sound="${name}.zoomies-sound"]`); await pause(30); await t.quiet(); };
+  const shelfed = async (name) => { await t.until(`document.querySelectorAll("#recipe-shelf button").length === 5`); await t.press(`#recipe-shelf button[data-sound="${name}.zoomies-sound"]`); await pause(30); await t.quiet(); };
   const label = (which) => t.run(`document.getElementById("recipe-hear-${which}").textContent`), going = () => t.until(`played.length && !played.at(-1).paused && played.at(-1).currentTime > 0`, 6000);
   const key = async (k, code) => { for (const type of ["keyDown", "keyUp"]) await t.cdp("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: code, ...(type === "keyDown" && k === "Enter" ? { text: "\r" } : {}) }); };
   t = await page("", SPY);
@@ -413,10 +584,43 @@ try {
   await shelfed("warm-wood");
   check("no clips at all: the card is as it was, without them", await t.run(`document.getElementById("recipe-clips").hidden && !document.getElementById("recipe-card").hidden`) && /Meant to be/.test(await t.text("recipe-about")));
 
+  // an example that shows one thing (docs/explore/EXAMPLES.md): words only. Opening its card plays nothing, sends nothing and starts nothing
+  await t.run(`window.before = { made, played: played.length, sent: performance.getEntriesByType("resource").length }`);
+  await shelfed("creep-in");
+  check("an example that shows one thing is marked so on its button, and the two that were listened to are not", await t.run(`[...document.querySelectorAll("#recipe-shelf button")].filter((b) => b.textContent.endsWith(", shows one thing)")).map((b) => b.dataset.sound).join()`) === "creep-in.zoomies-sound,slow-sway.zoomies-sound,bare-floor.zoomies-sound");
+  check("its card says what it shows, in plain words, who follows the knob, and what other instruments call it", await t.run(`!document.getElementById("recipe-lesson").hidden`) && /^What it shows: Notes fade in instead of landing/.test(await t.text("recipe-teaches"))
+    && /Only Pancake and Zed follow SOFT/.test(await t.text("recipe-teaches")) && /the attack/.test(await t.text("recipe-teaches")), await t.text("recipe-teaches"));
+  check("and how to hear it: on which example, with the reference, and that only that knob differs there", /open FANCY WHISKERS under "Try one of ours"/.test(await t.text("recipe-try")) && /keep that sound as your reference/.test(await t.text("recipe-try")) && /only SOFT differs/.test(await t.text("recipe-try")), await t.text("recipe-try"));
+  check("it is not called listened to, and not a recommendation, and has no clips", /Not listened to, so it isn't a recommendation/.test(await t.text("recipe-about")) && !/Listened to:/.test(await t.text("recipe-about")) && /Nobody has listened to it yet/.test(await t.text("recipe-from"))
+    && await t.run(`document.getElementById("recipe-clips").hidden`), await t.text("recipe-about"));
+  check("opening it made no sound and fetched nothing but its own file", await t.run(`made === before.made && played.length === before.played && performance.getEntriesByType("resource").slice(before.sent).every((e) => e.name.includes("creep-in.zoomies-sound"))`),
+    await t.run(`JSON.stringify(performance.getEntriesByType("resource").slice(before.sent).map((e) => e.name))`));
+  check("on a screen 360 wide nothing of it runs off the side", await t.run(`[...document.querySelectorAll("#recipe-card, #recipe-card button, #recipe-card p, #recipe-shelf button")].every((e) => e.hidden || e.closest("[hidden]") || (e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1)) && document.documentElement.scrollWidth <= innerWidth + 1`));
+  await shelfed("slow-sway");
+  check("one that moves two knobs names both", /only AMOUNT and SPEED differ;/.test(await t.text("recipe-try")) && /HAUNTED BISCUIT/.test(await t.text("recipe-try")), await t.text("recipe-try"));
+  await shelfed("warm-wood");
+  check("a sketch that shows nothing in particular has none of those words", await t.run(`document.getElementById("recipe-lesson").hidden`));
+
+  // the reference, on a screen as narrow as a phone's, from the keyboard
+  t = await page();
+  await t.cdp("Emulation.setDeviceMetricsOverride", { width: 360, height: 780, deviceScaleFactor: 2, mobile: true });
+  await t.on();
+  await t.run(`document.getElementById("ref-keep").focus()`);
+  await key("Enter", 13);
+  await pause(30); await t.quiet();
+  check("Keep, from the keyboard on a narrow screen: kept, and the keyboard is on the way back", /Kept as your reference/.test(await t.text("ref-said")) && await t.run(`document.activeElement.id`) === "ref-go", await t.text("ref-said") + await t.text("ref-wrong"));
+  check("on a screen 360 wide nothing of it runs off the side", await t.run(`[...document.querySelectorAll("#ref, #ref button, #ref p, #ref li")].every((e) => e.hidden || (e.getBoundingClientRect().right <= innerWidth + 1 && e.getBoundingClientRect().left >= -1)) && document.documentElement.scrollWidth <= innerWidth + 1`));
+  check("every button of it has words of its own and says what it is about", await t.run(`[...document.querySelectorAll("#ref button")].every((b) => b.textContent.trim().length > 8) && new Set([...document.querySelectorAll("#ref button")].map((b) => b.textContent)).size === 5`));
+  await key("Enter", 13);
+  await pause(30); await t.quiet();
+  check("Go back, from the keyboard, with nothing changed: it says there is nothing to do", /has your reference's sound already/.test(await t.text("ref-said")), await t.text("ref-said") + await t.text("ref-wrong"));
   // nothing allowed to be kept at all, from the start
   t = await page(link(TOY), "", `Storage.prototype.setItem = Storage.prototype.getItem = () => { throw new DOMException("no", "SecurityError"); };`);
   check("storage refused: said before anything is made", await t.run(`!document.getElementById("forgetful").hidden`));
-  await t.on(); await t.box(); await t.do();
+  await t.on();
+  await t.press("#ref-keep"); await pause(30); await t.quiet();
+  check("a reference needs no storage: it is kept in a browser that keeps nothing, and says it lasts only while the page is open", /Kept as your reference/.test(await t.text("ref-said")) && /nothing was saved/.test(await t.text("ref-said")), await t.text("ref-said") + await t.text("ref-wrong"));
+  await t.box(); await t.do();
   check("it plays, takes the creation, and says it won't last", /couldn't save it/.test(await t.text("wrong")), await t.text("wrong"));
   await t.press("#off");
   check("and off is not called safe", !/boxes are still here/.test(await t.text("said")), await t.text("said"));

@@ -63,6 +63,9 @@ Then, before it offers to apply (`putOn`):
 
 It sends the changed creation to the instrument the way opening a creation always has (file 0 of the companion protocol). No new message, no new firmware.
 
+**Later:** a Zoomies after 1.10.1-beta1 is sent only the 28 numbers, as a sound note, and keeps its rings
+([docs/explore/CONTRACT.md](../explore/CONTRACT.md)). What is said here and below is the old way, still offered by name for an older one.
+
 **Kept:** the seed, all four patterns and their lengths, where each one is, what was learned, tempo, key, mood, swing, octave, the place, the four mischief knobs,
 caught or not.
 

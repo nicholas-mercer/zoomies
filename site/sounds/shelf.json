@@ -22,5 +22,55 @@
   "intent": "Less bell and more knock: a rounder note with a harder front and a little dirt",
   "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example warm.zoomies with 4 knobs moved by numbers",
   "notes": "A sketch made by numbers. Listened to afterwards, and kept."
+ },
+ {
+  "file": "creep-in.zoomies-sound",
+  "name": "CREEP IN",
+  "world": "SUNBEAM",
+  "by": "the Zoomies project",
+  "licence": "CC0-1.0",
+  "listened": false,
+  "intent": "One knob, to show what SOFT does: notes that fade in instead of landing",
+  "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example warm.zoomies with 1 knob moved by numbers",
+  "notes": "A sketch made by numbers. Nobody has listened to it yet.",
+  "teaches": "Notes fade in instead of landing all at once, so the same tune feels gentler and a little behind the beat. Only Pancake and Zed follow SOFT: G's bass and Mr. Pickles' chord arrive as before. On other instruments this is the attack.",
+  "moves": [
+   "SOFT"
+  ],
+  "example": "FANCY WHISKERS"
+ },
+ {
+  "file": "slow-sway.zoomies-sound",
+  "name": "SLOW SWAY",
+  "world": "RAINY WINDOW",
+  "by": "the Zoomies project",
+  "licence": "CC0-1.0",
+  "listened": false,
+  "intent": "Two knobs, to show the slow wobble: reaching further, and a little faster",
+  "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example calm.zoomies with 2 knobs moved by numbers",
+  "notes": "A sketch made by numbers. Nobody has listened to it yet.",
+  "teaches": "Long notes seem to move by themselves: a slow wobble opens and closes their brightness. AMOUNT is how far it reaches and SPEED how fast; WHERE says what it moves. Only Pancake and Zed follow AMOUNT and SPEED. On other instruments: an LFO, its depth and its rate.",
+  "moves": [
+   "AMOUNT",
+   "SPEED"
+  ],
+  "example": "HAUNTED BISCUIT"
+ },
+ {
+  "file": "bare-floor.zoomies-sound",
+  "name": "BARE FLOOR",
+  "world": "UNDER THE SOFA",
+  "by": "the Zoomies project",
+  "licence": "CC0-1.0",
+  "listened": false,
+  "intent": "Two knobs, to show what less space does: notes that stop sooner and stand apart",
+  "source": "Made for this shelf by site/make_sounds.mjs: the sound of the example playful.zoomies with 2 knobs moved by numbers",
+  "notes": "A sketch made by numbers. Nobody has listened to it yet.",
+  "teaches": "Less room and less echo around everybody, so each note stops sooner and there is quiet between the notes: the tune sounds closer and busier parts get clearer. The whole band follows ROOMY and ECHO. On other instruments: a drier mix, with less reverb and delay.",
+  "moves": [
+   "ROOMY",
+   "ECHO"
+  ],
+  "example": "FUZZY TOEBEANS"
  }
 ]

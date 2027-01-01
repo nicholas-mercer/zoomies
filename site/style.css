@@ -165,23 +165,33 @@ label:has(input[type="radio"]:focus-visible) { outline: 3px solid var(--white); 
 .file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .file input:focus-visible + span { outline: 3px solid var(--white); outline-offset: 6px; }
 #ours { display: inline-flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
-#said, #wrong, #sound-said, #sound-wrong, #recipe-said, #recipe-wrong { min-height: 1.6em; margin: 0; font-weight: 600; max-width: 44rem; }
-#said, #sound-said, #recipe-said { color: var(--yarn); }
-#wrong, #sound-wrong, #recipe-wrong { color: var(--bad); }
-#wrong::before, #sound-wrong::before, #recipe-wrong::before { content: "Hmm. "; }
+#said, #wrong, #sound-said, #sound-wrong, #recipe-said, #recipe-wrong, #ref-said, #ref-wrong { min-height: 1.6em; margin: 0; font-weight: 600; max-width: 44rem; }
+#said, #sound-said, #recipe-said, #ref-said { color: var(--yarn); }
+#wrong, #sound-wrong, #recipe-wrong, #ref-wrong { color: var(--bad); }
+#wrong::before, #sound-wrong::before, #recipe-wrong::before, #ref-wrong::before { content: "Hmm. "; }
 #sound { margin-block: 1.5rem 1rem; }
 #sound .buttons { margin-bottom: .75rem; }
 #sound-state { margin-bottom: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-#sound-said:empty, #sound-wrong:empty, #recipe-said:empty, #recipe-wrong:empty { display: none; }
+#sound-said:empty, #sound-wrong:empty, #recipe-said:empty, #recipe-wrong:empty, #ref-said:empty, #ref-wrong:empty, #ref-state:empty { display: none; }
 #recipe { margin-block: 1.5rem 1rem; }
-#recipe-card { margin-block: 1rem; }
+#recipe-card, #recipe-mine { margin-block: 1rem; }
+#recipe-mine h4 { font-size: var(--mid); margin: 0 0 .25rem; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; max-width: 32rem; }
+.fields label { font-weight: 600; margin-top: .5rem; }
+.fields input, .fields textarea { font: inherit; color: inherit; background: var(--ground); border: 2px solid var(--line, currentColor); border-radius: 6px; padding: .5rem .6rem; min-height: 2.75rem; width: 100%; box-sizing: border-box; }
+.fields textarea { resize: vertical; }
+.knobs { columns: 9rem 4; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
 #recipe-clips { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--line, currentColor); }
 #recipe-clips p { margin-block: 0 .5rem; }
 #recipe-clips-said { min-height: 1.6em; font-weight: 600; }
 #recipe-about:empty { display: none; }
-#recipe-card h4 { font-size: var(--mid); margin: 0 0 .25rem; }
-#recipe-changes { columns: 12rem 3; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
-#recipe-changes:empty { display: none; }
+#recipe-lesson { margin-block: 1rem; padding-block: .75rem; border-block: 1px solid var(--line, currentColor); }
+#recipe-lesson p { margin-block: 0 .5rem; }
+#recipe-lesson p:last-child { margin-bottom: 0; }
+#recipe-card h4, #ref h4 { font-size: var(--mid); margin: 0 0 .25rem; }
+#ref { margin-block: 1.5rem 1rem; padding-top: 1rem; border-top: 1px solid var(--line, currentColor); }
+#recipe-changes, #ref-changes { columns: 12rem 3; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
+#recipe-changes:empty, #ref-changes:empty { display: none; }
 #said:empty:not(:has(+ #wrong:empty)), #wrong:empty { display: none; }
 #card { --line: var(--yarn); --drop: #000; margin-block: 1rem 2rem; padding: 1.25rem 1.5rem 1.5rem; }
 #card h3 { font-size: var(--mid); margin-bottom: .25rem; }

@@ -11,7 +11,7 @@ const { look, looker, fileName, WHY, TOO_BIG, WHY_LINK, toLink, inLink, lookInLi
 const { Zoomies, notOurs, freeBox, whatNow } = await import(`${site}/js/carry.js`);
 const { crc32, frame, decode, FILES } = await import(`${site}/companion/companion.js`);
 const { zip, unzip } = await import(`${site}/companion/zip.js`);
-const { soundOf, toText, soundFileName, readSound, putOn, knobNames, readShelf, clipsOf, marks, KIND, MOST } = await import(`${site}/js/recipe.js`);
+const { soundOf, toText, soundFileName, readSound, putOn, knobNames, readShelf, clipsOf, marks, named, knobList, LIMITS, KIND, MOST } = await import(`${site}/js/recipe.js`);
 const read = (f) => new Uint8Array(readFileSync(f));
 await looker(readFileSync(`${site}/emu/app.wasm`));
 
@@ -277,24 +277,104 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   const was = await a.z.playing(), put = await putOn(was, moved);
   await a.z.play({ bytes: put.bytes, name: put.becomes });
   const now = await a.z.playing(), differ = [...still(now.bytes)].flatMap((b, i) => (b !== still(was.bytes)[i] ? [i] : []));
-  check("put on what plays on an FM-1: those knobs, and not a note, a length, the seed, the tempo or the key", now.ok && differ.length === n && differ.every((i) => at.includes(i)) && JSON.stringify((await soundOf(now)).knobs) === JSON.stringify(moved.knobs), differ.join(" "));
+  check("the old way (a whole creation again), still there for an older Zoomies: those knobs, and not a note, a length, the seed, the tempo or the key", now.ok && differ.length === n && differ.every((i) => at.includes(i)) && JSON.stringify((await soundOf(now)).knobs) === JSON.stringify(moved.knobs), differ.join(" "));
   // HOME takes it back, as the card promises: the sound and the name it had. (What it can't bring back is which notes were your own: docs/trust-and-share/RECIPES.md)
   a.hold("HOME", 700);
   const undone = await a.z.playing();
   check("hold HOME after a sound was put on: the old sound is back, under its old name, with the same tune", BUTTONS.includes("B_HOME") && undone.ok && undone.name === was.name && undone.name !== now.name
     && String(still(undone.bytes)) === String(still(was.bytes)), `${undone.name}, was ${was.name}, with the sound ${now.name}`);
   await a.z.play({ bytes: put.bytes, name: put.becomes });  // (and on again, for what follows)
+  { // only the sound (docs/explore/CONTRACT.md): a sound note, made by the instrument's own code in the page, to the simulator over the real protocol. (Rings, yarn, a
+    // hand on PAWS ON and the MIDI that goes out are tests/sound_only_test.py's: this is the page's half)
+    const w = await a.z.playing(), mine = await soundOf(w), other = { ...mine, knobs: mine.knobs.map((v) => (v >= 50 ? v - 9 : v + 9)) }, p = await putOn(w, other);
+    check("a Zoomies of this build says it takes a sound by itself", await a.z.canSound() === true);
+    check("a sound note is 48 bytes, says what it is, and is made only for the sound it was drawn from", p.ok && p.ask.length === 48 && String.fromCharCode(...p.ask.slice(0, 4)) === "ZSND" && p.ask[8] === mine.world.id && p.ask[9] === 1
+      && String([...p.ask.slice(16, 44)]) === String(other.knobs) && (await putOn(w, other, { keep: false })).ask[9] === 0, p.ok && [...p.ask].join(" "));
+    let commits = 0;
+    a.output.hears = (d) => { const m = decode(d); commits += !!m && m.cmd === FILES && m.body[0] === 5; return true; };
+    check("sent, and it says it has it", await a.z.sound(p.ask) === true && commits === 1, commits);
+    const on = await a.z.playing();
+    check("what plays has those 28 knobs, and nothing else of it moved", String((await soundOf(on)).knobs) === String(other.knobs) && String(still(on.bytes).filter((_, i) => !(i >= 214 && i < 242))) === String(still(w.bytes).filter((_, i) => !(i >= 214 && i < 242))));
+    check("the same note again is refused: the sound it was made against is not the one playing", await wrong(() => a.z.sound(p.ask)) === "failed" && String((await soundOf(await a.z.playing())).knobs) === String(other.knobs));
+    a.hold("HOME", 700);
+    const home = await a.z.playing();
+    check("hold HOME: the sound from before, under its old name, and the tune as it was", String((await soundOf(home)).knobs) === String(mine.knobs) && home.name === w.name && String(still(home.bytes)) === String(still(w.bytes)), home.name);
+    // no answer to the commit: it is not sent again, and looking says which it was
+    const q = await putOn(home, other);
+    commits = 0;
+    a.output.answers = (d) => { const m = decode(d); return !(m && m.cmd === FILES && m.body[0] === 5); };
+    const took = await a.z.sound(q.ask);
+    a.output.answers = () => true;
+    const after = await putOn(await a.z.playing(), other);
+    check("the answer to a sound note lost: it says it doesn't know, and it was done once", took === false && after.ok && after.same, `${took} ${commits}`);
+    // the note itself lost on the way: nothing changed, and looking says so
+    a.hold("HOME", 700);
+    const r2 = await a.z.playing(), q2 = await putOn(r2, other);
+    a.output.hears = (d) => { const m = decode(d); return !(m && m.cmd === FILES && m.body[0] === 5); };
+    const lost = await a.z.sound(q2.ask).catch((e) => e.code);
+    a.output.hears = () => true;
+    const asIs = await putOn(await a.z.playing(), other);
+    check("the commit never got there: no yes, and what plays is as it was", lost !== true && asIs.ok && !asIs.same && String(asIs.now) === String(q2.now), String(lost));
+    // one that doesn't say it can: never sent
+    const old = a.z.soundOnly;
+    a.z.soundOnly = false;
+    let sent = 0;
+    a.output.hears = () => { sent++; return true; };
+    check("a Zoomies that doesn't say it takes a sound is not sent one", await wrong(() => a.z.sound(q2.ask)) === "old" && sent === 0, sent);
+    a.output.hears = () => true;
+    a.z.soundOnly = old;
+    // the sound that was put on is what a saved or shared creation has, and what comes back when it is opened again by this same build
+    a.output.hears = a.output.answers = () => true;
+    const cur = await a.z.playing(), o3 = await putOn(cur, other);
+    if (!o3.same) await a.z.sound(o3.ask);
+    const kept = await a.z.playing(), linked = await lookInLink(hash(toLink(kept.bytes, PAGE))), filed = await look(kept.bytes);
+    check("a creation shared as a link or a file after a sound was put on has those knobs", linked.ok && filed.ok && String((await soundOf(linked)).knobs) === String(other.knobs) && String((await soundOf(filed)).knobs) === String(other.knobs), linked.why || filed.why);
+    await a.z.pack(7, kept, (await a.z.boxes())[7]);
+    const boxed = (await a.z.boxes())[7];
+    check("saved to a box, it is that creation with that sound", boxed && boxed.ok && String((await soundOf(boxed)).knobs) === String(other.knobs) && String(still(boxed.bytes)) === String(still(kept.bytes)));
+    await a.z.play(rain);
+    await a.z.play(boxed);
+    check("opened again from the box on the same Zoomies: the sound is back with it", String((await soundOf(await a.z.playing())).knobs) === String(other.knobs));
+    // a sound's own words: a name, who made it, notes. Optional, cut to size, one line, text only, and never the creation's name unless the player types it
+    const own = named(await soundOf(kept), { name: "  <script>alert(1)</script>\n\u0007" + "N".repeat(40), by: "\u202eSam\t of\r\nthe <b>Sofa</b>" + "x".repeat(60), notes: "a\u0000b\u2028c " + "n".repeat(400) });
+    check("a name, a maker and notes of the player's own: cut to 28, 40 and 240, one line, nothing a screen can't draw", own.name.length === LIMITS.name && own.by.length === LIMITS.by && own.notes.length === LIMITS.notes && LIMITS.name === 28 && LIMITS.by === 40 && LIMITS.notes === 240
+      && !/[\u0000-\u001f\u007f-\u009f\u2028\u202e]/.test(own.name + own.by + own.notes) && own.by.startsWith("Sam of the <b>Sofa</b>"), JSON.stringify(own));
+    const again = await readSound(toText(own));
+    check("written and read back, the words and the 28 knobs are the same, and it is still only a recipe", again.ok && JSON.stringify(again.sound) === JSON.stringify(own) && Object.keys(again.sound).join() === Object.keys(await soundOf(kept)).join());
+    check("with no words it is A SOUND, not the creation's name, and says nothing of who made it", named(await soundOf(kept)).name === "A SOUND" && named(await soundOf(kept)).by === "" && named(await soundOf(kept), { name: 7, by: {}, notes: [] }).notes === "" && kept.name !== "A SOUND");
+    check("words that aren't words are nothing, and the knobs can't be changed through them", String(named(await soundOf(kept), { name: "X", knobs: [1], world: { id: 0 } }).knobs) === String(other.knobs) && named(await soundOf(kept), { world: { id: 0 } }).world.id === (await soundOf(kept)).world.id);
+    const list = await knobList(own);
+    check("all 28 numbers can be looked at, each under the instrument's own name for it", list.length === 28 && list[0].knob === "BRIGHT" && list[27].knob === "PICKLES" && list.every((k, i) => k.at === other.knobs[i]));
+    check("what a refusal tells the player is that nothing changed", /Nothing was changed/.test(whatNow("old", true)) && /Nothing was changed/.test(whatNow("failed", true)));
+  }
   // why a whole creation won't do: it is the only other way to carry a sound, and it brings its own tune
   await a.z.play(rain);
   const gone = await a.z.playing();
   check("a whole creation opened instead brings its own notes and its own place", gone.vibe !== was.vibe && still(gone.bytes).filter((b, i) => b !== still(was.bytes)[i]).length > 28);
   const shelf = JSON.parse(readFileSync(`${site}/sounds/shelf.json`));
   const sketches = await Promise.all(shelf.map((s) => readSound(read(`${site}/sounds/${s.file}`))));
-  check("the sketches on the shelf open, say they were made by numbers and listened to afterwards, and each fits one of the examples", shelf.length === 2 && sketches.every((s) => s.ok && /made by numbers\. Listened to afterwards, and kept/.test(s.sound.notes)) && shelf.every((s) => s.listened === true && s.heard && s.licence)
-    && (await Promise.all(sketches.map(async (s) => (await Promise.all(ours.map((o) => putOn(o, s.sound)))).filter((p) => p.ok && !p.same).length))).every((k) => k === 1));
+  // two were listened to and kept; three are examples that show one thing (docs/explore/EXAMPLES.md), and nobody has listened to those
+  const kept2 = shelf.filter((s) => s.listened === true), shown = shelf.filter((s) => s.listened !== true), fitsOf = async (s) => (await Promise.all(ours.map((o) => putOn(o, s.sound)))).filter((p) => p.ok && !p.same).length;
+  check("the sketches on the shelf open, the two kept ones say they were made by numbers and listened to afterwards, and each fits at least one of the examples", shelf.length === 5 && kept2.length === 2 && sketches.every((s) => s.ok && /made by numbers\./.test(s.sound.notes))
+    && sketches.slice(0, 2).every((s) => /Listened to afterwards, and kept/.test(s.sound.notes)) && kept2.every((s) => s.heard && s.licence) && (await Promise.all(sketches.map(fitsOf))).every((k) => k >= 1));
+  check("the three that show one thing say nobody has listened, in the list and in the file, and carry no word of who heard them", shown.length === 3 && shown.every((s) => s.listened === false && !("heard" in s) && /Nobody has listened to it yet/.test(s.notes) && s.licence === "CC0-1.0")
+    && sketches.slice(2).every((s) => /Nobody has listened to it yet/.test(s.sound.notes) && !/kept/i.test(s.sound.notes)));
+  {
+    // each is one of our own examples with only the knobs it names moved: found by putting it on every example and counting what differs
+    const names = (await knobList(sketches[0].sound)).map((k) => k.knob);
+    const near = await Promise.all(shown.map(async (s, i) => {
+      const snd = sketches[2 + i].sound, from = [];
+      for (const o of ours) { const base = await soundOf(o); if (base.world.id === snd.world.id) from.push(names.filter((_, k) => base.knobs[k] !== snd.knobs[k])); }
+      return from.some((d) => d.length === s.moves.length && d.every((k) => s.moves.includes(k)));
+    }));
+    check("each of the three is one of our examples with only the knobs it names moved: one or two of them", near.every(Boolean) && shown.every((s) => s.moves.length >= 1 && s.moves.length <= 2 && s.teaches.length > 40 && s.teaches.length <= 300 && s.example), JSON.stringify(near));
+  }
   // what the shelf says of a sound, and the clips made ahead of time (site/js/recipe.js readShelf, clipsOf: the page and site/make_sounds.mjs both go through these)
   const onShelf = readShelf(shelf);
-  check("each says what it is meant to be and where it came from, and is called listened only with who listened, to what, and when", onShelf.length === 2 && onShelf.every((s) => s.intent && s.source && s.licence === "CC0-1.0" && s.listened === true && /^The owner of Zoomies, to the two clips on this card, \d+ \w+ \d{4}/.test(s.heard)), JSON.stringify(onShelf));
+  check("each says what it is meant to be and where it came from, and is called listened only with who listened, to what, and when", onShelf.length === 5 && onShelf.every((s) => s.intent && s.source && s.licence === "CC0-1.0") && onShelf.filter((s) => s.listened).length === 2
+    && onShelf.every((s) => s.listened ? /^The owner of Zoomies, to the two clips on this card, \d+ \w+ \d{4}/.test(s.heard) && !s.teaches : s.heard === "" && s.teaches && s.moves.length && s.example), JSON.stringify(onShelf));
+  check("what an example says it shows is cut to size and kept as text, and the knobs it names can only be knob names", (() => { const o = readShelf([{ file: "a.zoomies-sound", teaches: "<i>x</i>\u202e" + "y".repeat(999), moves: ["SOFT", "<b>", 7, "soft", "A", "ROOMY", "ECHO", "SPEED", "AMOUNT"], example: "z".repeat(99) }])[0];
+    return o.teaches.length === 300 && o.teaches.startsWith("<i>x</i>") && !/\u202e/.test(o.teaches) && o.moves.join() === "SOFT,ROOMY,ECHO,SPEED" && o.example.length === 28 && o.listened === false; })());
   check("the same entries without those words would not be called listened", readShelf(shelf.map(({ heard, ...s }) => s)).every((s) => s.listened === false));
   const odds = readShelf([{ file: "a-b.zoomies-sound", name: "<img src=x onerror=alert(1)>", world: "A\u202eB\nC", by: "x".repeat(99), intent: "<b>bold</b>\u0000", listened: true }, { file: "../up.zoomies-sound" }, { file: "HTTP://x/y.zoomies-sound" }, null, "x",
     { file: "c.zoomies-sound", listened: true, heard: "Sam, on an FM-1's own speaker" }, { file: "d.zoomies-sound", listened: "yes", heard: "somebody" }]);
@@ -303,7 +383,8 @@ check("every way it can go wrong has something to say", ["gone", "silent", "busy
   check("more than twelve are not offered", readShelf(Array.from({ length: 30 }, (_, i) => ({ file: `s${i}.zoomies-sound` }))).length === 12);
   const previews = JSON.parse(readFileSync(`${site}/sounds/previews/previews.json`)), soft = sketches[0].sound, f = shelf[0].file, is = await marks(), mine = previews.clips[f];
   const fresh = await clipsOf(soft, f, previews), each = await Promise.all(shelf.map((s, i) => clipsOf(sketches[i].sound, s.file, previews)));
-  check("every sketch has two clips of its own numbers, in its place as it is now, by this engine; and the files are there", each.every((c) => c && !c.stale && /^[a-z0-9-]+\.before\.m4a$/.test(c.before) && /^[a-z0-9-]+\.after\.m4a$/.test(c.after)
+  check("the three that nobody has listened to have no clips made ahead of time: there is nothing to play but the instrument itself", each.slice(2).every((c) => c === null) && Object.keys(previews.clips).length === 2);
+  check("every kept sketch has two clips of its own numbers, in its place as it is now, by this engine; and the files are there", each.slice(0, 2).every((c) => c && !c.stale && /^[a-z0-9-]+\.before\.m4a$/.test(c.before) && /^[a-z0-9-]+\.after\.m4a$/.test(c.after)
     && c.seconds > 5 && c.seconds < 30 && [c.before, c.after].every((n) => { const b = read(`${site}/sounds/previews/${n}`); return b.length > 20000 && b.length < 400000 && String.fromCharCode(...b.slice(4, 8)) === "ftyp"; })), JSON.stringify(each));
   check("the clips are small enough to be in the repository: under a megabyte in all", Object.values(previews.clips).flatMap((c) => [c.before, c.after]).reduce((n, x) => n + read(`${site}/sounds/previews/${x}`).length, 0) < 1000000);
   const stale = async (p, s = soft) => (await clipsOf(s, f, p))?.stale === true;

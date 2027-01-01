@@ -103,11 +103,16 @@ play, but save what you like to your computer before you close the page.</p>
     Put one on another creation <strong>in the same place</strong> and the tune stays as it is. The four MISCHIEF knobs are music, so they stay too.</p>
     <p class="buttons"><button type="button" id="recipe-save">Save this sound</button>
     <label class="file"><input type="file" id="recipe-file" accept=".zoomies-sound,.json,application/json"><span>Open a sound</span></label></p>
-    <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since. Choosing one only shows it.<br><span id="recipe-shelf"></span></p>
+    <p id="recipe-ours" hidden>Or look at a sketch of ours. They were made by numbers, and each card says whether anybody has listened since. Choosing one only shows it.
+    Those marked "shows one thing" move a knob or two, to show what that does: there if you're curious, and nothing you have to do.<br><span id="recipe-shelf"></span></p>
     <div id="recipe-card" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-card-name" aria-describedby="recipe-from recipe-onto recipe-warn">
       <h4 id="recipe-card-name"></h4>
       <p id="recipe-from"></p>
       <p id="recipe-about"></p>
+      <div id="recipe-lesson" hidden>
+        <p id="recipe-teaches"></p>
+        <p id="recipe-try"></p>
+      </div>
       <div id="recipe-clips" hidden>
         <p id="recipe-clips-what"></p>
         <p class="buttons" id="recipe-hear"><button type="button" id="recipe-hear-before" aria-describedby="recipe-clips-what">Play the place as it starts</button>
@@ -117,11 +122,39 @@ play, but save what you like to your computer before you close the page.</p>
       <p id="recipe-onto"></p>
       <ul id="recipe-changes"></ul>
       <p id="recipe-warn"></p>
+      <details id="recipe-all"><summary>All 28 numbers in this sound</summary><ul id="recipe-knobs" class="knobs"></ul></details>
       <p class="buttons"><button type="button" id="recipe-do" class="button" aria-describedby="recipe-warn">Put this sound on</button>
       <button type="button" id="recipe-never">Cancel</button></p>
     </div>
+    <form id="recipe-mine" class="panel" role="group" tabindex="-1" hidden aria-labelledby="recipe-mine-name" aria-describedby="recipe-mine-what">
+      <h4 id="recipe-mine-name">Save this sound</h4>
+      <p id="recipe-mine-what"></p>
+      <p class="fields"><label for="recipe-mine-title">A name for the sound</label><input type="text" id="recipe-mine-title" maxlength="28" autocomplete="off" spellcheck="false" placeholder="A SOUND">
+      <label for="recipe-mine-by">Made by</label><input type="text" id="recipe-mine-by" maxlength="40" autocomplete="off" placeholder="a name or a handle, or nothing">
+      <label for="recipe-mine-notes">Notes</label><textarea id="recipe-mine-notes" maxlength="240" rows="2" placeholder="what it's for, what you moved"></textarea></p>
+      <p>All three are up to you, and they're only words in the file: whoever opens it sees them as plain text. The name is the sound's own. It isn't the creation's name, which
+      Zoomies makes from everything in a creation and which changes when its sound does. Nothing is uploaded, and none of these words goes to an FM-1.</p>
+      <details><summary>All 28 numbers in this sound</summary><ul id="recipe-mine-knobs" class="knobs"></ul></details>
+      <p class="buttons"><button type="submit" id="recipe-mine-do" class="button">Download the sound</button>
+      <button type="button" id="recipe-mine-never">Cancel</button></p>
+    </form>
     <p id="recipe-said" role="status"></p>
     <p id="recipe-wrong" role="alert"></p>
+    <div id="ref" role="group" tabindex="-1" aria-labelledby="ref-name" aria-describedby="ref-state">
+      <h4 id="ref-name">A sound to come back to</h4>
+      <p>Like the sound that's playing? Keep it as your reference, then turn knobs or try other sounds, and come back to it whenever you want. Only the sound goes
+      to and fro: the tune plays on, so you're comparing over music that keeps moving. The reference is kept while this page stays open and connected, and nowhere else.
+      To keep a sound for good, save it as a file here, or save the creation to a box.</p>
+      <p id="ref-state"></p>
+      <ul id="ref-changes"></ul>
+      <p class="buttons"><button type="button" id="ref-keep" aria-describedby="ref-state">Keep this sound as my reference</button>
+      <button type="button" id="ref-go" aria-describedby="ref-state" hidden>Go back to my reference</button>
+      <button type="button" id="ref-return" aria-describedby="ref-state" hidden>Back to what I was trying</button>
+      <button type="button" id="ref-look" hidden>Look again</button>
+      <button type="button" id="ref-drop" hidden>Forget my reference</button></p>
+      <p id="ref-said" role="status"></p>
+      <p id="ref-wrong" role="alert"></p>
+    </div>
   </div>
 
   <details id="boxes"><summary>The sixteen boxes <span class="whose">in this browser</span></summary>

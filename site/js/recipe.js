@@ -6,7 +6,7 @@
 import { look, looker } from "./look.js";
 
 export const KIND = "zoomies-sound", VERSION = 1, MOST = 4096, ENDS = ".zoomies-sound";
-const NAME = 28, BY = 40, NOTES = 240, PLACE = 24, LICENCE = 24, INTENT = 120, SHELF = 12;
+const NAME = 28, BY = 40, NOTES = 240, PLACE = 24, LICENCE = 24, INTENT = 120, TEACHES = 300, MOVES = 4, SHELF = 12;
 const FILE = /^[a-z0-9-]+\.zoomies-sound$/, CLIP = /^[a-z0-9-]+\.(before|after)\.m4a$/;
 const text = (x, at) => { const m = new Uint8Array(x.memory.buffer, at); return new TextDecoder().decode(m.slice(0, m.indexOf(0))); };
 /** words from a file, for showing: one line, nothing a screen can't draw, no longer than there's room for. Only ever put on a page as text */
@@ -21,7 +21,9 @@ export function readShelf(list) {
     if (!s || typeof s !== "object" || typeof s.file !== "string" || !FILE.test(s.file)) return [];
     const heard = words(s.heard, NOTES);
     return [{ file: s.file, name: words(s.name, NAME) || "A SOUND", world: words(s.world, PLACE), by: words(s.by, BY), licence: words(s.licence, LICENCE), listened: s.listened === true && !!heard, heard,
-      intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES) }];
+      intent: words(s.intent, INTENT), source: words(s.source, NOTES), notes: words(s.notes, NOTES),
+      // an example that shows one thing (docs/explore/EXAMPLES.md): what it shows, in plain words; which knobs were moved to show it; and the example creation it was made from
+      teaches: words(s.teaches, TEACHES), moves: (Array.isArray(s.moves) ? s.moves : []).filter((k) => typeof k === "string" && /^[A-Z]{2,12}$/.test(k)).slice(0, MOVES), example: words(s.example, NAME) }];
   });
 }
 /** The two clips made ahead of time for a sound on the shelf (site/sounds/previews/previews.json, tools/recipes/previews.py): { before, after, seconds }, file names under
@@ -41,6 +43,12 @@ export async function marks() {
   return { engine: x.zoomies_look_engine(), marks: Array.from({ length: x.zoomies_look_vibes() }, (_, v) => hex(x.zoomies_look_mark(v))) };
 }
 
+/** who follows a sound knob, in words, as the instrument's own table has it (app/sound/params.h): "Pancake and Zed", "the whole band". "" for no such knob */
+const PETS = ["Pancake", "Zed", "G", "Mr. Pickles"];
+export async function whoFollows(knob) {
+  const x = await looker(), i = (await knobNames()).indexOf(knob), who = i < 0 ? 0 : x.zoomies_look_knob_who(i), them = PETS.filter((_, k) => who >> k & 1);
+  return who === 15 ? "the whole band" : them.length > 1 ? `${them.slice(0, -1).join(", ")} and ${them.at(-1)}` : them[0] || "";
+}
 /** the knobs' names, in the order a recipe has them */
 export async function knobNames() {
   const x = await looker();
@@ -65,6 +73,21 @@ export async function soundOf(it, name = "") {
   const on = says(x);
   return { [KIND]: VERSION, name: words(name, NAME) || on.name, world: { id: on.world, name: on.vibe }, engine: x.zoomies_look_engine(), mark: hex(x.zoomies_look_mark(on.world)),
     knobs: on.knobs, by: "", notes: "" };
+}
+/** the knobs that differ between two sounds of one place: [{ knob, from, to }], from a to b */
+export async function differ(a, b) {
+  const names = await knobNames();
+  return a.flatMap((from, i) => (from === b[i] ? [] : [{ knob: names[i], from, to: b[i] }]));
+}
+export const sameSound = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+/** a sound with the words its maker gave it: a name of its own, who made it, notes. Each is optional, made safe to show and cut to what a recipe holds, by the
+ *  rules a file that is opened goes through (words). The name is the sound's: a creation's name is made by the instrument from everything in it, and is not this */
+export const LIMITS = { name: NAME, by: BY, notes: NOTES };
+export const named = (sound, { name = "", by = "", notes = "" } = {}) => ({ ...sound, name: words(name, NAME) || "A SOUND", by: words(by, BY), notes: words(notes, NOTES) });
+/** a sound's knobs with their names, for showing: [{ knob, at }] */
+export async function knobList(sound) {
+  const names = await knobNames();
+  return sound.knobs.map((at, i) => ({ knob: names[i], at }));
 }
 export const toText = (r) => `${JSON.stringify({ ...r, knobs: "@" }, null, 1).replace('"@"', JSON.stringify(r.knobs))}\n`;
 export const soundFileName = (r) => (r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sound") + ENDS;
@@ -93,10 +116,12 @@ export async function readSound(from) {
     by: words(r.by, BY), notes: words(r.notes, NOTES) } };
 }
 
-/** what putting it on this creation would do, without doing it: { ok: true, bytes, name, becomes, changes: [{ knob, from, to }], same, warn } or { ok: false, why }.
- *  bytes is the whole creation with the recipe's numbers on its sound knobs, and nothing else touched. becomes: what it is called then. A creation has no name of its
- *  own: the instrument makes one from everything in it, the sound too, so another sound is another name */
-export async function putOn(it, sound) {
+/** what putting it on this creation would do, without doing it: { ok: true, ask, bytes, name, becomes, changes: [{ knob, from, to }], same, warn, now } or
+ *  { ok: false, why }. ask is a sound note (docs/explore/CONTRACT.md): "only these knobs, on what is playing in this place with this sound", made by the instrument's
+ *  own code from `it`, which must be what the target was playing a moment ago; keep: HOME may take it back. bytes is the old way: the whole creation with the
+ *  recipe's numbers on its sound knobs, for a Zoomies that takes no sound note. becomes: what it is called then. A creation has no name of its own: the instrument
+ *  makes one from everything in it, the sound too, so another sound is another name. now: the knobs `it` has */
+export async function putOn(it, sound, { keep = true } = {}) {
   const x = await looker(), names = await knobNames();
   if (!open(x, it.bytes)) return { ok: false, why: (await look(it.bytes)).why || "It couldn't be read." };
   const on = says(x), n = on.knobs.length;
@@ -105,12 +130,13 @@ export async function putOn(it, sound) {
       + `Change the place to ${sound.world.name} first (the white keys on the home page), or open a creation that is in it.` };
   if (sound.knobs.length !== n) return { ok: false, why: `A sound has ${n} knobs, and this one doesn't.` };
   new Uint8Array(x.memory.buffer, x.zoomies_look_sound_at(), n).set(sound.knobs);
+  const asks = x.zoomies_look_sound_ask(n, keep ? 1 : 0), ask = asks ? new Uint8Array(x.memory.buffer, x.zoomies_look_at(), asks).slice() : null;
   const len = x.zoomies_look_with_sound(n);
-  if (!len) return { ok: false, why: "This Zoomies wouldn't take those numbers." };
+  if (!len || !ask) return { ok: false, why: "This Zoomies wouldn't take those numbers." };
   const bytes = new Uint8Array(x.memory.buffer, x.zoomies_look_at(), len).slice(), ok = open(x, bytes), after = ok && says(x), mark = hex(x.zoomies_look_mark(on.world));
   if (!ok || ["vibe", "bpm", "key", "mood", "caught", "song", "world"].some((k) => after[k] !== on[k]) || after.knobs.some((v, i) => v !== sound.knobs[i]))
     return { ok: false, why: "Something other than the sound would have changed, so it was left alone. Please tell us about this file." };
   const changes = on.knobs.flatMap((from, i) => (from === sound.knobs[i] ? [] : [{ knob: names[i], from, to: sound.knobs[i] }]));
-  return { ok: true, bytes, name: on.name, becomes: after.name, vibe: on.vibe, changes, same: !changes.length,
+  return { ok: true, ask, bytes, name: on.name, becomes: after.name, vibe: on.vibe, changes, same: !changes.length, now: on.knobs,
     warn: sound.mark && sound.mark !== mark ? `${sound.world.name} itself has been changed since this sound was made, so it won't sound quite as it did then.` : "" };
 }
