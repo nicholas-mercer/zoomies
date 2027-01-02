@@ -6,5 +6,6 @@
   "cheat": "https://ifitfitsitsits.cc/guide/",
   "image": "docs/img/room.png",
   "color": "#48E2CE",
-  "sounds": "own: the firmware has no samples, every sound is made in code. The website carries four short preview clips, recorded from the firmware's own synthesis."
+  "sounds": "own: the firmware has no samples, every sound is made in code. The website carries four short preview clips, recorded from the firmware's own synthesis.",
+  "verify": "hub-eafa2c72"
 }
