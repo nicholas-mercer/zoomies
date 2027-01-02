@@ -19,11 +19,13 @@ What is in no save at all: yarn in the air, anything done with PAWS ON (bends, t
 
 | Made by | Opened by 1.4.0-beta1 or newer |
 | --- | --- |
-| 1.4.0-beta1 or newer | Opens. Since 1.5.0-beta1 nothing about the bytes has changed. The same knobs can sound a little different from one release to the next: the release notes say where |
+| 1.4.0-beta1 or newer | Opens. Nothing about the bytes has changed since. The same knobs can sound a little different from one release to the next: the release notes say where |
 | A newer Zoomies than the one opening it, from a place or a version it doesn't know | Refused before anything playing or saved is touched: "from a later Zoomies". Boxes like that in flash are shown crossed out and locked, and are there again after an update |
 | 1.3.0-beta1 or older (versions 1 to 4) | Not opened. Those held a loop, or an earlier engine's state, and this engine can play neither |
 
 **The first start over 1.3.0-beta1 or older** says A FRESH START, begins a new tune, and writes its two objects anew: *your place* and *the sixteen boxes*, now empty. Once. How well the pets know you has its own format, which hasn't changed, and stays. Nothing else on the FM-1 is touched: not its calibration, its settings, the bootloader or another firmware's data.
+
+**Going back to an older one** is a matter of the format and the engine, never of the release's number. Everything from 1.4.0-beta1 on writes version 5, engine 3, with the same nine places, so each opens what the others keep, and it may sound different. A later version is refused, and so is a file, a link or *your place* from a later engine. **The sixteen boxes name their version but not their engine:** a new `SAVE_ENGINE` needs a new `SAVE_VERSION` too, or an older Zoomies would open them as its own.
 
 **Going back to 1.3.0-beta1 or older** works badly: it calls the newer boxes "from a later Zoomies", leaves them alone, and so can't save its own boxes or its place either.
 

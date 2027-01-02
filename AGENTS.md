@@ -54,7 +54,7 @@ Source comments and tests cite the contracts by path. If you move a doc, move it
 - The pets have characters (G proud, Pancake eager, Zed tidy, Mr. Pickles asleep until the drop). Keep their lines theirs.
 - Letting go is always safe. Every hold says what it will do before it does it, and a big change can be taken back with HOME.
 - No new engines, effects, control layers or pages without an issue first. "Not there, on purpose" is a fine answer.
-- You can't hear. Measure what can be measured, describe it as measured, and leave "sounds good" to a person.
+- Don't claim listening or hardware testing you didn't do. Keep measurements, audio analysis and the owner's feedback apart, and say what each one shows and where it stops.
 
 ## When behaviour changes
 

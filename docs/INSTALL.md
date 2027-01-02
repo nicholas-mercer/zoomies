@@ -20,7 +20,7 @@ Installing replaces the firmware on your FM-1. It can also overwrite sounds and 
 1. **Get a copy of your current firmware.** M-VAVE's own is on [their download page](https://www.m-vave.com/download). For anything else, get the installer
    or package from whoever makes it.
 2. **Back up your sounds and songs** using that firmware's own tool, if it has one. Open the backup and check your work is really in there.
-3. **Updating Zoomies?** Save the FM-1's boxes first. On the Play page, under "Working with", choose **An FM-1 over USB** and press Connect. Then press "Save every box", and check that it says "on your FM-1". Count the files against the boxes on your SAVE screen.
+3. **Updating Zoomies?** Save the FM-1's boxes first. On the Play page, under "Working with", choose **An FM-1 over USB** and press Connect. Then open **The sixteen boxes**, press "Save every box", and check that it says "on your FM-1". Count the files against the boxes on your SAVE screen.
    Without that step you'd be saving the boxes in your browser. [Backing up and putting back](MANUAL.md#back-up-your-boxes).
 
 > **You need both kinds of backup.** A zip of your boxes holds your creations, but can't bring back a firmware. A firmware package does the opposite.
@@ -42,12 +42,15 @@ You'll also see an offer to install m-bootloader, a separate recovery menu by Ju
 
 [Save the FM-1's boxes](MANUAL.md#back-up-your-boxes) to your computer, then install the new version the same way.
 
-**From 1.5.0-beta1 or newer, your boxes should still be there,** and sound the same. From 1.4.0-beta1 too, a little different.
+**From 1.4.0-beta1 or newer, your boxes should still be there, and open.** A box keeps the notes and where every knob was, and an update doesn't change those. It doesn't keep the sound itself. Some updates improve
+a place's voices or what a knob does, and then a tune you kept can sound a little different. [The release notes](RELEASE-NOTES.md) say where.
 
 **From 1.3.0-beta1 or older, it empties the sixteen boxes, once.** The pets make music another way now, and it can't open those tunes. How well the pets know you stays. A copy
 of them is a keepsake: the Play page can't open those files or put them back, even into the older version.
 
-Going back to an older version? It won't open creations made by a newer one, and it won't write over them either. **So it plays, but can't save your place or any box** until you update again.
+**Going back to an older version?** Save your boxes first. What matters is how each version keeps creations, not its number. Every release since 1.4.0-beta1 has kept them the same way, so those should open each other's boxes.
+An older one that doesn't know the newer way, such as 1.3.0-beta1, can't open them and won't write over them either. **So it plays, but can't save your place or any box** until you update again.
+And if a box is crossed out, don't go back to 1.7.1-beta1 or older: those call it empty, and lose it when you pack another. [What a save holds, and who opens what](contracts/saves.md#who-opens-what).
 
 ## Go back
 
