@@ -233,7 +233,7 @@ back. Nothing restarts when you change. It plays the Zoomies on the page and nev
 **If the cable comes out or an answer gets lost,** the page tells you what it knows. "Nothing was changed" means just that. "It may have arrived all the same" means it can't tell, so look at the FM-1 before you send it again. It never sends anything twice by itself.
 When you connect again, it asks who's there and forgets what it knew about the boxes.
 
-If a file or a link is damaged, incomplete, or from a newer or a much older version of Zoomies, it won't open and nothing changes. The browser version is often newer than the Zoomies on an FM-1: if yours won't take a
+If a file or a link is damaged, incomplete, or kept in a way this Zoomies doesn't know (a later one's, or one from before 1.4.0-beta1), it won't open and nothing changes. The browser version is often newer than the Zoomies on an FM-1: if yours won't take a
 tune made here, update it. Where the page can tell beforehand, it says so and doesn't send it. Otherwise your FM-1 decides, and its screen says why.
 
 **Tunes from 1.3.0-beta1 or earlier don't open any more.** The pets make music another way now, and those tunes can't be played by it. The first time this version starts on an FM-1 that had an older one, it says A FRESH START and
